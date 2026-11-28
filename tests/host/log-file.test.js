@@ -2,7 +2,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createLineLimiter, createLogFile, pageLine } from '../../app/main/log-file.js';
+import {
+  createLineLimiter,
+  createLogFile,
+  limitHandler,
+  pageLine,
+} from '../../app/main/log-file.js';
 
 let dir;
 beforeEach(() => {
@@ -93,5 +98,53 @@ describe('pageLine', () => {
     for (const value of [undefined, null, 42, {}, ['a'], { toString: () => 'x' }]) {
       expect(pageLine(value, 10)).toBe('');
     }
+  });
+});
+
+describe('limitHandler', () => {
+  it('lets a few calls through a second and writes one line with the count of the others', () => {
+    let time = 5000;
+    const seen = [];
+    const lines = [];
+    const call = limitHandler((value) => seen.push(value), {
+      perSecond: 2,
+      what: 'record saves',
+      log: (line) => lines.push(line),
+      now: () => time,
+    });
+    for (let i = 1; i <= 10; i++) call(i);
+    expect(seen).toEqual([1, 2]);
+    expect(lines).toEqual([]); // nothing is written during the flood
+    time += 1000;
+    call(11);
+    expect(seen).toEqual([1, 2, 11]);
+    expect(lines).toEqual(['renderer: 8 record saves left out (more than 2 a second)']);
+  });
+
+  it('keeps the newest call over the limit and makes it when the second is over (keepNewest)', () => {
+    let time = 5000;
+    let later = null;
+    const seen = [];
+    const lines = [];
+    const call = limitHandler((value) => seen.push(value), {
+      perSecond: 2,
+      what: 'record saves',
+      log: (line) => lines.push(line),
+      now: () => time,
+      keepNewest: true,
+      setTimer: (fn) => {
+        later = fn;
+        return 1;
+      },
+    });
+    for (let i = 1; i <= 10; i++) call(i);
+    expect(seen).toEqual([1, 2]);
+    expect(later).not.toBeNull(); // asked for the end of the second
+    time += 1000;
+    later();
+    expect(seen).toEqual([1, 2, 10]); // the newest, not the first of the dropped
+    expect(lines).toEqual([
+      'renderer: 8 record saves left out (more than 2 a second), the newest kept',
+    ]);
   });
 });
