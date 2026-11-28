@@ -57,7 +57,6 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 ### D. Hand checks and platform (0.1 / 0.2 closing)
 
 - **B-30 (S, owner at the keyboard)** Windows, installed build: launch at login; unplug a display or change the resolution in desktop mode; a scene on a screen that is not the main one.
-- **B-31 (S, owner at the keyboard)** Mac, what is left of it: About above an always-on-top tank window (`W-10`). The rest of B-31 was done on 2026-11-28 (see Done).
 - **B-32 (S)** Tag the end of 0.1 (`v0.1.0`) once the hand checks of 0.1 pass, and refresh the "Where we are" lines of `docs/STATUS.md` (they still say "next: step 6").
 - **B-33 (S)** Windows memory check of the diagnostics seen on 2026-11-26 (paused desktop mode averaged 272 MB, above 250, from three samples): measure properly with the tank.
 - **B-45 (S, owner at the keyboard)** Mac power and cover checks never seen by eye (from the old `Re W-15`, `W-28`, `W-30`): a real sleep and wake with the lock screen first; the way back (`desktop is visible: resuming`) after the desktop was covered; the `on-battery` event; the submenu absent in window mode in the real tray menu. On 2026-11-28 the owner ran the app on the charger and on the battery on the Mac: all good (no detail of what was looked at); the four points above were not reported and stay open.
@@ -75,7 +74,8 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 
 (Move a line here with the PR number.)
 
-- B-31 (the Mac hand checks, partly), by the owner on 2026-11-28 (macOS 27, Apple silicon, a downloaded unsigned build): **the menu bar (tray) icon and the Dock icon are good** (the orange tile with the white 2; the Dock icon is the blue and orange tile with the white 2); **the first open of the unsigned build** needed System Settings, Privacy & Security, **Open Anyway** twice (the first click, then the second question with its own button): the README steps 3 and 4 already say so, nothing to change; **F11 and Fn F11** work as they should (the F11 fix of PR 12). Still open from B-31: About above an always-on-top tank window.
+- The Mac's 4-hour run (design section 9, in B-22): **the owner says it was run on the Mac earlier with no problem** (2026-11-28). I find no record of it in the files or in my notes, so there is no date, no build and no number for it; if Windows wants one for the v0.2 closing, the owner can say which build it was.
+- B-31 (the Mac hand checks), by the owner on 2026-11-28 (macOS 27, Apple silicon, a downloaded unsigned build): **the menu bar (tray) icon and the Dock icon are good** (the orange tile with the white 2; the Dock icon is the blue and orange tile with the white 2); **the first open of the unsigned build** needed System Settings, Privacy & Security, **Open Anyway** twice (the first click, then the second question with its own button): the README steps 3 and 4 already say so, nothing to change; **F11 and Fn F11** work as they should (the F11 fix of PR 12). **About opens above an always-on-top tank window** (`W-10`), said by the owner on 2026-11-28. B-31 is done.
 - B-1 (the owl hidden by the barn): the owner chose to move the owl onto the barn's roof and the trees (DEC-75, PR 94, 2026-11-28).
 - B-12 (uncaught exceptions and the Windows restart): the handlers stay log and continue; the restart after a crash works when Explorer ends (measured on the unpacked build, about 9 s), DEC-76, PR 95 (2026-11-28).
 - B-4 (names that hide each other): renamed in PR 84 (2026-11-28).
