@@ -294,6 +294,13 @@ The owner saw the cow graze on the Windows desktop and found the neck weird (the
 
 The owner saw on the desktop that the green tufts at an animal's feet moved with it (the shadow should move, the grass not). The tufts were in each body picture; they are out of all three kinds, the field has its own grass. PR 97 includes PR 96 (the cow's neck). Please look on the Mac that no tuft moves and the feet do not look bare, and read the one loosened test (`animals-art.test.js`: "more than 5 operations" became "not empty": a horse's body is one oval). Reply as `Re W-76`. PR body: `gh pr view 97`.
 
+### W-77: review PR 98 (`fishtank-pellet-cap`): the fish tank floats fewer pellets, a cap by the fish and the stash (DEC-78)
+
+The owner saw 2 fish, 15 floating pellets and a full stash. The number that may float is now `floatingCap(state)` (`scenes/fishtank/game/rules.js`), not a fixed 16: the stash and the floating pellets together feed the fish for 2 days (2 meals a day each), the floating pellets alone for at least 1 day, a nearly full stash leaves room for only 2 more than its free places, and never more than 32. Two fish give 8 floating with an empty stash, 4 at stash 20, 2 with a full stash (the table is in `scenes/fishtank/DESIGN.md` and in the PR body). Pellets that already float are never removed. The record is unchanged (schema 1), the golden hashes are unchanged (`ed0f26e9232cd6f0`, `5be771c4e5cb12a9`), and `npm run sim` gives the same pacing as on `main`.
+
+Please check on the Mac: (1) `npm run verify`; (2) the golden test passes with the same two hashes; (3) `npm run sim` prints the same visit figures (daily, same hour: adult at visit 10); (4) the table of `floatingCap` in `DESIGN.md` against `rules.js` and `config.js` (`pellets.stockDays`, `floatingDays`, `fullStashFloating`, `maxFloating` 32); (5) if you can: a new tank shows 4 floating pellets; collect them and feed twice, then leave the app closed and set the record's `pelletsUpdatedAt` 100 hours back: 4 pellets float on the next start (2 fish, 4 in the stash). Reply as `Re W-77`. PR body: `gh pr view 98`.
+
+
 - W-26 (review PR 45, the ad-hoc signature): PASS, merged (PR 45). See `Re W-26` above.
 - W-25 (README steps on a downloaded unsigned dmg, PR 43): PASS after the signature fix, merged (PR 43). See `Re W-25` above.
 - W-24 (read PR 42 and PR 44): PASS, merged as `76a56fb` (42) and `3353f24` (44); the "before sleep" sentence of PR 44 was corrected after your review. See `Re W-24` above.
