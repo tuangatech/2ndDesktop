@@ -7,6 +7,7 @@ import { animalsAt } from './animals.js';
 import { hayAllowed, shelterAt } from './barn.js';
 import { smokeAmount, tripAllowed, truckAt, windowLights } from './clockRules.js';
 import { floweringAt, SPECIES } from './flowering.js';
+import { gardenAt } from './garden.js';
 import { seasonAt, previewDay } from './season.js';
 import { previewWeather, snowCoverAt, stormness, weatherAt } from './weather.js';
 import { smooth } from './hash.js';
@@ -61,6 +62,7 @@ export function slowAt({
     trees: Object.fromEntries(
       SPECIES.map((species) => [species, floweringAt(species, dayOfYear, latitude)]),
     ),
+    garden: gardenAt(dayOfYear, latitude),
     weather,
     snowCover,
     nightness,
