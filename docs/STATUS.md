@@ -92,6 +92,13 @@ The pictures were taken twice on the Windows machine and the hashes were identic
 
 Still open on Windows: unplugging a display or changing its resolution, launch at login (with the installed build). Open on the Mac: the menu bar and tray icon by eye, the Dock, the first open of a downloaded unsigned build, and the F11 pause (Mac session, W-7).
 
+**Windows, the farm house on the desktop (owner, 2026-11-28, `npm start` from `main`; results as the owner reported them):**
+- PASS: the scene sits behind the desktop icons, the icons stay visible and clicks on them work; the display scale at 150% and at 100% (the picture fills the screen, not blurry, not cropped); the tray menu opened while the scene runs (no stutter by feel).
+- Covered desktop pauses and resumes (a window maximized for more than 10 s, then restored, on AC power): the owner saw it work; **the Windows session could not confirm it in the files**: `desktop-spike.log` of the data folder has no line for it (its last line is of 11:39) and the one-minute samples of `diagnostics.json` from 15:13 to 15:29 show no `paused-desktop` sample (a pause shorter than a minute can fall between samples). To settle it: maximize a window for at least 70 seconds and look for `desktop is covered: pausing` and `desktop is visible: resuming` in the log.
+- Not done yet: sleep across a sunset (lights on, animals in the barn, nothing frozen); the 8-hour run; the barn "next day" check; the installed build's launch at login, an unplugged display and a second screen.
+- Looks: the animals walk much more naturally now. The owl was seen once, in the barn window, and looks good (that is before PR 94, which moves it onto the roof and the trees). **The cow's neck looked wrong when it bent to graze** (the head hung from the chest): fixed in PR 96 (DEC-77), to be looked at again.
+- Restart after a crash (Windows session, unpacked test build, 2026-11-28): ending Explorer restarts the app about 9 seconds later and it attaches again (DEC-76, PR 95).
+
 ## The farm house (P2, 0.2)
 
 Built from `docs/scenes/farmhouse.md` in the steps of the local plan (S0 to S9); PRs 53 to 67 are merged, each after green CI on both runners and the Mac's review (`Re W-33 to W-39`, `Re W-40 to W-46`, `Re W-47`). The farm house is listed for players (the `dev` flag is gone, PR 66). DEC-61 and DEC-62 are the new rows of the log.
