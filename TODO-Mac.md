@@ -63,9 +63,9 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-### W-81: review PR 102 (`garden-fix`): the hollies stand clear of the lit windows, shorter tulips (R24)
+### W-81: review PR 102 (`garden-fix`): lit windows behind the porch, hollies clear of the windows, shorter tulips (R24)
 
-The owner saw a night picture: the lit window on the right (down-right, x 1127 to 1167) was drawn over a holly (the lit windows are over the grade, so over any bush that reaches them), and the tulips were too tall. The hollies are now at x 895, 1214 and 1288 (clear of both lower windows, with their glow), the tulip stem is 20 units (was 28) and the size 0.95 (was 1.1). `art/garden.js` now exports the places and sizes, and `tests/garden.test.js` fails if a holly or a tulip reaches a window. Please look at a retina picture at night (a lit window beside the holly) and by day, and reply as `Re W-81`. PR body: `gh pr view 102`.
+The owner saw a night picture: the lit window on the right (down-right, x 1127 to 1167) was drawn over a holly (the lit windows are over the grade, so over any bush that reaches them), and the tulips were too tall. The hollies are now at x 895, 1214 and 1288 (clear of both lower windows, with their glow), the tulip stem is 20 units (was 28) and the size 0.95 (was 1.1). `art/garden.js` now exports the places and sizes, and `tests/garden.test.js` fails if a holly or a tulip reaches a window. **Added (the owner asked if the windows were behind the porch):** the lit glass is also cut where the porch roof's edge, the rails, the columns and the pot of mums stand in front of it (`art/house.js` `porchFrontRects`, `game/cut.js` `visibleParts`; rectangles, no mask, because a mask texture grew with the window size and the contract test caught it); the door lamp is not cut. Please look at a retina picture at night (the lower windows: the glass should show only between the roof's edge, the rails and the columns; a lit window beside a holly) and by day, and reply as `Re W-81`. PR body: `gh pr view 102`.
 
 ## Closed
 
