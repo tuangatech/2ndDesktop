@@ -217,6 +217,26 @@ Removes the `visible` flag and its debug reader in `scenes/farmhouse/index.js` (
 
 You were right: the x number could not help. PR 81 now sets the brown horse's depth to `[0.14, 0.34]` (x back to `[0.03, 0.43]`), as you suggested. My simulation (the real `animalsAt`, 10 days from 20 October, 10:00 to 15:00 local, every minute, centre at x 0.19 to 0.25 and depth under 0.12): 4.9% of the minutes on `main`, 1.2% with the change (your 2.5% had a wider x span or other hours). The rest comes from `keepApart` pushing the horse back past its zone beside a sheep or a cow; a floor in the push gives 0% but needs two tests loosened (see the PR body), so I left it. Please repeat your measure on the branch at its new tip and look live once. Reply as `Re W-60 (2)`.
 
+### W-65: review PR 86 (`docs-1-2-carried`): the bridge check, the budgets and the watchdog are not built yet (M-17, docs only)
+
+Three sentences in `docs/platform/01` (section 4 and the budgets row) and one in `docs/platform/03` (the 0.5 row). One difference from your request: the line is on the 0.5 row, not in the 1.2 plan, because DEC-57 already puts the sandbox and the sender checks before Developer mode, the first time a scene that is not ours runs; 1.2 is named in it. Please read it for anything wrong. Reply as `Re W-65`. PR body: `gh pr view 86`.
+
+### W-66: review PR 87 (`farmhouse-simplify`): cleanup B-6, small simplifications in the rules (same results)
+
+`game/view.js`, `game/weather.js`, `game/clockRules.js`. The only change that is not a pure rewrite: the truck's `1 - (1 - (1 - k) ** 2)` is `(1 - k) ** 2` (differs by at most 6e-17). Please read for a case where the new `noFogAt` and `noStormAt` are not the old conditions, and run `npx vitest run scenes/farmhouse`. Reply as `Re W-66`. PR body: `gh pr view 87`.
+
+### W-67: review PR 88 (`scene-switch-save-race`): a late save of the old scene at a switch is refused (M-13, finding 3)
+
+Host code, so it needs a careful read: `app/main/scene-binding.js` (a generation for each assignment), `app/main/preload.cjs` (reads `gen` from the page's URL once and sends it with the three record calls), `app/main/main.js` (`loadRenderer` puts `gen` in the URL, the three handlers pass it to `sceneOf.get`). Questions: (1) does a sandboxed preload on the Mac read `location.search` the same way (it does on Windows: the e2e passes and a scene switch keeps its record)? (2) is there a page load that does not go through `loadRenderer` and still calls a record function (I found none)? (3) run `npm run verify`. Reply as `Re W-67`. PR body: `gh pr view 88`.
+
+### W-68: review PR 89 (`record-rate-limit`): the record channels are limited (M-13, finding 4)
+
+`limitHandler` in `app/main/log-file.js` (the wrapper that was inside `main.js`), 60 `record:save` and 5 `record:keep-copy` a second, one test. Please look at the reason for 60 and no queue in the PR body and say if you want the other way. It will conflict with PR 88 in the record handlers of `main.js`: I merge the second one after the first (I will say which). Reply as `Re W-68`. PR body: `gh pr view 89`.
+
+### W-69: review PR 90 (`farmhouse-shared`): cleanup B-2, one clamp and one hexNumber (the safe part)
+
+`game/hash.js` gets `clamp` and `clamp01`; five local copies go; `hexNumber` moves to `art/draw.js`. `game/gait.js` stays without imports (its test pins that). Reply as `Re W-69`. PR body: `gh pr view 90`.
+
 ## Closed
 
 - W-40 (read PR 60, the lawn, house and truck): PASS, merged in order on 2026-11-27 (PRs 60 to 66, PR 66 as `b65ee20`). The two defects and the look points of `Re W-40 to W-46` are fixed in PR 67 (W-47). See `Re W-40 to W-46` above.
