@@ -9,7 +9,7 @@
 // comes first and the rest is standing and grazing. Going from one cycle's last stop to the next cycle's first is the long
 // walk across the field. The positions are shares of the width and depth of the field (as in animals.js).
 
-import { lerp, unit } from './hash.js';
+import { clamp, lerp, unit } from './hash.js';
 
 /** What a share of the width and of the depth stands for in design units, so that a walk takes the time it should. */
 export const NOMINAL = Object.freeze({ width: 1300, depth: 185 });
@@ -45,7 +45,6 @@ function plan(seed, index, c, spec) {
   const [d0, d1] = spec.depth;
   const cx = lerp(lerp(x0, x1, unit(seed, index, c, 41)), spec.home[0], spec.pull);
   const cd = lerp(lerp(d0, d1, unit(seed, index, c, 42)), spec.home[1], spec.pull);
-  const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   // Every stop lasts at least long enough to walk to it at the animal's pace from the one before (the first, which comes
   // after the long walk from another region of the zone, at least long enough to cross the zone), so that no walk is ever
   // quicker than the pace. The rest of the cycle is shared out by weights, mostly short and medium and a few long.
@@ -72,8 +71,8 @@ function plan(seed, index, c, spec) {
       continue;
     }
     const point = [
-      clampTo(cx + (unit(seed, index, c, j, 46) * 2 - 1) * spec.local[0], x0, x1),
-      clampTo(cd + (unit(seed, index, c, j, 47) * 2 - 1) * spec.local[1], d0, d1),
+      clamp(cx + (unit(seed, index, c, j, 46) * 2 - 1) * spec.local[0], x0, x1),
+      clamp(cd + (unit(seed, index, c, j, 47) * 2 - 1) * spec.local[1], d0, d1),
     ];
     if (j > 0) {
       const before = points[j - 1];
