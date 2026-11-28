@@ -29,6 +29,13 @@ const tilted = (x, y, rx, ry, degrees, fill) => {
   }
   return { t: 'path', d: `M ${pts.join(' L ')} Z`, fill };
 };
+/** A tube between two round ends (a neck): a row of circles that grow or shrink from one end to the other. */
+const tube = (x0, y0, r0, x1, y1, r1, fill) =>
+  Array.from({ length: 9 }, (_, i) => {
+    const t = i / 8;
+    const r = r0 + (r1 - r0) * t;
+    return oval(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r * 1.08, fill);
+  });
 const tufts = (seed, spread) => {
   const rng = makeRng(seed);
   const ops = [];
@@ -113,14 +120,16 @@ function cow(patch) {
       oval(-18, -36, 9, 6, '#e3a79b'),
       ...tufts(33, 46),
     ],
+    // The neck is a smooth tube from the shoulder to the head, so that it can reach forward and down to the grass (DEC-76);
+    // the head turns about the shoulder (`JOINTS.cow.head`).
     head: [
-      tilted(44, -66, 17, 19, 20, skin),
-      tilted(68, -61, 16, 11, 28, skin),
-      tilted(80, -53, 8.5, 6.5, 28, '#e3a79b'),
-      tilted(62, -79, 3, 5, 15, '#e6dcc0'),
-      oval(69, -65, 1.9, 1.9, '#3a312b'),
+      ...tube(30, -60, 16, 62, -66, 12.5, skin),
+      tilted(72, -64, 14, 10.5, 28, skin),
+      tilted(82, -58, 8.5, 6.5, 28, '#e3a79b'),
+      tilted(66, -78, 3, 5, 15, '#e6dcc0'),
+      oval(73, -67, 1.9, 1.9, '#3a312b'),
     ],
-    ear: [tilted(56, -76, 8, 3.8, -25, patch)],
+    ear: [tilted(60, -79, 8, 3.8, -25, patch)],
     tail: [
       {
         t: 'path',
@@ -137,7 +146,7 @@ function cow(patch) {
 /** Where each part turns, in the animal's space, and the frame of its picture. */
 export const JOINTS = {
   horse: { head: [32, -62], ear: [60, -103], tail: [-48, -58] },
-  cow: { head: [40, -62], ear: [51, -75], tail: [-50, -70] },
+  cow: { head: [30, -62], ear: [55, -78], tail: [-50, -70] },
   sheep: { head: [24, -34], ear: [30, -37], tail: null },
 };
 
@@ -218,8 +227,8 @@ const FRAMES = {
   },
   cow: {
     body: { x: -56, y: -88, width: 114, height: 96 },
-    head: { x: 22, y: -90, width: 72, height: 50 },
-    ear: { x: 46, y: -86, width: 20, height: 20 },
+    head: { x: 12, y: -94, width: 92, height: 56 },
+    ear: { x: 50, y: -90, width: 20, height: 20 },
     tail: { x: -66, y: -74, width: 22, height: 64 },
   },
   sheep: {

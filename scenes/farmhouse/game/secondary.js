@@ -24,8 +24,8 @@ export const STYLE = Object.freeze({
     sway: 0.012,
   },
   cow: {
-    down: 1.1,
-    reach: 14,
+    down: 0.85,
+    reach: 8,
     nod: 0.05,
     carry: -0.02,
     tail: 0.14,
