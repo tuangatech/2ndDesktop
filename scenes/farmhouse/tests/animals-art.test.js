@@ -16,8 +16,20 @@ describe('the animal art', () => {
     expect(coats.size).toBe(5);
     for (const spec of HERD) {
       const picture = animalPicture(spec.kind, spec.coat);
-      expect(picture.ops.length).toBeGreaterThan(5);
+      expect(picture.ops.length).toBeGreaterThan(0); // a horse's body is one oval: its head, legs and tail are other pictures
       expect(JSON.stringify(picture.ops)).not.toMatch(/NaN|undefined|Infinity/);
+    }
+  });
+
+  it('carries no grass: the tufts at the feet belong to the field, so they do not move with the animal', () => {
+    for (const [kind, coat] of [
+      ['horse', 'brown'],
+      ['cow', 'brown-white'],
+      ['sheep', 'white'],
+    ]) {
+      const ops = animalPicture(kind, coat).ops;
+      const green = ops.filter((op) => /^#(79974c|6a8d44|8da85a)$/i.test(op.fill ?? ''));
+      expect(green).toEqual([]);
     }
   });
 
@@ -25,7 +37,7 @@ describe('the animal art', () => {
     for (const kind of ['horse', 'cow', 'sheep']) {
       const coat = { horse: 'brown', cow: 'brown-white', sheep: 'white' }[kind];
       const picture = animalPicture(kind, coat);
-      expect(picture.y + picture.height).toBeGreaterThanOrEqual(6); // tufts of grass just under the hooves
+      expect(picture.y + picture.height).toBeGreaterThanOrEqual(6); // a little room under the hooves
       expect(picture.x).toBeLessThan(0);
       expect(picture.x + picture.width).toBeGreaterThan(40);
       expect(picture.pixelWidth).toBe(Math.round(picture.width * 1.5));

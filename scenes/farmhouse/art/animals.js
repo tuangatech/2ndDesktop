@@ -36,30 +36,16 @@ const tube = (x0, y0, r0, x1, y1, r1, fill) =>
     const r = r0 + (r1 - r0) * t;
     return oval(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r * 1.08, fill);
   });
-const tufts = (seed, spread) => {
-  const rng = makeRng(seed);
-  const ops = [];
-  for (let k = 0; k < 7; k++) {
-    const x = rng.range(-spread, spread);
-    const h = rng.range(7, 12);
-    ops.push({
-      t: 'path',
-      d: `M ${n(x)} 2 Q ${n(x + 2)} ${n(2 - h)} ${n(x + 6)} 2 Z`,
-      fill: ['#79974c', '#6a8d44', '#8da85a'][rng.int(0, 2)],
-    });
-  }
-  return ops;
-};
 
 // Each animal is drawn in four parts that the scene moves apart (docs/scenes/farmhouse.md rule R22, DEC-68): the body (with
-// the tufts of grass at its feet), the head with the neck, the ear (a child of the head) and the tail (none on a sheep: it
+// the head with the neck, the ear (a child of the head) and the tail (none on a sheep: it
 // is under the wool). `joints` says where each one turns: the head about the base of the neck, the ear about its root, the
 // tail about where it grows. All of it is in the animal's own space, like the legs.
 function horse(coat) {
   const [c1, c2, mane] = COATS[coat];
   const g = gradient(-80, -30, c1, c2);
   return {
-    body: [oval(0, -52, 49, 21, g), ...tufts(31, 44)],
+    body: [oval(0, -52, 49, 21, g)],
     head: [
       tilted(36, -82, 7, 26, 35, mane),
       tilted(43, -76, 12, 26, 35, g),
@@ -87,7 +73,6 @@ function sheep() {
   ]) {
     body.push(oval(x, y, r, r, gradient(y - r, y + r, '#f2ecdc', '#e1d9c4')));
   }
-  body.push(...tufts(32, 36));
   return {
     body,
     head: [
@@ -118,7 +103,6 @@ function cow(patch) {
         ],
       },
       oval(-18, -36, 9, 6, '#e3a79b'),
-      ...tufts(33, 46),
     ],
     // The neck is a smooth tube from the shoulder to the head, so that it can reach forward and down to the grass (DEC-76);
     // the head turns about the shoulder (`JOINTS.cow.head`).
