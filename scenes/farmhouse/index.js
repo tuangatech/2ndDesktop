@@ -16,6 +16,7 @@ import { createAnimalView } from './animalView.js';
 import { animalParts, coatKey, hayPicture, legKey, legPieces } from './art/animals.js';
 import { BARN_DOOR, BARN_LANTERN, barnPicture } from './art/barn.js';
 import { blend, skyColours, skyKey, timeOfDay, fallingAt } from './game/sky.js';
+import { createBirdsView } from './birdsView.js';
 import { createWeatherView } from './weatherView.js';
 import { createExtrasView } from './extrasView.js';
 import { paletteKey } from './art/palette.js';
@@ -247,6 +248,7 @@ export default async function create(host) {
   // The animals: one texture for each coat (five for seven animals), one box for each animal (placed, mirrored and scaled
   // by depth) holding a body that tilts to graze, and the hay under them.
   let weatherView = null; // made once the first pictures are drawn
+  let birdsView = null; // the same
   const herd = new Map(); // id -> the animal's view (animalView.js)
   const hay = { sprite: null, key: 'hay' };
   const animalTextures = new Map();
@@ -314,6 +316,7 @@ export default async function create(host) {
       seed: SEED,
       animals: motion.animals,
     });
+    birdsView?.update({ ms: now(), seed: SEED, nightness: slow.nightness, weather: slow.weather });
     if (weatherView) {
       const ms = now();
       const petals = Math.max(0, ...Object.values(slow.trees).map((tree) => tree.petals));
@@ -481,6 +484,7 @@ export default async function create(host) {
   }
   await drawLandscape(true);
   weatherView = createWeatherView({ renderer: host.app.renderer, layers, seed: SEED });
+  birdsView = createBirdsView({ renderer: host.app.renderer, layers });
   art.ready = true;
   applyMotion(); // the animals are in their places from the first frame
   /** Whether every picture shows what the view of this moment asks for. */
@@ -693,6 +697,7 @@ export default async function create(host) {
         ),
         smoke: smoke.visible ? motion.smoke : 0,
         weather: weatherView?.debug(),
+        birds: birdsView?.debug(),
         hay: hay.sprite?.visible ? hay.sprite.alpha : 0,
         animals: [...herd].map(([id, v]) => ({
           id,
