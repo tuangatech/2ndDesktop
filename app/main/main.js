@@ -197,7 +197,7 @@ async function loadRenderer(win, mode, extra = {}) {
   }
   // Test and screenshot runs can draw the desktop scene in an ordinary window (DESKTOP2_TEST=1 only).
   const testMode = process.env.DESKTOP2_TEST === '1' ? process.env.DESKTOP2_TEST_RENDER_MODE : null;
-  const query = { mode: testMode || mode, ...extra };
+  const query = { mode: testMode || mode, ...extra, gen: sceneOf.generationOf(win.webContents) };
   if (process.env.DESKTOP2_DEBUG === '1') query.debug = '1';
   if (process.env.DESKTOP2_DEV === '1') query.dev = '1';
   // Development switches for the scene, a JSON object (app/page/sceneOptions.js).
@@ -660,8 +660,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:get', () => ({ sound: readSettings().sound }));
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
   // carries an id, so a scene reaches only its own record.
-  ipcMain.handle('record:load', (event) => {
-    const id = sceneOf.get(event.sender);
+  ipcMain.handle('record:load', (event, generation) => {
+    const id = sceneOf.get(event.sender, generation);
     return id ? records.load(id) : { status: 'missing' };
   });
   // A scene sends the whole record on every change, a few times a second at most. A page that sends more than 60 a
@@ -669,11 +669,13 @@ app.whenReady().then(async () => {
   ipcMain.on(
     'record:save',
     limited(
-      (event, record) => {
-        const id = sceneOf.get(event.sender);
+      (event, record, generation) => {
+        const id = sceneOf.get(event.sender, generation);
         if (!id || !records.queue(id, record)) log(`record:save refused (${id ?? 'no scene'})`);
       },
-      { perSecond: 60, what: 'record saves' },
+      // A save that is over the limit is not lost: the newest one is kept and goes through when the second ends, because the
+      // scene relies on the next call to carry its last state.
+      { perSecond: 60, what: 'record saves', keepNewest: true },
     ),
   );
   // A record the renderer had to repair or replace: main keeps the original next to it and says if it could not.
@@ -681,8 +683,8 @@ app.whenReady().then(async () => {
   ipcMain.on(
     'record:keep-copy',
     limited(
-      (event, record) => {
-        const id = sceneOf.get(event.sender);
+      (event, record, generation) => {
+        const id = sceneOf.get(event.sender, generation);
         const result = id ? records.keepCopy(id, record) : { ok: false, reason: 'no_scene' };
         if (!result.ok) {
           log(`record:keep-copy of ${id ?? 'no scene'} failed (${result.code ?? result.reason})`);

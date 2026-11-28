@@ -63,26 +63,62 @@ export function pageLine(value, max) {
 }
 
 /**
+ * A handler of a page's calls that lets at most `perSecond` calls through a second; the others are left out, and the next
+ * call that gets through writes one line with the count (so a flood is one line, not thousands).
+ * With `keepNewest` the newest call that was over the limit is kept and made when the second is over (a save of state must
+ * not lose its last change).
+ * @param {(...args: any[]) => void} handler
+ * @param {{perSecond?: number, what?: string, log: (line: string) => void, now?: () => number, keepNewest?: boolean,
+ *   setTimer?: (fn: () => void, ms: number) => any}} options
+ */
+export function limitHandler(
+  handler,
+  {
+    perSecond = 20,
+    what = 'lines',
+    log,
+    now = Date.now,
+    keepNewest = false,
+    setTimer = setTimeout,
+  },
+) {
+  const limit = createLineLimiter({ perSecond, now });
+  let newest = null;
+  let timer = null;
+  const call = (...args) => {
+    if (!limit.allow()) {
+      // With `keepNewest` the last call of a burst is not lost: it goes through when the second is over.
+      if (keepNewest) {
+        newest = args;
+        timer ??= setTimer(
+          () => {
+            timer = null;
+            const kept = newest;
+            newest = null;
+            if (kept) call(...kept);
+          },
+          1000 - (now() % 1000) + 5,
+        );
+      }
+      return;
+    }
+    const dropped = limit.takeDropped();
+    if (dropped > 0) {
+      log(
+        `renderer: ${dropped} ${what} left out (more than ${perSecond} a second)` +
+          (keepNewest ? ', the newest kept' : ''),
+      );
+    }
+    handler(...args);
+  };
+  return call;
+}
+
+/**
  * Lets at most `perSecond` lines through in each second and counts the rest, so a page that talks a lot cannot fill the
  * log or the disk (docs/platform/02 section 4: 20 lines a second).
  * @param {{perSecond?: number, now?: () => number}} [options]
  */
-/**
- * A handler of a page's calls that lets at most `perSecond` calls through a second; the others are left out, and the next
- * call that gets through writes one line with the count (so a flood is one line, not thousands).
- * @param {(...args: any[]) => void} handler
- * @param {{perSecond?: number, what?: string, log: (line: string) => void, now?: () => number}} options
- */
-export function limitHandler(handler, { perSecond = 20, what = 'lines', log, now = Date.now }) {
-  const limit = createLineLimiter({ perSecond, now });
-  return (...args) => {
-    if (!limit.allow()) return;
-    const dropped = limit.takeDropped();
-    if (dropped > 0) log(`renderer: ${dropped} ${what} left out (more than ${perSecond} a second)`);
-    handler(...args);
-  };
-}
-
 export function createLineLimiter({ perSecond = 20, now = Date.now } = {}) {
   let second = -1;
   let used = 0;

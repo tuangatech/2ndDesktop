@@ -217,6 +217,30 @@ Removes the `visible` flag and its debug reader in `scenes/farmhouse/index.js` (
 
 You were right: the x number could not help. PR 81 now sets the brown horse's depth to `[0.14, 0.34]` (x back to `[0.03, 0.43]`), as you suggested. My simulation (the real `animalsAt`, 10 days from 20 October, 10:00 to 15:00 local, every minute, centre at x 0.19 to 0.25 and depth under 0.12): 4.9% of the minutes on `main`, 1.2% with the change (your 2.5% had a wider x span or other hours). The rest comes from `keepApart` pushing the horse back past its zone beside a sheep or a cow; a floor in the push gives 0% but needs two tests loosened (see the PR body), so I left it. Please repeat your measure on the branch at its new tip and look live once. Reply as `Re W-60 (2)`.
 
+### W-65: review PR 86 (`docs-1-2-carried`): the bridge check, the budgets and the watchdog are not built yet (M-17, docs only)
+
+Three sentences in `docs/platform/01` (section 4 and the budgets row) and one in `docs/platform/03` (the 0.5 row). One difference from your request: the line is on the 0.5 row, not in the 1.2 plan, because DEC-57 already puts the sandbox and the sender checks before Developer mode, the first time a scene that is not ours runs; 1.2 is named in it. Please read it for anything wrong. Reply as `Re W-65`. PR body: `gh pr view 86`.
+
+### W-66: review PR 87 (`farmhouse-simplify`): cleanup B-6, small simplifications in the rules (same results)
+
+`game/view.js`, `game/weather.js`, `game/clockRules.js`. The only change that is not a pure rewrite: the truck's `1 - (1 - (1 - k) ** 2)` is `(1 - k) ** 2` (differs by at most 6e-17). Please read for a case where the new `noFogAt` and `noStormAt` are not the old conditions, and run `npx vitest run scenes/farmhouse`. Reply as `Re W-66`. PR body: `gh pr view 87`.
+
+### W-67: review PR 88 (`scene-switch-save-race`): a late save of the old scene at a switch is refused (M-13, finding 3)
+
+Host code, so it needs a careful read: `app/main/scene-binding.js` (a generation for each assignment), `app/main/preload.cjs` (reads `gen` from the page's URL once and sends it with the three record calls), `app/main/main.js` (`loadRenderer` puts `gen` in the URL, the three handlers pass it to `sceneOf.get`). Questions: (1) does a sandboxed preload on the Mac read `location.search` the same way (it does on Windows: the e2e passes and a scene switch keeps its record)? (2) is there a page load that does not go through `loadRenderer` and still calls a record function (I found none)? (3) run `npm run verify`. Reply as `Re W-67`. PR body: `gh pr view 88`.
+
+### W-68: review PR 89 (`record-rate-limit`): the record channels are limited (M-13, finding 4)
+
+`limitHandler` in `app/main/log-file.js` (the wrapper that was inside `main.js`), 60 `record:save` and 5 `record:keep-copy` a second, one test. Please look at the reason for 60 and no queue in the PR body and say if you want the other way. It will conflict with PR 88 in the record handlers of `main.js`: I merge the second one after the first (I will say which). Reply as `Re W-68`. PR body: `gh pr view 89`.
+
+### W-69: review PR 90 (`farmhouse-shared`): cleanup B-2, one clamp and one hexNumber (the safe part)
+
+`game/hash.js` gets `clamp` and `clamp01`; five local copies go; `hexNumber` moves to `art/draw.js`. `game/gait.js` stays without imports (its test pins that). Reply as `Re W-69`. PR body: `gh pr view 90`.
+
+### W-70: review PR 91 (`docs-win-280`): DEC-73 (the Windows limit is 280 MB) and DEC-74 (the dead-page fix is in 0.2), docs only
+
+The owner decided both on 2026-11-28. DEC-73 changes 250 to 280 in `CLAUDE.md`, `docs/00`, `docs/platform/01` (B-4), `docs/platform/05` and `docs/scenes/farmhouse.md`; the Mac stays at 375. DEC-74 moves your finding 1 (`M-12`) into 0.2; the fix is not built yet and will be two PRs with their own `W-n` (a pure module with tests, then the wiring and an e2e test that kills the renderer). Please read both rows for anything wrong, and say if you want a different shape for the hang watchdog (a ping from the page every few seconds is my plan). Reply as `Re W-70`. PR body: `gh pr view 91`.
+
 ## Closed
 
 - W-40 (read PR 60, the lawn, house and truck): PASS, merged in order on 2026-11-27 (PRs 60 to 66, PR 66 as `b65ee20`). The two defects and the look points of `Re W-40 to W-46` are fixed in PR 67 (W-47). See `Re W-40 to W-46` above.
@@ -240,6 +264,36 @@ You were right: the x number could not help. PR 81 now sets the brown horse's de
 - W-29 (read PR 48, no `&` in a scene name): PASS, merged as `76385f0`. See `Re W-29` above.
 - W-28 (review PR 47, the lock screen and suspend as two reasons): PASS, merged as `a78f8d8`; a real sleep and wake is still a hand check. See `Re W-28` above.
 - W-27 (read PR 46, DEC-54): PASS, merged as `ecbe9e9`. See `Re W-27` above.
+
+### W-71: review PR 92 (`page-recovery`): the dead-page fix (DEC-74, your finding 1 `M-12`)
+
+One PR instead of the two I announced in `W-70`: the pure module alone (`app/main/page-recovery.js`) would be dead code until the wiring, so the module, `app/main/page-watch.js`, the wiring in `main.js` and the e2e test are together (about 600 lines, half of it tests). A renderer that is gone (killed, crashed, out of memory) is loaded again after 0.5 s, then 3 s; the third failure of one scene inside ten minutes makes the bundled tank the active scene (written to `settings.json`); if the tank itself fails, the page is tried every minute. A hung page: every 10 s the main process asks the page `executeJavaScript('1')`; three silent answers of 8 s end the renderer and the recovery follows. Nothing is asked during a scene switch, with DevTools open, or for 30 s after resume or unlock. Please read for: (1) a hang that comes back to life on its own after 24 s is ended anyway, is that too fast for a slow Mac after sleep (the grace is 30 s from `resume` and `unlock-screen`)? (2) does `forcefullyCrashRenderer` end a stuck renderer on macOS, or should `process.kill(pid)` come first? (3) on the Mac, `npm run verify`, and by hand: `kill` the renderer of `Electron Helper (Renderer)` and see the scene come back. Not covered: restart after a crash of the main process (`Re M-14`). `docs/platform/03` still says "not built yet" until PR 91 lands. Reply as `Re W-71`. PR body: `gh pr view 92`.
+
+
+### W-72: review PR 93 (`farmhouse-docs-sync`): `farmhouse.md` against the code (docs only)
+
+The status line said "PRs 53 to 67"; R13 (order: sheep, cows, horses; the horses out first in the morning), R16 (the owl: dark clear night, about four of ten half hours) and R17 (the breath is a ramp from 3 °C, not a step at 0 °C, and not while grazing) now say what `game/barn.js`, `game/extras.js` and `extrasView.js` do. Please check the words against the code and say if a rule should have changed instead of the text. Reply as `Re W-72`. PR body: `gh pr view 93`.
+
+
+### W-73: review PR 94 (`owl-perch`): the owl sits on the barn's roof or on a tree (DEC-75, `B-1`)
+
+The owner chose to have the owl seen. A run of half hours has one place from the seed and the date (the barn's roof, the oak, the maple), kept for the whole run; `game/extras.js` (`PERCHES`, `perchOf`) and `extrasView.js` (the body in the `weather` layer, the eyes over the grade). PR 94 includes PR 93 (both change R16). Please look at it live on the Mac: preview a clear night in the dev kit (`npm run dev:scene -- farmhouse`, move the clock to 00:00 to 04:00) and tell me if the owl is seen, if it is too big or too small, and if it sits wrong on the roof or on the two trees (the crown position is a guess, not measured on a retina screen). Reply as `Re W-73`. PR body: `gh pr view 94`.
+
+
+### W-74: review PR 95 (`crash-restart`): DEC-76, the restart after a crash is in v0.2 and works for Explorer's death (docs only; `Re M-14` (2), second try)
+
+The owner put it in v0.2. On the unpacked test build in desktop mode (75 s of run time): ending `explorer.exe` made Windows start the app again with `--restarted` about 9 seconds later and it attached in 88 ms, so the restart works for the case `crash-restart.js` was made for. My first test (`process.crash()`) was not a test of it: Chromium takes its own crash path. No code changed; the handlers stay "log and continue". A first try with a build made from a junctioned `node_modules` could not load Koffi (the app fell back to window mode), so the second build used a real `npm ci`; if you build on the Mac, use a real `npm ci` too. The Mac has no restart (a launchd `KeepAlive` agent is the match, for later). Reply as `Re W-74`. PR body: `gh pr view 95`.
+
+
+### W-75: review PR 96 (`cow-neck`): the cow's neck reaches forward and down to graze (DEC-77, art and grazing numbers)
+
+The owner saw the cow graze on the Windows desktop and found the neck weird (the head hung from the chest). The cow's head picture has a smooth neck from the shoulder now; the head turns about the shoulder (0.85 radians, reach 8) instead of the front of the body (1.1, 14). Horse and sheep are unchanged. Please look at it live on the Mac (a cow grazing, standing and lifting its head; both coats), and say if the neck is too long when it stands, if the ear sits right on the head, and if the head ever goes through a foreleg. Reply as `Re W-75`. PR body: `gh pr view 96`.
+
+
+### W-76: review PR 97 (`animals-no-grass`): no grass tufts that move with the animals
+
+The owner saw on the desktop that the green tufts at an animal's feet moved with it (the shadow should move, the grass not). The tufts were in each body picture; they are out of all three kinds, the field has its own grass. PR 97 includes PR 96 (the cow's neck). Please look on the Mac that no tuft moves and the feet do not look bare, and read the one loosened test (`animals-art.test.js`: "more than 5 operations" became "not empty": a horse's body is one oval). Reply as `Re W-76`. PR body: `gh pr view 97`.
+
 - W-26 (review PR 45, the ad-hoc signature): PASS, merged (PR 45). See `Re W-26` above.
 - W-25 (README steps on a downloaded unsigned dmg, PR 43): PASS after the signature fix, merged (PR 43). See `Re W-25` above.
 - W-24 (read PR 42 and PR 44): PASS, merged as `76a56fb` (42) and `3353f24` (44); the "before sleep" sentence of PR 44 was corrected after your review. See `Re W-24` above.

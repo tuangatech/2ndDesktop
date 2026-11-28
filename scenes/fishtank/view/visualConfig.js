@@ -92,7 +92,7 @@ export const visual = {
     sinkSeconds: 6, // from the top of the water to the sand (FR-46)
     swayAmplitude: 1.6, // units
     swaySpeed: 1.9, // radians per second
-    feedLoopSeconds: 2, // "Feed until full" drops a pellet this often, in scene time (D28)
+    feedLoopSeconds: 2, // "Feed everyone" drops a pellet this often, in scene time (D28)
   },
   // Pellets that float in the tank and are collected by a click (FR-3, FR-4).
   floating: {
@@ -115,8 +115,7 @@ export const visual = {
     slots: [0.42, 0.58, 0.3, 0.7], // where on the sand they rest, as fractions of the width
   },
   touch: {
-    labelSeconds: 3, // how long a fish label stays (FR-48)
-    pokeSeconds: 0.5,
+    pokeSeconds: 0.5, // a click on a fish makes it wiggle this long (FR-48; no label since DEC-71)
   },
   // Fish react to the mouse pointer (FR-49, D26). Distances are in units.
   pointer: {
