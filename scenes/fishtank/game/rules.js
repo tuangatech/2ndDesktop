@@ -43,21 +43,37 @@ export function sizeOf(points, cfg = config) {
 }
 
 /**
- * Pellets that appeared since `pelletsUpdatedAt` (FR-1, FR-2). A full tank banks nothing: when the tank is
- * full afterwards the timer restarts at `now`. A clock that went backwards re-anchors to `now` (D9).
- * `lost` counts the pellets that did not fit.
+ * How many pellets may float before no new one appears (DEC-78). The stash and the floating pellets together
+ * feed the fish for `stockDays` (each fish takes `meals.perFishPerDay` a day); the floating ones alone always feed
+ * them for `floatingDays`; a nearly full stash leaves room for only `fullStashFloating` more than its free places;
+ * never more than `maxFloating`. Pellets that already float are never removed.
  */
-export function settlePellets(tank, now, cfg = config) {
-  const { spawnIntervalMs, maxFloating } = cfg.pellets;
+export function floatingCap(state, cfg = config) {
+  const { stockDays, floatingDays, fullStashFloating, maxStash, maxFloating } = cfg.pellets;
+  const perDay = state.fish.length * cfg.meals.perFishPerDay;
+  const { stash } = state.tank;
+  const wanted = Math.max(perDay * floatingDays, perDay * stockDays - stash);
+  const room = Math.max(0, maxStash - stash) + fullStashFloating;
+  return Math.max(0, Math.min(wanted, room, maxFloating));
+}
+
+/**
+ * Pellets that appeared since `pelletsUpdatedAt` (FR-1, FR-2). None appear while `cap` pellets or more float
+ * (`floatingCap`; `maxFloating` when not given). A full tank banks nothing: when the tank is full afterwards the
+ * timer restarts at `now`. A clock that went backwards re-anchors to `now` (D9). `lost` counts the pellets that
+ * did not fit.
+ */
+export function settlePellets(tank, now, cfg = config, cap = cfg.pellets.maxFloating) {
+  const { spawnIntervalMs } = cfg.pellets;
   if (now < tank.pelletsUpdatedAt) {
     return { floatingPellets: tank.floatingPellets, pelletsUpdatedAt: now, spawned: 0, lost: 0 };
   }
   const due = Math.floor((now - tank.pelletsUpdatedAt) / spawnIntervalMs);
-  const room = Math.max(0, maxFloating - tank.floatingPellets);
+  const room = Math.max(0, cap - tank.floatingPellets);
   const spawned = Math.min(due, room);
   const floatingPellets = tank.floatingPellets + spawned;
   const pelletsUpdatedAt =
-    floatingPellets >= maxFloating ? now : tank.pelletsUpdatedAt + due * spawnIntervalMs;
+    floatingPellets >= cap ? now : tank.pelletsUpdatedAt + due * spawnIntervalMs;
   return { floatingPellets, pelletsUpdatedAt, spawned, lost: due - spawned };
 }
 
@@ -90,7 +106,7 @@ export function eggsAvailable(tank, cfg = config) {
 
 /** The whole state brought up to date with the clock. */
 export function settleState(state, now, cfg = config) {
-  const pellets = settlePellets(state.tank, now, cfg);
+  const pellets = settlePellets(state.tank, now, cfg, floatingCap(state, cfg));
   return {
     ...state,
     tank: {

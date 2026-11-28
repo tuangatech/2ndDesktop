@@ -11,7 +11,6 @@ import { seen, startFast, startState, stopFast } from './state.js';
 import { fastDate, monthOf } from './game/fast.js';
 import { smooth } from './game/hash.js';
 
-const hexNumber = (hex) => parseInt(hex.slice(1), 16);
 import { farRidgePicture, hillPicture, midRidgePicture, skyPicture } from './art/landscape.js';
 import { createAnimalView } from './animalView.js';
 import { animalParts, coatKey, hayPicture, legKey, legPieces } from './art/animals.js';
@@ -31,6 +30,7 @@ import {
   lawnGroundPicture,
   treeKey,
 } from './art/trees.js';
+import { hexNumber } from './art/draw.js';
 import { rasterize, spriteOf } from './art/raster.js';
 import {
   CHIMNEY_TOP,

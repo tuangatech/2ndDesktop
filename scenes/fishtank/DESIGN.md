@@ -16,7 +16,7 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, food sinks, and 
 
 - **First minute:** the scene opens in a window with two small fry of different species, four pellets floating in the water, and a short hint in the window that the tank can be moved onto the desktop from the tray icon. The hint stays until the first successful feed.
 - **A normal day:** open the tray menu, read the status line ("2 pellets waiting · 5 in the stash"), choose Collect pellets, then Feed everyone, and watch each fish take a pellet. A fish takes two meals a day, so choosing Feed everyone again later (or at once) gives each fish its second; after that the rest of the day is just watching.
-- **After a week away:** pellets have piled up (at most 16), the fish are drowsy (slower, low in the water) but fine, and recover at the first meal. Nothing is lost except pellets beyond the cap.
+- **After a week away:** pellets have piled up (up to the cap below: 8 for two fish with an empty stash), the fish are drowsy (slower, low in the water) but fine, and recover at the first meal. Nothing is lost except pellets beyond the cap.
 - **Growth:** a fry becomes a juvenile at 100 points (5 pellets) and an adult at 400 points (20 pellets); the size grows smoothly between them, the colours change at the stage thresholds, and a short burst of bubbles marks a new stage. Every 12 pellets fed to the tank give an egg, and a hatched egg is a new fry, up to 8 fish.
 - **What the player never sees:** a fish's name, a hunger bar or a "hungry" count. The fish are told apart by species, size and colour.
 
@@ -49,7 +49,8 @@ All game numbers are in `game/config.js`; the visual numbers (bubbles, sway, dec
 
 | Rule | Value |
 | --- | --- |
-| Pellet spawn | one every 60 minutes, whether or not the app runs, up to 16 floating; a full tank banks nothing (the timer restarts) |
+| Pellet spawn | one every 60 minutes, whether or not the app runs, while fewer float than the cap below; a full tank banks nothing (the timer restarts) |
+| Floating cap | `floatingCap(state)`: the stash and the floating pellets together feed the fish for 2 days, the floating pellets alone for at least 1 day, never more than 32, and only 2 more than the free places of the stash; pellets that already float are never removed (DEC-78; the table below) |
 | Stash | up to 30 |
 | Growth per pellet | 20 points |
 | Stages | fry 0 to 99, juvenile 100 to 399, adult 400 and up (growth stops); the stage is derived from the points and never stored |
@@ -65,6 +66,18 @@ All game numbers are in `game/config.js`; the visual numbers (bubbles, sway, dec
 **Who gets a pellet.** Click on the water and Feed a pellet differ: a click gives it to the nearest fish that may eat; the tray gives it to the fish that has waited longest since its last meal (or since it hatched), because the player cannot aim from the tray.
 
 **Time.** Everything that changes over time is computed from `host.clock`, never from the sum of frame times: the pellets that appeared while the app was closed, the meals that have aged out, drowsiness, and the catch-up at the next start. A once-a-second tick settles the numbers. A clock that goes backwards re-anchors to now.
+
+**Floating cap, by fish and stash** (2 meals a day per fish; `wanted = max(fish × 2, fish × 4 − stash)`, `room = 32 − stash`, cap = the least of `wanted`, `room` and 32):
+
+| Stash | 2 fish | 3 fish | 4 fish | 8 fish |
+| --- | --- | --- | --- | --- |
+| 0 | 8 | 12 | 16 | 32 |
+| 5 | 4 | 7 | 11 | 27 |
+| 10 | 4 | 6 | 8 | 22 |
+| 20 | 4 | 6 | 8 | 12 |
+| 30 (full) | 2 | 2 | 2 | 2 |
+
+With a full stash and 15 floating pellets nothing new appears; the 15 stay, and the count falls as pellets are collected and fed.
 
 **Pacing.** The pellet supply (24 a day) is always larger than the fish may eat (2 each a day, 16 for 8 fish), so the daily limit sets the pace and a visit rarely finds the fish short of food. It is held by `tests/pacing.test.js` and checked with `npm run sim` (30 days, several visit patterns): a visit gives every fish the meals it may take now (two presses of Feed everyone); a player who visits daily at the same hour sees juvenile fish at visit 3 and adults at visit 10, and 8 fish within 20 days (10 in the simulator); one who visits at a different hour each day needs 15 or 16 visits for adults (the test allows 17); one who visits every 12 hours still feeds each fish 2 pellets a day at most; one who presses Feed everyone only once a day gives each fish one meal and takes about twice as long; a player who never visits gets no growth and no eggs; visiting every 3 days still makes progress, only slower.
 
