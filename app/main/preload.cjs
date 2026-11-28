@@ -3,6 +3,10 @@
 // Only a fixed list of functions is exposed. The renderer never gets ipcRenderer itself.
 const { contextBridge, ipcRenderer } = require('electron');
 
+// The generation of the page load (the main process puts it in the URL): record calls carry it, so that a late save of
+// the old scene at a switch is not taken for the new one (app/main/scene-binding.js).
+const generation = Number(new URLSearchParams(globalThis.location?.search ?? '').get('gen'));
+
 contextBridge.exposeInMainWorld('desktop2', {
   getAppInfo: () => ipcRenderer.invoke('app:info'),
   windowMinimize: () => ipcRenderer.send('window:minimize'),
@@ -18,10 +22,10 @@ contextBridge.exposeInMainWorld('desktop2', {
   reportNote: (text) => ipcRenderer.send('diag:note', String(text).slice(0, 2000)),
   // The saved progress of the scene, one record per scene id (docs/03-platform-design.md section 5). No call carries an
   // id: the records are always those of the scene the main process assigned to this page (docs/platform/02 section 4).
-  loadRecord: () => ipcRenderer.invoke('record:load'),
-  saveRecord: (record) => ipcRenderer.send('record:save', record),
+  loadRecord: () => ipcRenderer.invoke('record:load', generation),
+  saveRecord: (record) => ipcRenderer.send('record:save', record, generation),
   // Keeps a record that had to be repaired or replaced next to it (the main process names the file).
-  keepRecordCopy: (record) => ipcRenderer.send('record:keep-copy', record),
+  keepRecordCopy: (record) => ipcRenderer.send('record:keep-copy', record, generation),
   // Tray menu: the main process asks for the scene's lines and items before it opens the menu, and forwards the chosen id.
   onMenuRequest: (callback) => {
     ipcRenderer.on('scene:menu-request', () => ipcRenderer.send('scene:menu', callback()));
