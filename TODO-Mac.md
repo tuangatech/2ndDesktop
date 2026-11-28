@@ -237,6 +237,10 @@ Host code, so it needs a careful read: `app/main/scene-binding.js` (a generation
 
 `game/hash.js` gets `clamp` and `clamp01`; five local copies go; `hexNumber` moves to `art/draw.js`. `game/gait.js` stays without imports (its test pins that). Reply as `Re W-69`. PR body: `gh pr view 90`.
 
+### W-70: review PR 91 (`docs-win-280`): DEC-73 (the Windows limit is 280 MB) and DEC-74 (the dead-page fix is in 0.2), docs only
+
+The owner decided both on 2026-11-28. DEC-73 changes 250 to 280 in `CLAUDE.md`, `docs/00`, `docs/platform/01` (B-4), `docs/platform/05` and `docs/scenes/farmhouse.md`; the Mac stays at 375. DEC-74 moves your finding 1 (`M-12`) into 0.2; the fix is not built yet and will be two PRs with their own `W-n` (a pure module with tests, then the wiring and an e2e test that kills the renderer). Please read both rows for anything wrong, and say if you want a different shape for the hang watchdog (a ping from the page every few seconds is my plan). Reply as `Re W-70`. PR body: `gh pr view 91`.
+
 ## Closed
 
 - W-40 (read PR 60, the lawn, house and truck): PASS, merged in order on 2026-11-27 (PRs 60 to 66, PR 66 as `b65ee20`). The two defects and the look points of `Re W-40 to W-46` are fixed in PR 67 (W-47). See `Re W-40 to W-46` above.
