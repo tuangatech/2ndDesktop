@@ -7,7 +7,7 @@
 // `kinds` are those of the `weather@1` data kind: clear, partly, cloudy, fog, drizzle, rain, snow, storm.
 
 import { HOME_LATITUDE, MAX_SHIFT_DEGREES, keyed, northernDay, seasonAt } from './season.js';
-import { lerp, smooth, unit } from './hash.js';
+import { clamp01, lerp, smooth, unit } from './hash.js';
 
 export const KINDS = ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm'];
 export const BLOCK_HOURS = 4;
@@ -144,10 +144,10 @@ function blockWeather(seed, dayIndex, block, dayOfYear, latitude) {
   const noise = (n) => (unit(seed, dayIndex, block, n) - 0.5) * 0.2;
   return {
     kind,
-    cloud: Math.max(0, Math.min(1, look.cloud + noise(2))),
+    cloud: clamp01(look.cloud + noise(2)),
     precipitation: look.rain === 0 ? 0 : Math.max(0.1, Math.min(1, look.rain * (1 + noise(3) * 2))),
-    fog: Math.max(0, Math.min(1, look.fog)),
-    wind: Math.max(0, Math.min(1, look.wind + noise(4))),
+    fog: clamp01(look.fog),
+    wind: clamp01(look.wind + noise(4)),
   };
 }
 
@@ -213,7 +213,7 @@ export function snowCoverAt(seed, when, latitude = HOME_LATITUDE) {
     );
     if (weather.kind === 'snow') cover += 0.35 * weather.precipitation + 0.1;
     else if (weather.temperature > 0) cover -= 0.012 * weather.temperature;
-    cover = Math.max(0, Math.min(1, cover));
+    cover = clamp01(cover);
   }
   return cover;
 }

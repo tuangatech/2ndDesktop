@@ -12,9 +12,12 @@
 // and on any of them alpha?, and stroke? and width? on a rect or an ellipse.
 // A fill is a '#rrggbb' colour or a vertical gradient {y0, y1, stops: [[offset, '#rrggbb', alpha], ...]}.
 
+/** A '#rrggbb' colour as the number Pixi takes. */
+export const hexNumber = (hex) => parseInt(hex.slice(1), 16);
+
 /** '#rrggbb' and an alpha as a CSS colour. */
 export function rgba(hex, alpha = 1) {
-  const v = parseInt(hex.slice(1), 16);
+  const v = hexNumber(hex);
   return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${alpha})`;
 }
 
