@@ -67,6 +67,10 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 The owner saw a night picture: the lit window on the right (down-right, x 1127 to 1167) was drawn over a holly (the lit windows are over the grade, so over any bush that reaches them), and the tulips were too tall. The hollies are now at x 895, 1214 and 1288 (clear of both lower windows, with their glow), the tulip stem is 20 units (was 28) and the size 0.95 (was 1.1). `art/garden.js` now exports the places and sizes, and `tests/garden.test.js` fails if a holly or a tulip reaches a window. **Added (the owner asked if the windows were behind the porch):** the lit glass is also cut where the porch roof's edge, the rails, the columns and the pot of mums stand in front of it (`art/house.js` `porchFrontRects`, `game/cut.js` `visibleParts`; rectangles, no mask, because a mask texture grew with the window size and the contract test caught it); the door lamp is not cut. Please look at a retina picture at night (the lower windows: the glass should show only between the roof's edge, the rails and the columns; a lit window beside a holly) and by day, and reply as `Re W-81`. PR body: `gh pr view 102`.
 
+### W-82: review PR 103 (`gc-fix`): Pixi's texture garbage collector off, the animals no longer vanish (DEC-82)
+
+The owner moved the dev kit's clock and after a while saw only the animals' shadows. **Cause:** Pixi's `GCSystem` unloads a texture nothing has drawn for 60 s and uploads it again from its image; our textures have no image (`releaseAtlasImage`, `rasterize` closes the bitmap), so a texture that came back was empty. It is not a dev kit bug: in a real session the animals asleep in the barn all night (also the owl by day, the birds between flights, tulips in summer, rain on a dry day) came back invisible, and the 8-hour run would have shown it. **Fix:** `gcActive: false` in `app/page/main.js`. New e2e test (`renderer.gc.enabled` is false; it fails without the change). Reproduced here with the clock at 02:00 for 110 s, then 12:00: shadows only before, everything after. Please (1) read the diff (one line and a test), (2) on the Mac run the same: dev kit or `debug.setTime` to night, wait 2 minutes, then noon, and see that the animals, the sun and the owl/birds come back; also the fish tank after 2 minutes hidden (it shares the page), (3) measure memory once (nothing should grow: the same textures, only never unloaded), and reply as `Re W-82`. PR body: `gh pr view 103`.
+
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
@@ -150,4 +154,4 @@ The owner saw a night picture: the lit window on the right (down-right, x 1127 t
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-81 (M ids are the Mac's).
+Highest ids used: W-82 (M ids are the Mac's).
