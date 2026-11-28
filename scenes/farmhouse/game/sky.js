@@ -1,12 +1,11 @@
 // The sky, the light and the weather as the scene shows them (docs/scenes/farmhouse.md section 5, items 1, 2, 10 and 11).
 // Pure, no Pixi and no clock: the moment, the sun and the weather go in, plain numbers and colours come out, and the
 // scene only draws them. So every look of the sky can be tested without a screen.
-import { lerp, smooth, unit } from './hash.js';
+import { clamp01, lerp, smooth, unit } from './hash.js';
 import { stormness } from './weather.js';
 
 const MIN = 60_000;
 const DAY = 86_400_000;
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 const toRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const toHex = (c) =>

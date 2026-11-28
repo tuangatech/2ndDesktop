@@ -12,7 +12,7 @@
 // brown horse overlapped on a 16:9 screen, `Re W-47`).
 
 import { progressOf, visibility, walked } from './barn.js';
-import { lerp, smooth, unit } from './hash.js';
+import { clamp, lerp, smooth, unit } from './hash.js';
 import { NOMINAL, roam } from './roam.js';
 
 // Each animal roams a wide zone of the field (R6, DEC-66). The two horses have the left and right halves of the width and
@@ -94,8 +94,6 @@ export const HAY = Object.freeze({ gather: 20, eat: 60, leave: 20, pause: 30, sp
 
 /** The size of an animal at a depth: about half at the fence to 1.5 times at the bottom of the screen (R7). */
 export const depthScale = (depth) => 0.5 + depth;
-
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** Where the animals sleep or shelter: near home, a seeded spot for the day. */
 function restSpot(seed, spec, index, centre, dayIndex) {

@@ -5,7 +5,7 @@
 // The barn stands at the back of the field, at the left edge of what is on the screen. Where it is and where its door is
 // are the scene's (the screen's shape moves it); this file has what is the same for every screen.
 
-import { smooth } from './hash.js';
+import { clamp01, smooth } from './hash.js';
 import { stormness } from './weather.js';
 
 /** The barn's own picture and where the animals go in. Design units, as in layout.js; x from the barn's left edge. */
@@ -39,8 +39,6 @@ export const ORDER = Object.freeze({
 const SPAN = 0.35;
 /** The part of the walk spent walking; the rest is the fade in the doorway. */
 const WALK_SHARE = 0.93;
-
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 /**
  * How much the animals want shelter, 0 to 1: the night (it falls and rises over the hour of dusk or dawn) or a storm (it
