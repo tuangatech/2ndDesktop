@@ -7,7 +7,10 @@ const HOUR = 60 * 60 * 1000;
 export const config = {
   pellets: {
     spawnIntervalMs: HOUR, // a new floating pellet appears this often (FR-1)
-    maxFloating: 16, // FR-2
+    maxFloating: 32, // FR-2: the most that may float; `floatingCap` gives the cap for the fish and the stash (DEC-78)
+    stockDays: 2, // the stash and the floating pellets together feed the fish this many days (DEC-78)
+    floatingDays: 1, // the floating pellets alone feed the fish this many days, however full the stash is
+    fullStashFloating: 2, // with a full stash, this many pellets may float
     maxStash: 30, // FR-5
     startFloating: 4, // a new tank starts with this many floating pellets (FR-16)
   },
@@ -39,6 +42,9 @@ const TUNABLE = {
   'pellets.spawnIntervalMs': [60 * 1000, 24 * HOUR],
   'pellets.maxFloating': [1, 64],
   'pellets.maxStash': [1, 200],
+  'pellets.stockDays': [1, 10],
+  'pellets.floatingDays': [1, 10],
+  'pellets.fullStashFloating': [0, 16],
   'growth.pointsPerPellet': [1, 200],
   'growth.juvenileAt': [10, 1000],
   'growth.adultAt': [20, 5000],

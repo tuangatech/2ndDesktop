@@ -256,7 +256,7 @@ describe('repairState and migrate', () => {
 
   it('clamps counts into their caps and fills missing values, keeping the fish', () => {
     const cases = [
-      [(s) => (s.tank.floatingPellets = 17), (r) => r.tank.floatingPellets === 16],
+      [(s) => (s.tank.floatingPellets = 33), (r) => r.tank.floatingPellets === 32],
       [(s) => (s.tank.stash = 31), (r) => r.tank.stash === 30],
       [(s) => (s.tank.stash = -1), (r) => r.tank.stash === 0],
       [(s) => (s.tank.stash = 'x'), (r) => r.tank.stash === 0],

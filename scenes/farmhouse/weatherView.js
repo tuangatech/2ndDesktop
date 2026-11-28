@@ -5,6 +5,7 @@
 // added up from frame to frame and a pause or a jump of the clock makes no difference. Only the clouds' give-way to the
 // pointer is eased with the frame time, which is cosmetic and does not touch the clock.
 import { Graphics, Sprite } from 'pixi.js';
+import { KIND, fallAt } from './game/falling.js';
 import { unit } from './game/hash.js';
 import { stormness } from './game/weather.js';
 import { CLOUDS, blend, cloudStrengths, fogAt, gradeAt, lightningDim } from './game/sky.js';
@@ -23,17 +24,15 @@ import {
   sunPicture,
   vignettePicture,
 } from './art/weather.js';
+import { hexNumber } from './art/draw.js';
 import { rasterize, spriteOf } from './art/raster.js';
 
 const W = DESIGN.width;
 const H = DESIGN.height;
-/** The four falling things: each number is both the kind of the motion (`fall`) and a salt of the seeded positions. */
-const KIND = Object.freeze({ rain: 61, snow: 62, leaves: 63, petals: 64 });
 /** The most of each falling thing the scene ever has (the caps of `fallingAt`). */
 const POOL = { rain: 420, snow: 360, leaves: 36, petals: 50 };
 
 const mod = (v, m) => ((v % m) + m) % m;
-const hexNumber = (hex) => parseInt(hex.slice(1), 16);
 
 /**
  * @param {{renderer: import('pixi.js').Renderer, layers: Record<string, Container>, seed: number}} options
@@ -123,35 +122,19 @@ export function createWeatherView({ renderer, layers, seed }) {
   layers.grade.addChildAt(haze, 1);
   layers.grade.addChildAt(vignette, 2);
 
-  /** A falling thing's place at a time: from its index and the clock only. */
+  /** A falling thing's place at a time: from its index and the clock only (game/falling.js). */
   function fall(sprite, i, t, kind, wind) {
-    const u1 = unit(seed, i, kind, 1);
-    const u2 = unit(seed, i, kind, 2);
-    const u3 = unit(seed, i, kind, 3);
-    let speed;
-    let drift;
-    if (kind === KIND.rain) {
-      speed = 760 + u3 * 200; // rain
-      drift = wind * 240;
-    } else if (kind === KIND.snow) {
-      speed = 50 + u3 * 45; // snow
-      drift = wind * 60 + Math.sin(t * 0.7 + i) * 14;
-    } else {
-      speed = 32 + u3 * 30; // leaves and petals
-      drift = wind * 90 + Math.sin(t * 0.9 + i * 1.7) * 38;
-    }
-    const x = mod(u1 * (W + 300) + drift * t, W + 300) - 150;
-    const y = mod(u2 * (H + 80) + speed * t, H + 80) - 40;
+    const { x, y, slope, u2, u3 } = fallAt(seed, i, kind, t, wind);
     sprite.position.set(x, y);
     if (kind === KIND.rain) {
-      sprite.rotation = Math.atan2(drift, speed) * -1;
+      sprite.rotation = -Math.atan(slope);
       sprite.scale.set(0.7 + u3 * 0.5);
       sprite.alpha = 0.3 + u2 * 0.3;
     } else if (kind === KIND.snow) {
       sprite.scale.set(0.4 + u3 * 0.7);
       sprite.alpha = 0.6 + u2 * 0.4;
     } else {
-      sprite.rotation = t * (0.8 + u3) + i;
+      sprite.rotation = t * (0.45 + u3 * 0.5) + i;
       sprite.scale.set(0.8 + u3 * 0.7);
       sprite.alpha = 0.9;
     }
@@ -204,7 +187,9 @@ export function createWeatherView({ renderer, layers, seed }) {
         const s = strengths[i];
         c.sprite.visible = s > 0.02;
         if (!c.sprite.visible) return;
-        const baseX = mod(c.start * span + (c.speed + weather.wind * 14) * t, span) - 350;
+        // The wind pushes the clouds as an offset (not a speed times the clock: that would move them a screen width a frame
+        // whenever the wind changes, game/falling.js).
+        const baseX = mod(c.start * span + c.speed * t + weather.wind * 150, span) - 350;
         let want = 0;
         if (pointer) {
           const dx = baseX - pointer.x;
