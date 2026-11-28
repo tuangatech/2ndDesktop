@@ -58,7 +58,20 @@ describe('R23 the birds: when they fly', () => {
 });
 
 describe('R23 the birds: the flight', () => {
-  it('has two birds, a robin and a blue jay, one behind the other, crossing the whole width', () => {
+  it('is two robins in some flights and two blue jays in others, never one of each', () => {
+    const seen = new Set();
+    for (let slot = 0; slot < 60; slot++) {
+      const s = nextFlight(slot * BIRDS.period) + 10;
+      const { birds } = at(s);
+      if (birds.length === 2) {
+        expect(birds[0].kind).toBe(birds[1].kind);
+        seen.add(birds[0].kind);
+      }
+    }
+    expect([...seen].sort()).toEqual([...KINDS].sort());
+  });
+
+  it('has two birds of one kind, one behind the other, crossing the whole width', () => {
     const start = nextFlight(0);
     let both = 0;
     let minX = Infinity;
@@ -67,7 +80,8 @@ describe('R23 the birds: the flight', () => {
       const { birds } = at(s);
       if (birds.length === 2) {
         both++;
-        expect(birds.map((b) => b.kind).sort()).toEqual([...KINDS].sort());
+        expect(birds[0].kind).toBe(birds[1].kind);
+        expect(KINDS).toContain(birds[0].kind);
         expect(birds[0].facing).toBe(birds[1].facing);
         // The second is behind the first, on the side it came from.
         const gap = (birds[0].x - birds[1].x) * birds[0].facing;

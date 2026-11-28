@@ -1,4 +1,4 @@
-// The two birds (docs/scenes/farmhouse.md rule R23, DEC-80): a robin and a blue jay that cross the sky once in about twenty
+// The two birds (docs/scenes/farmhouse.md rule R23, DEC-80): two robins or two blue jays (a flight is one kind, never one of each) that cross the sky once in about twenty
 // minutes by day, one chasing the other, climbing and dropping as they go. Pure, like the other rules: everything is a
 // function of the moment, the seed and the weather (R1), nothing is added up from frame to frame and nothing steps.
 
@@ -24,7 +24,7 @@ export const BIRDS = Object.freeze({
   beats: { robin: 2.4, jay: 2 },
 });
 
-/** The kinds, the one in front first (it changes from flight to flight). */
+/** The kinds: each flight is two birds of one of them. */
 export const KINDS = Object.freeze(['robin', 'jay']);
 
 /** The flight that is going on at this moment: how many seconds into it, and the slot it belongs to; null between flights. */
@@ -80,12 +80,11 @@ export function birdsAt(ms, { seed, nightness, weather }) {
   const facing = unit(seed, 72, slot) < 0.5 ? 1 : -1;
   const base = 330 + unit(seed, 73, slot) * 150;
   const phase = unit(seed, 74, slot) * TAU;
-  const first = unit(seed, 75, slot) < 0.5 ? 0 : 1;
+  const kind = KINDS[unit(seed, 75, slot) < 0.5 ? 0 : 1];
   const birds = [];
   for (let i = 0; i < 2; i++) {
     const p = (into - i * BIRDS.lag) / BIRDS.crossing;
     if (p <= 0 || p >= 1) continue; // not yet in, or already out
-    const kind = KINDS[(first + i) % 2];
     const along = -BIRDS.margin + p * (BIRDS.width + 2 * BIRDS.margin);
     const { y, slope } = path(p, base + i * 12, phase);
     const flap = (into * BIRDS.beats[kind] + i * 0.37) % 1;
