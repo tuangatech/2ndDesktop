@@ -6,6 +6,7 @@ import {
   WINDOW_RECTS,
   drivePicture,
   housePicture,
+  porchFrontRects,
   truckPicture,
 } from '../art/house.js';
 import { WINDOWS } from '../game/clockRules.js';
@@ -69,6 +70,29 @@ describe('the house art', () => {
             ? { x: op.x - op.rx, y: op.y - op.ry, w: 2 * op.rx, h: 2 * op.ry }
             : null;
       if (box) expect(inside(truck, box)).toBe(true);
+    }
+  });
+});
+
+describe('the porch in front of the lit windows', () => {
+  it('lists the roof, the edge, the rails, the columns and the pot, with real sizes', () => {
+    const rects = porchFrontRects();
+    expect(rects.length).toBeGreaterThan(10);
+    for (const r of rects) {
+      expect(r.w).toBeGreaterThan(0);
+      expect(r.h).toBeGreaterThan(0);
+      expect(Object.values(r).every(Number.isFinite)).toBe(true);
+    }
+    // The roof and its edge stand over the top of the lower windows, the rails across them.
+    const down = WINDOW_RECTS['down-right'];
+    const over = (y) =>
+      rects.some((r) => r.x < down.x + down.w && r.x + r.w > down.x && r.y <= y && r.y + r.h >= y);
+    expect(over(down.y + 2)).toBe(true);
+    expect(over(down.y + 28)).toBe(true);
+    // The upper windows are above it all.
+    for (const id of ['up-left', 'up-mid', 'up-right']) {
+      const w = WINDOW_RECTS[id];
+      expect(rects.every((r) => r.y >= w.y + w.h)).toBe(true);
     }
   });
 });

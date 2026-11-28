@@ -32,6 +32,7 @@ import {
   treeKey,
 } from './art/trees.js';
 import { hexNumber } from './art/draw.js';
+import { clipRect, visibleParts } from './game/cut.js';
 import { rasterize, spriteOf } from './art/raster.js';
 import {
   CHIMNEY_TOP,
@@ -41,6 +42,7 @@ import {
   WINDOW_RECTS,
   drivePicture,
   housePicture,
+  porchFrontRects,
   truckPicture,
 } from './art/house.js';
 
@@ -174,21 +176,32 @@ export default async function create(host) {
   // The lit windows: a warm glass over the dark glass of the house, drawn with its glow, its alpha the light of the window
   // (rule R3). Six small Graphics; nothing is drawn again.
   const lights = {};
-  const lightOf = (r, bars) => {
+  // The glass is drawn over the grade (so the windows stay bright at night) and so over everything; the parts that the porch's
+  // roof, rails, columns and pot stand in front of are left out, as they are by day (`visibleParts`).
+  const porchFront = porchFrontRects();
+  const lightOf = (r, bars, cut = true) => {
     const g = new Graphics();
-    g.roundRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 7).fill({ color: GLASS.lit, alpha: 0.18 });
-    g.roundRect(r.x, r.y, r.w, r.h, 3).fill(GLASS.lit);
+    const halo = { x: r.x - 5, y: r.y - 5, w: r.w + 10, h: r.h + 10 };
+    const hidden = cut ? porchFront : [];
+    for (const p of visibleParts(halo, hidden))
+      g.rect(p.x, p.y, p.w, p.h).fill({ color: GLASS.lit, alpha: 0.18 });
+    const parts = visibleParts(r, hidden);
+    for (const p of parts) g.rect(p.x, p.y, p.w, p.h).fill(GLASS.lit);
     if (bars) {
-      g.rect(r.x, r.y + r.h * 0.42, r.w, r.h * 0.58).fill({ color: GLASS.litLow, alpha: 0.55 });
-      g.rect(r.x + r.w / 2 - 1.5, r.y, 3, r.h).fill(0xefe9da);
-      g.rect(r.x, r.y + r.h * 0.42, r.w, 3).fill(0xefe9da);
+      const inParts = (b) => parts.map((p) => clipRect(b, p)).filter(Boolean);
+      for (const b of inParts({ x: r.x, y: r.y + r.h * 0.42, w: r.w, h: r.h * 0.58 }))
+        g.rect(b.x, b.y, b.w, b.h).fill({ color: GLASS.litLow, alpha: 0.55 });
+      for (const b of inParts({ x: r.x + r.w / 2 - 1.5, y: r.y, w: 3, h: r.h }))
+        g.rect(b.x, b.y, b.w, b.h).fill(0xefe9da);
+      for (const b of inParts({ x: r.x, y: r.y + r.h * 0.42, w: r.w, h: 3 }))
+        g.rect(b.x, b.y, b.w, b.h).fill(0xefe9da);
     }
     g.visible = false;
-    layers.grade.addChild(g); // over the grade, so that the windows stay bright at night
+    layers.grade.addChild(g);
     return g;
   };
   for (const [id, r] of Object.entries(WINDOW_RECTS)) lights[id] = lightOf(r, true);
-  lights.door = lightOf(DOOR_GLASS, false);
+  lights.door = lightOf(DOOR_GLASS, false, false); // the lamp over the door is not cut: it is not behind the roof's edge
 
   // The chimney smoke: six puffs that rise, drift and thin out, each on its own point of a nine-second cycle taken from
   // the clock; the amount (rule R4) is the alpha of them all.

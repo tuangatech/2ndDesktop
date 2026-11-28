@@ -52,6 +52,37 @@ export const GLASS = Object.freeze({ lit: '#efd9a0', litLow: '#d9b66c', dark: '#
  * @param {number} snowCover  0 to 1: snow on the two roofs, the porch deck and the bushes
  */
 export function housePicture(snowCover = 0, seed = 5) {
+  return makePicture(HOUSE_STRIP, buildHouse(snowCover, seed).ops);
+}
+
+/** The part of the design the house picture covers. */
+const HOUSE_STRIP = Object.freeze({ x: 560 + X, y: 300, width: 520, height: 300, resolution: 1 });
+
+/**
+ * What stands in front of the lit windows, as rectangles (design units): the porch roof and its edge, the rails with their
+ * balusters, the columns and the pot of mums, each by its bounding box. The scene cuts the lit glass by them (the glass is
+ * drawn over the grade, so over everything), so the windows stay behind the porch as they are by day.
+ * @returns {{x: number, y: number, w: number, h: number}[]}
+ */
+export function porchFrontRects() {
+  const { ops, porchFront } = buildHouse(0, 5);
+  return ops.slice(porchFront[0], porchFront[1]).map((op) => {
+    if (op.t === 'rect') return { x: op.x, y: op.y, w: op.w, h: op.h };
+    if (op.t === 'ellipse') return { x: op.x - op.rx, y: op.y - op.ry, w: 2 * op.rx, h: 2 * op.ry };
+    const nums = op.d.match(/-?[\d.]+/g).map(Number); // a path: M x y L x y ...
+    const xs = nums.filter((_, i) => i % 2 === 0);
+    const ys = nums.filter((_, i) => i % 2 === 1);
+    const pad = (op.width ?? 0) / 2;
+    return {
+      x: Math.min(...xs) - pad,
+      y: Math.min(...ys) - pad,
+      w: Math.max(...xs) - Math.min(...xs) + 2 * pad,
+      h: Math.max(...ys) - Math.min(...ys) + 2 * pad,
+    };
+  });
+}
+
+function buildHouse(snowCover, seed) {
   const rng = makeRng(seed);
   const snow = (c, k = 1) => mix(c, SNOW, Math.max(0, Math.min(1, snowCover)) * 0.7 * k);
   const L = 650 + X;
@@ -144,6 +175,9 @@ export function housePicture(snowCover = 0, seed = 5) {
     }),
     rect(784 + X, 566, 62, 8, '#a99e87', { rx: 3 }),
     rect(790 + X, 573, 50, 7, '#9a8f79', { rx: 3 }),
+  );
+  const porchFrom = ops.length; // from here to the pot of mums, what stands in front of the lit windows
+  ops.push(
     path(
       shift('M 612 512 L 650 480 L 970 480 L 1008 512 Z'),
       gradient(480, 512, snow('#9a9893', 0.8), snow('#74716d', 0.5)),
@@ -178,6 +212,7 @@ export function housePicture(snowCover = 0, seed = 5) {
     ball(932 + X, 535, 6, '#c2692f'),
     ball(928 + X, 530, 5.5, '#e0b44a'),
   );
+  const porchTo = ops.length;
 
   // The bushes along the foundation (evergreen, so the same all year; snow lies on top).
   for (let i = 0; i < 18; i++) {
@@ -192,7 +227,7 @@ export function housePicture(snowCover = 0, seed = 5) {
       ),
     );
   }
-  return makePicture({ x: 560 + X, y: 300, width: 520, height: 300, resolution: 1 }, ops);
+  return { ops, porchFront: [porchFrom, porchTo] };
 }
 
 /** The gravel drive that leaves the porch steps and runs out to the right, with its stones. */
