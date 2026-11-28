@@ -183,10 +183,15 @@ export default async function create(host) {
     const g = new Graphics();
     const halo = { x: r.x - 5, y: r.y - 5, w: r.w + 10, h: r.h + 10 };
     const hidden = cut ? porchFront : [];
+    // A piece that is the whole rectangle (nothing stands in front of it, as with the door lamp) keeps its rounded corners.
+    const shape = (p, whole, radius) =>
+      p.w === whole.w && p.h === whole.h
+        ? g.roundRect(p.x, p.y, p.w, p.h, radius)
+        : g.rect(p.x, p.y, p.w, p.h);
     for (const p of visibleParts(halo, hidden))
-      g.rect(p.x, p.y, p.w, p.h).fill({ color: GLASS.lit, alpha: 0.18 });
+      shape(p, halo, 7).fill({ color: GLASS.lit, alpha: 0.18 });
     const parts = visibleParts(r, hidden);
-    for (const p of parts) g.rect(p.x, p.y, p.w, p.h).fill(GLASS.lit);
+    for (const p of parts) shape(p, r, 3).fill(GLASS.lit);
     if (bars) {
       const inParts = (b) => parts.map((p) => clipRect(b, p)).filter(Boolean);
       for (const b of inParts({ x: r.x, y: r.y + r.h * 0.42, w: r.w, h: r.h * 0.58 }))
