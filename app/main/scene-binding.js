@@ -8,7 +8,10 @@
 /** @param {(id: unknown) => boolean} isValidId */
 export function createSceneBinding(isValidId) {
   // Keyed by the page's web contents, so a page that is closed and made again (a mode switch) starts unassigned.
+  // Each assignment has a generation, a number that grows: the page that is loaded for it carries the number (its URL),
+  // and a call that carries an older one comes from the document that is being replaced, not from the new scene.
   const assigned = new WeakMap();
+  let counter = 0;
   return {
     /**
      * Sets the scene of `owner`; only the main process calls this. A later call replaces the id (the scene switch of
@@ -17,10 +20,20 @@ export function createSceneBinding(isValidId) {
      */
     assign(owner, id) {
       if (!isValidId(id)) return false;
-      assigned.set(owner, id);
+      assigned.set(owner, { id, generation: ++counter });
       return true;
     },
-    /** The scene id of `owner`, or null when the main process has not assigned one. */
-    get: (owner) => assigned.get(owner) ?? null,
+    /** The generation of the last assignment of `owner` (to put in the page's URL), or null. */
+    generationOf: (owner) => assigned.get(owner)?.generation ?? null,
+    /**
+     * The scene id of `owner`, or null when the main process has not assigned one, or when `generation` is given and is
+     * not the one of the last assignment: a late call of the old document at a scene switch must not reach the new scene.
+     */
+    get(owner, generation) {
+      const entry = assigned.get(owner);
+      if (!entry) return null;
+      if (generation !== undefined && generation !== entry.generation) return null;
+      return entry.id;
+    },
   };
 }
