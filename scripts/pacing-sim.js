@@ -11,6 +11,7 @@ import {
   collect,
   eggsAvailable,
   feed,
+  floatingCap,
   hatchEgg,
   newFish,
   newTankState,
@@ -56,7 +57,7 @@ export function simulate(visitHours, { days = 30, seed = 1, cfg = config } = {})
     if (hours > days * 24) return;
     const now = start + hours * HOUR;
     result.visits = index + 1;
-    result.pelletsLost += settlePellets(state.tank, now, cfg).lost;
+    result.pelletsLost += settlePellets(state.tank, now, cfg, floatingCap(state, cfg)).lost;
     state = settleState(state, now, cfg);
     if (state.fish.every((fish) => !canEat(fish, now, cfg))) result.visitsFoundEveryoneFed++;
 
