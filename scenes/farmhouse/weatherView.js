@@ -137,7 +137,7 @@ export function createWeatherView({ renderer, layers, seed }) {
       speed = 50 + u3 * 45; // snow
       drift = wind * 60 + Math.sin(t * 0.7 + i) * 14;
     } else {
-      speed = 20 + u3 * 20; // leaves and petals (DEC-78: about a third slower than before)
+      speed = 20 + u3 * 20; // leaves and petals (DEC-79: about a third slower than before)
       drift = wind * 60 + Math.sin(t * 0.7 + i * 1.7) * 26;
     }
     const x = mod(u1 * (W + 300) + drift * t, W + 300) - 150;
