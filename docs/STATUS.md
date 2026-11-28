@@ -80,7 +80,7 @@ The pictures were taken twice on the Windows machine and the hashes were identic
 - Same counts as Windows at every step: 341 and 38 at the import, 356 and 38 after the rename and the move (26 e2e in `scenes/fishtank/tests/`). Lint and format clean. `npm run dist:test` builds an unsigned arm64 dmg; the app starts from it, copies the saved tank from `fish-tank`, and leaves the old folder unchanged.
 - Desktop picture: `a2e0342be199455d6e3f01c46f59e7637bbc2a746b829d25afbabce922e4be7c`, stable, unchanged by the rename and the move. **Since 2026-11-26 it has two values on this Mac** (three displays are attached now; not proven to be the cause): `6a78f6d1c29c6a3f131e4f677dd31bab16463563889b42091904d879ac401a34` in 9 of 10 runs and `a2e0342b...` once. It was the same at the old commit `1a07252`, at `main` and at PR 28, so the code did not move it. Working rule on the Mac: one of the two values, and the same at the old and the new commit on the same day.
 - **Window picture: one of two values on this Mac**, not predictable between runs. Import and old checkout: `1d1d14fc…d8cc` or `044576b4…57be`. After the rename and the move (strip says "2ndDesktop"): `a7bc21be9ed5e7493b298e79852427e26b3f6a383f241c32cf58cafec746c245` or `d6fd2e7e8478b812de9a26e1ef4b923769bf3598ea2b93e5aebe3eb21f196367`. The two differ by at most 12 of 255 in nearly every pixel (a tone shift). The proof on the Mac is therefore "one of the two known values". Cause not known.
-- Not seen yet (the session has no permission to read the menu bar or the screen): the menu bar title, the tray icon, the unsigned "Not Opened" first open. Owner to look.
+- The menu bar title, the tray icon and the unsigned "Not Opened" first open were looked at by the owner on 2026-11-28: all as expected (see "Closing v0.2").
 
 ## Open hand checks
 
@@ -90,7 +90,7 @@ The pictures were taken twice on the Windows machine and the hashes were identic
 
 **Main display switch (owner, 2026-11-26, three screens, installed build):** after "Make this my main display" in Windows the scene is on the new main screen and the tray menu still works (collecting pellets). PASS. Not yet tried: unplugging a screen, a resolution change, and a scene on a screen that is not the main one (the app uses only the primary display; the cover check also looks only at it).
 
-Still open on Windows: unplugging a display or changing its resolution, launch at login (with the installed build). Open on the Mac: the menu bar and tray icon by eye, the Dock, the first open of a downloaded unsigned build, and the F11 pause (Mac session, W-7).
+Still open on Windows: unplugging a display or changing its resolution, launch at login (with the installed build). The Mac's menu bar and tray icon, Dock, first open of an unsigned build and F11 were checked by the owner on 2026-11-28 (see "Closing v0.2").
 
 **Windows, the farm house on the desktop (owner, 2026-11-28, `npm start` from `main`; results as the owner reported them):**
 - PASS: the scene sits behind the desktop icons, the icons stay visible and clicks on them work; the display scale at 150% and at 100% (the picture fills the screen, not blurry, not cropped); the tray menu opened while the scene runs (no stutter by feel).
@@ -114,7 +114,7 @@ The features of the v0.2 row are all merged. What stands between here and the ta
 
 **Hand checks (owner at the keyboard)**
 - Windows, `npm start` or the installed build: sleep across a sunset (lights on, animals in the barn, nothing frozen); the 8-hour run; the barn "next day"; launch at login; unplug a display or change its resolution in desktop mode, and a scene on a screen that is not the main one (B-30). The covered-desktop pause: maximize a window for 70 seconds or more and look in `desktop-spike.log` for `desktop is covered: pausing` and `desktop is visible: resuming` (the owner saw it work but the log could not confirm it).
-- Mac: the menu bar and the tray icon, the Dock, the first open of a downloaded unsigned build, F11, About above an always-on-top tank window, a real sleep and wake, the 4-hour run (B-31, B-45).
+- Mac: done by the owner on 2026-11-28: the menu bar (tray) icon and the Dock icon are good, the first open of a downloaded unsigned build (System Settings, Privacy & Security, Open Anyway twice, as the README says), F11 and Fn F11, and a run on the charger and on the battery. Still open: About above an always-on-top tank window, a real sleep and wake, the `desktop is visible: resuming` line after a covered desktop, the 4-hour run (B-31, B-45).
 - Looks: the owl on the roof and the trees (PR 94), the cow's neck at grass (PR 96), the leaves' speed now that they no longer jump (DEC-79: the Mac suggests trying the old 32 to 62 units a second if 24 to 44 is too slow), the tulips and the berries, the soft hill on a retina screen, the cow and the brown horse overlapping now and then (B-22).
 
 **Decisions (owner)**
