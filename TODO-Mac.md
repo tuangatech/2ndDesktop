@@ -264,6 +264,11 @@ The owner decided both on 2026-11-28. DEC-73 changes 250 to 280 in `CLAUDE.md`, 
 - W-29 (read PR 48, no `&` in a scene name): PASS, merged as `76385f0`. See `Re W-29` above.
 - W-28 (review PR 47, the lock screen and suspend as two reasons): PASS, merged as `a78f8d8`; a real sleep and wake is still a hand check. See `Re W-28` above.
 - W-27 (read PR 46, DEC-54): PASS, merged as `ecbe9e9`. See `Re W-27` above.
+
+### W-71: review PR 92 (`page-recovery`): the dead-page fix (DEC-74, your finding 1 `M-12`)
+
+One PR instead of the two I announced in `W-70`: the pure module alone (`app/main/page-recovery.js`) would be dead code until the wiring, so the module, `app/main/page-watch.js`, the wiring in `main.js` and the e2e test are together (about 600 lines, half of it tests). A renderer that is gone (killed, crashed, out of memory) is loaded again after 0.5 s, then 3 s; the third failure of one scene inside ten minutes makes the bundled tank the active scene (written to `settings.json`); if the tank itself fails, the page is tried every minute. A hung page: every 10 s the main process asks the page `executeJavaScript('1')`; three silent answers of 8 s end the renderer and the recovery follows. Nothing is asked during a scene switch, with DevTools open, or for 30 s after resume or unlock. Please read for: (1) a hang that comes back to life on its own after 24 s is ended anyway, is that too fast for a slow Mac after sleep (the grace is 30 s from `resume` and `unlock-screen`)? (2) does `forcefullyCrashRenderer` end a stuck renderer on macOS, or should `process.kill(pid)` come first? (3) on the Mac, `npm run verify`, and by hand: `kill` the renderer of `Electron Helper (Renderer)` and see the scene come back. Not covered: restart after a crash of the main process (`Re M-14`). `docs/platform/03` still says "not built yet" until PR 91 lands. Reply as `Re W-71`. PR body: `gh pr view 92`.
+
 - W-26 (review PR 45, the ad-hoc signature): PASS, merged (PR 45). See `Re W-26` above.
 - W-25 (README steps on a downloaded unsigned dmg, PR 43): PASS after the signature fix, merged (PR 43). See `Re W-25` above.
 - W-24 (read PR 42 and PR 44): PASS, merged as `76a56fb` (42) and `3353f24` (44); the "before sleep" sentence of PR 44 was corrected after your review. See `Re W-24` above.
