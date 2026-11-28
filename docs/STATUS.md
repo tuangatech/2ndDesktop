@@ -5,7 +5,7 @@ Kept current at every merge. A new session reads this right after `CLAUDE.md`.
 ## Where we are
 
 - Version being worked on: **0.2** (the farm house, P2: built and merged, final hand checks and owner decisions open, see "The farm house (P2)" below). 0.1 and P1 are done.
-- Last updated 2026-11-28. Done: the bootstrap (steps 1 to 7, P1: the platform core) and the farm house up to PR 85 (barn, owl, weathervane, four-legged animals with head, ear and tail and standing life, roaming and farther from the screen, fewer leaves, DEC-64 to DEC-72). Open pull requests of the Windows session: 86 (M-17 docs), 87 (B-6), 88 (M-13 save race), 89 (M-13 record limits), 90 (B-2 clamp and hexNumber); PRs 80 and 82 are the fish tank's (no names, no fullness, DEC-71, another Windows session). Next: the owner's decisions (the Windows memory limit: the farm house reads 259.6 MB in desktop mode against 250; B-1, B-40, B-41), the Mac review of those PRs, the hand checks of the design's section 9, then the start of 0.3 (fuses, Dependabot, signing). The single list of open work is the Backlog in `TODO-Win.md`. The Mac's code review found that a killed or hung page leaves the Windows desktop dead and that the restart after a crash did not restart in a test (`Re M-12`, `Re M-14`): the owner decides if the fix is in 0.2.
+- Last updated 2026-11-28. Done: the bootstrap (steps 1 to 7, P1: the platform core) and the farm house up to PR 85 (barn, owl, weathervane, four-legged animals with head, ear and tail and standing life, roaming and farther from the screen, fewer leaves, DEC-64 to DEC-72). Open pull requests of the Windows session: 86 (M-17 docs), 87 (B-6), 88 (M-13 save race), 89 (M-13 record limits), 90 (B-2 clamp and hexNumber); the fish tank lost its names (PR 80) and its fullness (PR 82, merged 2026-11-28, DEC-71: a fish may eat 2 pellets in any 24 hours, "Feed everyone"; golden state hash `ed0f26e9232cd6f0`, graph `5be771c4e5cb12a9`, re-recorded on purpose; 735 unit tests). Next: the owner's decisions (the Windows memory limit: the farm house reads 259.6 MB in desktop mode against 250; B-1, B-40, B-41), the Mac review of those PRs, the hand checks of the design's section 9, then the start of 0.3 (fuses, Dependabot, signing). The single list of open work is the Backlog in `TODO-Win.md`. The Mac's code review found that a killed or hung page leaves the Windows desktop dead and that the restart after a crash did not restart in a test (`Re M-12`, `Re M-14`): the owner decides if the fix is in 0.2.
 
 ## Baseline before any change (Windows, 2026-11-24, source fish-tank at `458922d`)
 
@@ -14,7 +14,7 @@ Kept current at every merge. A new session reads this right after `CLAUDE.md`.
 | `npm test` | 25 files, 341 tests pass (after the rename PR: 28 files, 356 tests, the 15 new ones test the data copy, the scene options and the product names) |
 | `npm run test:e2e` | 38 tests pass |
 | `npm run lint`, `npm run format:check` | clean |
-| Golden hash (`tests/e2e/golden.spec.js`) | state `784820e6e804d032`, graph `5be771c4e5cb12a9` |
+| Golden hash (`scenes/fishtank/tests/golden.spec.js`) | state `ed0f26e9232cd6f0`, graph `5be771c4e5cb12a9` (the state hash moved on purpose in DEC-71: `784820e6e804d032` before PR 80, `7be7c96f8e2607bc` after it) |
 | `npm run shot -- base-window 1280x720 window 5` (SHA-256) | `2456E9FAADE866ED7C150A68E2831DD633E3BB9858DD528B171228F0600F35B1`; after the rename PR `B7FDD3D19C951F717BB447BF6A801E9812ECBD0B56E1CA452EEB3DA295E38251` (see below) |
 | `npm run shot -- base-desktop 1920x1080 desktop 5` (SHA-256) | `231D72E839A6560D8B4FB41EA6295B7A41D02BD00C82EAC4D83AD086F16BE2DC` |
 
@@ -91,6 +91,13 @@ The pictures were taken twice on the Windows machine and the hashes were identic
 **Main display switch (owner, 2026-11-26, three screens, installed build):** after "Make this my main display" in Windows the scene is on the new main screen and the tray menu still works (collecting pellets). PASS. Not yet tried: unplugging a screen, a resolution change, and a scene on a screen that is not the main one (the app uses only the primary display; the cover check also looks only at it).
 
 Still open on Windows: unplugging a display or changing its resolution, launch at login (with the installed build). Open on the Mac: the menu bar and tray icon by eye, the Dock, the first open of a downloaded unsigned build, and the F11 pause (Mac session, W-7).
+
+**Windows, the farm house on the desktop (owner, 2026-11-28, `npm start` from `main`; results as the owner reported them):**
+- PASS: the scene sits behind the desktop icons, the icons stay visible and clicks on them work; the display scale at 150% and at 100% (the picture fills the screen, not blurry, not cropped); the tray menu opened while the scene runs (no stutter by feel).
+- Covered desktop pauses and resumes (a window maximized for more than 10 s, then restored, on AC power): the owner saw it work; **the Windows session could not confirm it in the files**: `desktop-spike.log` of the data folder has no line for it (its last line is of 11:39) and the one-minute samples of `diagnostics.json` from 15:13 to 15:29 show no `paused-desktop` sample (a pause shorter than a minute can fall between samples). To settle it: maximize a window for at least 70 seconds and look for `desktop is covered: pausing` and `desktop is visible: resuming` in the log.
+- Not done yet: sleep across a sunset (lights on, animals in the barn, nothing frozen); the 8-hour run; the barn "next day" check; the installed build's launch at login, an unplugged display and a second screen.
+- Looks: the animals walk much more naturally now. The owl was seen once, in the barn window, and looks good (that is before PR 94, which moves it onto the roof and the trees). **The cow's neck looked wrong when it bent to graze** (the head hung from the chest): fixed in PR 96 (DEC-77), to be looked at again.
+- Restart after a crash (Windows session, unpacked test build, 2026-11-28): ending Explorer restarts the app about 9 seconds later and it attaches again (DEC-76, PR 95).
 
 ## The farm house (P2, 0.2)
 

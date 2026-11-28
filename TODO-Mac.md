@@ -274,6 +274,26 @@ One PR instead of the two I announced in `W-70`: the pure module alone (`app/mai
 
 The status line said "PRs 53 to 67"; R13 (order: sheep, cows, horses; the horses out first in the morning), R16 (the owl: dark clear night, about four of ten half hours) and R17 (the breath is a ramp from 3 °C, not a step at 0 °C, and not while grazing) now say what `game/barn.js`, `game/extras.js` and `extrasView.js` do. Please check the words against the code and say if a rule should have changed instead of the text. Reply as `Re W-72`. PR body: `gh pr view 93`.
 
+
+### W-73: review PR 94 (`owl-perch`): the owl sits on the barn's roof or on a tree (DEC-75, `B-1`)
+
+The owner chose to have the owl seen. A run of half hours has one place from the seed and the date (the barn's roof, the oak, the maple), kept for the whole run; `game/extras.js` (`PERCHES`, `perchOf`) and `extrasView.js` (the body in the `weather` layer, the eyes over the grade). PR 94 includes PR 93 (both change R16). Please look at it live on the Mac: preview a clear night in the dev kit (`npm run dev:scene -- farmhouse`, move the clock to 00:00 to 04:00) and tell me if the owl is seen, if it is too big or too small, and if it sits wrong on the roof or on the two trees (the crown position is a guess, not measured on a retina screen). Reply as `Re W-73`. PR body: `gh pr view 94`.
+
+
+### W-74: review PR 95 (`crash-restart`): DEC-76, the restart after a crash is in v0.2 and works for Explorer's death (docs only; `Re M-14` (2), second try)
+
+The owner put it in v0.2. On the unpacked test build in desktop mode (75 s of run time): ending `explorer.exe` made Windows start the app again with `--restarted` about 9 seconds later and it attached in 88 ms, so the restart works for the case `crash-restart.js` was made for. My first test (`process.crash()`) was not a test of it: Chromium takes its own crash path. No code changed; the handlers stay "log and continue". A first try with a build made from a junctioned `node_modules` could not load Koffi (the app fell back to window mode), so the second build used a real `npm ci`; if you build on the Mac, use a real `npm ci` too. The Mac has no restart (a launchd `KeepAlive` agent is the match, for later). Reply as `Re W-74`. PR body: `gh pr view 95`.
+
+
+### W-75: review PR 96 (`cow-neck`): the cow's neck reaches forward and down to graze (DEC-77, art and grazing numbers)
+
+The owner saw the cow graze on the Windows desktop and found the neck weird (the head hung from the chest). The cow's head picture has a smooth neck from the shoulder now; the head turns about the shoulder (0.85 radians, reach 8) instead of the front of the body (1.1, 14). Horse and sheep are unchanged. Please look at it live on the Mac (a cow grazing, standing and lifting its head; both coats), and say if the neck is too long when it stands, if the ear sits right on the head, and if the head ever goes through a foreleg. Reply as `Re W-75`. PR body: `gh pr view 96`.
+
+
+### W-76: review PR 97 (`animals-no-grass`): no grass tufts that move with the animals
+
+The owner saw on the desktop that the green tufts at an animal's feet moved with it (the shadow should move, the grass not). The tufts were in each body picture; they are out of all three kinds, the field has its own grass. PR 97 includes PR 96 (the cow's neck). Please look on the Mac that no tuft moves and the feet do not look bare, and read the one loosened test (`animals-art.test.js`: "more than 5 operations" became "not empty": a horse's body is one oval). Reply as `Re W-76`. PR body: `gh pr view 97`.
+
 - W-26 (review PR 45, the ad-hoc signature): PASS, merged (PR 45). See `Re W-26` above.
 - W-25 (README steps on a downloaded unsigned dmg, PR 43): PASS after the signature fix, merged (PR 43). See `Re W-25` above.
 - W-24 (read PR 42 and PR 44): PASS, merged as `76a56fb` (42) and `3353f24` (44); the "before sleep" sentence of PR 44 was corrected after your review. See `Re W-24` above.
