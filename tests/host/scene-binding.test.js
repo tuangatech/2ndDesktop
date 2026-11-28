@@ -34,6 +34,19 @@ describe('createSceneBinding', () => {
     expect(binding.get(page)).toBe('fishtank');
   });
 
+  it('refuses a call of an older generation: the old document at a scene switch', () => {
+    const binding = createSceneBinding(isValidId);
+    const page = {};
+    binding.assign(page, 'fishtank');
+    const old = binding.generationOf(page);
+    expect(binding.get(page, old)).toBe('fishtank');
+    binding.assign(page, 'empty'); // the switch: the new generation is in the URL of the page that loads next
+    expect(binding.generationOf(page)).toBeGreaterThan(old);
+    expect(binding.get(page, old)).toBeNull(); // a late save of the old scene
+    expect(binding.get(page, binding.generationOf(page))).toBe('empty');
+    expect(binding.get(page, Number.NaN)).toBeNull(); // a page that carries no number
+  });
+
   it('keeps pages apart', () => {
     const binding = createSceneBinding(isValidId);
     const a = {};
@@ -46,6 +59,10 @@ describe('createSceneBinding', () => {
   });
 
   it('has no way for a page to claim a scene', () => {
-    expect(Object.keys(createSceneBinding(isValidId)).sort()).toEqual(['assign', 'get']);
+    expect(Object.keys(createSceneBinding(isValidId)).sort()).toEqual([
+      'assign',
+      'generationOf',
+      'get',
+    ]);
   });
 });
