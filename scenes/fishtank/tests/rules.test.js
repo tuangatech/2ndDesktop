@@ -4,6 +4,7 @@ import {
   collect,
   eggsAvailable,
   feed,
+  floatingCap,
   hatchEgg,
   canEat,
   isDrowsy,
@@ -11,6 +12,7 @@ import {
   newTankState,
   settleFish,
   settlePellets,
+  settleState,
   sizeOf,
   stageOf,
   summarize,
@@ -92,8 +94,8 @@ describe('settlePellets', () => {
     expect(settlePellets(tank(0, 300), T0).floatingPellets).toBe(5);
   });
 
-  it('is capped at 16 after a day, with 24 spawned', () => {
-    const result = settlePellets(tank(0, 24 * 60), T0);
+  it('is capped at the cap it is given: 16 after a day, with 24 spawned', () => {
+    const result = settlePellets(tank(0, 24 * 60), T0, config, 16);
     expect(result.floatingPellets).toBe(16);
     expect(result.lost).toBe(8);
   });
@@ -105,8 +107,19 @@ describe('settlePellets', () => {
   });
 
   it('banks nothing when the tank is full', () => {
-    const result = settlePellets(tank(16, 600), T0);
+    const result = settlePellets(tank(16, 600), T0, config, 16);
     expect(result.floatingPellets).toBe(16);
+    expect(result.pelletsUpdatedAt).toBe(T0);
+  });
+
+  it('uses the most that may float, 32, when no cap is given', () => {
+    expect(settlePellets(tank(0, 48 * 60), T0).floatingPellets).toBe(32);
+  });
+
+  it('adds none while more float than the cap, and keeps them all (DEC-78)', () => {
+    const result = settlePellets(tank(15, 600), T0, config, 2);
+    expect(result.floatingPellets).toBe(15);
+    expect(result.spawned).toBe(0);
     expect(result.pelletsUpdatedAt).toBe(T0);
   });
 
@@ -119,6 +132,68 @@ describe('settlePellets', () => {
       T0 + 2 * H,
     );
     expect(later.floatingPellets).toBe(5);
+  });
+});
+
+describe('floatingCap (DEC-78)', () => {
+  const stateOf = (fishCount, stash) => ({
+    tank: { stash },
+    fish: Array.from({ length: fishCount }, (_, i) => fishAt({ id: `f${i}` })),
+  });
+  const cap = (fishCount, stash) => floatingCap(stateOf(fishCount, stash));
+
+  it('with an empty stash the floating pellets alone feed the fish for two days', () => {
+    expect([cap(2, 0), cap(3, 0), cap(4, 0), cap(8, 0)]).toEqual([8, 12, 16, 32]);
+  });
+
+  it('a stash that holds part of the two days is made up by the floating pellets', () => {
+    expect([cap(2, 5), cap(3, 5), cap(4, 5), cap(8, 5)]).toEqual([4, 7, 11, 27]);
+    expect([cap(3, 10), cap(4, 10), cap(8, 10)]).toEqual([6, 8, 22]);
+  });
+
+  it('a stash that covers two days leaves one day of floating pellets', () => {
+    expect([cap(2, 20), cap(3, 20), cap(4, 20)]).toEqual([4, 6, 8]);
+  });
+
+  it('a nearly full stash leaves room for only its free places and two more', () => {
+    expect(cap(8, 20)).toBe(12);
+    expect(cap(3, 28)).toBe(4);
+    expect([cap(2, 30), cap(3, 30), cap(8, 30)]).toEqual([2, 2, 2]);
+  });
+
+  it('never goes above the most that may float', () => {
+    expect(cap(12, 0)).toBe(32);
+  });
+
+  it('follows the tuned numbers', () => {
+    const tuned = applyTuning(config, { 'meals.perFishPerDay': 3, 'pellets.stockDays': 1 }).config;
+    expect(floatingCap(stateOf(2, 0), tuned)).toBe(6);
+  });
+});
+
+describe('settleState with the cap (DEC-78)', () => {
+  it('stops spawning when the stash is full: 2 fish, 15 floating, stash 30', () => {
+    const state = {
+      ...newTankState(T0, makeRng(3), SPECIES),
+      fish: [fishAt({ id: 'a' }), fishAt({ id: 'b' })],
+    };
+    const full = {
+      ...state,
+      tank: { ...state.tank, floatingPellets: 15, stash: 30, pelletsUpdatedAt: T0 - 10 * H },
+    };
+    expect(settleState(full, T0).tank.floatingPellets).toBe(15);
+  });
+
+  it('refills an empty tank to the cap: 3 fish, empty stash, a day away gives 12', () => {
+    const state = {
+      ...newTankState(T0, makeRng(3), SPECIES),
+      fish: ['a', 'b', 'c'].map((id) => fishAt({ id })),
+    };
+    const empty = {
+      ...state,
+      tank: { ...state.tank, floatingPellets: 0, stash: 0, pelletsUpdatedAt: T0 - 24 * H },
+    };
+    expect(settleState(empty, T0).tank.floatingPellets).toBe(12);
   });
 });
 
@@ -352,7 +427,7 @@ describe('applyTuning', () => {
       'fullness.max': 'two',
     });
     expect(tuned.pellets.spawnIntervalMs).toBe(600_000);
-    expect(tuned.pellets.maxFloating).toBe(16);
+    expect(tuned.pellets.maxFloating).toBe(32);
     expect(applied).toEqual(['pellets.spawnIntervalMs']);
     expect(ignored.sort()).toEqual(['fullness.max', 'growth.nonsense', 'pellets.maxFloating']);
     expect(config.pellets.spawnIntervalMs).toBe(60 * 60 * 1000); // the base is untouched

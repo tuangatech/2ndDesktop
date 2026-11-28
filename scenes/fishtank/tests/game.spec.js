@@ -427,7 +427,7 @@ test.describe('the saved record', () => {
     }
   });
 
-  test('pellets that appeared while the app was closed are there on the next launch, up to 16', async () => {
+  test('pellets that appeared while the app was closed are there on the next launch, up to the cap', async () => {
     const dataDir = makeDataDir();
     try {
       const first = await launch({ dataDir });
@@ -454,7 +454,8 @@ test.describe('the saved record', () => {
         sprites: window.__scene.scene.floating.active.length,
       }));
       await third.close();
-      expect(sprites).toEqual({ floating: 16, sprites: 16 });
+      // 2 fish and 4 pellets in the stash: the cap is max(4, 8 - 4) = 4 (DEC-78)
+      expect(sprites).toEqual({ floating: 4, sprites: 4 });
     } finally {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }

@@ -11,7 +11,7 @@ A small, calm aquarium on the desktop (behind the icons, or in a small window). 
 | | |
 | --- | --- |
 | Start | 2 fry of different species, 4 floating pellets |
-| Pellets | one appears every hour, also while the app is closed; up to 16 wait in the water; collecting moves them to a stash of at most 30 |
+| Pellets | one appears every hour, also while the app is closed; only as many wait in the water as the fish and the stash need (8 for two fish with an empty stash, 2 with a full one; at most 32); collecting moves them to a stash of at most 30 |
 | Feeding | tray: Feed a pellet, or Feed everyone (one pellet for each fish, longest-waiting first; choose it twice for the day's two meals); window mode: click the water. A fish takes at most 2 pellets in any 24 hours, at any hour |
 | Growth | 20 points a pellet; juvenile at 100, adult at 400; size and colour follow |
 | Eggs | one for every 12 pellets fed; a hatched egg is a new fry, up to 8 fish |
