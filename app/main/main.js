@@ -29,6 +29,8 @@ import { buildAppMenuTemplate, buildTrayTemplate, sanitizeSceneMenu } from './me
 import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-restart.js';
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
 import { createLineLimiter, createLogFile, pageLine } from './log-file.js';
+import { createPageRecovery } from './page-recovery.js';
+import { createPageWatch } from './page-watch.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -182,9 +184,12 @@ process.on('unhandledRejection', (reason) =>
   usage.error(`unhandled rejection: ${reason?.stack ?? reason}`),
 );
 process.on('exit', (code) => log(`process exit, code ${code}`));
-app.on('render-process-gone', (_event, _contents, details) =>
-  log(`renderer process gone: ${details.reason}, exit code ${details.exitCode}`),
-);
+// Keeps the page of the scene alive (killed renderer, hung page; app/main/page-watch.js, DEC-74). Made below.
+let pageWatch = null;
+app.on('render-process-gone', (_event, contents, details) => {
+  log(`renderer process gone: ${details.reason}, exit code ${details.exitCode}`);
+  if (pageWatch && contents === controller?.getWindow()?.webContents) pageWatch.gone(details);
+});
 app.on('child-process-gone', (_event, details) =>
   log(`${details.type} process gone: ${details.reason}, exit code ${details.exitCode}`),
 );
@@ -492,24 +497,51 @@ function askPageToSave() {
     win.webContents.send('scene:save-and-close');
   });
 }
+/** Loads the page of the window again (a scene switch, or the recovery of a dead page). */
+async function reloadPage() {
+  // What the old scene reported is not the new scene's; the new page answers the next request.
+  lastSceneMenu = null;
+  allowedIds = new Set();
+  return (await controller?.reloadPage()) ?? false;
+}
 const switcher = createSceneSwitcher({
   current: chosenScene,
   canChoose: (id) => listedScenes(sceneList, { dev: devScenes }).some((scene) => scene.id === id),
   askSave: askPageToSave,
   flush: () => records.flushAll(),
   activate: (id) => settingsStore.setActiveScene(id),
-  reload: async () => {
-    // What the old scene reported is not the new scene's; the new page answers the next request.
-    lastSceneMenu = null;
-    allowedIds = new Set();
-    return (await controller?.reloadPage()) ?? false;
-  },
+  reload: reloadPage,
   ready: () => Boolean(controller?.getWindow()) && !controller.isSwitching(),
   log,
 });
+// A page that died is loaded again; the same scene three times in ten minutes gives way to the bundled one until the
+// player chooses it again (docs/platform/01 section 4, DEC-74). Tests can ask for a short interval (DESKTOP2_TEST=1).
+const pageRecovery = createPageRecovery({ defaultScene: DEFAULT_SCENE });
+const testWatchMs =
+  process.env.DESKTOP2_TEST === '1' ? Number(process.env.DESKTOP2_TEST_WATCH_MS) : 0;
+pageWatch = createPageWatch({
+  recovery: pageRecovery,
+  sceneId: chosenScene,
+  activate: (id) => settingsStore.setActiveScene(id),
+  reload: reloadPage,
+  getWindow: () => controller?.getWindow() ?? null,
+  kill: (contents) => {
+    try {
+      contents.forcefullyCrashRenderer();
+    } catch {
+      process.kill(contents.getOSProcessId());
+    }
+  },
+  isBusy: () => switcher.isBusy() || Boolean(controller?.isSwitching()),
+  log,
+  ...(testWatchMs > 0 ? { intervalMs: testWatchMs, answerMs: testWatchMs } : {}),
+});
 async function switchScene(id) {
   const result = await switcher.switchTo(id);
-  if (result.ok) refreshAppMenu();
+  if (result.ok) {
+    pageRecovery.reset(id);
+    refreshAppMenu();
+  }
   return result;
 }
 // Tests only (DESKTOP2_TEST=1): the end-to-end tests have no other way to choose a scene from outside the menu.
@@ -609,6 +641,10 @@ app.whenReady().then(async () => {
 
   // Lock, sleep and suspend pause the tank (FR-22, NFR-1); it catches up when it resumes.
   wirePowerPause(powerMonitor, controller.setPauseReason);
+  // After the computer wakes up or is unlocked a page may answer late: the watch leaves it alone for 30 seconds.
+  for (const event of ['resume', 'unlock-screen']) {
+    powerMonitor.on(event, () => pageWatch.grace(30_000));
+  }
   // Pulling out or plugging in the charger matters to a covered desktop when "Pause on battery only" is chosen.
   for (const event of ['on-battery', 'on-ac']) {
     powerMonitor.on(event, () => controller.reevaluateCover());
@@ -762,6 +798,7 @@ app.whenReady().then(async () => {
   rememberMode = start.remember;
   if (start.reason) log(`starting in a window: ${start.reason}`);
   await controller.start(start.mode, start.reason ?? undefined);
+  pageWatch.start();
 });
 
 app.on('second-instance', () => {
@@ -779,6 +816,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   log('quitting');
+  pageWatch?.stop();
   usage.stop();
   usage.flush();
   // A normal quit during the first 10 seconds on the desktop is not a failed attempt (FR-64).
