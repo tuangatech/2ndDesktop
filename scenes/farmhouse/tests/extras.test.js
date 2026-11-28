@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BREATH,
   OWL,
+  PERCHES,
   breathAmount,
   owlAt,
   puffProgress,
@@ -87,6 +88,41 @@ describe('R16 the owl', () => {
       }
     }
     expect(seams).toBeGreaterThan(0);
+  });
+});
+
+describe('R16 the owl: where it sits (DEC-75)', () => {
+  it('sits on the barn or on one of the two trees, and every place is used', () => {
+    const seen = new Set();
+    for (let day = 20000; day < 20200; day++) {
+      for (let minute = 15; minute < 1440; minute += 30) {
+        const o = owl(day, minute);
+        expect(PERCHES).toContain(o.perch);
+        if (o.amount > 0.99) seen.add(o.perch);
+      }
+    }
+    expect([...seen].sort()).toEqual([...PERCHES].sort());
+  });
+
+  it('stays where it sat for as long as it stays: one perch for a run of half hours, across midnight too', () => {
+    let runs = 0;
+    for (let day = 20000; day < 20200; day++) {
+      let last = null;
+      for (let minute = 15; minute < 1440; minute += 30) {
+        const o = owl(day, minute);
+        if (o.amount > 0.99) {
+          if (last !== null) {
+            runs++;
+            expect(o.perch).toBe(last);
+          }
+          last = o.perch;
+        } else last = null;
+      }
+      const before = owl(day, 1439.5);
+      const after = owl(day + 1, 0.5);
+      if (before.amount > 0.99 && after.amount > 0.99) expect(after.perch).toBe(before.perch);
+    }
+    expect(runs).toBeGreaterThan(0);
   });
 });
 
