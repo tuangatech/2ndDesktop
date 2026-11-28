@@ -63,7 +63,9 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-(Nothing is open from Windows to the Mac now. `W-81` onward will be listed here.)
+### W-81: review PR 102 (`garden-fix`): the hollies stand clear of the lit windows, shorter tulips (R24)
+
+The owner saw a night picture: the lit window on the right (down-right, x 1127 to 1167) was drawn over a holly (the lit windows are over the grade, so over any bush that reaches them), and the tulips were too tall. The hollies are now at x 895, 1214 and 1288 (clear of both lower windows, with their glow), the tulip stem is 20 units (was 28) and the size 0.95 (was 1.1). `art/garden.js` now exports the places and sizes, and `tests/garden.test.js` fails if a holly or a tulip reaches a window. Please look at a retina picture at night (a lit window beside the holly) and by day, and reply as `Re W-81`. PR body: `gh pr view 102`.
 
 ## Closed
 
@@ -148,4 +150,4 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-80 (M ids are the Mac's).
+Highest ids used: W-81 (M ids are the Mac's).
