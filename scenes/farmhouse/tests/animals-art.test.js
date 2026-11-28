@@ -16,7 +16,7 @@ describe('the animal art', () => {
     expect(coats.size).toBe(5);
     for (const spec of HERD) {
       const picture = animalPicture(spec.kind, spec.coat);
-      expect(picture.ops.length).toBeGreaterThan(0); // a horse's body is one oval: its head, legs and tail are other pictures
+      expect(picture.ops.length).toBeGreaterThanOrEqual({ horse: 1, cow: 3, sheep: 8 }[spec.kind]); // a horse's body is one oval: its head, legs and tail are other pictures
       expect(JSON.stringify(picture.ops)).not.toMatch(/NaN|undefined|Infinity/);
     }
   });
