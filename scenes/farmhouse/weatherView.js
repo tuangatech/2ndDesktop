@@ -137,8 +137,8 @@ export function createWeatherView({ renderer, layers, seed }) {
       speed = 50 + u3 * 45; // snow
       drift = wind * 60 + Math.sin(t * 0.7 + i) * 14;
     } else {
-      speed = 32 + u3 * 30; // leaves and petals
-      drift = wind * 90 + Math.sin(t * 0.9 + i * 1.7) * 38;
+      speed = 20 + u3 * 20; // leaves and petals (DEC-78: about a third slower than before)
+      drift = wind * 60 + Math.sin(t * 0.7 + i * 1.7) * 26;
     }
     const x = mod(u1 * (W + 300) + drift * t, W + 300) - 150;
     const y = mod(u2 * (H + 80) + speed * t, H + 80) - 40;
@@ -151,7 +151,7 @@ export function createWeatherView({ renderer, layers, seed }) {
       sprite.scale.set(0.4 + u3 * 0.7);
       sprite.alpha = 0.6 + u2 * 0.4;
     } else {
-      sprite.rotation = t * (0.8 + u3) + i;
+      sprite.rotation = t * (0.45 + u3 * 0.5) + i;
       sprite.scale.set(0.8 + u3 * 0.7);
       sprite.alpha = 0.9;
     }
