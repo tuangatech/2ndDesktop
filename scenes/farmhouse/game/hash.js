@@ -18,9 +18,12 @@ export function hash(...ints) {
 /** A number in [0, 1) from a list of integers. */
 export const unit = (...ints) => hash(...ints) / 4294967296;
 
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const clamp01 = (v) => clamp(v, 0, 1);
+
 /** Smooth step: 0 below 0, 1 above 1, an S curve between. */
 export const smooth = (t) => {
-  const x = Math.max(0, Math.min(1, t));
+  const x = clamp01(t);
   return x * x * (3 - 2 * x);
 };
 
