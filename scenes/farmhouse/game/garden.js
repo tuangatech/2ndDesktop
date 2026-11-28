@@ -8,9 +8,9 @@ import { HOME_LATITUDE, MAX_SHIFT_DEGREES, YEAR, northernDay } from './season.js
 export const DAYS_PER_DEGREE = 4;
 
 // Day-of-year events on the northern curve for Atlanta. Tulips: the shoots come up [from, full], the flowers grow from a bud
-// to open [from, full, full ends, gone] and the leaves lie down [from, gone]. Holly: the berries colour in [from, full] in autumn and are taken by the birds [from, gone] in
+// to open [from, full, full ends, gone] and the leaves lie down [from, gone] (early June). Holly: the berries colour in [from, full] in autumn and are taken by the birds [from, gone] in
 // late winter.
-const TULIPS = { shoot: [52, 80], bloom: [62, 92, 112, 132], leaves: [128, 150] };
+const TULIPS = { shoot: [52, 80], bloom: [62, 92, 112, 132], leaves: [140, 160] };
 const HOLLY = { ripen: [296, 322], taken: [58, 92] };
 
 const up = (day, [a, b]) => smooth((day - a) / (b - a));

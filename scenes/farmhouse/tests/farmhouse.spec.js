@@ -174,6 +174,37 @@ test.describe('the farm house scene', () => {
     }
   });
 
+  test('shows the tulips of spring at their size, and the holly berries of winter', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      await ready(run);
+      const garden = (season) =>
+        run.page.evaluate(async (wanted) => {
+          const scene = window.__scene.fishtank;
+          await scene.debug.preview({ season: wanted, kind: 'clear' });
+          scene.update(0.05);
+          return scene.debug.shown().garden;
+        }, season);
+      const spring = await garden('spring');
+      expect(spring.tulips).toBeGreaterThan(5);
+      expect(spring.open).toBeGreaterThan(5);
+      // A flower is a few units wide (a cup of about 12 on a stem of 28), not as wide as the bed's spacing.
+      expect(spring.flowerWidth).toBeGreaterThan(8);
+      expect(spring.flowerWidth).toBeLessThan(20);
+      expect(spring.berries).toBe(0);
+      const winter = await garden('winter');
+      expect(winter.tulips).toBe(0);
+      expect(winter.berries).toBe(3);
+      const summer = await garden('summer');
+      expect(summer.tulips + summer.berries).toBe(0);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('every season with every kind of weather draws without an error and shows the weather it should', async () => {
     const dir = farmhouseDir();
     let run;

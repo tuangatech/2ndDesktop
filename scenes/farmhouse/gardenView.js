@@ -1,5 +1,5 @@
-// What the scene draws for the garden of rule R24 (docs/scenes/farmhouse.md, DEC-81): two beds of tulips in front of the
-// foundation bushes, and three holly bushes with red berries in winter. The numbers come from the pure rule
+// What the scene draws for the garden of rule R24 (docs/scenes/farmhouse.md, DEC-81): a bed of tulips in front of the
+// foundation bushes, left of the porch steps, and three holly bushes with red berries in winter. The numbers come from the pure rule
 // (game/garden.js); this file only puts sprites where it says. Everything is a function of the clock (R1).
 import { Container, Sprite } from 'pixi.js';
 import {
@@ -13,8 +13,8 @@ import {
 import { rasterize } from './art/raster.js';
 import { unit } from './game/hash.js';
 
-/** The tulips: about 25 units tall (the porch door is 60), as owner asked them smaller (DEC-81). */
-const SIZE = 0.9;
+/** The tulips: about 30 units tall with the flower (the porch door is 60): the owner asked for smaller ones (DEC-81). */
+const SIZE = 1.1;
 /** The bed (design units, along the foot of the foundation, left of the porch steps) and how many tulips it holds. */
 const BEDS = [{ from: 868, to: 1004, count: 12 }];
 /** The holly bushes: where their foot is and how large. */
@@ -80,10 +80,13 @@ export function createGardenView({ renderer, layers, seed }) {
       box.scale.set(scale);
       const stemBox = new Container(); // grows from the foot (the stem's own scale)
       stemBox.addChild(stem);
-      box.addChild(stemBox, flower);
+      // The flower sits inside a holder, which is what is moved and scaled (a sprite given its size by `part` would lose it).
+      const holder = new Container();
+      holder.addChild(flower);
+      box.addChild(stemBox, holder);
       root.addChild(box);
       // Each flower opens a little before or after its neighbours.
-      return { box, stemBox, flower, late: unit(seed, 81, key, 5) * 0.3 };
+      return { box, stemBox, holder, flower, late: unit(seed, 81, key, 5) * 0.3 };
     }),
   );
   const seen = { shoot: 0, bloom: 0, berries: 0 };
@@ -98,10 +101,10 @@ export function createGardenView({ renderer, layers, seed }) {
         if (!lying) continue;
         t.stemBox.scale.y = Math.max(0.05, garden.shoot);
         const open = clamp01(garden.bloom * 1.3 - t.late);
-        t.flower.visible = open > 0.02;
-        t.flower.position.set(0, -STEM_HEIGHT * garden.shoot);
-        t.flower.scale.set(0.4 + 0.6 * open);
-        t.flower.alpha = Math.min(1, open * 4);
+        t.holder.visible = open > 0.02;
+        t.holder.position.set(0, -STEM_HEIGHT * garden.shoot);
+        t.holder.scale.set(0.4 + 0.6 * open);
+        t.holder.alpha = Math.min(1, open * 4);
       }
       for (const h of hollies) {
         h.berries.visible = garden.berries > 0.02;
@@ -117,8 +120,15 @@ export function createGardenView({ renderer, layers, seed }) {
     debug: () => ({
       ...seen,
       tulips: tulips.filter((t) => t.box.visible).length,
-      open: tulips.filter((t) => t.box.visible && t.flower.visible).length,
+      open: tulips.filter((t) => t.box.visible && t.holder.visible).length,
       berries: hollies.filter((h) => h.berries.visible).length,
+      // How wide the widest open flower is on the stage (design units): a flower that has lost its scale shows here.
+      flowerWidth: Math.max(
+        0,
+        ...tulips
+          .filter((t) => t.box.visible && t.holder.visible)
+          .map((t) => t.flower.width * t.holder.scale.x * t.box.scale.x),
+      ),
     }),
   };
 }
