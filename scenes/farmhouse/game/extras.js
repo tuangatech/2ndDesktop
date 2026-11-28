@@ -5,13 +5,16 @@
 import { hash, smooth, unit } from './hash.js';
 import { stormness } from './weather.js';
 
-/** The owl (R16): it is at the loft window for a stretch of one half hour, in some of the half hours of a clear night. */
+/** The owl (R16): it is on its perch for a stretch of one half hour, in some of the half hours of a clear night. */
 export const OWL = Object.freeze({
   blockMinutes: 30,
   chance: 0.4,
   fadeMinutes: 1.5,
   blinkEvery: 6.5,
 });
+
+/** Where the owl sits (DEC-75): on the barn's roof or on a limb of one of the two trees beside the house. */
+export const PERCHES = Object.freeze(['barn', 'oak', 'maple']);
 
 const presentIn = (seed, dayIndex, block) => unit(seed, dayIndex, block, 90) < OWL.chance;
 
@@ -24,12 +27,26 @@ function neighbour(dayIndex, block, step) {
   return [dayIndex, b];
 }
 
+/** The perch of the run of half hours that this block belongs to: the owl stays where it sat the first half hour. */
+function perchOf(seed, dayIndex, block) {
+  let day = dayIndex;
+  let at = block;
+  for (let i = 0; i < 1440 / OWL.blockMinutes; i++) {
+    const [pd, pb] = neighbour(day, at, -1);
+    if (!presentIn(seed, pd, pb)) break;
+    day = pd;
+    at = pb;
+  }
+  return PERCHES[Math.floor(unit(seed, day, at, 93) * PERCHES.length)];
+}
+
 /**
- * Whether the owl is at its window, and how closed its eyes are.
+ * Whether the owl is on its perch, which perch, and how closed its eyes are.
  * @param {number} ms
  * @param {{seed: number, dayIndex: number, minuteOfDay: number, nightness: number,
  *          weather: {cloud: number, precipitation: number, wind?: number, kind?: string}}} context
- * @returns {{amount: number, blink: number}}  `amount` 0 to 1 (a ramp), `blink` 0 (open) to 1 (shut)
+ * @returns {{amount: number, blink: number, perch: string}}  `amount` 0 to 1 (a ramp), `blink` 0 (open) to 1 (shut), `perch`
+ *   one of `PERCHES` (it stays the same for as long as the owl stays, so it never jumps from one place to another)
  */
 export function owlAt(ms, { seed, dayIndex, minuteOfDay, nightness, weather }) {
   const block = Math.floor(minuteOfDay / OWL.blockMinutes);
@@ -50,7 +67,7 @@ export function owlAt(ms, { seed, dayIndex, minuteOfDay, nightness, weather }) {
   const t = ms / 1000;
   const u = (t / OWL.blinkEvery + unit(seed, 91)) % 1;
   const blink = u < 0.04 ? Math.sin((u / 0.04) * Math.PI) : 0;
-  return { amount: amount * dark * clear, blink };
+  return { amount: amount * dark * clear, blink, perch: perchOf(seed, dayIndex, block) };
 }
 
 /**

@@ -104,7 +104,7 @@ function cow(patch) {
       },
       oval(-18, -36, 9, 6, '#e3a79b'),
     ],
-    // The neck is a smooth tube from the shoulder to the head, so that it can reach forward and down to the grass (DEC-76);
+    // The neck is a smooth tube from the shoulder to the head, so that it can reach forward and down to the grass (DEC-77);
     // the head turns about the shoulder (`JOINTS.cow.head`).
     head: [
       ...tube(30, -60, 16, 62, -66, 12.5, skin),
