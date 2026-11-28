@@ -67,6 +67,22 @@ export function pageLine(value, max) {
  * log or the disk (docs/platform/02 section 4: 20 lines a second).
  * @param {{perSecond?: number, now?: () => number}} [options]
  */
+/**
+ * A handler of a page's calls that lets at most `perSecond` calls through a second; the others are left out, and the next
+ * call that gets through writes one line with the count (so a flood is one line, not thousands).
+ * @param {(...args: any[]) => void} handler
+ * @param {{perSecond?: number, what?: string, log: (line: string) => void, now?: () => number}} options
+ */
+export function limitHandler(handler, { perSecond = 20, what = 'lines', log, now = Date.now }) {
+  const limit = createLineLimiter({ perSecond, now });
+  return (...args) => {
+    if (!limit.allow()) return;
+    const dropped = limit.takeDropped();
+    if (dropped > 0) log(`renderer: ${dropped} ${what} left out (more than ${perSecond} a second)`);
+    handler(...args);
+  };
+}
+
 export function createLineLimiter({ perSecond = 20, now = Date.now } = {}) {
   let second = -1;
   let used = 0;

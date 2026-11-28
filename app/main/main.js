@@ -28,7 +28,7 @@ import {
 import { buildAppMenuTemplate, buildTrayTemplate, sanitizeSceneMenu } from './menu.js';
 import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-restart.js';
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
-import { createLineLimiter, createLogFile, pageLine } from './log-file.js';
+import { createLogFile, limitHandler, pageLine } from './log-file.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -652,6 +652,9 @@ app.whenReady().then(async () => {
           }
         : null,
   }));
+  // Lines from the page are limited to 20 a second each (docs/platform/02 section 4); a count of the lines left out
+  // follows. What a page sends is cut and cleaned here (`pageLine`), whatever the preload did.
+  const limited = (handler, options) => limitHandler(handler, { log, ...options });
   // The saved progress of a scene (D8, D33): the renderer sends the whole record on every change, main writes it
   // after one second of quiet, and `before-quit` writes whatever is still waiting.
   ipcMain.handle('settings:get', () => ({ sound: readSettings().sound }));
@@ -661,18 +664,33 @@ app.whenReady().then(async () => {
     const id = sceneOf.get(event.sender);
     return id ? records.load(id) : { status: 'missing' };
   });
-  ipcMain.on('record:save', (event, record) => {
-    const id = sceneOf.get(event.sender);
-    if (!id || !records.queue(id, record)) log(`record:save refused (${id ?? 'no scene'})`);
-  });
+  // A scene sends the whole record on every change, a few times a second at most. A page that sends more than 60 a
+  // second is left out (each call costs a copy and a `JSON.stringify` before the size check), with one line of count.
+  ipcMain.on(
+    'record:save',
+    limited(
+      (event, record) => {
+        const id = sceneOf.get(event.sender);
+        if (!id || !records.queue(id, record)) log(`record:save refused (${id ?? 'no scene'})`);
+      },
+      { perSecond: 60, what: 'record saves' },
+    ),
+  );
   // A record the renderer had to repair or replace: main keeps the original next to it and says if it could not.
-  ipcMain.on('record:keep-copy', (event, record) => {
-    const id = sceneOf.get(event.sender);
-    const result = id ? records.keepCopy(id, record) : { ok: false, reason: 'no_scene' };
-    if (!result.ok) {
-      log(`record:keep-copy of ${id ?? 'no scene'} failed (${result.code ?? result.reason})`);
-    }
-  });
+  // Every call is a synchronous write with `fsync`, and a scene needs it once, when it repairs a record: 5 a second.
+  ipcMain.on(
+    'record:keep-copy',
+    limited(
+      (event, record) => {
+        const id = sceneOf.get(event.sender);
+        const result = id ? records.keepCopy(id, record) : { ok: false, reason: 'no_scene' };
+        if (!result.ok) {
+          log(`record:keep-copy of ${id ?? 'no scene'} failed (${result.code ?? result.reason})`);
+        }
+      },
+      { perSecond: 5, what: 'record copies' },
+    ),
+  );
   ipcMain.on('window:minimize', (event) => BrowserWindow.fromWebContents(event.sender)?.minimize());
   ipcMain.on('window:close', (event) => BrowserWindow.fromWebContents(event.sender)?.close());
   ipcMain.on('menu:open', async (event) => {
@@ -698,17 +716,6 @@ app.whenReady().then(async () => {
   ipcMain.on('diag:activity', (event) => {
     if (event.sender === controller.getWindow()?.webContents) usage.activity();
   });
-  // Lines from the page are limited to 20 a second each (docs/platform/02 section 4); a count of the lines left out
-  // follows. What a page sends is cut and cleaned here (`pageLine`), whatever the preload did.
-  const limited = (handler) => {
-    const limit = createLineLimiter();
-    return (...args) => {
-      if (!limit.allow()) return;
-      const dropped = limit.takeDropped();
-      if (dropped > 0) log(`renderer: ${dropped} lines left out (more than 20 a second)`);
-      handler(...args);
-    };
-  };
   ipcMain.on(
     'diag:visibility',
     limited((_event, state) => log(`renderer visibility: ${pageLine(state, 20)}`)),
