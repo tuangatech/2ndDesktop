@@ -9,7 +9,7 @@ const stepScene = `(seconds) => {
   for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
 }`;
 
-test('a new player collects, feeds both fish fully and is told that everyone is full', async () => {
+test('a new player collects, feeds both fish up to their daily limit and is told they have eaten enough', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(`(async () => {
@@ -22,7 +22,7 @@ test('a new player collects, feeds both fish fully and is told that everyone is 
       }
       const stashAfterCollect = repository.getStash();
       step(2);
-      // Four clicks on the water feed both fish fully (FR-6, FR-8); each fish holds two pellets.
+      // Four clicks on the water feed both fish up to their limit (FR-6, DEC-71); a fish takes two pellets a day.
       const layout = scene.layout;
       const drops = [0.2, 0.4, 0.6, 0.8].map((fx) => scene.dropAt(layout.width * fx, layout.height * 0.3).ok);
       step(40);
@@ -42,39 +42,45 @@ test('a new player collects, feeds both fish fully and is told that everyone is 
     })()`);
     expect(result.stashAfterCollect).toBe(4);
     expect(result.drops).toEqual([true, true, true, true]);
-    expect(result.fifth).toMatchObject({ ok: false, reason: 'all_full' });
-    expect(result.toast).toBe('Everyone is full and happy. Come back later!');
+    expect(result.fifth).toMatchObject({ ok: false, reason: 'enough_today' });
+    expect(result.toast).toBe('The fish have eaten enough for today. Come back later!');
     expect(result.stash).toBe(0);
     expect(result.points).toEqual([40, 40]);
     expect(result.shown).toEqual([40, 40]);
     expect(result.pellets).toBe(0);
-    expect(result.summary).toMatchObject({ allFull: true, hungry: 0 });
+    expect(result.summary).toMatchObject({ canFeed: false });
   } finally {
     await close();
   }
 });
 
-test('feed until full stops when the stash runs out and never overfeeds', async () => {
+test('Feed everyone gives each fish one pellet, stops when the stash runs out and never goes over the daily limit', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(`(async () => {
       const step = ${stepScene};
       const { scene, repository, fishtank } = window.__scene;
+      const meals = () => repository.getState().fish.map((f) => f.mealsAt.length);
       repository.dev.addStash(3); // three pellets for two fish that could take four
-      fishtank.onMenu('feedUntilFull');
+      fishtank.onMenu('feedEveryone');
       const running = scene.getSummary().feeding;
       step(30);
-      const first = { running, summary: scene.getSummary(), fullness: repository.getState().fish.map((f) => f.fullness) };
+      const first = { running, summary: scene.getSummary(), meals: meals() };
+      fishtank.onMenu('feedEveryone'); // a second round: one pellet is left, so only one fish gets a second meal
+      step(30);
+      const second = { summary: scene.getSummary(), meals: meals() };
       repository.dev.addStash(30);
-      fishtank.onMenu('feedUntilFull');
+      fishtank.onMenu('feedEveryone'); // topped up: only the fish with a meal to spare takes one
       step(60);
-      return { first, stash: repository.getStash(), fullness: repository.getState().fish.map((f) => f.fullness) };
+      return { first, second, stash: repository.getStash(), meals: meals() };
     })()`);
     expect(result.first.running).toBe(true);
-    expect(result.first.summary).toMatchObject({ stash: 0, feeding: false });
-    expect(result.first.fullness.reduce((a, b) => a + b, 0)).toBe(3);
-    // Topped up: only the one missing pellet was used.
-    expect(result.fullness).toEqual([2, 2]);
+    expect(result.first.summary).toMatchObject({ stash: 1, feeding: false });
+    expect(result.first.meals).toEqual([1, 1]); // one pellet for each fish, not two for the first
+    expect(result.second.summary).toMatchObject({ stash: 0, feeding: false });
+    expect(result.second.meals.reduce((a, b) => a + b, 0)).toBe(3);
+    // Topped up: only the one missing meal was given.
+    expect(result.meals).toEqual([2, 2]);
     expect(result.stash).toBe(29);
   } finally {
     await close();
@@ -88,7 +94,7 @@ test('a paused tank ends a tray feed with the same numbers as a visible one', as
       const { scene, repository, fishtank } = window.__scene;
       scene.setVisible(false);
       fishtank.onMenu('collect');
-      fishtank.onMenu('feedUntilFull');
+      fishtank.onMenu('feedEveryone');
       const out = {
         summary: scene.getSummary(),
         points: repository.getState().fish.map((f) => f.growthPoints),
@@ -99,9 +105,10 @@ test('a paused tank ends a tray feed with the same numbers as a visible one', as
       scene.setVisible(true);
       return out;
     })()`);
-    expect(result.summary).toMatchObject({ waiting: 0, stash: 0, hungry: 0, allFull: true });
-    expect(result.points).toEqual([40, 40]);
-    expect(result.shown).toEqual([40, 40]);
+    // Four pellets collected, one for each fish: the other two stay in the stash.
+    expect(result.summary).toMatchObject({ waiting: 0, stash: 2, canFeed: true });
+    expect(result.points).toEqual([20, 20]);
+    expect(result.shown).toEqual([20, 20]);
     expect(result.pellets).toBe(0);
     expect(result.floatingSprites).toBe(0);
   } finally {
@@ -123,7 +130,7 @@ test('the tray protocol: the scene menu on request and an action from the menu',
     const first = await ask();
     expect(first).toMatchObject({
       name: 'Tank',
-      line: '4 pellets waiting · 0 in the stash · 2 hungry',
+      line: '4 pellets waiting · 0 in the stash',
     });
     expect(first.diagnostics).toBe('Fish: 2, pellets fed in total: 0');
     expect(first.items.map((item) => item.id)).toEqual(['collect', undefined]);
@@ -131,7 +138,7 @@ test('the tray protocol: the scene menu on request and an action from the menu',
       BrowserWindow.getAllWindows()[0].webContents.send('scene:action', 'collect'),
     );
     await page.waitForFunction(() => window.__scene.repository.getStash() === 4);
-    expect(await ask()).toMatchObject({ line: '4 in the stash · 2 hungry' });
+    expect(await ask()).toMatchObject({ line: '4 in the stash' });
   } finally {
     await close();
   }
@@ -150,7 +157,9 @@ test('once a day: juvenile on day 3, adult on day 10, the first egg on day 3', a
           if (day > 1) clock.offset += 24 * HOUR;
           scene.tick();
           fishtank.onMenu('collect');
-          fishtank.onMenu('feedUntilFull');
+          // A fish takes two meals a day: one press of Feed everyone gives each fish one, so two give the day's limit.
+          fishtank.onMenu('feedEveryone');
+          fishtank.onMenu('feedEveryone');
           const state = repository.getState();
           rows.push({
             day,
@@ -181,8 +190,6 @@ test('a click goes to a pellet first, then a fish, then the water, and the sand 
     const result = await page.evaluate(() => {
       const { scene, repository } = window.__scene;
       const fish = [...scene.fishes.values()];
-      let touched = 0;
-      scene.onFishTouched = () => touched++;
       // One pellet in the middle with a fish right under it; the other pellets and fish are far away.
       // The clicked pellet is the newest, so the test sees that the clicked one flies, not the oldest.
       const others = scene.floating.active.slice(0, -1);
@@ -197,13 +204,13 @@ test('a click goes to a pellet first, then a fish, then the water, and the sand 
       fish[0].placeAt(p.x, p.y);
       fish[1].placeAt(scene.layout.width, scene.layout.swim.y);
       const first = scene.click(p.x, p.y);
-      const afterPellet = { stash: repository.getStash(), touched };
+      const afterPellet = { stash: repository.getStash() };
       const flown = {
         clicked: pellet.state,
         othersStay: others.every((e) => scene.floating.active.includes(e)),
       };
       const second = scene.click(p.x, p.y);
-      const afterFish = { touched, stash: repository.getStash() };
+      const afterFish = { stash: repository.getStash() };
       repository.dev.addStash(2);
       // Both fish far from the spot, so the click must reach the water and drop a pellet, not touch a fish.
       fish[0].placeAt(scene.layout.width, scene.layout.swim.y);
@@ -221,20 +228,18 @@ test('a click goes to a pellet first, then a fish, then the water, and the sand 
         afterFish,
         third,
         dropCost,
-        touchedAfter: touched,
         sand,
         sandCost,
       };
     });
     expect(result.first).toMatchObject({ ok: true, collected: 1 });
-    expect(result.afterPellet).toEqual({ stash: 1, touched: 0 });
+    expect(result.afterPellet).toEqual({ stash: 1 });
     expect(result.flown).toEqual({ clicked: 'flying', othersStay: true });
     expect(result.second.touched).toBeTruthy();
-    expect(result.afterFish).toEqual({ touched: 1, stash: 1 });
+    expect(result.afterFish).toEqual({ stash: 1 });
     expect(result.third.ok).toBe(true);
     expect(result.third.touched).toBeUndefined(); // the water, not a fish
     expect(result.dropCost).toBe(1);
-    expect(result.touchedAfter).toBe(1); // still only the earlier touch
     // A click on the sand drops nothing and costs no pellet.
     expect(result.sand).toMatchObject({ ok: false, reason: 'sand' });
     expect(result.sandCost).toBe(0);
@@ -301,11 +306,11 @@ test('an egg hatches into a new fish; a full tank keeps the egg', async () => {
   }
 });
 
-test('touching a fish shows its label, and a fish can be renamed', async () => {
+test('touching a fish only makes it wiggle: no label, no name', async () => {
   const { page, close } = await launch();
   try {
-    await page.evaluate(() => {
-      const { scene } = window.__scene;
+    const result = await page.evaluate(() => {
+      const { scene, repository } = window.__scene;
       // A click goes to an egg first, then a floating pellet, then a fish (FR-46). The pellets float at random
       // places, so one can lie under the fish and take the click: park them far to the left first.
       scene.floating.active.forEach((pellet, i) => {
@@ -314,26 +319,21 @@ test('touching a fish shows its label, and a fish can be renamed', async () => {
       });
       const fish = [...scene.fishes.values()][0];
       fish.placeAt(scene.layout.width * 0.5, scene.layout.height * 0.4);
-      scene.click(fish.pos.x, fish.pos.y);
+      const before = JSON.stringify(repository.getState());
+      const clicked = scene.click(fish.pos.x, fish.pos.y);
+      return {
+        clicked,
+        id: fish.id,
+        wiggling: fish.wiggleTimer > 0,
+        unchanged: JSON.stringify(repository.getState()) === before,
+        hasName: 'name' in fish || repository.getState().fish.some((f) => 'name' in f),
+      };
     });
-    const label = page.locator('#label');
-    await expect(label).toHaveClass(/show/);
-    await expect(label.locator('.detail')).toHaveText('Fry · Hungry');
-    await label.getByRole('button', { name: 'Rename' }).click();
-    const input = label.locator('input');
-    await input.fill('Bubbles');
-    await input.press('Enter');
-    await expect(label.locator('.title')).toHaveText('Bubbles');
-    const names = await page.evaluate(() =>
-      window.__scene.repository.getState().fish.map((f) => f.name),
-    );
-    expect(names).toContain('Bubbles');
-
-    // A name with a character that is not allowed is refused with a message and nothing changes.
-    await label.getByRole('button', { name: 'Rename' }).click();
-    await input.fill('<b>');
-    await input.press('Enter');
-    await expect(page.locator('#toast')).toHaveText(/letters, numbers and spaces/i);
+    expect(result.clicked).toMatchObject({ ok: true, touched: result.id });
+    expect(result.wiggling).toBe(true);
+    expect(result.unchanged).toBe(true);
+    expect(result.hasName).toBe(false);
+    await expect(page.locator('#label')).toHaveCount(0);
   } finally {
     await close();
   }
@@ -385,7 +385,7 @@ test('a curious fish comes over to a moving pointer and a shy fish swims away', 
 test.describe('the saved record', () => {
   const readRecord = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-  test('quit and relaunch keeps the fish, the stash, the growth, the names and the eggs', async () => {
+  test('quit and relaunch keeps the fish, the stash, the growth and the eggs', async () => {
     const dataDir = makeDataDir();
     try {
       let saved;
@@ -398,7 +398,6 @@ test.describe('the saved record', () => {
           fishtank.onMenu('feed');
           fishtank.onMenu('feed');
           step(20);
-          repository.renameFish(repository.getState().fish[0].id, 'Bubbles');
           repository.dev.addFed(12);
           return repository.getState();
         })()`);
@@ -418,7 +417,6 @@ test.describe('the saved record', () => {
         expect(loaded.state.tank.stash).toBe(saved.tank.stash);
         expect(loaded.state.tank.totalFed).toBe(saved.tank.totalFed);
         expect(loaded.state.tank.decorSeed).toBe(saved.tank.decorSeed);
-        expect(loaded.state.fish.some((f) => f.name === 'Bubbles')).toBe(true);
         expect(loaded.eggs).toBe(1);
         expect(loaded.shown.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
       } finally {
