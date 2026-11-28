@@ -15,11 +15,8 @@ import { unit } from './game/hash.js';
 
 /** The tulips: about 25 units tall (the porch door is 60), as owner asked them smaller (DEC-81). */
 const SIZE = 0.9;
-/** The two beds (design units, along the foot of the foundation) and how many tulips each holds. */
-const BEDS = [
-  { from: 868, to: 1004, count: 12 },
-  { from: 1104, to: 1240, count: 12 },
-];
+/** The bed (design units, along the foot of the foundation, left of the porch steps) and how many tulips it holds. */
+const BEDS = [{ from: 868, to: 1004, count: 12 }];
 /** The holly bushes: where their foot is and how large. */
 const HOLLIES = [
   { x: 902, y: 584, size: 1.1 },
