@@ -23,6 +23,7 @@ import {
   sunPicture,
   vignettePicture,
 } from './art/weather.js';
+import { hexNumber } from './art/draw.js';
 import { rasterize, spriteOf } from './art/raster.js';
 
 const W = DESIGN.width;
@@ -33,7 +34,6 @@ const KIND = Object.freeze({ rain: 61, snow: 62, leaves: 63, petals: 64 });
 const POOL = { rain: 420, snow: 360, leaves: 36, petals: 50 };
 
 const mod = (v, m) => ((v % m) + m) % m;
-const hexNumber = (hex) => parseInt(hex.slice(1), 16);
 
 /**
  * @param {{renderer: import('pixi.js').Renderer, layers: Record<string, Container>, seed: number}} options

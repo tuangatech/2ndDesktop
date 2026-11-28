@@ -28,7 +28,9 @@ import {
 import { buildAppMenuTemplate, buildTrayTemplate, sanitizeSceneMenu } from './menu.js';
 import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-restart.js';
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
-import { createLineLimiter, createLogFile, pageLine } from './log-file.js';
+import { createLogFile, limitHandler, pageLine } from './log-file.js';
+import { createPageRecovery } from './page-recovery.js';
+import { createPageWatch } from './page-watch.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -182,9 +184,12 @@ process.on('unhandledRejection', (reason) =>
   usage.error(`unhandled rejection: ${reason?.stack ?? reason}`),
 );
 process.on('exit', (code) => log(`process exit, code ${code}`));
-app.on('render-process-gone', (_event, _contents, details) =>
-  log(`renderer process gone: ${details.reason}, exit code ${details.exitCode}`),
-);
+// Keeps the page of the scene alive (killed renderer, hung page; app/main/page-watch.js, DEC-74). Made below.
+let pageWatch = null;
+app.on('render-process-gone', (_event, contents, details) => {
+  log(`renderer process gone: ${details.reason}, exit code ${details.exitCode}`);
+  if (pageWatch && contents === controller?.getWindow()?.webContents) pageWatch.gone(details);
+});
 app.on('child-process-gone', (_event, details) =>
   log(`${details.type} process gone: ${details.reason}, exit code ${details.exitCode}`),
 );
@@ -492,24 +497,51 @@ function askPageToSave() {
     win.webContents.send('scene:save-and-close');
   });
 }
+/** Loads the page of the window again (a scene switch, or the recovery of a dead page). */
+async function reloadPage() {
+  // What the old scene reported is not the new scene's; the new page answers the next request.
+  lastSceneMenu = null;
+  allowedIds = new Set();
+  return (await controller?.reloadPage()) ?? false;
+}
 const switcher = createSceneSwitcher({
   current: chosenScene,
   canChoose: (id) => listedScenes(sceneList, { dev: devScenes }).some((scene) => scene.id === id),
   askSave: askPageToSave,
   flush: () => records.flushAll(),
   activate: (id) => settingsStore.setActiveScene(id),
-  reload: async () => {
-    // What the old scene reported is not the new scene's; the new page answers the next request.
-    lastSceneMenu = null;
-    allowedIds = new Set();
-    return (await controller?.reloadPage()) ?? false;
-  },
+  reload: reloadPage,
   ready: () => Boolean(controller?.getWindow()) && !controller.isSwitching(),
   log,
 });
+// A page that died is loaded again; the same scene three times in ten minutes gives way to the bundled one until the
+// player chooses it again (docs/platform/01 section 4, DEC-74). Tests can ask for a short interval (DESKTOP2_TEST=1).
+const pageRecovery = createPageRecovery({ defaultScene: DEFAULT_SCENE });
+const testWatchMs =
+  process.env.DESKTOP2_TEST === '1' ? Number(process.env.DESKTOP2_TEST_WATCH_MS) : 0;
+pageWatch = createPageWatch({
+  recovery: pageRecovery,
+  sceneId: chosenScene,
+  activate: (id) => settingsStore.setActiveScene(id),
+  reload: reloadPage,
+  getWindow: () => controller?.getWindow() ?? null,
+  kill: (contents) => {
+    try {
+      contents.forcefullyCrashRenderer();
+    } catch {
+      process.kill(contents.getOSProcessId());
+    }
+  },
+  isBusy: () => switcher.isBusy() || Boolean(controller?.isSwitching()),
+  log,
+  ...(testWatchMs > 0 ? { intervalMs: testWatchMs, answerMs: testWatchMs } : {}),
+});
 async function switchScene(id) {
   const result = await switcher.switchTo(id);
-  if (result.ok) refreshAppMenu();
+  if (result.ok) {
+    pageRecovery.reset(id);
+    refreshAppMenu();
+  }
   return result;
 }
 // Tests only (DESKTOP2_TEST=1): the end-to-end tests have no other way to choose a scene from outside the menu.
@@ -609,6 +641,10 @@ app.whenReady().then(async () => {
 
   // Lock, sleep and suspend pause the tank (FR-22, NFR-1); it catches up when it resumes.
   wirePowerPause(powerMonitor, controller.setPauseReason);
+  // After the computer wakes up or is unlocked a page may answer late: the watch leaves it alone for 30 seconds.
+  for (const event of ['resume', 'unlock-screen']) {
+    powerMonitor.on(event, () => pageWatch.grace(30_000));
+  }
   // Pulling out or plugging in the charger matters to a covered desktop when "Pause on battery only" is chosen.
   for (const event of ['on-battery', 'on-ac']) {
     powerMonitor.on(event, () => controller.reevaluateCover());
@@ -652,6 +688,9 @@ app.whenReady().then(async () => {
           }
         : null,
   }));
+  // Lines from the page are limited to 20 a second each (docs/platform/02 section 4); a count of the lines left out
+  // follows. What a page sends is cut and cleaned here (`pageLine`), whatever the preload did.
+  const limited = (handler, options) => limitHandler(handler, { log, ...options });
   // The saved progress of a scene (D8, D33): the renderer sends the whole record on every change, main writes it
   // after one second of quiet, and `before-quit` writes whatever is still waiting.
   ipcMain.handle('settings:get', () => ({ sound: readSettings().sound }));
@@ -661,18 +700,35 @@ app.whenReady().then(async () => {
     const id = sceneOf.get(event.sender, generation);
     return id ? records.load(id) : { status: 'missing' };
   });
-  ipcMain.on('record:save', (event, record, generation) => {
-    const id = sceneOf.get(event.sender, generation);
-    if (!id || !records.queue(id, record)) log(`record:save refused (${id ?? 'no scene'})`);
-  });
+  // A scene sends the whole record on every change, a few times a second at most. A page that sends more than 60 a
+  // second is left out (each call costs a copy and a `JSON.stringify` before the size check), with one line of count.
+  ipcMain.on(
+    'record:save',
+    limited(
+      (event, record, generation) => {
+        const id = sceneOf.get(event.sender, generation);
+        if (!id || !records.queue(id, record)) log(`record:save refused (${id ?? 'no scene'})`);
+      },
+      // A save that is over the limit is not lost: the newest one is kept and goes through when the second ends, because the
+      // scene relies on the next call to carry its last state.
+      { perSecond: 60, what: 'record saves', keepNewest: true },
+    ),
+  );
   // A record the renderer had to repair or replace: main keeps the original next to it and says if it could not.
-  ipcMain.on('record:keep-copy', (event, record, generation) => {
-    const id = sceneOf.get(event.sender, generation);
-    const result = id ? records.keepCopy(id, record) : { ok: false, reason: 'no_scene' };
-    if (!result.ok) {
-      log(`record:keep-copy of ${id ?? 'no scene'} failed (${result.code ?? result.reason})`);
-    }
-  });
+  // Every call is a synchronous write with `fsync`, and a scene needs it once, when it repairs a record: 5 a second.
+  ipcMain.on(
+    'record:keep-copy',
+    limited(
+      (event, record, generation) => {
+        const id = sceneOf.get(event.sender, generation);
+        const result = id ? records.keepCopy(id, record) : { ok: false, reason: 'no_scene' };
+        if (!result.ok) {
+          log(`record:keep-copy of ${id ?? 'no scene'} failed (${result.code ?? result.reason})`);
+        }
+      },
+      { perSecond: 5, what: 'record copies' },
+    ),
+  );
   ipcMain.on('window:minimize', (event) => BrowserWindow.fromWebContents(event.sender)?.minimize());
   ipcMain.on('window:close', (event) => BrowserWindow.fromWebContents(event.sender)?.close());
   ipcMain.on('menu:open', async (event) => {
@@ -698,17 +754,6 @@ app.whenReady().then(async () => {
   ipcMain.on('diag:activity', (event) => {
     if (event.sender === controller.getWindow()?.webContents) usage.activity();
   });
-  // Lines from the page are limited to 20 a second each (docs/platform/02 section 4); a count of the lines left out
-  // follows. What a page sends is cut and cleaned here (`pageLine`), whatever the preload did.
-  const limited = (handler) => {
-    const limit = createLineLimiter();
-    return (...args) => {
-      if (!limit.allow()) return;
-      const dropped = limit.takeDropped();
-      if (dropped > 0) log(`renderer: ${dropped} lines left out (more than 20 a second)`);
-      handler(...args);
-    };
-  };
   ipcMain.on(
     'diag:visibility',
     limited((_event, state) => log(`renderer visibility: ${pageLine(state, 20)}`)),
@@ -762,6 +807,7 @@ app.whenReady().then(async () => {
   rememberMode = start.remember;
   if (start.reason) log(`starting in a window: ${start.reason}`);
   await controller.start(start.mode, start.reason ?? undefined);
+  pageWatch.start();
 });
 
 app.on('second-instance', () => {
@@ -779,6 +825,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   log('quitting');
+  pageWatch?.stop();
   usage.stop();
   usage.flush();
   // A normal quit during the first 10 seconds on the desktop is not a failed attempt (FR-64).
