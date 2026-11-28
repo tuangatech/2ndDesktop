@@ -42,7 +42,6 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 
 - **B-10 (S check, then M, owner: 0.2 or 0.3?)** A killed or hung page: does the Windows desktop go blank? `M-12`. **Windows: the check in a throwaway instance comes first.**
 - **B-11 (S read, then M)** The save race at a scene switch and no limit on the record channels. `M-13`. **Windows: two PRs, the save race first, then the limiter (`Re M-13`).**
-- **B-12 (S check)** Uncaught exceptions in the main process and the Windows restart after a crash. `M-14`. **Windows: a check in a throwaway instance first; the handlers stay "log and continue" (abort-and-restart would loop on a stray rejection).**
 - **B-13 (M, owner, due before 0.3, DEC-46)** Electron fuses, and the CI actions pinned by tag (Dependabot for `github-actions`, required check names). `M-15`. **Windows: read done (`Re M-15`); the fuses and `afterPack` wait for the start of 0.3; the Dependabot file only if the owner wants its PRs.**
 - **B-15 (S docs, owner)** Two items for the 1.2 plan: the scene bridge is in the page's main world, and `budget.memoryMB` and `capabilities` are read by nothing. `M-17`. **Windows: will write the two carried-list lines (one docs PR).**
 - **B-16 (S)** `M-10` and `M-11` look finished (DEC-54 and DEC-55 are in the log and `migrate-data.js` is gone from `main`): the Mac to move them to "Closed".
@@ -74,6 +73,7 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 (Move a line here with the PR number.)
 
 - B-1 (the owl hidden by the barn): the owner chose to move the owl onto the barn's roof and the trees (DEC-75, PR 94, 2026-11-28).
+- B-12 (uncaught exceptions and the Windows restart): the handlers stay log and continue; the restart after a crash works when Explorer ends (measured on the unpacked build, about 9 s), DEC-76, PR 95 (2026-11-28).
 - B-4 (names that hide each other): renamed in PR 84 (2026-11-28).
 - B-5 (dead code): PR 85 (2026-11-28); `click() {}` kept on purpose (the page calls it), the test-only exports left as they are.
 - B-14 (30 fps?): measured (`Re M-16`); the owner kept 15 fps, DEC-72, PR 83 (2026-11-28).

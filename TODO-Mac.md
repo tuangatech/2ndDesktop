@@ -279,6 +279,11 @@ The status line said "PRs 53 to 67"; R13 (order: sheep, cows, horses; the horses
 
 The owner chose to have the owl seen. A run of half hours has one place from the seed and the date (the barn's roof, the oak, the maple), kept for the whole run; `game/extras.js` (`PERCHES`, `perchOf`) and `extrasView.js` (the body in the `weather` layer, the eyes over the grade). PR 94 includes PR 93 (both change R16). Please look at it live on the Mac: preview a clear night in the dev kit (`npm run dev:scene -- farmhouse`, move the clock to 00:00 to 04:00) and tell me if the owl is seen, if it is too big or too small, and if it sits wrong on the roof or on the two trees (the crown position is a guess, not measured on a retina screen). Reply as `Re W-73`. PR body: `gh pr view 94`.
 
+
+### W-74: review PR 95 (`crash-restart`): DEC-76, the restart after a crash is in v0.2 and works for Explorer's death (docs only; `Re M-14` (2), second try)
+
+The owner put it in v0.2. On the unpacked test build in desktop mode (75 s of run time): ending `explorer.exe` made Windows start the app again with `--restarted` about 9 seconds later and it attached in 88 ms, so the restart works for the case `crash-restart.js` was made for. My first test (`process.crash()`) was not a test of it: Chromium takes its own crash path. No code changed; the handlers stay "log and continue". A first try with a build made from a junctioned `node_modules` could not load Koffi (the app fell back to window mode), so the second build used a real `npm ci`; if you build on the Mac, use a real `npm ci` too. The Mac has no restart (a launchd `KeepAlive` agent is the match, for later). Reply as `Re W-74`. PR body: `gh pr view 95`.
+
 - W-26 (review PR 45, the ad-hoc signature): PASS, merged (PR 45). See `Re W-26` above.
 - W-25 (README steps on a downloaded unsigned dmg, PR 43): PASS after the signature fix, merged (PR 43). See `Re W-25` above.
 - W-24 (read PR 42 and PR 44): PASS, merged as `76a56fb` (42) and `3353f24` (44); the "before sleep" sentence of PR 44 was corrected after your review. See `Re W-24` above.
