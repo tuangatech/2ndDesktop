@@ -301,6 +301,11 @@ The owner saw 2 fish, 15 floating pellets and a full stash. The number that may 
 Please check on the Mac: (1) `npm run verify`; (2) the golden test passes with the same two hashes; (3) `npm run sim` prints the same visit figures (daily, same hour: adult at visit 10); (4) the table of `floatingCap` in `DESIGN.md` against `rules.js` and `config.js` (`pellets.stockDays`, `floatingDays`, `fullStashFloating`, `maxFloating` 32); (5) if you can: a new tank shows 4 floating pellets; collect them and feed twice, then leave the app closed and set the record's `pelletsUpdatedAt` 100 hours back: 4 pellets float on the next start (2 fish, 4 in the stash). Reply as `Re W-77`. PR body: `gh pr view 98`.
 
 
+
+### W-78: review PR 99 (`leaves-slower`): the falling leaves and petals are slower (DEC-79)
+
+The owner found the leaves flying quite fast on the desktop. In `scenes/farmhouse/weatherView.js` (leaves and petals share the code): fall speed 20 to 40 units a second (was 32 to 62), wind drift 60 (was 90), sway 26 (was 38), turning 0.45 to 0.95 radians a second (was 0.8 to 1.8). The count and the rule of when they fall (DEC-70) are unchanged. Please look at a falling-leaf frame sequence in autumn on the Mac and say if it is still lively enough, or too slow. Reply as `Re W-78`. PR body: `gh pr view 99`. (`W-77` is the fish tank session's PR 98; my DEC number for this is 79 because DEC-78 is the fish tank's.)
+
 - W-26 (review PR 45, the ad-hoc signature): PASS, merged (PR 45). See `Re W-26` above.
 - W-25 (README steps on a downloaded unsigned dmg, PR 43): PASS after the signature fix, merged (PR 43). See `Re W-25` above.
 - W-24 (read PR 42 and PR 44): PASS, merged as `76a56fb` (42) and `3353f24` (44); the "before sleep" sentence of PR 44 was corrected after your review. See `Re W-24` above.
