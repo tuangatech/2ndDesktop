@@ -135,6 +135,6 @@ Only 0.1 and 0.2 are the plan. Everything after 0.3 is design notes, not backlog
 | How is it built, what is the scene contract, power rules, tray menu? | `platform/01-platform-architecture.md` |
 | What can a scene do, sandbox, data, network, secrets, review, error report? | `platform/02-security-data-and-network.md` |
 | Releases, updates, the catalog, licensing, versions and phases? | `platform/03-distribution-and-roadmap.md` |
-| What is reused from Fish Tank, and what was measured and checked? | `platform/04-reuse-from-fish-tank.md`, `platform/05-measurements-and-checks.md` |
-| Each scene | `scenes/fishtank/DESIGN.md`, `scenes/farmhouse.md`, `desk.md`, `stretch.md`; `fishtank-migration.md` |
+| What was measured and checked on the two systems? | `platform/05-measurements-and-checks.md` |
+| Each scene | `scenes/fishtank/DESIGN.md`, `scenes/farmhouse.md`, `desk.md`, `stretch.md` |
 | Why a thing is the way it is | `DECISIONS.md` |

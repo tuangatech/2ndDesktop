@@ -140,7 +140,7 @@ Stretch needs little from the existing contract and one **new thing**.
 | `update(dt)`, `setVisible`, the host's pause | the workout waits when the window is hidden |
 | `host.clock` | only the "last workout" time |
 | `host.record` | `lastDoneAt`, `lastWorkout`, the colour |
-| `host.sound` | the optional ticks and chime (`host.sound.define`, document 4, leak 4) |
+| `host.sound` | the optional ticks and chime (`host.sound.define`, DEC-51) |
 | `status()`, `menuItems()`, `onMenu(id)` | the tray lines and Pause, Skip, Stop |
 | **New: `host.statusLine.set(text, { day })`** | the line "Done today at 14:10" while the scene is not loaded (document 1, section 13, item 6) |
 | `fps` | 30 while a workout runs; the scene is not loaded the rest of the time |

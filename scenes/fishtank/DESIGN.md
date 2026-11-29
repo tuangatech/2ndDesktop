@@ -1,6 +1,6 @@
 # Scene: Fish tank (`fishtank`)
 
-Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness, and a fish can eat at any hour up to a daily limit. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. Numbers in brackets such as (FR-22) point to the old functional specification in `docs/reference/fishtank-v1/`. The code move and the contract gaps are in `docs/scenes/fishtank-migration.md`.
+Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness, and a fish can eat at any hour up to a daily limit. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. Numbers in brackets such as (FR-22) point to the old functional specification in `docs/reference/fishtank-v1/`. The contract gaps are in `docs/platform/01` section 13, point 4.
 
 ## 1. Summary and vibe
 
@@ -125,13 +125,13 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 | `host.clock` | every time-based rule |
 | `host.rng` (to become `host.seed`) | the species, seeds and ids of new fish; `Math.random` only for effects |
 | `host.record` | the saved tank |
-| `host.art` | the atlas, loaded and uploaded by the host (the proposal in `fishtank-migration.md` section 4) |
+| `host.art` | the atlas, loaded and uploaded by the host (`docs/platform/01` section 13, point 4a) |
 | `host.sound` | `define` and `play` for the three sounds |
 | `host.ui` | window mode only: the HTML over the canvas |
 | `host.options`, `host.tuning` | measurement and test switches (`DESKTOP2_SCENE_OPTIONS`, for example `{"fish":8}` gives a mixed tank that is never saved; `dev` shows the development panel) |
 | `pointer(x, y)`, `click(x, y)` | pointer reactions in both modes; clicks in window mode only |
 | `status()`, `menuItems()`, `onMenu(id)` | the tray menu |
-| Not built yet | `resume(gapMs)`, `host.safeArea` (the layout already takes a `usable` area), `host.time`, `onSettings` (reduced motion), `migrate` exported from `index.js` (it exists inside the repository), the manifest fields of contract v0 (`fishtank-migration.md` sections 4 and 5) |
+| Not built yet | `resume(gapMs)`, `host.safeArea` (the layout already takes a `usable` area), `host.time`, `onSettings` (reduced motion), `migrate` exported from `index.js` (it exists inside the repository), the manifest fields of contract v0 (see below) |
 
 The manifest today is `{ id, name: "Fish Tank" (was "Tank" until DEC-83), version, author: "Fish Tank", license, schema: 1, atlas: "fishtank" }`. The farm house's has more (`summary`, `fps`, `capabilities`, `budget.memoryMB`). Still to add for the tank: a `summary` ("A calm aquarium. Feed the fish once a day and watch them grow."), `fps` 30, empty `capabilities` (no consent dialog: the point of keeping it the default scene), `budget.memoryMB` (the tank adds about 29 MB over the empty host on Windows and 36 to 43 MB on the Mac, `platform/05` section 3.1; the field takes one number, so which one is open), a real `author` (`Fish Tank` is not a person) and a `thumbnail` (640 x 360, at most 150 KB, made with `npm run shot`; it needs a WebP encoder, which is not a dependency).
 
@@ -176,7 +176,7 @@ scenes/fishtank/
 
 ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `scenes/*/game/`: when a folder moves, change the glob in the same PR, or the protection stops silently.
 
-`art/`, the generator and the split of `tests/` into `unit/` and `e2e/` are still flat (`fishtank-migration.md` section 3).
+`art/`, the generator and the split of `tests/` into `unit/` and `e2e/` are still flat; regrouping them is a PR of its own, after the golden hash and the pictures are checked.
 
 ## 10. Tests
 
@@ -191,7 +191,7 @@ ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `sc
 ## 11. Open questions and out of scope
 
 - Which Phase 2 effects are worth their battery (measure the ripple at 4K on an integrated GPU).
-- The contract gaps of the tank (`fishtank-migration.md` section 9): where a diagnostics line goes, how a scene gets its atlas, the manifest name ("Fish Tank", DEC-83) and author, `budget.memoryMB` for two systems, the thumbnail encoder.
+- The contract gaps of the tank (`docs/platform/01` section 13, point 4): where a diagnostics line goes, how a scene gets its atlas, the manifest name ("Fish Tank", DEC-83) and author, `budget.memoryMB` for two systems, the thumbnail encoder.
 - The daily limit is 2 meals; 3 would bring adults in about a week instead of 10 days. It is one number in `config.js`.
 - A second tank layout or theme (a reef, a pond): out of scope. Moving decorations in Edit mode: later.
 - Out of scope for the tank, for now (from the old specification): fish swimming over other windows (a transparent click-through overlay); the tank on every display (desktop mode shows the main display only); clicks on the desktop itself and fish that avoid the icons (a global mouse hook and, on macOS, an Accessibility permission; macOS does not give the icon positions); breeding with colour mixing; more species or creatures than the three fish, the snails and the crabs.

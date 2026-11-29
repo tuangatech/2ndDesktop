@@ -1,6 +1,6 @@
 # Platform 5: Measurements and checks (what was measured, what passed, what is still open)
 
-Status: Draft v0.1, 2026-11-24. Companion docs: `04-reuse-from-fish-tank.md` (what code is reused), `01-platform-architecture.md` (budgets and the contract). This document is the **durable home of the measurements and checks** of the fish-tank project, made by the Windows session (W1) and the Mac session (M1) and by the owner by hand. Most of the Mac results exist only in the mailbox file `TODO-Win.md`, which does not move to the new repository, so they are copied here. The raw files (`docs/perf-notes.md`, `desktop-spike.md`, `edit-mode-spike.md`, `gate-g1.md`) go to `docs/reference/fishtank-v1/` (document 3, section 7.2).
+Status: Draft v0.1, 2026-11-24. Companion document: `01-platform-architecture.md` (budgets and the contract). This document is the **durable home of the measurements and checks** of the fish-tank project, made by the Windows session (W1) and the Mac session (M1) and by the owner by hand. Most of the Mac results exist only in the mailbox file `TODO-Win.md`, which does not move to the new repository, so they are copied here. The raw files (`docs/perf-notes.md`, `desktop-spike.md`, `edit-mode-spike.md`, `gate-g1.md`) go to `docs/reference/fishtank-v1/` (document 3, section 7.2).
 
 ## 1. How to read this document
 
@@ -172,7 +172,7 @@ Question: a window that takes clicks over the attached scene, without a flash or
 
 - `will-navigate` lets only the same URL through, so a page-driven `location` change is cancelled: **the main process does the switch** (`loadRenderer` with the new query), which also keeps the safe start and the stable timer.
 - **A reload must not lose host state:** a page that reloaded while the tank was paused started drawing again (the pause is sent only when it changes). Fixed (`fix-pause-after-reload`), and the pause is sent again after the new page loads. Test to keep: switch scenes while covered or minimized, and the new scene stays paused.
-- A scene whose atlas file is missing crashes the host at boot; `status()` or `menuItems()` that throw are not caught inside the IPC callback; `sound.play` names are the tank's; `resize(width, height, usable)` has no type; `update(dt)` has no cap in the host; `record.save` has no flush. These are the contract gaps listed in `../scenes/fishtank-migration.md`.
+- A scene whose atlas file is missing crashes the host at boot; `status()` or `menuItems()` that throw are not caught inside the IPC callback; `sound.play` names are the tank's; `resize(width, height, usable)` has no type; `update(dt)` has no cap in the host; `record.save` has no flush. These are the contract gaps listed in `01-platform-architecture.md` section 13, point 4.
 
 ## 7. Packaging, first open and diagnostics
 
