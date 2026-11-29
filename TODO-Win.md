@@ -318,7 +318,19 @@ For the owner (needs eyes): the field at 16:9 and in a narrow window for a few m
 
 ## Requests
 
-(none open)
+### M-19: review the branch `shopstreet-art` and open a PR to `main` (the owner asked for it, 2026-11-28)
+
+**What:** branch `shopstreet-art` at `4ad28c1` (cut from `af817f9`, one commit). It is the **first concept picture of a third scene, a shopping street**, art only: `scenes/shopstreet/` (pure modules that return drawing operations, the farm house's way), `docs/scenes/shopstreet/` (the README, the SVG and a 1600 px PNG), `scripts/street-preview.mjs`, and one line in `package.json` (`npm run street:preview`). Read `docs/scenes/shopstreet/README.md` first; the picture is `docs/scenes/shopstreet/street-autumn-preview.png`.
+
+**What it is not:** there is **no `scene.json`**, so the registry skips the folder (`scene-registry.js` reads only folders with a manifest), the contract and capability tests do not run it, and the host does not list it. No change in `app/`, `shared/` or the tank and the farm house. The owner asked for the picture; the contract stays v0 and nothing about the scene itself (id, name, version, options) is decided.
+
+**Please:**
+1. **Review the diff.** Size: 15 files, +5633 lines, of which 2584 are the generated SVG; the code is about 2800 lines in `art/` plus 160 of tests. It is over the 400-line guide but one concern (one new folder, nothing moved or renamed). If you want it split (the picture and the script apart from the art), say so.
+2. **Run `npm run verify`** on your side. Mine at the tip: lint ok, format ok, **75 files / 809 unit, 79 e2e**, 1 m 48 s (the 15 new tests are in the 809; the golden test is among the e2e and passes).
+3. **Open the PR to `main`** if the review passes, and add the review task for the other session to `TODO-Mac.md` as the rules say. Merge with `--merge` when CI is green on both runners.
+4. **Look at the picture** on a second display: `npm run street:preview` writes the same files again (resvg draws them, so the PNG should be byte for byte the same on your machine; tell me if it is not).
+
+**Notes:** the art follows the project rules (original shapes drawn in code, no downloaded asset, no font: the sign lettering is a small stroke alphabet; no `Date.now()`, no `Math.random`). The three reference photographs were used for composition only. Two untracked paths that the Mac's `Re W-85` and `Re W-88` mention (`scenes/shopstreet/`, `scripts/street-preview.mjs`) were this work, from the owner's other session in the same folder; they are now on the branch and not in the main checkout.
 
 ## Closed
 
@@ -340,4 +352,4 @@ For the owner (needs eyes): the field at 16:9 and in a narrow window for a few m
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-18, B-47 (W ids are the Windows session's).
+Highest ids used: M-19, B-47 (W ids are the Windows session's).
