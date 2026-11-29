@@ -1,0 +1,24 @@
+# Releasing 2ndDesktop
+
+How a version gets from `main` to a download. The design is in [`docs/platform/03`](docs/platform/03-distribution-and-roadmap.md) section 3. Until version 0.6 every release is an **unsigned preview** and a **pre-release** (DEC-87): the workflow has no signing step and holds no secret.
+
+## Once, before the first release
+
+- In the repository settings, **Environments**: create `release` with the owner as a required reviewer (the release job waits for a click). No secrets.
+- **Only the owner may create a `v*` tag**: Settings, Rules, a tag ruleset on `v*` (create, update and delete limited to the owner). The workflow starts on any pushed `v*` tag and its build jobs run before the environment's gate, so a tag from anyone else must not be possible. On the environment `release`, set the deployment tags to `v*` as well.
+- The workflow cannot make a Release or an attestation unless **Actions** may use the `GITHUB_TOKEN` with the rights the jobs ask for (`contents: write`, `attestations: write`, `id-token: write`); the workflow names them itself, so the repository default can stay read-only.
+
+## Each release
+
+1. **A release pull request.** Bump `version` in `package.json` (and `package-lock.json`: `npm install --package-lock-only`), and add the entry `## [<version>] - <date>` to `CHANGELOG.md`: what a player sees, the bundled scenes and their versions, known problems. A version with no entry fails the unit test and the workflow (a trial run, a tag with a suffix, falls back to the "Unreleased" entry). Merge it when both `Check` runners are green.
+2. **The tag, on `main`.** `git tag v<version> <commit on main>` and `git push origin v<version>`. The tag must be `v` plus the version of `package.json` (`v0.3.0`); a suffix is for trial runs (`v0.3.0-test`, which may be on any branch, and `v0.3.0-beta.1`).
+3. **The build.** The workflow tests the commit, builds on a Windows and a macOS runner, checks the fuses and (macOS) `codesign --verify`, writes `SHA256SUMS.txt`, has GitHub attest every file, and waits at the environment `release`: approve the run ("Review deployments"). It then makes a **draft pre-release** with the two installers (`2ndDesktop-Setup-<version>-x64.exe`, `2ndDesktop-<version>-arm64.dmg`), the macOS zip, the two update feeds (`latest.yml`, `latest-mac.yml`) and the checksums.
+4. **Check the draft on clean machines** (a Windows machine or virtual machine, a Mac): download the files, `gh attestation verify <file> --repo tuangatech/2ndDesktop` and the checksum, install, first start, switch scene, restart, the error report window, uninstall. Open Anyway is expected on the Mac (twice) and "Run anyway" on Windows.
+5. **Publish** the draft in the Releases page (keep "pre-release" ticked). Nothing is public before this click.
+6. **A broken release** is made a draft again, and a patch version is tagged. A tag that was pushed by mistake is deleted (`git push origin :refs/tags/<tag>`) together with its draft before the tag is made again: the workflow refuses to make a Release that exists.
+
+## A trial run
+
+Push `v<version>-test` (on a branch if you like). The run is the same, the draft is called after the tag, and the draft is deleted afterwards (and the tag). Do this after any change to `release.yml` or `electron-builder.yml`.
+
+A `-test` tag may be on a branch nobody reviewed. The build and checksum jobs run that code with a read-only token; the job that writes (the draft and the attestations) runs none of it, only pinned actions and one `gh` command. Still, **read the commit before you approve the run at the environment**: the approval page shows the tag name, not the diff.

@@ -1,0 +1,162 @@
+name: Release
+
+# A release is a tag `v<version>` (RELEASING.md). The workflow builds the installers on both systems, writes SHA256SUMS.txt,
+# has GitHub attest every file, and makes a DRAFT pre-release. It publishes nothing: the owner installs the draft's
+# files on clean machines and presses Publish (platform/03 3.3). The preview years are unsigned (DEC-87), so there is
+# no signing step and no secret; the signed release (v0.6) adds the signing to the build jobs.
+#
+# The actions are pinned by commit (the version is in the comment), because this workflow makes what people download.
+# `${{ }}` of anything an outsider can choose (the tag name) goes into an environment variable, never into the script.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+# No rights by default; each job asks for its own.
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            app: release/win-unpacked/2ndDesktop.exe
+            files: 'release/2ndDesktop-Setup-*-x64.exe release/latest.yml'
+          - os: macos-latest
+            app: release/mac-arm64/2ndDesktop.app
+            files: 'release/2ndDesktop-*-arm64.dmg release/2ndDesktop-*-arm64.zip release/latest-mac.yml'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # The tag must name the version of package.json, and (but for a `-test` trial run) be on main. That proves the commit
+      # was merged, not that its Check was green (an owner can bypass the rule of main); `npm test` below is the backstop.
+      - name: Check the tag
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/release-files.mjs check "$TAG"
+          if [[ "$TAG" != *-test ]]; then
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "The tag $TAG is not on main."; exit 1; }
+          fi
+      - run: npm ci
+      - run: npm test
+      # `--publish never`: the feeds (latest.yml) are written, nothing is uploaded; the release job makes the Release.
+      - run: npm run dist -- --publish never
+      # What DEC-46 and the Mac's gate (Re W-90) ask of a built app, on the app that is about to be shipped.
+      - name: The fuses are set
+        shell: bash
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          # `--no-install`: the tool is a dev dependency (the lockfile pins it), never one fetched on release day.
+          npx --no-install @electron/fuses read --app "$APP" | tee fuses.txt
+          for line in "RunAsNode is Disabled" "EnableNodeOptionsEnvironmentVariable is Disabled" \
+            "EnableNodeCliInspectArguments is Disabled" "EnableEmbeddedAsarIntegrityValidation is Enabled" \
+            "OnlyLoadAppFromAsar is Enabled"; do
+            grep -q "$line" fuses.txt || { echo "Missing: $line"; exit 1; }
+          done
+      - name: The app is signed consistently (macOS)
+        if: runner.os == 'macOS'
+        env:
+          APP: ${{ matrix.app }}
+        run: codesign --verify --deep --strict --verbose=2 "$APP"
+      - name: Collect the files
+        shell: bash
+        env:
+          FILES: ${{ matrix.files }}
+        run: |
+          mkdir -p files
+          for f in $FILES; do cp -v "$f" files/; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: files-${{ runner.os }}
+          path: files/*
+          if-no-files-found: error
+          retention-days: 14
+
+  # The checksums and the notes are made by repository code (scripts/release-files.mjs), so they are made here, with a
+  # token that can only read. The job below, which can write, runs no repository code at all: five pinned actions and one
+  # `gh` line, whatever commit the tag points at (the Mac's point on a `-test` tag, which may be on any branch).
+  prepare:
+    name: Checksums and notes
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: files-*
+          merge-multiple: true
+          path: files
+      - name: Checksums and release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/release-files.mjs sums files
+          mkdir prepared
+          mv files/SHA256SUMS.txt prepared/
+          node scripts/release-files.mjs notes "$TAG" prepared/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared
+          path: prepared/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Draft pre-release
+    needs: prepare
+    runs-on: ubuntu-latest
+    # The protected environment (the owner creates it, with required reviewers; no secrets in the preview years).
+    environment: release
+    permissions:
+      contents: write # the draft Release
+      id-token: write # the attestations (the signature of GitHub's own identity for this run)
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: files-*
+          merge-multiple: true
+          path: files
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prepared
+          path: prepared
+      - name: The checksums go with the files
+        run: mv prepared/SHA256SUMS.txt files/
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/*
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release create "$TAG" files/*             --repo "$REPO" --draft --prerelease --verify-tag             --title "2ndDesktop $TAG"             --notes-file prepared/notes.md
