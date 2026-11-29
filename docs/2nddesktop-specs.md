@@ -62,13 +62,13 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 2. **Live with it.** Move the scene onto the desktop from the tray ("Show on desktop"). The scene follows the clock: fish grow, the farm house changes with the season and the light. After Win+D or a meeting the scene has caught up. The player does nothing else, or spends about a minute a day.
 3. **Switch scenes.** Tray, "Scenes", pick one. Each keeps its own progress. The host keeps a fallback to the bundled copy if a scene fails to load.
 4. **Adjust.** "Settings" (one host window): display mode, always on top, launch at login, sound, "When the desktop is covered", reduce motion, network (ask, allow, never), place, "Tell me about updates", the options of the active scene.
-5. **Get help.** Tray, Help: check for updates, "Send error report" (a short sanitized text the player reads first), About.
+5. **Get help.** Tray, Help: check for updates, "Send error report" (a short sanitized text the player reads first; Open GitHub issue, Copy report, and a visible support address), About.
 
 ### 5.2 A scene author
 
 1. Copy the template (`npm run new-scene <id>`), write `scene.json` and the factory `create(host)`.
 2. Develop with `npm run dev:scene <id>`: a fake host with controls for the clock, season, weather, place, window shape and power state.
-3. Pass the contract and capability tests (create, resize, many updates, serialize, dispose, no leaks, same state after a pause).
+3. Pass the contract and capability tests (create, resize, many updates, serialize, dispose, no leaks, same state after a pause; it runs again with reduced motion).
 4. Share the folder; a player loads it by hand in **Developer mode** (v0.5). Later (v1.2) the author registers it in the catalog, and CI builds a signed pack from a pinned commit.
 
 ### 5.3 The maintainer
@@ -77,7 +77,7 @@ Reviews a scene at depth A, B or C by what it asks for, merges, cuts a release (
 
 ### 5.4 What every scene gets, and cannot opt out of (politeness)
 
-Never takes focus or moves above other windows by itself, never takes a click meant for an icon, never flashes the tray, never shows a notification, sound only as a reaction to the player's own action (the main process enforces mute), reduce motion honoured, frame rate asked per scene and capped by the host.
+Never takes focus or moves above other windows by itself, never takes a click meant for an icon, never flashes the tray, never shows a notification, sound only as a reaction to the player's own action (the main process enforces mute), reduce motion honoured, frame rate asked per scene (tank 30, farm house 15, DEC-72) and capped by the host.
 
 ## 6. Main features
 
@@ -102,11 +102,11 @@ A scene gets these through `host` and nothing else (no Node, no files, no `fetch
 | --- | --- | --- |
 | **Desktop** | Desktop mode behind the icons and window mode, recovery after Win+D, Explorer restart and display changes; tray / menu bar; single instance; launch at login | v0.1 |
 | **Scenes** | Manifest and registry; "Scenes" in the tray; switch with a save handshake; fallback scene; PixiJS provided by the host, page served from `scene://<id>/` | v0.2 |
-| **Power and pause** | Stops drawing when the screen is locked or asleep, a full-screen app is in front, or the desktop is covered (setting "When the desktop is covered": Always pause by default). Pause means stop drawing only; the scene catches up from the clock. Hard budgets for CPU and memory, measured on real machines | v0.1 and v0.2 |
+| **Power and pause** | Stops drawing when the screen is locked or asleep, a full-screen app is in front, or the desktop is covered (setting "When the desktop is covered": Always pause by default). Pause means stop drawing only; the scene catches up from the clock. Hard budgets, measured on real machines: 0.5% of a core when stopped, 30 fps and 3% of a core in desktop mode, and after an hour 280 MB on Windows (DEC-73) and 375 MB on macOS (DEC-63) | v0.1 and v0.2 |
 | **Saving and settings** | A record per scene (atomic write and backup); host settings; scene options | v0.2 |
 | **Bundled scenes** | Fish tank, then farm house (simulated weather) | v0.1, v0.2 |
 | **Public preview** | Unsigned Windows installer and Mac build (a pre-release), download page, first-open README with the SmartScreen and Open Anyway steps, an app update check separate from the store (a notice only), the error report, the Settings window | v0.3 |
-| **Live weather and place** | The host asks the free Open-Meteo service (no key, no account) for the hourly values of the next 24 hours, about once an hour while the computer is awake and a weather scene is active; the place comes from the time zone, a typed city, or later an IP lookup only with consent; the player can say never; the scene falls back to simulated weather | v0.3 |
+| **Live weather and place** | The host asks the free Open-Meteo service (no key, no account) for the hourly values of the next 24 hours (and, once, the last 72 hours for the snow on the ground), about once an hour while the computer is awake and a weather scene is active; the place comes from the time zone, a typed city, or later an IP lookup only with consent; the player can say never; the scene falls back to simulated weather | v0.3 |
 | **Shop street** | The third bundled scene (DEC-90), written against `host.world` (`docs/scenes/shopstreet/`) | v0.4 |
 | **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | v0.5 |
 | **Signed release** | Apple Developer ID and a notarized Mac build, Windows signing, automatic update installing; the last step of releasing (DEC-87) | v0.6 |
@@ -134,7 +134,7 @@ Only the versions up to v0.3 are the plan. Everything after is design notes, not
 | **Bus factor**: one person and AI sessions hold the signing keys and accounts | Written down as a risk; an offline rotation key and a recovery note; name a second maintainer |
 | A malicious or compromised scene | Sandbox first; pinned commit built by CI; automatic gate; human checklist by depth; revoke after publishing; no third-party runtime packages in the first catalog |
 | The desktop is mostly covered, so the scene is rarely seen | Window mode is a first-class mode; a first-run hint for the Windows 11 tray overflow |
-| Memory (an empty WebGL page already costs about 245 MB on macOS) | Per-system limits, measured after an hour; the scene is sized by the budget |
+| Memory (an empty WebGL page already costs about 245 MB on macOS) | 280 MB on Windows and 375 MB on macOS after an hour (DEC-73, DEC-63); the scene is sized by the budget |
 | The weather service changes its terms or limits | One connector behind a data kind, so another provider can replace it; simulated weather as the fallback |
 | Building a store nobody needs | Public preview (v0.3) first; the store waits for the bar (DEC-17, DEC-19, DEC-35) |
 | Electron security updates | Upgrade within the three-major support window and at once for a security release, with the golden hash and the attach checks after each (DEC-33) |
@@ -144,7 +144,7 @@ Only the versions up to v0.3 are the plan. Everything after is design notes, not
 1. **The name.** Check of the domain, trademark, GitHub organization and spelling is agreed and not done. The domain also decides the support e-mail address.
 2. **The second maintainer** and the promised review speed: to be chosen before the first outside scene.
 3. **The bar for the store.** Which numbers of downloads, stars, issues and author requests mean "enough"; set after v0.3.
-4. **Where later first-party scenes live** (the platform repository or a separate `2nddesktop-scenes`): decided at v1.0.
+4. **Where later first-party scenes live** (the platform repository or a separate `2nddesktop-scenes`): decided at v1.0; the owner leans to the separate repository for later scenes.
 5. **Weather provider**: is a second provider needed as a fallback to Open-Meteo?
 6. **Error report endpoint**: how long a pre-filled GitHub issue may be; the one-click Send endpoint comes after the first public release.
 7. **DCO or CLA**: decide before the first outside contribution; it cannot be added afterwards without asking everyone.
