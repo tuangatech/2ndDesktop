@@ -10,7 +10,7 @@
 // clothes want. One table maps units to amounts (`amountsOf`) and its inverse gives the units of a simulated sky (`unitsOf`).
 
 import { HOME_LATITUDE, YEAR, northernDay, meanTemperature, seasonName } from './season.js';
-import { clamp01, lerp, smooth, unit } from './math.js';
+import { clamp01, lerp, lerpBearing, smooth, unit } from './math.js';
 
 export const BLOCK_HOURS = 4;
 const BLOCKS_PER_DAY = 24 / BLOCK_HOURS;
@@ -73,9 +73,12 @@ const RAIN_POINTS = [
 /** The wind that counts as a full 1 (m/s), a strong gale for a scene that sways trees. */
 export const FULL_WIND_MS = 15;
 
-/** The amount (0 to 1) of rain of an hourly sum in mm per hour; 7.6 and above are 1. */
+/** A number that is not finite (a hole in the data, `NaN`, `undefined`, an infinity) counts as 0: the last line of defence. */
+const finite = (x) => (Number.isFinite(x) ? x : 0);
+
+/** The amount (0 to 1) of rain of an hourly sum in mm per hour; 7.6 and above are 1, a number that is not finite is 0. */
 export function precipitationAmount(mmPerHour) {
-  const mm = Math.max(0, mmPerHour);
+  const mm = Math.max(0, finite(mmPerHour));
   for (let i = 1; i < RAIN_POINTS.length; i++) {
     if (mm <= RAIN_POINTS[i][0]) {
       const [x0, y0] = RAIN_POINTS[i - 1];
@@ -99,18 +102,22 @@ export function precipitationMm(amount) {
   return RAIN_POINTS.at(-1)[0];
 }
 
-/** The wind amount (0 to 1) of a speed in m/s. */
-export const windAmount = (metresPerSecond) => clamp01(metresPerSecond / FULL_WIND_MS);
+/** The wind amount (0 to 1) of a speed in m/s; a number that is not finite is 0. */
+export const windAmount = (metresPerSecond) => clamp01(finite(metresPerSecond) / FULL_WIND_MS);
 
 /**
- * The one function that maps `weather@1` (units) to the farm house's amounts.
+ * The one function that maps `weather@1` (units) to the farm house's amounts. A number that is not finite counts as 0, so a hole
+ * can never draw a downpour or spread a `NaN`; the connector still must reject a row with a missing value, so that the hole
+ * shows as "simulated" and not as a calm 0. Fog and snow come from the kind alone (a table has no fog or snow-fall amount),
+ * so a live drizzle hour has `fog: 0` where the simulated drizzle has 0.2 and a live rain hour 0 where the simulation has 0.1:
+ * the farm house is a little clearer in live rain than in simulated rain, on purpose.
  * @param {{kind: string, cloud: number, precipMmH: number, windMs: number, tempC: number}} units
  *        `cloud` is already 0 to 1 (the connector divides the percent)
  * @returns {{cloud: number, precipitation: number, fog: number, wind: number, snowShare: number, temperature: number}}
  */
 export function amountsOf(units) {
   return {
-    cloud: clamp01(units.cloud),
+    cloud: clamp01(finite(units.cloud)),
     precipitation: precipitationAmount(units.precipMmH),
     fog: units.kind === 'fog' ? 1 : 0,
     wind: windAmount(units.windMs),
@@ -121,19 +128,35 @@ export function amountsOf(units) {
 
 /**
  * The units of a simulated sky: the inverse of `amountsOf` for the rain, the wind and the temperature, and a wind direction
- * that is a deterministic function of the seed and the block (the same on every machine).
+ * that is a deterministic function of the seed and the block (the same on every machine). Like the amounts, the direction
+ * turns the short way from the block before over the first 30 minutes of a block, so it never snaps.
  * @param {{precipitation: number, wind: number, temperature: number}} amounts
  * @param {number} seed
  * @param {When} when
  */
 export function unitsOf(amounts, seed, when) {
-  const block = Math.floor(when.minuteOfDay / (BLOCK_HOURS * 60));
   return {
     precipMmH: precipitationMm(amounts.precipitation),
     windMs: amounts.wind * FULL_WIND_MS,
-    windDeg: Math.floor(unit(seed, when.dayIndex, block, 5) * 360),
+    windDeg: windDegAt(seed, when),
     tempC: amounts.temperature,
   };
+}
+
+/** The bearing of a block (degrees, a whole number). */
+const blockBearing = (seed, dayIndex, block) => Math.floor(unit(seed, dayIndex, block, 5) * 360);
+
+/** The simulated wind direction: the block's own, turning from the block before's over the fade (as the amounts do). */
+function windDegAt(seed, when) {
+  const block = Math.floor(when.minuteOfDay / (BLOCK_HOURS * 60));
+  const now = blockBearing(seed, when.dayIndex, block);
+  const into = when.minuteOfDay - block * BLOCK_HOURS * 60;
+  if (into >= FADE_MINUTES) return now;
+  const before =
+    block > 0
+      ? blockBearing(seed, when.dayIndex, block - 1)
+      : blockBearing(seed, when.dayIndex - 1, BLOCKS_PER_DAY - 1);
+  return lerpBearing(before, now, smooth(into / FADE_MINUTES));
 }
 
 // --- the simulation ----------------------------------------------------------------------------------------------------
