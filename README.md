@@ -24,7 +24,7 @@ More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the road
 
 ## Trying a build that is not signed yet
 
-Until version 0.5 a build that is shared with a few testers is not signed, so each system warns once, the first time it is opened. The warning is expected; it does not mean the file is damaged. Open the file only if you got it from the person who made it.
+Until version 0.6 a build that is shared with a few testers is not signed, so each system warns once, the first time it is opened. The warning is expected; it does not mean the file is damaged. Open the file only if you got it from the person who made it.
 
 **Windows 10 or 11.** Run the installer. If it says "Windows protected your PC", click **More info**, then **Run anyway**. The app installs for the current user, adds a Start menu entry and shows an icon in the tray.
 
@@ -89,7 +89,7 @@ The main process is the security boundary, and a scene is never trusted. A scene
 
 ## Contributing
 
-Contributions of code are not open yet: the platform and the contract are still changing (open contributions are planned for 0.4). Bug reports and scene ideas are welcome as issues.
+Contributions of code are not open yet: the platform and the contract are still changing (open contributions are planned for 0.5). Bug reports and scene ideas are welcome as issues.
 
 ## License
 

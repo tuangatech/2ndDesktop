@@ -62,7 +62,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 1. Copy the template (`npm run new-scene <id>`), write `scene.json` and the factory `create(host)`.
 2. Develop with `npm run dev:scene <id>`: a fake host with controls for the clock, season, weather, place, window shape and power state.
 3. Pass the contract and capability tests (create, resize, 600 updates, serialize, dispose, no leaks, same state after a pause; runs again with reduced motion).
-4. Share the folder; a player loads it by hand in **Developer mode** (0.4). In 1.2 the author registers it in the catalog, and CI builds a signed pack from a pinned commit.
+4. Share the folder; a player loads it by hand in **Developer mode** (0.5). In 1.2 the author registers it in the catalog, and CI builds a signed pack from a pinned commit.
 
 ### 5.3 The maintainer
 
@@ -83,8 +83,9 @@ Never takes focus or moves above other windows by itself, never takes a click me
 | **Bundled scenes** | **Fish tank** (built): feed from the tray once a day, nothing dies, no scores. **Farm house**: a stone house under a forested mountain with the real season, time of day and (0.2) simulated weather | 0.1, 0.2 |
 | **Public preview** | Unsigned Windows installer and Mac build (a pre-release), download page, first-open README with the SmartScreen and Open Anyway steps, **app update check separate from the store** (reads `latest.yml`; once a day; a fixed notice and link; setting "Tell me about updates"), the error report | 0.3 |
 | **Live weather and place** | The host fetches weather once an hour while the computer is awake and a weather scene is active; one request carries the next 24 hours so a missed one does not freeze the scene; place from the time zone, a typed city, or an IP lookup only with consent | 0.3 |
-| **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | 0.4 |
-| **Signed release** | Apple Developer ID and a notarized Mac build, Windows signing, automatic update installing; the last step of releasing (DEC-87) | 0.5 |
+| **Shop street** | The third bundled scene (DEC-90): a street of eight shops seen four at a time, a camera that pans along it, people walking by; later seasons, weather, time of day and small things that follow the clock, as in the farm house (`docs/scenes/shopstreet/`) | 0.4 |
+| **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | 0.5 |
+| **Signed release** | Apple Developer ID and a notarized Mac build, Windows signing, automatic update installing; the last step of releasing (DEC-87) | 0.6 |
 | **Contract v1** | A third scene (the project's own small scene, loaded by Developer mode) is written against the contract; `.d.ts` published | 1.0 |
 | **Stretch** | Guided 2 to 3 minute desk workouts of 20-second intervals in a small always-on-top window with a drawn instructor; the first scene the player starts instead of living on the desktop (needs "session scenes") | 1.1 |
 | **Scene store** | The catalog (signed, in a separate repository), the store window with thumbnails, install, update, revoke; the **desk** scene (tasks on a laptop) and the data kinds and connectors it needs | 1.2 |

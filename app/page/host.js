@@ -21,7 +21,7 @@
  *           zone (`parts()`: date and time; `sun()`: sunrise, noon and sunset; `nightness()`: 0 day to 1 night). Pure functions
  *           of `clock`: with the manual clock they follow it. Never read the clock any other way (docs/platform/01 section 10)
  * @property {ReturnType<typeof import('./place.js').createPlace>} place  `get()`: `{name, latitude, longitude, source}`, rounded
- *           to 0.1 degree; "Atlanta, GA" until the player types a city (0.4). The place never moves the clock
+ *           to 0.1 degree; "Atlanta, GA" until the player types a city (0.3). The place never moves the clock
  * @property {ReturnType<typeof import('./safeArea.js').createSafeArea>} safeArea  `get()`: the insets of the taskbar, menu
  *           bar and Dock and the strip where desktop icons sit, in the scene's CSS pixels (all zero in a window); read it
  *           again when the screen changes
