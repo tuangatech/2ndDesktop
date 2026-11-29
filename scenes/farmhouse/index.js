@@ -152,6 +152,7 @@ export default async function create(host) {
         nightness: host.time.nightness(ms),
         latitude: latitude(),
         seed: SEED,
+        world: host.world,
         previewSeason: preview.season,
         previewKind: preview.kind,
         fast: state.seasonMode === 'fast' ? fastDate(ms, state.fastStartedAt) : null,

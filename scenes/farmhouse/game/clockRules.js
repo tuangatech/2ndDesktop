@@ -4,7 +4,6 @@
 // length the scene is right at once (R1).
 
 import { smooth, unit } from './hash.js';
-import { stormness } from './weather.js';
 
 const MIN = 60_000;
 const SEC = 1000;
@@ -42,7 +41,7 @@ const fade = (sinceMs) => smooth(sinceMs / FADE_MS);
  */
 export function windowLights(ms, parts, sun, weather, seed = 0) {
   // Both amounts cross-fade between the blocks of weather, so the windows light up over the half hour, never at once.
-  const gloom = Math.max(stormness(weather), smooth((weather.fog - 0.7) / 0.3));
+  const gloom = Math.max(weather.storminess, smooth((weather.fog - 0.7) / 0.3));
   const midnight = ms - parts.minuteOfDay * MIN;
   const lights = {};
   for (const [index, id] of WINDOWS.entries()) {

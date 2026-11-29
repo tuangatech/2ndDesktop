@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createWorld, dayIndexOf } from '../../app/page/world.js';
+import { WORLD_SEED, createWorld, dayIndexOf } from '../../app/page/world.js';
 import { createTime } from '../../app/page/time.js';
 import { liveWeatherAt } from '../../app/page/world/live.js';
 import { seasonOf, northernDay } from '../../app/page/world/season.js';
-import { amountsOf, simulatedWeather, snowCoverAt } from '../../app/page/world/weather.js';
-import * as farm from '../../scenes/farmhouse/game/weather.js';
+import {
+  amountsOf,
+  simulatedWeather,
+  snowCoverAt,
+  weatherAt,
+} from '../../app/page/world/weather.js';
 import { worldGrid } from './fixtures/world-grid.js';
 
 const MIN = 60_000;
@@ -189,14 +193,17 @@ describe('live weather from the hourly table', () => {
   it('the rain amount is continuous across every full hour of a table with different rain in each row', () => {
     const mm = [0, 6, 0.2, 0.2, 9, 0, 3, 0.5, 0, 1.5, 0, 0];
     const { world } = make({ table: rows(start, 12, (i) => ({ precipMmH: mm[i] })) });
-    let last = null;
     let biggest = 0;
     let top = 0;
-    for (let t = start; t < start + 11 * HOUR; t += 10_000) {
-      const amount = world.at(t).weather.precipitation;
-      if (last !== null) biggest = Math.max(biggest, Math.abs(amount - last));
-      top = Math.max(top, amount);
-      last = amount;
+    // Two minutes each side of every full hour, every ten seconds (a step would be there), and the rain at the half hours.
+    for (let h = 1; h <= 10; h++) {
+      let last = null;
+      for (let t = start + h * HOUR - 2 * MIN; t <= start + h * HOUR + 2 * MIN; t += 10_000) {
+        const amount = world.at(t).weather.precipitation;
+        if (last !== null) biggest = Math.max(biggest, Math.abs(amount - last));
+        last = amount;
+      }
+      top = Math.max(top, world.at(start + h * HOUR + 30 * MIN).weather.precipitation);
     }
     // The steepest part of the S curve over the widest turn (1 in 30 minutes) is 1.5 / 180 each ten seconds.
     expect(biggest).toBeLessThan(0.01);
@@ -312,9 +319,9 @@ describe('at(ms, { dayOfYear }): a calendar of its own', () => {
       const fastDay = 196;
       const rightWhen = { ...real, dayOfYear: fastDay };
       const wrongWhen = { dayIndex: dayIndex + 90, dayOfYear: fastDay, minuteOfDay: 14 * 60 };
-      const right = farm.weatherAt(seed, rightWhen, ATLANTA).kind;
-      const wrong = farm.weatherAt(seed, wrongWhen, ATLANTA).kind;
-      const plain = farm.weatherAt(seed, real, ATLANTA).kind;
+      const right = weatherAt(seed, rightWhen, ATLANTA).kind;
+      const wrong = weatherAt(seed, wrongWhen, ATLANTA).kind;
+      const plain = weatherAt(seed, real, ATLANTA).kind;
       if (right !== wrong && right !== plain) found = { real, fastDay, right, wrong, plain };
     }
     expect(found).not.toBeNull();
@@ -407,5 +414,37 @@ describe('today: the highest and lowest temperature of the computer’s local da
     const a = make({ ms, latitude: ATLANTA }).world.now();
     const b = make({ ms, latitude: -33.9 }).world.now();
     expect(a.local).toEqual(b.local);
+  });
+});
+
+describe('what the farm house needs of host.world (v0.3, step V5b)', () => {
+  it('today is made when a scene first reads it, once for a snapshot, and is frozen like the rest', () => {
+    const { world } = make();
+    const s = world.now();
+    expect(Object.keys(s)).toContain('today');
+    expect(s.today).toBe(s.today);
+    expect(Object.isFrozen(s.today)).toBe(true);
+    expect(Object.isFrozen(s)).toBe(true);
+    expect(JSON.parse(JSON.stringify(s)).today).toEqual(s.today);
+  });
+
+  it('look gives the amounts of a kind of weather and its storminess, and refuses a kind that does not exist', () => {
+    const { world } = make();
+    expect(world.look('clear')).toEqual({
+      kind: 'clear',
+      cloud: 0.05,
+      precipitation: 0,
+      fog: 0,
+      wind: 0.25,
+      snowShare: 0,
+      storminess: 0,
+    });
+    expect(world.look('snow')).toMatchObject({ kind: 'snow', snowShare: 1, precipitation: 0.5 });
+    expect(world.look('storm').storminess).toBeGreaterThan(0.95);
+    expect(() => world.look('hail')).toThrow(/no weather kind/);
+  });
+
+  it('the weather seed is the farm house’s own, so that the move changed no picture', () => {
+    expect(WORLD_SEED).toBe(20_261_127);
   });
 });

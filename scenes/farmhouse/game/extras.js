@@ -3,7 +3,6 @@
 // moment, the seed and the weather: no timers, nothing added up from frame to frame, no steps (every amount is a ramp).
 
 import { hash, smooth, unit } from './hash.js';
-import { stormness } from './weather.js';
 
 /** The owl (R16): it is on its perch for a stretch of one half hour, in some of the half hours of a clear night. */
 export const OWL = Object.freeze({
@@ -63,7 +62,7 @@ export function owlAt(ms, { seed, dayIndex, minuteOfDay, nightness, weather }) {
   const clear =
     (1 - smooth((weather.cloud - 0.4) / 0.4)) *
     (1 - smooth(weather.precipitation / 0.15)) *
-    (1 - stormness(weather));
+    (1 - weather.storminess);
   const t = ms / 1000;
   const u = (t / OWL.blinkEvery + unit(seed, 91)) % 1;
   const blink = u < 0.04 ? Math.sin((u / 0.04) * Math.PI) : 0;

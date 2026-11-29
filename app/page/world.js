@@ -12,7 +12,7 @@
 import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
 import { seasonOf } from './world/season.js';
-import { simulatedWeather, snowCoverAt } from './world/weather.js';
+import { lookOf, simulatedWeather, snowCoverAt } from './world/weather.js';
 
 const MIN = 60_000;
 const HOUR = 3_600_000;
@@ -32,6 +32,13 @@ const DAY = 86_400_000;
  * @property {{highC: number, lowC: number, kind: string}} today  the highest and lowest temperature of the computer's local
  *           day and the kind of weather at its noon: what people dress for
  */
+
+/**
+ * The seed of the weather of this computer: one for every scene, so that a sunny farm and a rainy street never happen to one
+ * player. It is the number the farm house's own weather has always used, so that moving the weather into the host moved no
+ * picture (v0.3, V5b).
+ */
+export const WORLD_SEED = 20_261_127;
 
 /** A day number that changes by one each local day, for the weather's seed. */
 export const dayIndexOf = (parts) =>
@@ -123,7 +130,7 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
     const weather = weatherFor(ms, parts, when, latitude, season, rows, own);
-    return deepFreeze({
+    const snapshot = {
       ms,
       local: {
         year: parts.year,
@@ -139,12 +146,22 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
       daylight: daylightOf(ms, time.sun(ms), time.nightness(ms)),
       weather,
       snowCover: snowCoverAt(seed, when, latitude),
-      today: todayOf(ms, parts, dayOfYear, latitude, rows, own),
+    };
+    // `today` takes a day of hours to work out (a time zone lookup for each), so it is made the first time a scene reads it:
+    // the farm house never does, and a frame that asks for `now()` pays nothing for it.
+    let today = null;
+    Object.defineProperty(snapshot, 'today', {
+      enumerable: true,
+      get: () => (today ??= deepFreeze({ ...todayOf(ms, parts, dayOfYear, latitude, rows, own) })),
     });
+    for (const key of ['local', 'season', 'daylight', 'weather']) deepFreeze(snapshot[key]);
+    return Object.freeze(snapshot);
   }
 
   return {
     at,
+    /** The amounts of a kind of weather, for a tray preview (to be replaced by `preview`, v0.3, V6b). */
+    look: lookOf,
     /** The snapshot of the clock's now, made once for each moment, table and place: a frame asks as often as it likes. */
     now() {
       const ms = clock.now();

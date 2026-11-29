@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wx } from './world-helpers.js';
 import {
   BREATH,
   OWL,
@@ -11,7 +12,7 @@ import {
 } from '../game/extras.js';
 
 const SEED = 20261127;
-const CLEAR = { cloud: 0.1, precipitation: 0, wind: 0.2, kind: 'clear' };
+const CLEAR = wx({ cloud: 0.1, precipitation: 0, wind: 0.2, kind: 'clear' });
 const owl = (day, minute, extra = {}) =>
   owlAt(day * 86_400_000 + minute * 60_000, {
     seed: SEED,
@@ -40,11 +41,11 @@ describe('R16 the owl', () => {
     for (let day = 20000; day < 20030; day++) {
       for (let minute = 0; minute < 1440; minute += 30) {
         expect(owl(day, minute, { nightness: 0 }).amount).toBe(0);
-        expect(owl(day, minute, { weather: { ...CLEAR, cloud: 0.95 } }).amount).toBe(0);
-        expect(owl(day, minute, { weather: { ...CLEAR, precipitation: 0.5 } }).amount).toBe(0);
-        expect(owl(day, minute, { weather: { ...CLEAR, kind: 'storm', wind: 0.9 } }).amount).toBe(
-          0,
-        );
+        expect(owl(day, minute, { weather: wx({ ...CLEAR, cloud: 0.95 }) }).amount).toBe(0);
+        expect(owl(day, minute, { weather: wx({ ...CLEAR, precipitation: 0.5 }) }).amount).toBe(0);
+        expect(
+          owl(day, minute, { weather: wx(wx({ ...CLEAR, kind: 'storm', wind: 0.9 })) }).amount,
+        ).toBe(0);
       }
     }
   });

@@ -4,7 +4,7 @@ import { floweringAt } from '../game/flowering.js';
 import { fastDate } from '../game/fast.js';
 import { fallingAt, gradeAt, skyColours, timeOfDay } from '../game/sky.js';
 import { motionAt, slowAt } from '../game/view.js';
-import { meanTemperature, stormness } from '../game/weather.js';
+import { meanTemperature, stormness, worldFor } from './world-helpers.js';
 
 // The Mac walked the real rules one second at a time (Re W-33 to W-39) and found animals jumping a sixth of the field at
 // dusk and dawn, at the start of a storm and at midnight, and windows going from dark to lit in a second. Nothing in the
@@ -41,6 +41,7 @@ function walk(
       nightness: time.nightness(),
       latitude: ATLANTA,
       seed: SEED,
+      world: worldFor(time, ATLANTA),
     });
     const motion = motionAt(ms, parts, slow, { seed: SEED });
     const tod = timeOfDay(ms, time.sun(), time.nightness());
@@ -138,6 +139,7 @@ describe('nothing in the picture steps', () => {
           nightness: time.nightness(),
           latitude: ATLANTA,
           seed: SEED,
+          world: worldFor(time, ATLANTA),
           fast: fastDate(ms, startedAt),
         });
         const w = slow.weather;

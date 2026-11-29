@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { wx } from './world-helpers.js';
 import { birdParts } from '../art/birds.js';
 import { BIRDS, KINDS, birdWeather, birdsAt, flightAt } from '../game/birds.js';
 
 const SEED = 20261127;
-const CLEAR = { cloud: 0.1, precipitation: 0, wind: 0.2, fog: 0, kind: 'clear' };
+const CLEAR = wx({ cloud: 0.1, precipitation: 0, wind: 0.2, fog: 0, kind: 'clear' });
 const at = (seconds, extra = {}) =>
   birdsAt(seconds * 1000, { seed: SEED, nightness: 0, weather: CLEAR, ...extra });
 
@@ -35,9 +36,9 @@ describe('R23 the birds: when they fly', () => {
     const start = nextFlight(0) + 10;
     expect(at(start).amount).toBe(1);
     expect(at(start, { nightness: 1 }).amount).toBe(0);
-    expect(at(start, { weather: { ...CLEAR, precipitation: 0.5 } }).amount).toBe(0);
-    expect(at(start, { weather: { ...CLEAR, kind: 'storm', wind: 0.9 } }).amount).toBe(0);
-    expect(at(start, { weather: { ...CLEAR, fog: 1 } }).amount).toBe(0);
+    expect(at(start, { weather: wx({ ...CLEAR, precipitation: 0.5 }) }).amount).toBe(0);
+    expect(at(start, { weather: wx(wx({ ...CLEAR, kind: 'storm', wind: 0.9 })) }).amount).toBe(0);
+    expect(at(start, { weather: wx({ ...CLEAR, fog: 1 }) }).amount).toBe(0);
     expect(at(start).birds.length).toBeGreaterThan(0);
   });
 
@@ -50,7 +51,7 @@ describe('R23 the birds: when they fly', () => {
     }
     last = birdWeather(0, CLEAR);
     for (let p = 0; p <= 0.2; p += 0.002) {
-      const v = birdWeather(0, { ...CLEAR, precipitation: p });
+      const v = birdWeather(0, wx({ ...CLEAR, precipitation: p }));
       expect(Math.abs(v - last)).toBeLessThan(0.1);
       last = v;
     }

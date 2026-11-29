@@ -13,7 +13,7 @@ import {
   skyKey,
   timeOfDay,
 } from '../game/sky.js';
-import { seasonAt } from '../game/season.js';
+import { seasonAt, wx } from './world-helpers.js';
 
 const MIN = 60_000;
 const NY = 'America/New_York';
@@ -27,7 +27,7 @@ const tod = (ms) => {
   const { sun, night } = today(ms);
   return timeOfDay(ms, sun, night);
 };
-const clear = { kind: 'clear', cloud: 0.05, precipitation: 0, fog: 0, wind: 0.2 };
+const clear = wx({ kind: 'clear', cloud: 0.05, precipitation: 0, fog: 0, wind: 0.2 });
 const brightness = (c) =>
   parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16);
 
@@ -76,25 +76,31 @@ describe('the sky and the grade', () => {
     const day = skyColours({ night: 0, golden: 0 }, clear);
     const night = skyColours({ night: 1, golden: 0 }, clear);
     const dusk = skyColours({ night: 0, golden: 1 }, clear);
-    const grey = skyColours({ night: 0, golden: 0 }, { kind: 'cloudy', cloud: 1 });
+    const grey = skyColours({ night: 0, golden: 0 }, wx({ kind: 'cloudy', cloud: 1 }));
     expect(brightness(night.top)).toBeLessThan(brightness(day.top) / 2);
     expect(dusk.bottom).not.toBe(day.bottom);
     expect(grey.top).not.toBe(day.top);
-    expect(skyColours({ night: 0, golden: 0 }, { kind: 'storm', cloud: 1 }).top).not.toBe(grey.top);
+    expect(skyColours({ night: 0, golden: 0 }, wx({ kind: 'storm', cloud: 1 })).top).not.toBe(
+      grey.top,
+    );
   });
 
   it('has a sky key that moves in steps', () => {
     const a = skyKey({ night: 0, golden: 0 }, clear);
     expect(skyKey({ night: 0.01, golden: 0.02 }, clear)).toBe(a);
     expect(skyKey({ night: 0.5, golden: 0 }, clear)).not.toBe(a);
-    expect(skyKey({ night: 0, golden: 0 }, { ...clear, kind: 'storm', wind: 0.9 })).not.toBe(a);
+    expect(
+      skyKey({ night: 0, golden: 0 }, wx(wx({ ...clear, kind: 'storm', wind: 0.9 }))),
+    ).not.toBe(a);
   });
 
   it('leaves the picture alone at midday in clear weather and darkens it at night and in a storm', () => {
-    expect(gradeAt({ night: 0, golden: 0 }, { kind: 'clear', cloud: 0 }).multiply).toBe('#ffffff');
+    expect(gradeAt({ night: 0, golden: 0 }, wx({ kind: 'clear', cloud: 0 })).multiply).toBe(
+      '#ffffff',
+    );
     const night = gradeAt({ night: 1, golden: 0 }, clear).multiply;
     expect(parseInt(night.slice(1, 3), 16)).toBeLessThan(150);
-    const storm = gradeAt({ night: 0, golden: 0 }, { kind: 'storm', cloud: 1 }).multiply;
+    const storm = gradeAt({ night: 0, golden: 0 }, wx({ kind: 'storm', cloud: 1 })).multiply;
     expect(storm).not.toBe('#ffffff');
     expect(gradeAt({ night: 0, golden: 0 }, clear, 1).multiply).not.toBe(
       gradeAt({ night: 0, golden: 0 }, clear, 0).multiply,
@@ -104,7 +110,7 @@ describe('the sky and the grade', () => {
 
 describe('lightning', () => {
   it('is only a short darkening, only in a storm, and the same for the same moment', () => {
-    const storm = { kind: 'storm' };
+    const storm = wx({ kind: 'storm' });
     let seen = 0;
     for (let s = 0; s < 600; s++) {
       const dim = lightningDim(s * 1000, storm, 7);
@@ -112,7 +118,7 @@ describe('lightning', () => {
       expect(dim).toBeLessThanOrEqual(1);
       if (dim > 0) seen++;
       expect(lightningDim(s * 1000, storm, 7)).toBe(dim);
-      expect(lightningDim(s * 1000, { kind: 'rain' }, 7)).toBe(0);
+      expect(lightningDim(s * 1000, wx({ kind: 'rain' }), 7)).toBe(0);
     }
     expect(seen).toBeGreaterThan(5);
     expect(seen).toBeLessThan(120); // a flash is a moment, not a state
@@ -121,15 +127,15 @@ describe('lightning', () => {
 
 describe('what falls, the clouds and the fog', () => {
   const season = (d) => seasonAt(d, 33.7);
-  const dry = { kind: 'clear', precipitation: 0 };
+  const dry = wx({ kind: 'clear', precipitation: 0 });
 
   it('rains in rain, snows in snow, drops leaves in October and petals in April, never more than the pools', () => {
     expect(
-      fallingAt({ kind: 'rain', precipitation: 1 }, season(293), 0, 0).rain,
+      fallingAt(wx({ kind: 'rain', precipitation: 1 }), season(293), 0, 0).rain,
     ).toBeLessThanOrEqual(420);
-    expect(fallingAt({ kind: 'rain', precipitation: 0.6 }, season(293), 0, 0).snow).toBe(0);
+    expect(fallingAt(wx({ kind: 'rain', precipitation: 0.6 }), season(293), 0, 0).snow).toBe(0);
     expect(
-      fallingAt({ kind: 'snow', precipitation: 1 }, season(15), 0.5, 0).snow,
+      fallingAt(wx({ kind: 'snow', precipitation: 1 }), season(15), 0.5, 0).snow,
     ).toBeLessThanOrEqual(360);
     expect(fallingAt(dry, season(293), 0, 0).leaves).toBeGreaterThan(10);
     expect(fallingAt(dry, season(196), 0, 0).leaves).toBe(0);

@@ -1,6 +1,3 @@
-// The parity tests below compare the module with the farm house's own files in `scenes/farmhouse/game/`. They exist only while
-// both copies do: the refit of the farm house (v0.3, step V5b) deletes them with its copy, and the hash of its `view()` output
-// over the same grid takes their place.
 import { describe, expect, it } from 'vitest';
 import {
   FULL_WIND_MS,
@@ -10,53 +7,30 @@ import {
   precipitationAmount,
   precipitationMm,
   simulatedWeather,
-  snowCoverAt,
   storminess,
   unitsOf,
   weatherAt,
   windAmount,
 } from '../../app/page/world/weather.js';
 import { meanTemperature, northernDay, seasonOf, wrapDay } from '../../app/page/world/season.js';
-import { seasonAt } from '../../scenes/farmhouse/game/season.js';
-import * as farm from '../../scenes/farmhouse/game/weather.js';
 import { worldGrid } from './fixtures/world-grid.js';
 
 const GRID = worldGrid();
 
-describe('host.world simulation equals the farm house (v0.3, step V5a, until the refit)', () => {
-  it('the weather, the snow cover, the mean temperature and the storminess are the farm houses, exactly', () => {
-    for (const c of GRID) {
-      expect(weatherAt(c.seed, c.when, c.latitude)).toEqual(
-        farm.weatherAt(c.seed, c.when, c.latitude),
-      );
-      expect(snowCoverAt(c.seed, c.when, c.latitude)).toBe(
-        farm.snowCoverAt(c.seed, c.when, c.latitude),
-      );
-      expect(meanTemperature(c.when.dayOfYear, c.latitude)).toBe(
-        farm.meanTemperature(c.when.dayOfYear, c.latitude),
-      );
-      const weather = farm.weatherAt(c.seed, c.when, c.latitude);
-      expect(storminess(weather)).toBe(farm.stormness(weather));
-    }
+describe('the season and the kinds of host.world (the numbers of the farm house moved here in v0.3, step V5b)', () => {
+  it('the season has a whole day on the northern curve, its hemisphere and a position of the year', () => {
     expect(GRID.length).toBeGreaterThan(400);
-  });
-
-  it('the season name and the day on the northern curve are the farm houses, and the day is an exact integer', () => {
     for (const c of GRID) {
-      const mine = seasonOf(c.when.dayOfYear, c.latitude);
-      const theirs = seasonAt(c.when.dayOfYear, c.latitude);
-      expect(mine.name).toBe(theirs.name);
-      expect(mine.day).toBe(theirs.day);
-      expect(Number.isInteger(mine.day)).toBe(true);
-      expect(mine.south).toBe(c.latitude < 0);
-      expect(mine.position).toBeGreaterThanOrEqual(0);
-      expect(mine.position).toBeLessThan(1);
+      const season = seasonOf(c.when.dayOfYear, c.latitude);
+      expect(Number.isInteger(season.day)).toBe(true);
+      expect(season.south).toBe(c.latitude < 0);
+      expect(season.position).toBeGreaterThanOrEqual(0);
+      expect(season.position).toBeLessThan(1);
     }
   });
 
-  it('the kinds are those of the farm house, in the same order', () => {
-    expect(KINDS).toEqual(farm.KINDS);
-    for (const kind of KINDS) expect(farm.previewWeather(kind, 10).cloud).toBeDefined();
+  it('the kinds are the eight of weather@1, in the order of the look table', () => {
+    expect(KINDS).toEqual(['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm']);
   });
 });
 

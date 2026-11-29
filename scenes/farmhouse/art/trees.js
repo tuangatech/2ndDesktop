@@ -170,7 +170,7 @@ const frame = (x, base, scale) => ({
  * A leafy tree behind the house (a round crown of blobs on a trunk with branches): the blobs of the season's leaves, in
  * its own tones; bare branches show through while the leaves are few and in winter.
  * @param {typeof BACK_TREES[number]} tree
- * @param {{leaf: number, turn: number, day: number}} season  what `seasonAt()` gives
+ * @param {{leaf: number, turn: number, day: number}} season  what the `season` of the view (`slowAt`) gives
  * @param {number} snowCover
  */
 export function backTreePicture(tree, season, snowCover = 0, seed = 7) {

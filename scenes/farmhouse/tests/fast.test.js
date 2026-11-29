@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FAST_DAYS_PER_DAY, fastDate, fastElapsed, monthOf } from '../game/fast.js';
-import { seasonAt } from '../game/season.js';
+import { seasonAt, worldFor } from './world-helpers.js';
 import { motionAt, slowAt } from '../game/view.js';
 import { createTime } from '../../../app/page/time.js';
 
@@ -58,6 +58,7 @@ describe('Fast mode', () => {
       nightness: time.nightness(),
       latitude: 33.7,
       seed: 20261127,
+      world: worldFor(time, 33.7),
     };
     const real = slowAt(input);
     const quick = slowAt({ ...input, fast });

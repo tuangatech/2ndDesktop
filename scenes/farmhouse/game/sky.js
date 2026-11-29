@@ -2,7 +2,6 @@
 // Pure, no Pixi and no clock: the moment, the sun and the weather go in, plain numbers and colours come out, and the
 // scene only draws them. So every look of the sky can be tested without a screen.
 import { clamp01, lerp, smooth, unit } from './hash.js';
-import { stormness } from './weather.js';
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -79,7 +78,7 @@ export function skyColours(tod, weather) {
   const out = [0, 1].map((i) => {
     let c = blend(SKY.day[i], SKY.golden[i], tod.golden * 0.85);
     c = blend(c, SKY.grey[i], clamp01(weather.cloud * 0.8));
-    c = blend(c, SKY.storm[i], 0.7 * stormness(weather));
+    c = blend(c, SKY.storm[i], 0.7 * weather.storminess);
     return blend(c, SKY.night[i], tod.night);
   });
   return { top: out[0], bottom: out[1] };
@@ -92,7 +91,7 @@ export const skyKey = (tod, weather) =>
     step(tod.night, 0.05),
     step(tod.golden, 0.1),
     step(weather.cloud, 0.1),
-    step(stormness(weather), 0.1),
+    step(weather.storminess, 0.1),
   ].join('.');
 
 /**
@@ -107,7 +106,7 @@ export function gradeAt(tod, weather, dim = 0) {
   colour = multiply(colour, blend('#ffffff', '#7581ab', tod.night));
   colour = multiply(colour, blend('#ffffff', '#ffdcb4', tod.golden * 0.7 * (1 - tod.night)));
   colour = multiply(colour, blend('#ffffff', '#d4dadc', clamp01(weather.cloud) * 0.45));
-  colour = multiply(colour, blend('#ffffff', '#bcc3c8', stormness(weather)));
+  colour = multiply(colour, blend('#ffffff', '#bcc3c8', weather.storminess));
   colour = multiply(colour, blend('#ffffff', '#4a4f5c', dim * 0.55));
   return { multiply: colour, haze: clamp01(weather.cloud) * 0.08 };
 }
@@ -118,7 +117,7 @@ export function gradeAt(tod, weather, dim = 0) {
  * @returns {number}  0 to 1
  */
 export function lightningDim(ms, weather, seed = 0) {
-  const storm = stormness(weather);
+  const storm = weather.storminess;
   if (storm === 0) return 0;
   const SLOT = 18_000;
   const slot = Math.floor(ms / SLOT);

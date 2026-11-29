@@ -14,6 +14,7 @@ import { createClock } from './clock.js';
 import { createDevKit } from './devKit.js';
 import { createTime } from './time.js';
 import { createPlace } from './place.js';
+import { WORLD_SEED, createWorld } from './world.js';
 import { createSafeArea } from './safeArea.js';
 
 const params = new URLSearchParams(location.search);
@@ -111,6 +112,9 @@ async function boot() {
     latitude: () => place.get().latitude,
     longitude: () => place.get().longitude,
   });
+  // The season, the weather and the time of day as one snapshot, the same for every scene (docs/platform/01 section 10.2). There is
+  // no table of live weather until the connector (v0.3, V7), so the weather is the simulated one.
+  const world = createWorld({ clock, time, place, seed: WORLD_SEED });
   const safeArea = createSafeArea(() => ({
     mode,
     platform: info.platform ?? '',
@@ -133,6 +137,7 @@ async function boot() {
     record,
     clock,
     time,
+    world,
     place,
     safeArea,
     rng: makeRng(info.test?.seed ?? (Date.now() ^ Math.floor(Math.random() * 2 ** 32)) >>> 0),

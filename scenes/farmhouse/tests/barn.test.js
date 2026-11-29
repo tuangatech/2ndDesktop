@@ -11,7 +11,7 @@ import {
   walked,
 } from '../game/barn.js';
 import { motionAt, slowAt } from '../game/view.js';
-import { previewWeather } from '../game/weather.js';
+import { previewWeather, worldFor, wx } from './world-helpers.js';
 
 const SEED = 20261127;
 const NY = 'America/New_York';
@@ -29,6 +29,7 @@ function viewAt(ms, { kind = null } = {}) {
     nightness: time.nightness(ms),
     latitude: 33.7,
     seed: SEED,
+    world: worldFor(time, 33.7),
     previewKind: kind,
   });
   return { slow, motion: motionAt(ms, parts, slow, { seed: SEED, barn: { door: DOOR } }) };
@@ -37,13 +38,13 @@ const byId = (animals) => Object.fromEntries(animals.map((a) => [a.id, a]));
 
 describe('R13 the barn: who wants shelter, and in what order', () => {
   it('is 0 by day, 1 at night and in a storm, and the storm is a ramp of the wind', () => {
-    expect(shelterAt(0, { kind: 'clear', wind: 0.2 })).toBe(0);
-    expect(shelterAt(1, { kind: 'clear', wind: 0.2 })).toBe(1);
-    expect(shelterAt(0, { kind: 'storm', wind: 0.9 })).toBeGreaterThan(0.95);
-    expect(shelterAt(0, { kind: 'rain', wind: 0.5 })).toBe(0);
+    expect(shelterAt(0, wx({ kind: 'clear', wind: 0.2 }))).toBe(0);
+    expect(shelterAt(1, wx({ kind: 'clear', wind: 0.2 }))).toBe(1);
+    expect(shelterAt(0, wx({ kind: 'storm', wind: 0.9 }))).toBeGreaterThan(0.95);
+    expect(shelterAt(0, wx({ kind: 'rain', wind: 0.5 }))).toBe(0);
     let last = 0;
     for (let wind = 0.5; wind <= 0.95; wind += 0.002) {
-      const s = shelterAt(0, { wind });
+      const s = shelterAt(0, wx({ wind }));
       expect(s).toBeGreaterThanOrEqual(last);
       expect(s - last).toBeLessThan(0.02);
       last = s;

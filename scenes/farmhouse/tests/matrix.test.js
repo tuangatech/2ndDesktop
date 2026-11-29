@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
-import { KINDS } from '../game/weather.js';
+import { KINDS, worldFor } from './world-helpers.js';
 import {
   fallingAt,
   gradeAt,
@@ -54,6 +54,7 @@ function look(place, ms, extra = {}) {
     nightness: time.nightness(),
     latitude: place.latitude,
     seed: SEED,
+    world: worldFor(time, place.latitude),
     ...extra,
   });
   const tod = timeOfDay(ms, time.sun(), time.nightness());
