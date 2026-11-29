@@ -4,7 +4,7 @@ Status: **design draft (W-93, second round 2026-11-29), nothing built.** The con
 
 Naming: this is **scene 3 of the app**, a bundled scene (after the tank and the farm house). It is not "the third scene" of `platform/03` P6 and `00-2nddesktop-specs.md`, the small scene that proves contract v1 through Developer mode. The two are different things and the contract stays v0 until that one exists.
 
-**It depends on `host.world`** (`platform/01` section 10.2, proposed 2026-11-29, built in v0.3): the season, the weather and the time of day come from the host as one snapshot, the same as for the farm house, and the Settings "Try it" and the dev kit preview them for every scene. The shop street does not start its `index.js` before the farm house is refitted to that module (section 11).
+**It depends on `host.world`** (DEC-93, `platform/01` section 10.2, decided 2026-11-29, built in v0.3): the season, the weather and the time of day come from the host as one snapshot, the same as for the farm house, and the Settings "Try it" and the dev kit preview them for every scene. The shop street does not start its `index.js` before the farm house is refitted to that module (section 11).
 
 ## 1. Summary and vibe
 
@@ -239,7 +239,7 @@ Each item is a function of `host.world.now()`; the structure above is what makes
 
 ## 12. Open questions for the owner (not decided here)
 
-1. **`host.world`:** it needs a dated DEC line (the owner's; the roadmap row and DEC-90 for the shop street are done) and a place in the v0.3 plan before this scene can start (`platform/01` 10.2, branch `world-module`, `M-21`).
+1. **`host.world`: answered.** DEC-93 (the owner, 2026-11-29; with `platform/01` 10.2, branch `world-module`) records it. It still needs a place in the v0.3 plan (`docs/STATUS.md`, the Windows session's) before this scene can start.
 2. **The dwell, the glide and the order of the eight shops** (R2, 4.4): 230 s, 40 s and `smoothstep` (from the Windows review: the peak speed), and the order of the table. The names of the three new shops are placeholders.
 3. **Memory:** the estimate is about 49 MB (54 with lights and snow) against the farm house's 30. May the measure decide the target? May all eight tiles stay in memory if it fits, or is streaming wanted anyway?
 4. **The numbers of people:** Few, Some and Many (0.4, 0.7, 1.0) and about 2.5 in view for "Some": judged by eye in the dev kit.
