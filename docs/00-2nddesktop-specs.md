@@ -62,7 +62,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 1. Copy the template (`npm run new-scene <id>`), write `scene.json` and the factory `create(host)`.
 2. Develop with `npm run dev:scene <id>`: a fake host with controls for the clock, season, weather, place, window shape and power state.
 3. Pass the contract and capability tests (create, resize, 600 updates, serialize, dispose, no leaks, same state after a pause; runs again with reduced motion).
-4. Share the folder; a player loads it by hand in **Developer mode** (0.5). In 1.2 the author registers it in the catalog, and CI builds a signed pack from a pinned commit.
+4. Share the folder; a player loads it by hand in **Developer mode** (0.4). In 1.2 the author registers it in the catalog, and CI builds a signed pack from a pinned commit.
 
 ### 5.3 The maintainer
 
@@ -81,9 +81,10 @@ Never takes focus or moves above other windows by itself, never takes a click me
 | **Power and pause** | Stops drawing when the screen is locked or asleep, a full-screen app is in front, or the desktop is covered; setting "When the desktop is covered": Always pause (default), Pause on battery only, Never pause. Pause means stop drawing only; the scene catches up from the clock. Budgets: 0.5% of a core when stopped, 30 fps and 3% in desktop mode, 280 MB (Windows, DEC-73) and 375 MB (macOS, DEC-63) after an hour | 0.1 and 0.2 |
 | **Saving and settings** | A record per scene (atomic write and backup); host settings in host pages; scene options declared in the manifest and shown by the host | 0.2 |
 | **Bundled scenes** | **Fish tank** (built): feed from the tray once a day, nothing dies, no scores. **Farm house**: a stone house under a forested mountain with the real season, time of day and (0.2) simulated weather | 0.1, 0.2 |
-| **Public release** | Signed Windows installer and notarized Mac build, download page, first-open README, **app update check separate from the store** (reads `latest.yml`; once a day; a fixed notice and link; setting "Tell me about updates"), the error report | 0.3 |
-| **Live weather and place** | The host fetches weather once an hour while the computer is awake and a weather scene is active; one request carries the next 24 hours so a missed one does not freeze the scene; place from the time zone, a typed city, or an IP lookup only with consent | 0.4 |
-| **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | 0.5 |
+| **Public preview** | Unsigned Windows installer and Mac build (a pre-release), download page, first-open README with the SmartScreen and Open Anyway steps, **app update check separate from the store** (reads `latest.yml`; once a day; a fixed notice and link; setting "Tell me about updates"), the error report | 0.3 |
+| **Live weather and place** | The host fetches weather once an hour while the computer is awake and a weather scene is active; one request carries the next 24 hours so a missed one does not freeze the scene; place from the time zone, a typed city, or an IP lookup only with consent | 0.3 |
+| **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | 0.4 |
+| **Signed release** | Apple Developer ID and a notarized Mac build, Windows signing, automatic update installing; the last step of releasing (DEC-87) | 0.5 |
 | **Contract v1** | A third scene (the project's own small scene, loaded by Developer mode) is written against the contract; `.d.ts` published | 1.0 |
 | **Stretch** | Guided 2 to 3 minute desk workouts of 20-second intervals in a small always-on-top window with a drawn instructor; the first scene the player starts instead of living on the desktop (needs "session scenes") | 1.1 |
 | **Scene store** | The catalog (signed, in a separate repository), the store window with thumbnails, install, update, revoke; the **desk** scene (tasks on a laptop) and the data kinds and connectors it needs | 1.2 |
@@ -110,7 +111,7 @@ Only 0.1 and 0.2 are the plan. Everything after 0.3 is design notes, not backlog
 | A malicious or compromised scene | Sandbox first; pinned commit built by CI; automatic gate; human checklist by depth; revoke after publishing; no third-party runtime packages in the first catalog |
 | The desktop is mostly covered, so the scene is rarely seen | Window mode is a first-class mode; a first-run hint for the Windows 11 tray overflow |
 | Memory on macOS (an empty WebGL page already costs about 245 MB) | The Mac limit is 375 MB (350 until DEC-63); Windows sizes the scene |
-| Building a store nobody needs | Signed public release (0.3) first; the store waits for the bar (DEC-17, DEC-19, DEC-35) |
+| Building a store nobody needs | Public preview (0.3) first; the store waits for the bar (DEC-17, DEC-19, DEC-35) |
 | Electron security updates | Upgrade within the three-major support window and at once for a security release, with the golden hash and the attach checks after each (DEC-33) |
 
 ## 9. Open questions
