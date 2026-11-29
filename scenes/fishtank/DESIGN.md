@@ -67,6 +67,8 @@ All game numbers are in `game/config.js`; the visual numbers (bubbles, sway, dec
 
 **Time.** Everything that changes over time is computed from `host.clock`, never from the sum of frame times: the pellets that appeared while the app was closed, the meals that have aged out, drowsiness, and the catch-up at the next start. A once-a-second tick settles the numbers. A clock that goes backwards re-anchors to now.
 
+**Edge cases.** The app closes while a pellet is still sinking: the meal already counts (the economy is committed at the drop), so nothing is lost or repeated. The window is resized while food sinks: the pellet and the fish keep their relative positions and the fish still eats it. A very small window gets fewer bubbles (the number scales with the window's area). The computer sleeps and wakes: drawing resumes and the next tick settles the pellets, meals and drowsiness that changed meanwhile. A tray action while the tank is covered or paused changes the numbers at once, without animation. In desktop mode the desktop icons are drawn over the fish, which is expected; if the player hides the icons the whole tank shows, and the tank stays on top of the system wallpaper if that changes.
+
 **Floating cap, by fish and stash** (2 meals a day per fish; `wanted = max(fish × 2, fish × 4 − stash)`, `room = 32 − stash`, cap = the least of `wanted`, `room` and 32):
 
 | Stash | 2 fish | 3 fish | 4 fish | 8 fish |
@@ -107,7 +109,13 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 
 **Sound** (`sounds.js`): three short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands), a pop (a pellet is collected) and a chime (a new fish). They play only as an answer to a click or a menu action; the feed loop and the tick make no sound, and a test checks that.
 
-**Phase 2 effects (planned, not built):** a water ripple and shimmer (the only full-area filter), light shafts, moving light on sand and rocks, a waving surface, fish shadows, bubbles from fish mouths, snails and crabs (scenery, not saved), and day and night lighting from `host.time`, with a "Reduced effects" option that turns off the ripple, the moving light and the surface wave and cuts bubbles to a third. If time gets tight, cut fish shadows first, then the surface wave.
+**Phase 2 effects (planned, not built).** From the old specification (FR-50 to FR-59), kept here because the numbers are the design:
+
+- **Water and light:** a ripple and shimmer over the `water` container (the only full-area filter); soft light shafts slanting from the surface, brightest at the top, whose width and brightness change over a cycle of 10 to 30 seconds; slow moving light patterns on the sand and on the upper faces of rocks and corals; a bright, softly waving surface line seen from underneath; a faint shadow under each fish, smaller and lighter the higher the fish is. Depth shading exists already (never above 15% on fish).
+- **Fish life:** every 10 to 30 seconds (random) each fish lets out 1 to 3 small bubbles from its mouth, bigger from bigger fish.
+- **Day and night** from `host.time` (the computer's local time): day about 07:00 to 18:00 is bright with warm shafts, 18:00 to 20:00 and 05:00 to 07:00 blend, night 20:00 to 05:00 is darker and bluer with dim cool shafts and softer floor light. Changes are gradual and updated about once a minute, fish colours stay clear at night (the same 15% limit), and no game timer, growth or drowsiness ever reads it. A menu item "Day/night lighting" (on by default) keeps the tank in daylight.
+- **Crawling creatures:** 1 to 3 snails and 1 to 2 crabs, decided with the decoration layout so a tank has the same ones on every launch; they are not saved, named, fed or counted, ignore food, fish and the pointer, and change no game numbers. A snail crawls a few pixels a second with pauses of 5 to 20 seconds, never swims, and pulls in its eye stalks when clicked; a crab scuttles sideways in bursts of about a second, rests 2 to 8 seconds, and raises both claws when clicked. A click goes to an egg or a pellet first, then a fish, then a crab or snail, then the water.
+- **Reduced effects** (a host setting): turns off the ripple, the moving light and the surface wave, and cuts bubbles to a third; fish, shadows, food, day and night, pointer reactions and everything the player does stay the same, and the budgets of section 7 still hold. If time gets tight, cut fish shadows first, then the surface wave.
 
 ## 6. What it needs from the platform
 
@@ -125,7 +133,7 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 | `status()`, `menuItems()`, `onMenu(id)` | the tray menu |
 | Not built yet | `resume(gapMs)`, `host.safeArea` (the layout already takes a `usable` area), `host.time`, `onSettings` (reduced motion), `migrate` exported from `index.js` (it exists inside the repository), the manifest fields of contract v0 (`fishtank-migration.md` sections 4 and 5) |
 
-The manifest today is the old form: `{ id, name: "Fish Tank" (was "Tank" until DEC-83), version, author, license, schema: 1, atlas: "fishtank" }`.
+The manifest today is `{ id, name: "Fish Tank" (was "Tank" until DEC-83), version, author: "Fish Tank", license, schema: 1, atlas: "fishtank" }`. The farm house's has more (`summary`, `fps`, `capabilities`, `budget.memoryMB`). Still to add for the tank: a `summary` ("A calm aquarium. Feed the fish once a day and watch them grow."), `fps` 30, empty `capabilities` (no consent dialog: the point of keeping it the default scene), `budget.memoryMB` (the tank adds about 29 MB over the empty host on Windows and 36 to 43 MB on the Mac, `platform/05` section 3.1; the field takes one number, so which one is open), a real `author` (`Fish Tank` is not a person) and a `thumbnail` (640 x 360, at most 150 KB, made with `npm run shot`; it needs a WebP encoder, which is not a dependency).
 
 ## 7. Budget and performance
 
@@ -178,7 +186,7 @@ ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `sc
 - The platform's contract test and capability test run on the tank like every scene.
 - `npm run sim` (the pacing table), `npm run shot` (the reproducible picture), `npm run measure:switch` (memory and frame time).
 - A test never depends on `Math.random` or on where a fish or a pellet happens to be: one macOS CI flake (a floating pellet under the fish took the click) took three runs to find. Park the objects, or use the seed and the manual clock.
-- Hand checks: a covered desktop pauses; the tray text on both systems; the pointer reactions on the real desktop.
+- Hand checks, the acceptance list of the tank (most of it is also an e2e test): a new player can collect food, feed a fish and see it grow, with no sign-up; a fish changes colour at 100 and 400 points and keeps it after a restart; pellets that appeared while the app was closed are there at the next launch, up to the cap; a dropped pellet sinks slowly and is eaten by the chosen fish before it reaches the sand, and none is left uneaten; bubble chains rise from at least 2 spots and fish swim up and down; clicking a fish wiggles it, curious fish come to the pointer, shy ones move away, and a fish going for food ignores it; the same scene looks right at 16:9, ultrawide, 4K and in the 3:2 window; a covered desktop pauses; a greyed tray item says why; the tray text on both systems; the pointer reactions on the real desktop.
 
 ## 11. Open questions and out of scope
 
@@ -186,4 +194,6 @@ ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `sc
 - The contract gaps of the tank (`fishtank-migration.md` section 9): where a diagnostics line goes, how a scene gets its atlas, the manifest name ("Fish Tank", DEC-83) and author, `budget.memoryMB` for two systems, the thumbnail encoder.
 - The daily limit is 2 meals; 3 would bring adults in about a week instead of 10 days. It is one number in `config.js`.
 - A second tank layout or theme (a reef, a pond): out of scope. Moving decorations in Edit mode: later.
+- Out of scope for the tank, for now (from the old specification): fish swimming over other windows (a transparent click-through overlay); the tank on every display (desktop mode shows the main display only); clicks on the desktop itself and fish that avoid the icons (a global mouse hook and, on macOS, an Accessibility permission; macOS does not give the icon positions); breeding with colour mixing; more species or creatures than the three fish, the snails and the crabs.
+- Open design questions: a way to release or swap a fish once the tank holds 8; whether a species should change behaviour (fast, shy, schooling) or only looks (the pointer reactions use a per-fish character, not the species); whether the crabs and snails should ever react to food or the pointer (they stay quiet scenery now).
 - Out of scope for good: fish death, penalties, paid items, competition, trading, accounts, a server, naming fish.
