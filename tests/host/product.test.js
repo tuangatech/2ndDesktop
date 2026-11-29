@@ -7,7 +7,7 @@ const root = path.join(import.meta.dirname, '..', '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 describe('the product names (one place: app/main/product.js)', () => {
-  it('are the ones of Q1 and Q2 of the bootstrap document', () => {
+  it('are the ones of DEC-41 (bundle id, product name)', () => {
     expect(PRODUCT_NAME).toBe('2ndDesktop');
     expect(APP_ID).toBe('com.tuangatech.2nddesktop');
     expect(DEV_DATA_FOLDER).toBe('2ndDesktop (dev)');
