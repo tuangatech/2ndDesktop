@@ -1,0 +1,107 @@
+// The one helper that opens and closes every host window and every host dialog (docs/platform/01 section 10 "Host
+// windows" and 11.1; v0.3 V4): About, the message box of "Check for updates...", and later Settings, consent and the
+// error report. It keeps the state (which windows are open, whether a dialog is up) and decides *when* to act; the
+// Electron calls that do the acting are passed in, so this file is plain Node and unit-tested.
+//
+// Why a helper (the Mac's measurements, `platform/05` 10 and the hand look at PR 132): on macOS the app has no Dock
+// icon in desktop mode. A window or a box opened from the tray then does not take the keyboard unless the app is
+// brought to the front first (`app.focus({ steal: true })`), and closing it leaves no app active: the front is not
+// given back to the program the player was in. So on open the app is raised, and when the last host window or dialog
+// closes in desktop mode on a Mac the front is given back (`app.hide()` and the Dock-icon retry, in `giveBackFront`).
+// In window mode, and on Windows, nothing of that is needed: the tank's own window is the front app, or the system
+// puts the focus back itself.
+//
+// Every host window opens only after a player action, never at launch or on a timer: that is the callers' rule, and
+// this file never opens anything by itself.
+
+/**
+ * @param {object} options
+ * @param {string} options.platform  `process.platform`
+ * @param {() => string|undefined} options.mode  'desktop' or 'window' (the display mode now)
+ * @param {() => void} options.raiseApp  bring the app to the front (`app.focus({ steal: true })`); macOS only is asked
+ * @param {() => void} options.giveBackFront  hide the app so that the previous program is front again, put the Dock icon
+ *        away and show the scene's desktop window again (`main.js`); asked only in desktop mode on a Mac
+ * @param {(line: string) => void} [options.log]
+ */
+export function createHostWindows({ platform, mode, raiseApp, giveBackFront, log = () => {} }) {
+  const isMac = platform === 'darwin';
+  /** @type {Map<string, any>} id -> window */
+  const windows = new Map();
+  let dialogs = 0;
+
+  const alive = (win) => Boolean(win) && !(win.isDestroyed?.() ?? false);
+  const raise = () => {
+    if (isMac) raiseApp();
+  };
+  /** After the last host window or dialog: give the front back, where it is lost (desktop mode on a Mac). */
+  function release() {
+    if (windows.size > 0 || dialogs > 0) return;
+    if (isMac && mode() === 'desktop') {
+      try {
+        giveBackFront();
+      } catch (error) {
+        log(`host window: giving the front back failed (${error?.name ?? 'error'})`);
+      }
+    }
+  }
+
+  /** Shows a host window in front, with the keyboard. Call it when the window is ready to be seen. */
+  function present(win) {
+    if (!alive(win)) return;
+    raise();
+    win.show();
+    win.focus();
+  }
+
+  return {
+    /**
+     * The window with this id, made by `create` the first time and brought forward every time after (a second request
+     * never makes a second window). The window is shown by `present`, which the creator calls when it is ready, except
+     * that an existing window is presented here. Escape closes it.
+     * @param {string} id
+     * @param {() => any} create  makes the BrowserWindow, hidden (`show: false`)
+     * @returns {{win: any, isNew: boolean}}
+     */
+    open(id, create) {
+      const existing = windows.get(id);
+      if (alive(existing)) {
+        present(existing);
+        return { win: existing, isNew: false };
+      }
+      windows.delete(id);
+      const win = create();
+      windows.set(id, win);
+      win.on('closed', () => {
+        if (windows.get(id) === win) windows.delete(id);
+        release();
+      });
+      win.webContents?.on('before-input-event', (_event, input) => {
+        if (input.type === 'keyDown' && input.key === 'Escape') win.close();
+      });
+      return { win, isNew: true };
+    },
+
+    present,
+
+    /**
+     * Runs one host dialog (a native message box): the app is raised first, and the front is given back after it closes.
+     * @template T
+     * @param {() => Promise<T>} run
+     * @returns {Promise<T>}
+     */
+    async dialog(run) {
+      raise();
+      dialogs += 1;
+      try {
+        return await run();
+      } finally {
+        dialogs -= 1;
+        release();
+      }
+    },
+
+    /** The open windows, for the dialog's parent and for tests. */
+    isOpen: (id) => alive(windows.get(id)),
+    openCount: () => windows.size + dialogs,
+  };
+}
