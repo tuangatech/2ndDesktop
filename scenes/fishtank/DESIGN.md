@@ -1,6 +1,6 @@
 # Scene: Fish tank (`fishtank`)
 
-Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness, and a fish can eat at any hour up to a daily limit. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. Numbers in brackets such as (FR-22) point to the old functional specification in `docs/reference/fishtank-v1/`. The contract gaps are in `docs/platform/01` section 13, point 4.
+Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness, and a fish can eat at any hour up to a daily limit. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. The contract gaps are in `docs/platform/01` section 13, point 4.
 
 ## 1. Summary and vibe
 
@@ -109,7 +109,7 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 
 **Sound** (`sounds.js`): three short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands), a pop (a pellet is collected) and a chime (a new fish). They play only as an answer to a click or a menu action; the feed loop and the tick make no sound, and a test checks that.
 
-**Phase 2 effects (planned, not built).** From the old specification (FR-50 to FR-59), kept here because the numbers are the design:
+**Phase 2 effects (planned, not built).** From the old specification, kept here because the numbers are the design:
 
 - **Water and light:** a ripple and shimmer over the `water` container (the only full-area filter); soft light shafts slanting from the surface, brightest at the top, whose width and brightness change over a cycle of 10 to 30 seconds; slow moving light patterns on the sand and on the upper faces of rocks and corals; a bright, softly waving surface line seen from underneath; a faint shadow under each fish, smaller and lighter the higher the fish is. Depth shading exists already (never above 15% on fish).
 - **Fish life:** every 10 to 30 seconds (random) each fish lets out 1 to 3 small bubbles from its mouth, bigger from bigger fish.

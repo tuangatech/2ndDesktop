@@ -95,6 +95,10 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 
 The owner does not want to pay the Apple year (or a Windows certificate) before people use the app. `docs/platform/03`: v0.3 (row 0.3, P5) becomes an unsigned public preview; a new row 0.6 and phase P5b hold the signing; sections 3.1, 3.2, 3.3 and 3.6 say the same; `docs/STATUS.md` has one line; DEC-87 has the conditions (signing before the store and before any outside scene is bundled; Developer mode off by default with the M-17 checks first) and the costs accepted. Please read it as the one who knows macOS: (1) is anything in 3.6 wrong for an **unsigned** Mac build that people download (Gatekeeper's "Open Anyway" twice, launch at login, the update notice, the fuses and the asar integrity check on an unsigned app; does Electron's asar integrity validation on macOS need a signature to work?), (2) what changes for the Mac at the first signed build (the Login Items entry, Keychain items tied to the signature), (3) anything I forgot. Reply as `Re W-90`. PR body: `gh pr view 111`.
 
+### W-91: read PR 112 (`network-setting`): the network setting and the live-weather flow of v0.4 (DEC-88, docs only)
+
+The owner agreed to the design: a network setting with three choices (Ask first by default, Allow for bundled scenes only, Never), the farm house starting simulated with the tray item "Use live weather..." opening one dialog with the city and the consent, and Open-Meteo with no key (`docs/platform/02` sections 5 and 11, `docs/scenes/farmhouse.md`). Please read it and answer: (1) the request line is tested live on Windows for the default place; does `https://api.open-meteo.com/v1/forecast?...` and the city search answer the same from the Mac (from `curl`, no app needed), and does a `forecast_days=2` trim the daily part? (2) on macOS a dialog opened from a tray menu item in **desktop mode** (no Dock icon, no HTML): does it take the keyboard and come to the front, as the About window does? (3) anything on the Mac side of "Allow" and "Never" that I missed. Reply as `Re W-91`. PR body: `gh pr view 112`.
+
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
@@ -181,4 +185,4 @@ The owner does not want to pay the Apple year (or a Windows certificate) before 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-90 (M ids are the Mac's).
+Highest ids used: W-91 (M ids are the Mac's).

@@ -247,10 +247,7 @@ Copyright is not a problem: the owner holds the copyright of the code and the ar
 | `tests/unit`, `tests/e2e` | `tests/` | Keep (the golden test is the proof that the move changed nothing). Add the contract test for every scene, the capability test, the sandbox tests |
 | `.github/workflows/ci.yml`, `electron-builder.yml` (**mac target `dmg` and `zip` with `arch: arm64`, `electronLanguages: en`**; document 3, section 3.4), `eslint.config.js`, `.prettierrc`, `.editorconfig`, `.gitattributes`, `vitest`, `playwright` configs | root | Keep; change the app id and product name |
 | `assets/` (tray icons, app icon, species art) | per scene and `app/assets/` | The fish art goes to `scenes/fishtank/art/`; the app and tray icons are replaced when the name is chosen |
-| `docs/perf-notes.md`, `desktop-spike.md`, `edit-mode-spike.md`, `gate-g1.md` | `docs/reference/` | Keep: they are measurements and findings that cost real time |
-| `docs/03`, `05`, `06` | `docs/reference/fishtank-v1/` | Copied after all (decision Q5 of the bootstrap, `DEC-43`), because comments in the code cite them; `docs/reference/README.md` says what the old numbers mean |
-| `docs/01`, `docs/02` | `docs/reference/fishtank-v1/` | Kept as the record of the old requirements and design (DEC-43) |
-| `docs/04-implementation-phase-1.md` | `docs/reference/` (optional) | Decisions D1 to D36 are useful history, not required |
+| `docs/01` to `06`, `perf-notes.md`, `desktop-spike.md`, `edit-mode-spike.md`, `gate-g1.md` | `docs/reference/fishtank-v1/`, later removed | Kept there while code comments cited their numbers (DEC-34, DEC-43); the comments no longer do and the folder was removed (DEC-86). The findings that still matter are in `platform/05`; the files are in the git history |
 | `CLAUDE.md` | root | Rewrite for the new layout, keep the working rules (the calm tone moves to the tank's DESIGN.md; keep: Node 24, Electron pinned, sandbox on, LF endings, the review rules for PRs, no attribution lines) |
 | `TODO-Mac.md`, `TODO-Win.md` | root | Keep the mailbox idea (two sessions, one writer per file); start with empty files and the rules |
 | `README.md`, `LICENSE` | root | New README; keep MIT |
@@ -263,7 +260,7 @@ What must **change** in the copy: the product name, the Windows app id (`com.wee
 1. Pick the snapshot point: Step 1b merged, no open pull request that matters, the golden hash recorded.
 2. Create the new repository; copy the files of the map into the new layout; first commit "Import from fish-tank at `<commit>`" with a `NOTICE`.
 3. Rename the product strings; make CI green on both runners; run the golden test and the whole suite.
-4. Move the documents of `docs2/` to `docs/`; add `docs/reference/`.
+4. Move the documents of `docs2/` to `docs/`; add `docs/reference/` (removed later, DEC-86).
 5. Write the new `CLAUDE.md` and the two mailbox files; tag `v0.0.0`.
 6. Make the old repository private and put a pointer in its README (if it stays public until then).
 
