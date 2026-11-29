@@ -125,7 +125,7 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 | `status()`, `menuItems()`, `onMenu(id)` | the tray menu |
 | Not built yet | `resume(gapMs)`, `host.safeArea` (the layout already takes a `usable` area), `host.time`, `onSettings` (reduced motion), `migrate` exported from `index.js` (it exists inside the repository), the manifest fields of contract v0 (`fishtank-migration.md` sections 4 and 5) |
 
-The manifest today is the old form: `{ id, name: "Tank", version, author, license, schema: 1, atlas: "fishtank" }`.
+The manifest today is the old form: `{ id, name: "Fish Tank" (was "Tank" until DEC-83), version, author, license, schema: 1, atlas: "fishtank" }`.
 
 ## 7. Budget and performance
 
@@ -180,7 +180,7 @@ scenes/fishtank/
 ## 11. Open questions and out of scope
 
 - Which Phase 2 effects are worth their battery (measure the ripple at 4K on an integrated GPU).
-- The contract gaps of the tank (`fishtank-migration.md` section 9): where a diagnostics line goes, how a scene gets its atlas, the manifest name ("Fish tank" or "Tank") and author, `budget.memoryMB` for two systems, the thumbnail encoder.
+- The contract gaps of the tank (`fishtank-migration.md` section 9): where a diagnostics line goes, how a scene gets its atlas, the manifest name ("Fish Tank", DEC-83) and author, `budget.memoryMB` for two systems, the thumbnail encoder.
 - The daily limit is 2 meals; 3 would bring adults in about a week instead of 10 days. It is one number in `config.js`.
 - A second tank layout or theme (a reef, a pond): out of scope. Moving decorations in Edit mode: later.
 - Out of scope for good: fish death, penalties, paid items, competition, trading, accounts, a server, naming fish.

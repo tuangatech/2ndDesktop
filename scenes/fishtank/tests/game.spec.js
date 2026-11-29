@@ -129,7 +129,7 @@ test('the tray protocol: the scene menu on request and an action from the menu',
       );
     const first = await ask();
     expect(first).toMatchObject({
-      name: 'Tank',
+      name: 'Fish Tank',
       line: '4 pellets waiting · 0 in the stash',
     });
     expect(first.diagnostics).toBe('Fish: 2, pellets fed in total: 0');

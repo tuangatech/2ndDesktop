@@ -42,7 +42,7 @@ test.describe('switching the scene', () => {
       expect(shape.scenes).toEqual([
         ['Empty', 'radio', false],
         ['Farm house', 'radio', false],
-        ['Tank', 'radio', true],
+        ['Fish Tank', 'radio', true],
       ]);
     } finally {
       await run.close();
@@ -71,7 +71,7 @@ test.describe('switching the scene', () => {
       expect((await trayShape(run)).scenes).toEqual([
         ['Empty', 'radio', true],
         ['Farm house', 'radio', false],
-        ['Tank', 'radio', false],
+        ['Fish Tank', 'radio', false],
       ]);
       expect(readJson(path.join(dir, 'settings.json')).activeScene).toBe('empty');
       expect(readJson(run.recordFile)).toEqual(tankBefore);
