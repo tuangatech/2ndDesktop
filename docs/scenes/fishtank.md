@@ -1,6 +1,6 @@
 # Scene: Fish tank (`fishtank`)
 
-Status: the first scene and the default one; bundled. This is the short overview. **The full design is `scenes/fishtank/DESIGN.md`** (next to the code, as `platform/01` section 8.1 asks); when the two differ, `DESIGN.md` is right and this page is brought into line with it. Decision DEC-71 (2026-11-28) describes the rules below. The history of the move into this repository is in `fishtank-migration.md`.
+Status: the first scene and the default one; bundled. This is the short overview. **The full design is `scenes/fishtank/DESIGN.md`** (next to the code, as `platform/01` section 8.1 asks); when the two differ, `DESIGN.md` is right and this page is brought into line with it. Decision DEC-71 (2026-11-28) describes the rules below.
 
 ## What it is
 
@@ -30,5 +30,4 @@ No capabilities (no network, no place, no data kinds), so it needs no consent di
 | --- | --- |
 | Rules, record, look, sound, budget, tests, code map | `scenes/fishtank/DESIGN.md` |
 | Why fullness and names are gone | `DECISIONS.md`, DEC-71 |
-| How the tank was moved in, the contract gaps, the folder structure | `fishtank-migration.md` |
 | The old project's specification (FR, NFR and D numbers in code comments) | `docs/reference/fishtank-v1/` |

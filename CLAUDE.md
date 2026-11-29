@@ -6,7 +6,7 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 
 - `docs/STATUS.md`: where we are and what is next.
 - `docs/00-2nddesktop-specs.md`: the product in one page. `docs/DECISIONS.md`: why things are as they are (the log wins over prose).
-- `docs/platform/01` (architecture and the scene contract v0), `02` (security, data, network), `03` (releases and roadmap), `04` (reuse from fish-tank), `05` (what was measured).
+- `docs/platform/01` (architecture and the scene contract v0), `02` (security, data, network), `03` (releases and roadmap), `05` (what was measured and checked), `06` (the loader spike).
 - `docs/scenes/<id>.md`: a scene's design (the fish tank's master design is `scenes/fishtank/DESIGN.md`). `docs/repo-setup.md`: the GitHub settings and the things that cost time before.
 - `docs/reference/`: the old fish-tank spec and notes; FR, NFR and D numbers in code comments mean those. A comment that says `docs/desktop-spike.md` means `docs/reference/fishtank-v1/desktop-spike.md`.
 
