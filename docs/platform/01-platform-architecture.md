@@ -643,17 +643,13 @@ The menu has two parts with one separator between them. The **scene part comes f
   Feed the fish                       scene   menuItems(): at most 12 items, plain text
   Species >                           scene
   ----------
-  Options for Fish tank >             host    built from the manifest `options`
-  ----------
   Scenes >                            host    Fish tank (checked), Farm house, Desk ...
                                               ----
                                               Get more scenes...        (opens the store window)
                                               Updates for 2 scenes      (only when there are updates)
   Show in a window / Show on desktop  host
-  Always on top                       host    (window mode only)
-  Sound                               host    (checkbox)
   ----------
-  Settings...                         host    covered-desktop, reduce motion, network, place, sources, ...
+  Settings...                         host    every preference, in one window (11.1, DEC-89)
   Help >                              host    Check for updates..., Send error report...,
                                               Copy diagnostics, Open log folder, About
   Version 0.2.0 is available          host    (only when the index says so, section 5.6)
@@ -663,8 +659,8 @@ The menu has two parts with one separator between them. The **scene part comes f
 | Part | Who builds it | What is in it | Limits |
 | --- | --- | --- | --- |
 | Status line and scene items | the scene, through `status()` and `menuItems()` | its own actions and choices: feed, refresh, species, "Mark done" | plain text, at most 60 characters a label, at most 12 items, ids are opaque; the main process only accepts an id from the last menu it built |
-| "Options for <scene>" | the host, from `options` in `scene.json` | the scene's declared choices (season, theme), as radio items or checkboxes | what the manifest declares; the scene hears `onOption` |
-| Scenes, display mode, Always on top, Sound | the host | switching, getting scenes, showing in a window or on the desktop | the same for every scene |
+| The scene's options | the host, from `options` in `scene.json` | the scene's declared choices (season, theme), as radio items, checkboxes, a number or a typed city; **in the Settings window** (11.1, DEC-89; until that window exists, an "Options for <scene>" submenu) | what the manifest declares; the scene hears `onOption` |
+| Scenes and display mode | the host | switching, getting scenes, showing in a window or on the desktop | the same for every scene |
 | Settings, Help, update line, Quit | the host | settings window, the error report and diagnostics, About, quit | the same for every scene |
 
 How it works: the main process asks the scene for `status()` and `menuItems()` when the menu opens (300 ms limit, last answer if the scene is late) and builds the whole menu itself. Host notes appear as a disabled grey line at the top of the host part when they matter ("Could not attach to the desktop, using a window"; "Drawing paused: desktop covered" is not shown, it is normal). A scene that is disabled or still loading shows only the host part. On the Mac the same items form the app menu (named after the scene), plus the menu bar icon's menu. In desktop mode every action of a scene exists as an item here, because the desktop takes no clicks.
@@ -698,6 +694,30 @@ Not settings, but in the same window: the scenes list (installed, get more, remo
 - **Logging** is local: a log file with a size cap and rotation in the data folder, `host.log(level, message)` for scenes (rate-limited and length-capped), and the host's own events (attach, errors, power changes, network calls by host name only). No telemetry.
 - **"Copy diagnostics"** is for developers (a contributor testing a scene, or a person helping on an issue): text to paste into a message, with more detail than the player's report. It holds: version, system, GPU (vendor named), display, mode, scene id and version, power state and the covered setting, the measurements of the last hours (CPU, memory with the basis named, frames), the start times, the last desktop attach, the capabilities granted, the hosts called, and the last log lines. It is sanitized: the home folder and the user name never appear, and tokens and the text of data kinds never appear. 
 - **"Send error report..."** is for players: a small window with an optional "What happened?" box and the exact text that would be sent (a short, sanitized summary and the last 200 log lines), with **Open GitHub issue**, **Copy report** and **Cancel**, and a visible support address (version 1; a single **Send** is added when the endpoint exists). Nothing leaves the computer without the player pressing one of them. It uses the same sanitizer as "Copy diagnostics" and a smaller size. The window offers **two buttons and a visible address** (a GitHub issue, copy, and an e-mail written by hand), and a direct "Send" later; the ways, the endpoint and the rules are in document 2, section 12. A player never needs the word "diagnostics".
+
+### 11.1 The settings window, and what stays in the tray (owner, 2026-11-28, DEC-89)
+
+**The rule.** The tray holds what a player does often or wants to see at a glance: the status line, the scene's own one-shot actions (feed, scatter hay, "Use live weather..."), Scenes, Show in a window or on the desktop, Settings..., Help, Quit. **Every preference lives in one Settings window that the tray opens.** A tray that has to grow with every scene and every version becomes a wall of text; the window grows by adding a section. The scene part of the tray stays at most 12 items (10.1), and a scene should use two or three.
+
+**The window.** One host window with a list of sections on the left and the section on the right (a host page, never scene code: document 2, section 3). A change applies at once, with no Apply button. It opens only after a player action (the tray item, or a link in a consent dialog), by the one helper that opens every host window (section 10, "Host windows"), works with the keyboard alone (Tab order, Esc closes) and has the Edit menu for its text fields. In desktop mode the tray is still the only surface and "Settings..." opens the window, as About does.
+
+| Section | What is in it | Built |
+| --- | --- | --- |
+| **General** | Always on top (window mode), Launch at login, Sound, When the desktop is covered, Reduce motion | v0.3 (they leave the tray in a separate PR, once the window exists) |
+| **This scene** | The scene's `options` from its manifest, drawn by the host: for the farm house the season mode (Calendar or Fast) and the weather (live or simulated); a **Try it** group with the preview items, which are not saved and end with the session | v0.3 |
+| **Network and place** | The network setting (Ask first, Allow, Never; DEC-88), the place (a typed city, with the city search), the state of live weather | v0.3 |
+| **Updates** | "Tell me about updates", the version, Check now | v0.3 |
+| **Scenes** | The installed scenes: version, author, licence, memory budget, the permissions the player has given (**Revoke**), **Reset this scene's data**, **Remove** (never a bundled scene). From v0.4: the **Developer mode** switch with its plain warning and "Load a scene folder...". From v1.2: scene updates and the store | the list v0.3 (the two bundled scenes), Developer mode v0.4, the store v1.2 |
+| **Data sources** | The list the player builds (document 2, section 6) | P3, not scheduled |
+| **Privacy and About** | What leaves the machine (the table in document 2, section 11), the credits (Open-Meteo, fonts), Copy diagnostics, Send error report... | v0.3 |
+
+**For scenes that are not ours.** A scene never draws its own settings and never sees these pages. It declares `options` (types: toggle, choice, number, text, city) and the host draws them, so a downloaded or loaded scene gets its page for free, in the same look, and hears `onOption`. Its permissions are shown in words, from the manifest, in the Scenes section.
+
+**Order of work.** The window and its sections are built in v0.3 with the settings pages of DEC-57 (the place and the network consent first). Taking the preference items out of the tray is a **separate pull request after the window exists**, so no preference is ever reachable from neither place. Until then the tray keeps them. Always on top and Sound are the two the owner may want to keep in the tray as well; if so it is one line each.
+
+**Memory.** The window opens on demand and is destroyed when it closes, so it costs nothing while it is shut. Its cost while open is measured on both systems before v0.3 closes (the empty host with the window open and closed), against the limits of DEC-63 and DEC-73.
+
+**The project rule changes** (`CLAUDE.md`): "every action also lives in the tray menu" now reads "every one-shot action also lives in the tray menu; a preference may live only in the Settings window, which the tray opens" (DEC-89).
 
 ## 12. Developing and testing a scene
 
