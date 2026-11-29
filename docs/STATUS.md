@@ -143,7 +143,7 @@ Decided by the owner on 2026-11-28 (DEC-87, DEC-88, DEC-89; the rows are in `doc
 
 **Hand checks that are open now (none is a pull request):** Windows: sleep across a sunset, the 8-hour run, the barn "next day", launch at login, an unplugged display or a second screen, the covered-desktop pause log (B-30). Mac: a real sleep and wake, the line `desktop is visible: resuming` after a cover, the `on-battery` event and the tray submenu in window mode (B-45), the 4-hour run again after PR 103. Both: the looks listed under "Closing v0.2". **New for v0.3:** launch at login after an update of an unsigned Mac build (the Mac, `Re W-90` (d)), the type-ahead city field in a window opened from the tray in desktop mode (`Re W-91`), the memory of the Settings window open and closed on both systems.
 
-**Owner decisions still open:** the v0.3 start (a dated line in `docs/DECISIONS.md`, after the v0.2 hand checks and the tags `v0.1.0` and `v0.2.0`); R17 breath; B-40, B-41, B-42, B-46, B-47 (Dependabot); whether to apply to SignPath Foundation now; the later garden parts (DEC-81).
+**Decided on 2026-11-29 (DEC-91, DEC-92):** v0.3 has started; the weather request is hourly only; the snow log is seeded once with `past_days=3`; the connector uses `net.fetch`. **Owner decisions still open:** the tags `v0.1.0` and `v0.2.0` after the hand checks; R17 breath; B-40, B-41, B-42, B-46, B-47 (Dependabot); whether to apply to SignPath Foundation now; the later garden parts (DEC-81).
 
 ## Waiting for the owner
 
