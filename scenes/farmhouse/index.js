@@ -140,9 +140,19 @@ export default async function create(host) {
     ready: false,
   };
 
+  /** The animals' easing and leg phase are added up from frame to frame: start them again from the pose (after a pause or a jump). */
+  const settleAnimals = () => {
+    for (const a of motion.animals) herd.get(a.id)?.settle(a);
+  };
+  let lastMs = null;
+  /** A jump of the clock (the dev kit, a shot, the computer's clock set) in either direction is settled like a pause. */
+  const JUMP_MS = 60_000;
+
   /** Works out the view of a moment: the slow part at most once a second of clock time, the motion every frame. */
   function refresh(force = false) {
     const ms = now();
+    const jumped = lastMs !== null && Math.abs(ms - lastMs) > JUMP_MS;
+    lastMs = ms;
     parts = host.time.parts(ms);
     if (force || slow === null || Math.abs(ms - slowFor) >= SLOW_MS) {
       slow = slowAt({
@@ -170,6 +180,7 @@ export default async function create(host) {
       bounds: bounds(),
       barn: { door: barnDoor() },
     });
+    if (jumped) settleAnimals();
   }
   refresh(true);
 
@@ -615,6 +626,7 @@ export default async function create(host) {
     // After a pause the scene is right at once: the view is worked out again from the clock.
     resume() {
       refresh(true);
+      settleAnimals();
       applyMotion();
     },
     pointer(x, y) {
@@ -708,6 +720,8 @@ export default async function create(host) {
         return art.building;
       },
       dip: () => ({ phase: dip.phase, alpha: veil.alpha }),
+      // What each animal's view has added up (the leg phase, the easing of the pose): for tests and for finding what a shot depends on.
+      herd: () => [...herd].map(([id, v]) => ({ id, ...v.debug() })),
       settle: async () => {
         await art.building;
       },

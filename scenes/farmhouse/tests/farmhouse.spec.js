@@ -449,4 +449,46 @@ test.describe('the farm house scene', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('after a jump of the clock, in either direction, the animals start from their pose: a moment looks the same whatever came before', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      // The legs add up the ground the animals cover from frame to frame; a jump must not leave that history in the picture.
+      const looks = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        const at = (y, m, d, h) => new Date(y, m, d, h, 10).getTime();
+        const A = at(2026, 5, 1, 8);
+        const B = at(2026, 8, 4, 12);
+        const phases = () =>
+          scene.debug.herd().map((a) => [a.id, a.phase, a.swing, a.down, a.tilt]);
+        const frames = (n) => {
+          for (let k = 0; k < n; k++) scene.update(1 / 30);
+        };
+        window.__scene.clock.setSpeed(0); // frozen, so that the only thing that moves is what the test sets
+        scene.debug.preview({ kind: 'clear' });
+        // Reach A by a jump from where the page started, then again from B (a jump back), and once more from A+10 minutes
+        // with frames in between: the three must be the same.
+        scene.debug.setTime(A);
+        frames(3);
+        const first = phases();
+        scene.debug.setTime(B);
+        frames(20);
+        scene.debug.setTime(A);
+        frames(3);
+        const second = phases();
+        scene.debug.setTime(A + 10 * 60_000);
+        frames(60);
+        scene.debug.setTime(A);
+        frames(3);
+        return { first, second, third: phases() };
+      });
+      expect(looks.second).toEqual(looks.first);
+      expect(looks.third).toEqual(looks.first);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
