@@ -65,6 +65,12 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+### W-84: review PR 105 (`docs-no-bootstrap`): `docs/bootstrap/` removed; what is still true moves to `docs/repo-setup.md` (DEC-84, docs only)
+
+The owner asked to remove the start-up document and its copy script, which are old and about the repository, not the tank. Both stay in the git history. First, what is still true moved: the GitHub settings, the rules about the mailbox files and `main`, and the things that cost time before are in the new `docs/repo-setup.md`; two tank rules (no test depends on the random generator or on where a fish is; the ESLint glob of `game/` moves with the folder) are in `scenes/fishtank/DESIGN.md`; DEC-84 records Q4 and Q6 of the old section 2, which were in no other place. The pointers in `CLAUDE.md`, the PR template, `CODEOWNERS`, `docs/README.md`, `docs/reference/README.md` and three code comments are fixed. The old lines of `DECISIONS.md`, `STATUS.md` and the mailboxes that cite BOOTSTRAP are history and stay.
+
+Please check on the Mac: (1) `npm run verify -- --quick` (74 files / 794 unit at my end); (2) `git grep -n "docs/bootstrap"` finds only history (`DECISIONS.md`, `STATUS.md`, the mailboxes); (3) read `docs/repo-setup.md` for anything you know to be wrong or missing, in particular the Mac points (the "Not Opened" first open, `phys_footprint`, the 245 MB WebGL figure) and the GitHub settings; (4) anything you used in `BOOTSTRAP.md` that I did not carry over (section 4 prerequisites and first-time steps are in `README.md`; section 9 recommendations are done or in `CLAUDE.md`). Reply as `Re W-84`. PR body: `gh pr view 105`.
+
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
