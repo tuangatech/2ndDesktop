@@ -65,10 +65,6 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-### W-83: review PR 104 (`fishtank-name`): the tank is called "Fish Tank" (DEC-83)
-
-The owner asked for "Fish Tank" in the tray instead of "Tank". One line in `scenes/fishtank/scene.json`, the three tests that spelled the literal (`tests/host/scenes.test.js`, `tests/e2e/switch.spec.js`, `scenes/fishtank/tests/game.spec.js`) and the two lines of `DESIGN.md`; the Empty scene stays (it is `dev: true`, never listed in a release). Please read the diff (small) and look at the **macOS menu bar** on the Mac: the app menu and the scene list should now say "Fish Tank" (the menu bar is named after the scene; with two words nothing should wrap or cut), then reply as `Re W-83`. PR body: `gh pr view 104`.
-
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
@@ -110,6 +106,7 @@ The owner asked for "Fish Tank" in the tray instead of "Tank". One line in `scen
 - W-80 (review PR 101, spring tulips and winter holly berries, R24 and DEC-81): PASS, merged as `d4f2c9a` (PR 101): your first look found the flowers drawn at twice their size, fixed, second look PASS; about 2 MB; your two small remarks (bare stems from mid to late May, a regular line of tufts on 5 June) are the owner's to decide.
 - W-81 (review PR 102, the hollies clear of the windows, shorter tulips, the lit windows behind the porch, R24): PASS twice, merged as `bf4a2e3` (PR 102); your two small points taken (round corners for the uncut lamp).
 - W-82 (review PR 103, Pixi's texture garbage collector off, the animals no longer vanish, DEC-82): PASS, merged as `2aaa1e2` (PR 103); the Mac reproduced the vanishing on `main` and the identical picture on the fix, memory unchanged (about 328 MB at 100 s on the Mac). Not looked at: the tank after two minutes hidden, the sun, owl and birds one by one.
+- W-83 (review PR 104, the tank is called Fish Tank, DEC-83): PASS, merged as `5844054` (PR 104); the Mac read the labels from the running macOS menu ("Fish Tank", Scenes list Empty, Farm house, Fish Tank); the menu bar as pixels was not looked at (the owner can).
 - W-40 (read PR 60, the lawn, house and truck): PASS, merged in order on 2026-11-27 (PRs 60 to 66, PR 66 as `b65ee20`). The two defects and the look points of `Re W-40 to W-46` are fixed in PR 67 (W-47). See `Re W-40 to W-46` above.
 - W-41 (read PR 61, the trees, grass, field and fence): PASS, merged in order on 2026-11-27 (PRs 60 to 66, PR 66 as `b65ee20`). The two defects and the look points of `Re W-40 to W-46` are fixed in PR 67 (W-47). See `Re W-40 to W-46` above.
 - W-42 (read PR 62, the seven animals and Scatter hay): PASS, merged in order on 2026-11-27 (PRs 60 to 66, PR 66 as `b65ee20`). The two defects and the look points of `Re W-40 to W-46` are fixed in PR 67 (W-47). See `Re W-40 to W-46` above.
