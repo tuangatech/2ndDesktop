@@ -2,6 +2,8 @@
 
 Status: a concept picture, not a scene. There is no `scene.json` yet, so the host does not list it, the contract test does not run it and nothing is saved. The owner asked on 2026-11-28 for "a shopping retail street", and for the first step to draw the street the way the farm house is drawn.
 
+The design of the scene made from this picture (camera, people, memory, steps) is `DESIGN.md` in this folder.
+
 The picture: `street-autumn.svg` and `street-autumn-preview.png` (1600 x 900) in this folder. Remake them with `npm run street:preview` (`scripts/street-preview.mjs`).
 
 ## What is in it
