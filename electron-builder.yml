@@ -29,9 +29,16 @@ mac:
   electronLanguages: en
   # The same drawing on the macOS icon grid (824 of 1024 px); build/icon.png is the Windows icon (npm run assets).
   icon: build/icon-mac.png
+  # The disk image is the download; the zip is what the automatic updater needs later, and electron-builder writes
+  # latest-mac.yml (the file the update check reads, platform/03 3.5) only when the zip is there.
   target:
     - target: dmg
       arch: arm64
+    - target: zip
+      arch: arm64
+  # File names with no space: GitHub turns a space in the name of a release file into a dot, and latest-mac.yml would
+  # then name a file that is not there. These are the names of platform/03 3.1.
+  artifactName: ${productName}-${version}-${arch}.${ext}
   # Desktop mode on macOS reads the window list through koffi for its cover check (app/main/desktop-mac.js).
   # npm installs only the koffi package of the machine's own processor; `npm run dist:universal` adds the other one
   # first (scripts/koffi-universal.mjs); `dist` and `dist:test` do not, so they never fetch a binary that is not shipped. The first Mac download is Apple silicon only (arch: arm64 above); these two lines
@@ -43,7 +50,16 @@ win:
     - target: nsis
       arch: x64
 nsis:
+  artifactName: ${productName}-Setup-${version}-${arch}.${ext}
   # "Installed apps" shows the version in its own column; the default name would repeat it ("2ndDesktop 0.0.1").
   uninstallDisplayName: ${productName}
   oneClick: true
   perMachine: false
+# Where the update feeds (latest.yml, latest-mac.yml) say the files are. electron-builder writes the feeds only when a
+# publish target is named, and `--publish never` (the release workflow, the only way a release is made) still writes
+# them without uploading anything. The Release itself is made by .github/workflows/release.yml, never by electron-builder.
+publish:
+  provider: github
+  owner: tuangatech
+  repo: 2ndDesktop
+  releaseType: prerelease
