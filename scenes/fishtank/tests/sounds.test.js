@@ -4,7 +4,7 @@ import { SoundPlayer } from '../../../app/page/SoundPlayer.js';
 import { fakeContext } from '../../../tests/support/fake-audio.js';
 import { SCALE, SOUND_NAMES, defineSounds, recipes } from '../sounds.js';
 
-// The tank's three sounds (FR-38). The engine is tested in tests/host/sound.test.js; here are the recipes, played on a
+// The tank's three sounds. The engine is tested in tests/host/sound.test.js; here are the recipes, played on a
 // fake audio context through the real engine.
 function playerWithTankSounds(options = {}) {
   const { ctx, made, log } = fakeContext();

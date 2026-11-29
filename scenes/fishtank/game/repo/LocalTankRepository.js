@@ -1,6 +1,6 @@
 // The Phase 1 repository: the tank state lives here, the rules in scenes/fishtank/game/rules.js change it, and every change
-// is saved (D8). Nothing here touches Electron or the disk: `storage` is { load(), save(record) }, which in the
-// app talks to the main process and in tests is a fake (plan 5B).
+// is saved. Nothing here touches Electron or the disk: `storage` is { load(), save(record) }, which in the
+// app talks to the main process and in tests is a fake.
 import * as rules from '../rules.js';
 
 export const SCHEMA_VERSION = 1;
@@ -87,7 +87,7 @@ export function repairState(state, { config, speciesIds, now, rng }) {
     });
   }
   // More fish than maxFish (the cap was lowered) are all kept; the rules then only refuse new eggs.
-  // A tank never has no fish (nothing removes one), so an empty list gets the first-launch fry (FR-16).
+  // A tank never has no fish (nothing removes one), so an empty list gets the first-launch fry.
   if (fish.length === 0) {
     fish.push(...rules.newTankState(now, rng, speciesIds, config).fish);
     fixes.push('no fish: first-launch fry added');
@@ -165,7 +165,7 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
       if (loaded.status === 'corrupt') return startNew('damaged');
       const migrated = migrate(loaded.data);
       if (!migrated.ok && migrated.reason === 'newer') {
-        // A newer app wrote this record: show a fresh tank for now but never overwrite the record (plan 5B).
+        // A newer app wrote this record: show a fresh tank for now but never overwrite the record.
         readOnly = true;
         return startNew('newer');
       }
@@ -176,7 +176,7 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
         storage.keepCopy?.(loaded.data);
         return startNew('damaged');
       }
-      // The catch-up of FR-1: while the app was closed, pellets appeared and meals aged out.
+      // The catch-up: while the app was closed, pellets appeared and meals aged out.
       state = rules.settleState(repaired.state, clock.now(), config);
       status.source = 'saved';
       status.fixes = repaired.fixes;

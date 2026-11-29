@@ -1,4 +1,4 @@
-// The host loads the art of a scene (platform plan D40): one atlas per scene, `assets/spritesheets/<atlas>.png` and
+// The host loads the art of a scene: one atlas per scene, `assets/spritesheets/<atlas>.png` and
 // `.json`, built by `npm run assets`. A scene never loads files itself.
 import { Assets, Spritesheet } from 'pixi.js';
 
@@ -31,7 +31,7 @@ export async function loadAtlas(atlas) {
 
 /**
  * Uploads the atlas to the graphics card now and drops the decoded copy of the image that PixiJS keeps in the
- * renderer (10 MB, perf-notes.md). After this the atlas cannot be uploaded again, so a lost graphics context has to
+ * renderer (10 MB, `docs/platform/05` section 4.2). After this the atlas cannot be uploaded again, so a lost graphics context has to
  * reload the page (see main.js).
  *
  * Only an `ImageBitmap` can be closed. PixiJS makes one for a PNG atlas; if a later version loads an

@@ -1,6 +1,6 @@
 // A page script that replaces Math.random with a seeded generator (mulberry32), for the state-hash test and
 // `npm run shot`. The tank's looks (bubbles, where floating pellets start, the jitter of a drop) use Math.random on
-// purpose: animations never decide numbers (D1). To compare two runs of the scene, or a screenshot before and after a
+// purpose: animations never decide numbers. To compare two runs of the scene, or a screenshot before and after a
 // change, the random numbers must be the same too. Used only by tests and tools, never by the app.
 // Usage: `await page.addInitScript(seededRandomScript(seed)); await page.reload();` (the script has to be there
 // before the page starts, so a page that is already running is reloaded).

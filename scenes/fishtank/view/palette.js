@@ -1,4 +1,4 @@
-// Fish colors (FR-13): a palette per stage, shifted a little by the fish's seed so no two fish match
+// Fish colors: a palette per stage, shifted a little by the fish's seed so no two fish match
 // exactly, and the same fish always looks the same.
 import { makeRng } from '../../../shared/rng.js';
 

@@ -1,4 +1,4 @@
-// macOS only: the windows on screen, for the cover check of desktop mode (tech design 3.8, FR-22).
+// macOS only: the windows on screen, for the cover check of desktop mode.
 // Chromium reports the desktop-level window as hidden only when a full-screen app takes over the Space; a
 // window as large as the screen leaves it drawing. This reads the window list from CoreGraphics through
 // `koffi`, written from Apple's public documentation. It needs no permission: only bounds, layer, alpha and

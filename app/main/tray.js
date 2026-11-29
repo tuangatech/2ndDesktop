@@ -1,4 +1,4 @@
-// The tray icon (Windows notification area, macOS menu bar). Tech design 3.8, FR-61.
+// The tray icon (Windows notification area, macOS menu bar).
 // The menu is built again on every click, so it is always current and nothing runs in the background.
 // The template comes from app/main/menu.js (buildTrayTemplate); building it waits for what the scene reports.
 //

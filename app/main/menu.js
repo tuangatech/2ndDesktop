@@ -1,6 +1,6 @@
-// The tray menu as a pure function (FR-61, FR-62, tech design 3.8): the scene gives a status line and its items
-// (platform plan D38), so the menu is always current and nothing updates in the background. `settingsItems` is the one
-// list of settings items (FR-36) shared by the tray menu and the gear menu of the window; Phase 2 adds Reduced
+// The tray menu as a pure function: the scene gives a status line and its items
+//, so the menu is always current and nothing updates in the background. `settingsItems` is the one
+// list of settings items shared by the tray menu and the gear menu of the window; Phase 2 adds Reduced
 // effects and Day/night lighting there.
 
 import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';
@@ -67,7 +67,7 @@ export function whenCoveredItems(settings, handlers) {
 }
 
 /**
- * The settings items (FR-36): Always on top (window mode only), Launch at login, Sound, When the desktop is covered
+ * The settings items: Always on top (window mode only), Launch at login, Sound, When the desktop is covered
  * (desktop mode only), Copy diagnostics, About.
  * @param {{mode?: string, alwaysOnTop?: boolean, sound?: boolean, launchAtLogin?: boolean,
  *          canLaunchAtLogin?: boolean, copied?: boolean, whenCovered?: string}} settings
@@ -171,7 +171,7 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
 }
 
 /**
- * The macOS menu bar (tech design 3.6): the application menu with About, Hide and Cmd+Q, a menu named after the scene with the mode
+ * The macOS menu bar: the application menu with About, Hide and Cmd+Q, a menu named after the scene with the mode
  * switch and the shared settings items, and a Window menu with Cmd+M and Cmd+W. It is only visible in window mode
  * (in desktop mode the Dock icon is hidden and the app is never the front app). Windows has no menu bar.
  * Electron's default menu is not used, because it carries Reload and Developer Tools.

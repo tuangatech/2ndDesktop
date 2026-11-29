@@ -1,4 +1,4 @@
-/* The HTML of the tank (window mode only, D31). The host's #hud lets clicks through. */
+/* The HTML of the tank (window mode only). The host's #hud lets clicks through. */
 #stash {
   position: absolute;
   top: 28px;
@@ -40,7 +40,7 @@
   opacity: 1;
 }
 
-/* The first-launch hint (spec section 8): window mode only, until the first meal. It lets clicks through. */
+/* The first-launch hint: window mode only, until the first meal. It lets clicks through. */
 #hint {
   position: absolute;
   left: 50%;

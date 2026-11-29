@@ -11,7 +11,7 @@ import { launch, makeDataDir } from './helpers.js';
 //
 // What it checks, for window mode and again for desktop mode (the pointer comes from the main process, there is no click
 // and no HTML area):
-//   - create, resize to four sizes (FR-63: every size must work), 600 updates with the pointer moving, a click (window
+//   - create, resize to four sizes (every size must work), 600 updates with the pointer moving, a click (window
 //     mode), the tray lines (`status`, `menuItems`, an unknown menu id), a pause and a resume after an hour;
 //   - `serialize()` gives plain data: what JSON keeps is equal to what was returned;
 //   - a record that the scene saved through `host.record.save` is read by a second instance of the scene, which then runs;

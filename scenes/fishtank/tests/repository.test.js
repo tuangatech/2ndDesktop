@@ -50,7 +50,7 @@ describe('load', () => {
     expect(storage.box.saves[0].schemaVersion).toBe(SCHEMA_VERSION);
   });
 
-  // Also covers D1: a pellet that was dropped (fed) just before quitting is neither lost nor fed twice.
+  // Also covers the economy at the drop: a pellet that was dropped (fed) just before quitting is neither lost nor fed twice.
   it('gives the same state after a reload', async () => {
     const first = setup();
     await first.repo.load();

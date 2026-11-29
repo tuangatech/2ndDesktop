@@ -147,7 +147,7 @@ describe('the menu when no fish may eat', () => {
   });
 });
 
-describe('the settings items (FR-36)', () => {
+describe('the settings items', () => {
   const build = (settings, extra = {}) => tray(base, settings, null, { ...handlers(), ...extra });
 
   it('lists Always on top, Launch at login, Sound, Copy diagnostics and About, between the mode switch and Quit', () => {
@@ -165,7 +165,7 @@ describe('the settings items (FR-36)', () => {
     expect(names.indexOf('About 2ndDesktop')).toBeLessThan(names.indexOf('Quit'));
   });
 
-  it('has no Always on top in desktop mode (FR-20)', () => {
+  it('has no Always on top in desktop mode', () => {
     const names = labels(build({ mode: 'desktop' }));
     expect(names).not.toContain('Always on top');
     expect(names).toContain('Sound');

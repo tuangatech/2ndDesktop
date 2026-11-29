@@ -1,4 +1,4 @@
-// Which power events pause the scene, and under which reason (docs/platform/01 section 7; FR-22, NFR-1). A locked screen
+// Which power events pause the scene, and under which reason (docs/platform/01 section 7). A locked screen
 // and a suspended computer are two reasons, not one: after a wake the Mac and Windows often show the lock screen
 // first, so a `resume` must not start the scene again while the screen is still locked (Mac, 2026-11-27, a simulation).
 // The scene runs again only when no reason is left (`setPauseReason` in desktop.js keeps the set).

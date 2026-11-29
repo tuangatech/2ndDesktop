@@ -8,7 +8,7 @@ const stepScene = `(seconds) => {
   for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
 }`;
 
-test.describe('the first-launch hint (spec section 8)', () => {
+test.describe('the first-launch hint', () => {
   test('shows on a new tank, goes after the first meal and does not come back', async () => {
     const dataDir = makeDataDir();
     try {
@@ -65,7 +65,7 @@ test.describe('the first-launch hint (spec section 8)', () => {
   });
 });
 
-test.describe('sounds (FR-38)', () => {
+test.describe('sounds', () => {
   test('play for the player’s own actions, and never from the game tick or the feeding loop', async () => {
     const { page, close } = await launch();
     try {

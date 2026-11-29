@@ -18,7 +18,7 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings([1, 2])).toEqual(DEFAULTS);
   });
 
-  it('starts with sound on and Always on top off (FR-20, FR-38)', () => {
+  it('starts with sound on and Always on top off', () => {
     expect(DEFAULTS).toEqual({ alwaysOnTop: false, sound: true });
   });
 });
@@ -57,7 +57,7 @@ describe('createSettingsStore', () => {
     expect(fs.existsSync(file)).toBe(false);
   });
 
-  it('remembers the window rectangle (FR-19) and reads it back', () => {
+  it('remembers the window rectangle and reads it back', () => {
     const store = createSettingsStore({ file });
     expect(store.get().window).toBeUndefined();
     expect(store.setWindow({ x: 10, y: 20, width: 480, height: 320 })).toBe(true);

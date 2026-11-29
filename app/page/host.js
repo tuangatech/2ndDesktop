@@ -1,13 +1,13 @@
 // The contract between the host (the app: window, tray, saving, pausing, the drawing loop) and a scene (what lives
 // on the desktop: the fish tank today). It is a typedef only; the host loads a scene through app/page/scenes.js, which
 // lists `scenes/<id>/index.js`, and calls its default export `create(host)`. The contract is v0 until a third scene
-// exists (platform plan D47, docs/03-platform-design.md section 4).
+// exists.
 
 /**
  * What the host gives to a scene. Nothing else: no Node, no files, no window control.
  * @typedef {object} SceneHost
  * @property {import('pixi.js').Application} app  the PixiJS application (the scene's `root` is added to its stage)
- * @property {{textures: Record<string, import('pixi.js').Texture>}} art  the scene's own atlas, loaded by the host (D40);
+ * @property {{textures: Record<string, import('pixi.js').Texture>}} art  the scene's own atlas, loaded by the host;
  *           `textures` is empty when `scene.json` has `"atlas": null`
  * @property {{load: () => Promise<{status: string, data?: object}>, save: (record: object) => void,
  *             keepCopy?: (record: object) => void}} record
@@ -27,7 +27,7 @@
  *           again when the screen changes
  * @property {ReturnType<typeof import('../../shared/rng.js').makeRng>} rng
  * @property {Record<string, unknown>|null} tuning  numbers a test build may change (tuning.json); the scene checks them
- * @property {{root: HTMLElement|null}} ui  the element for the scene's own HTML in window mode; null in desktop mode (D31)
+ * @property {{root: HTMLElement|null}} ui  the element for the scene's own HTML in window mode; null in desktop mode
  * @property {{fish?: number, dev?: boolean}} options  development switches (DESKTOP2_SCENE_OPTIONS, a JSON object; DESKTOP2_DEV); `fish`
  *           is the tank's, a named exception until `options` becomes a free bag
  * @property {'window'|'desktop'} mode
@@ -39,7 +39,7 @@
  * @typedef {object} Scene
  * @property {string} id  the scene id, which is also the name of its record
  * @property {import('pixi.js').Container} root
- * @property {(width: number, height: number) => void} resize  the size in CSS pixels; every size must work (FR-63)
+ * @property {(width: number, height: number) => void} resize  the size in CSS pixels; every size must work
  * @property {(dt: number) => void} update  seconds since the last frame (not called while paused). The host does not
  *           cap it: a scene that changes over time computes it from `host.clock` (wall time), not by adding up `dt`, and
  *           settles a pause in `setVisible(true)` or `resume(gapMs)`
@@ -50,7 +50,7 @@
  * @property {() => {line?: string, diagnostics?: string}} status  `line` is the first line of the tray menu,
  *           `diagnostics` a line of the Copy diagnostics text
  * @property {() => {id?: string, label: string, enabled?: boolean}[]} menuItems  items of the tray menu, in order; one
- *           without an `id` is a greyed line (D38)
+ *           without an `id` is a greyed line
  * @property {(id: string) => void} onMenu  an item of `menuItems()` was chosen
  * @property {() => object} serialize  the state that is saved
  * @property {() => void} dispose

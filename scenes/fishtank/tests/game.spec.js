@@ -15,14 +15,14 @@ test('a new player collects, feeds both fish up to their daily limit and is told
     const result = await page.evaluate(`(async () => {
       const step = ${stepScene};
       const { scene, repository } = window.__scene;
-      // Click the four floating pellets (FR-4).
+      // Click the four floating pellets.
       for (const e of [...scene.floating.active]) {
         const p = scene.floating.position(e);
         scene.click(p.x, p.y);
       }
       const stashAfterCollect = repository.getStash();
       step(2);
-      // Four clicks on the water feed both fish up to their limit (FR-6, DEC-71); a fish takes two pellets a day.
+      // Four clicks on the water feed both fish up to their limit (DEC-71); a fish takes two pellets a day.
       const layout = scene.layout;
       const drops = [0.2, 0.4, 0.6, 0.8].map((fx) => scene.dropAt(layout.width * fx, layout.height * 0.3).ok);
       step(40);
@@ -311,7 +311,7 @@ test('touching a fish only makes it wiggle: no label, no name', async () => {
   try {
     const result = await page.evaluate(() => {
       const { scene, repository } = window.__scene;
-      // A click goes to an egg first, then a floating pellet, then a fish (FR-46). The pellets float at random
+      // A click goes to an egg first, then a floating pellet, then a fish. The pellets float at random
       // places, so one can lie under the fish and take the click: park them far to the left first.
       scene.floating.active.forEach((pellet, i) => {
         pellet.fx = 0.1;

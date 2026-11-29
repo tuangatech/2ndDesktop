@@ -138,7 +138,7 @@ test('fish never leave the tank and swim up and down over a minute of simulated 
     expect(result.maxPitchDegrees).toBeLessThanOrEqual(25.01);
     // Every fish used at least half of its own depth band, and fish are rarely on top of each other.
     for (const travel of result.travel) expect(travel).toBeGreaterThan(0.5);
-    // Fish swim diagonally in all four directions (FR-45), each for at least 5 seconds in total.
+    // Fish swim diagonally in all four directions, each for at least 5 seconds in total.
     for (const [direction, frames] of Object.entries(result.diagonal)) {
       expect(frames, direction).toBeGreaterThan(150);
     }

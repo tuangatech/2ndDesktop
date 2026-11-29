@@ -1,9 +1,9 @@
-// The HTML laid over the canvas in window mode (D7): the stash counter, toast messages and the first-launch hint.
-// Desktop mode shows no HTML at all (D31): the tray menu carries the same information. A fish has no label and no name
+// The HTML laid over the canvas in window mode: the stash counter, toast messages and the first-launch hint.
+// Desktop mode shows no HTML at all: the tray menu carries the same information. A fish has no label and no name
 // (DEC-71): a click on a fish is only a wiggle.
 import './hud.css';
 
-// The HTML of the tank (D7, D31): the stash counter, a message and the first-launch hint.
+// The HTML of the tank: the stash counter, a message and the first-launch hint.
 const MARKUP = `
   <div id="stash" title="Pellets in your stash">
     <span class="dot"></span><span id="stash-count"></span>
@@ -28,14 +28,14 @@ export function createHud({ scene, repository, config, root }) {
   const countEl = $('stash-count');
   const toastEl = $('toast');
 
-  // The stash counter (FR-4).
+  // The stash counter.
   const refreshStash = () => {
     countEl.textContent = `${repository.getState().tank.stash} / ${config.pellets.maxStash}`;
   };
   repository.subscribe(refreshStash);
   refreshStash();
 
-  // The first-launch hint (spec section 8) stays until the first successful feed; fishtank.js then marks it shown.
+  // The first-launch hint stays until the first successful feed; fishtank.js then marks it shown.
   const hintEl = $('hint');
   const refreshHint = () => hintEl.classList.toggle('show', !repository.getState().tank.hintShown);
   repository.subscribe(refreshHint);

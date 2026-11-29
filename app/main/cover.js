@@ -1,4 +1,4 @@
-// Pure decisions: does something cover the desktop of the primary display? (tech design 3.8, FR-22)
+// Pure decisions: does something cover the desktop of the primary display?
 // Both systems list every window on screen and ask `coveredShare` how much of the primary display's work area they hide
 // together: macOS through CoreGraphics (desktop-mac.js), Windows through the Win32 window list (desktop-win.js,
 // `coverWindowsWin` below, DEC-45). No side effects.
@@ -68,7 +68,7 @@ export const MAC_COVER_SHARE = 0.96;
 
 /**
  * Share (0 to 1) of the primary display's work area that normal, visible windows of other processes hide together
- * (FR-22). The tank counts as covered at MAC_COVER_SHARE (macOS) or WIN_COVER_SHARE (Windows) or more. It looks at
+ *. The tank counts as covered at MAC_COVER_SHARE (macOS) or WIN_COVER_SHARE (Windows) or more. It looks at
  * every window on screen, not only the front one, so two windows side by side count too. The caller fills `windows`
  * from CGWindowListCopyWindowInfo (app/main/desktop-mac.js) or from `coverWindowsWin` (Windows, physical pixels).
  * @param {Array<{pid:number, layer:number, alpha:number, bounds:{x:number, y:number, width:number, height:number}}>} windows
@@ -117,7 +117,7 @@ export const MAC_SHOW_DESKTOP_LAYER = 18;
 
 /**
  * macOS: is "Show Desktop" active? True when a window on the Show Desktop layer is as large as the primary display.
- * The tank is then visible whatever the other windows report (FR-22).
+ * The tank is then visible whatever the other windows report.
  * @param {Array<{layer:number, bounds:{x:number, y:number, width:number, height:number}}>} windows
  * @param {{width:number, height:number}} display  screen.getPrimaryDisplay().bounds
  * @returns {boolean}

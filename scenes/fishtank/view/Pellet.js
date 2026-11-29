@@ -1,4 +1,4 @@
-// Floating pellets (FR-1 to FR-5): the repository holds only the NUMBER of pellets waiting (D8, positions are not
+// Floating pellets: the repository holds only the NUMBER of pellets waiting (positions are not
 // saved). This class keeps one sprite per pellet in step with that number: it adds one when a pellet appears, and
 // removes one when the player collects it. They drift and bob, and a click collects (window mode).
 import { Container, Graphics, Sprite } from 'pixi.js';
@@ -137,7 +137,7 @@ export class FloatingPellets {
     e.picked = false;
   }
 
-  /** Makes the pellet shake a little (the stash is full, FR-5). */
+  /** Makes the pellet shake a little (the stash is full). */
   shake(e) {
     e.shake = 0.4;
   }

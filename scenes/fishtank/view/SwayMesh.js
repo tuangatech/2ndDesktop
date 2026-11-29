@@ -1,5 +1,5 @@
 // A decoration that sways: a vertical plane mesh whose vertices move sideways, tops more than bases
-// (tech design 3.3). Rocks never use this.
+//. Rocks never use this.
 import { MeshPlane } from 'pixi.js';
 import { visual } from './visualConfig.js';
 

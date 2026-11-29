@@ -1,4 +1,4 @@
-// The repository interface (tech design 3.4). The game code never touches files or the network directly: it
+// The repository interface. The game code never touches files or the network directly: it
 // calls these methods. Phase 1 has `LocalTankRepository`; Phase 3 adds a remote one with the same methods.
 //
 // Every action returns the result object of scenes/fishtank/game/rules.js: `{ ok: true, state, ... }` or

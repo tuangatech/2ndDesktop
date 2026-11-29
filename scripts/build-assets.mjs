@@ -1,4 +1,4 @@
-// For every scene with art (`scenes/<id>/art/*.svg`, platform plan D40): renders each SVG to a PNG at 3x its size, packs
+// For every scene with art (`scenes/<id>/art/*.svg`): renders each SVG to a PNG at 3x its size, packs
 // them into one spritesheet (assets/spritesheets/<id>.png + <id>.json, PixiJS format) and writes a contact sheet
 // (assets/contact-sheet-<id>.png) for review. A scene without an `art` folder (a procedural one) gets no atlas.
 // Usage: node scripts/build-assets.mjs   (also run by `npm run assets`, `npm run build` and `npm run dev`)

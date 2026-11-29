@@ -1,4 +1,4 @@
-// THROWAWAY Edit mode spike for Windows (platform plan Step 3, docs/edit-mode-spike.md). Not part of the app: nothing
+// THROWAWAY Edit mode spike for Windows (`docs/platform/05` section 6.1). Not part of the app: nothing
 // imports it, and it is kept only so that the Mac session can adapt it and the measurement can be repeated.
 // Run: npx electron spikes/edit-mode/win.mjs   (from the repository root; quit a running tank first; unset
 // ELECTRON_RUN_AS_NODE). The log is written to the temp folder as edit-mode-spike.log.

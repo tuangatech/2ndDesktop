@@ -1,4 +1,4 @@
-// Steering helpers for the fish (plan Step 3). Pure functions, no drawing; every position and speed is in
+// Steering helpers for the fish. Pure functions, no drawing; every position and speed is in
 // pixels of the tank, already scaled by the unit of computeLayout().
 //
 // They run for every fish in every frame, so the ones that return a vector take an optional `out` object to write
@@ -8,7 +8,7 @@
 /** The distance from (0, 0) to (x, y), without the allocation of Math.hypot. */
 export const hypot = (x, y) => Math.sqrt(x * x + y * y);
 
-/** Larger fish swim slower (FR-21): 1 at the fry size (0.5), about 0.67 at the adult size (1). */
+/** Larger fish swim slower: 1 at the fry size (0.5), about 0.67 at the adult size (1). */
 export function speedScale(size) {
   return 1 / (0.5 + size);
 }
@@ -52,7 +52,7 @@ export function wallForce(pos, area, margin, out = { x: 0, y: 0 }) {
   return out;
 }
 
-/** A push away from neighbours that are closer than `radius` (a little distance, FR-21). */
+/** A push away from neighbours that are closer than `radius` (a little distance). */
 export function separationForce(pos, others, radius, out = { x: 0, y: 0 }) {
   let x = 0;
   let y = 0;
@@ -77,7 +77,7 @@ export function separationForce(pos, others, radius, out = { x: 0, y: 0 }) {
 
 /**
  * Where to swim to meet a moving pellet: the point the pellet will be at when a fish of speed `fishSpeed`
- * can be there at the same moment. Falls back to the pellet's position if it can never be caught (FR-47).
+ * can be there at the same moment. Falls back to the pellet's position if it can never be caught.
  */
 export function predictInterceptPoint(fishPos, fishSpeed, pelletPos, pelletVelocity) {
   const rx = pelletPos.x - fishPos.x;
@@ -162,7 +162,7 @@ export function depthToY(depth, area) {
   return area.y + Math.min(1, Math.max(0, depth)) * area.height;
 }
 
-/** A new preferred depth inside the species band; drowsy fish use the lower third (FR-45). */
+/** A new preferred depth inside the species band; drowsy fish use the lower third. */
 export function chooseDepth(rng, range, drowsy) {
   const [low, high] = drowsy ? [0.67, 0.92] : range;
   return rng.range(low, high);
@@ -171,7 +171,7 @@ export function chooseDepth(rng, range, drowsy) {
 /**
  * A new vertical target anywhere in the species depth band (the lower third for drowsy fish), far enough
  * from the current height for a visible climb or dive. Together with chooseHopX it makes diagonal swims to
- * every corner of the tank (FR-45).
+ * every corner of the tank.
  */
 export function chooseHopY(rng, area, range, drowsy, currentY) {
   let y = depthToY(chooseDepth(rng, range, drowsy), area);

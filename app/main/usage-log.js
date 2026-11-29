@@ -1,4 +1,4 @@
-// The local diagnostics log (NFR-7, D23, tech design 3.7): days opened, minutes the tank was drawn, minutes of
+// The local diagnostics log: days opened, minutes the tank was drawn, minutes of
 // player activity, once-a-minute CPU, memory and frame-rate samples, recent errors and start times. It is kept in
 // `diagnostics.json` in the data folder, is never sent anywhere, and is read by hand from "Copy diagnostics".
 // Plain Node (no Electron): the clock, the metrics and the file are passed in, so it is unit-tested.
@@ -160,7 +160,7 @@ export function createUsageLog({
     },
     /**
      * Once a minute: counts the minute for the display mode if the tank is drawn, and takes one sample. A paused
-     * tank is sampled too (its CPU should be near zero, NFR-1), but its minute is not counted.
+     * tank is sampled too (its CPU should be near zero), but its minute is not counted.
      */
     tick() {
       const { mode, paused } = getState();
@@ -198,13 +198,13 @@ export function createUsageLog({
       push(log.errors, { t: now(), msg }, LIMITS.errors);
       save();
     },
-    /** Time from the start of the process to the tank being ready (NFR-5). */
+    /** Time from the start of the process to the tank being ready. */
     startup(ms) {
       if (!isCount(ms)) return;
       push(log.startupMs, Math.round(ms), LIMITS.startups);
       save();
     },
-    /** The result of an attempt to show the tank on the desktop (FR-64). */
+    /** The result of an attempt to show the tank on the desktop. */
     desktopResult({ ok, layout, ms, reason }) {
       if (ok) {
         log.desktop.layout = typeof layout === 'string' ? layout.slice(0, 20) : null;
@@ -271,11 +271,11 @@ export function measurementSummary(samples) {
 /**
  * Which memory number `sumMetrics` adds up. Electron gives private bytes on Windows and Linux; on macOS it gives
  * only the working set, which counts pages shared between the processes and reads well above the footprint that
- * the macOS limit (NFR-4) is measured in (about 190 MB on the M1 with 8 fish).
+ * the macOS limit is measured in (about 190 MB on the M1 with 8 fish).
  */
 export function memoryBasis(platform) {
   return platform === 'darwin'
-    ? 'working set of all the processes; it counts shared pages, so it reads higher than the memory footprint (NFR-4)'
+    ? 'working set of all the processes; it counts shared pages, so it reads higher than the memory footprint'
     : 'private bytes of all the processes';
 }
 

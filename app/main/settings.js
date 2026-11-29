@@ -1,4 +1,4 @@
-// The player's settings (FR-36), kept in `settings.json` in the user data folder. Plain Node, so it is unit-tested.
+// The player's settings, kept in `settings.json` in the user data folder. Plain Node, so it is unit-tested.
 // Only the booleans below are changed through `set`; other keys in the file are kept. `activeScene` is read by
 // app/main/scene-registry.js (`chooseActiveScene`, which falls back for anything it does not know) and written by `setActiveScene`.
 import { WHEN_COVERED } from './cover-policy.js';
@@ -7,7 +7,7 @@ import { normalizeWindowBounds } from './placement.js';
 import { isSceneId } from './scene-id.js';
 import { readJson, writeJsonAtomic } from './store.js';
 
-// The settings that are one of a few known words: the display mode and the desktop attempt (FR-60, FR-64), and
+// The settings that are one of a few known words: the display mode and the desktop attempt, and
 // "When the desktop is covered" (a missing value means the default, `always`; see cover-policy.js).
 const CHOICES = Object.freeze({ ...DISPLAY_CHOICES, whenCovered: WHEN_COVERED });
 
@@ -16,7 +16,7 @@ const BOOLEAN_KEYS = Object.keys(DEFAULTS);
 
 /**
  * The raw file content with every known setting a boolean (the default when it is missing or of a wrong type).
- * `window` (the remembered window rectangle, FR-19) is kept only when it is a valid rectangle; `displayMode`, `desktopAttempt` and `whenCovered` only when they are known words.
+ * `window` (the remembered window rectangle) is kept only when it is a valid rectangle; `displayMode`, `desktopAttempt` and `whenCovered` only when they are known words.
  */
 export function normalizeSettings(raw) {
   const data = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};

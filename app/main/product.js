@@ -4,5 +4,5 @@
 export const PRODUCT_NAME = '2ndDesktop';
 // The bundle id and the Windows app id (electron-builder.yml has the same value in `appId`).
 export const APP_ID = 'com.tuangatech.2nddesktop';
-// The data folder of a development run, next to the real one (tech design 14.4).
+// The data folder of a development run, next to the real one.
 export const DEV_DATA_FOLDER = `${PRODUCT_NAME} (dev)`;

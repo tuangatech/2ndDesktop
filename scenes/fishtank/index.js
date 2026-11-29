@@ -1,4 +1,4 @@
-// The one entry point of the fish tank (decisions D33, D50): the host calls `create(host)` and gets back a scene that
+// The one entry point of the fish tank: the host calls `create(host)` and gets back a scene that
 // follows the contract in app/page/host.js. Everything outside this folder talks to the tank through it: the host
 // knows nothing of pellets, fish or the tank's tuning.
 import { TankScene } from './view/TankScene.js';
@@ -48,7 +48,7 @@ export default async function create(host) {
     );
   }
 
-  // The first-launch hint (spec section 8) stays until the first successful feed, whichever way it was done.
+  // The first-launch hint stays until the first successful feed, whichever way it was done.
   const markHint = () => {
     const { tank } = repository.getState();
     if (!tank.hintShown && tank.totalFed > 0) repository.markHintShown();
@@ -56,7 +56,7 @@ export default async function create(host) {
   repository.subscribe(markHint);
   markHint();
 
-  // Window mode has HTML over the canvas (D7); desktop mode shows none (D31).
+  // Window mode has HTML over the canvas; desktop mode shows none.
   let hud = null;
   let aimCollect = () => {};
   if (host.mode === 'window' && host.ui?.root) {
@@ -75,7 +75,7 @@ export default async function create(host) {
     }
   }
 
-  // The tray menu's actions (D28, FR-62). Each one ends in the same repository calls as a click.
+  // The tray menu's actions. Each one ends in the same repository calls as a click.
   const actions = {
     collect: () => scene.collectAll(),
     feed: () => scene.feedOne(),
@@ -95,7 +95,7 @@ export default async function create(host) {
     setVisible: (visible) => scene.setVisible(visible),
     // The pointer is over the scene at (x, y); `pointer(null)` says it left.
     pointer: (x, y) => (x == null ? scene.clearPointer() : scene.setPointer(x, y)),
-    // Window mode only: a click goes to an egg or pellet, then a fish, then the water (FR-46).
+    // Window mode only: a click goes to an egg or pellet, then a fish, then the water.
     click: (x, y) => scene.click(x, y),
     // One line for the tray and one for the diagnostics text (nothing personal in either).
     status: () => {

@@ -1,4 +1,4 @@
-// Eggs (FR-17, FR-18): one rests on the sand for every egg that is waiting, up to four are drawn. Clicking one hatches
+// Eggs: one rests on the sand for every egg that is waiting, up to four are drawn. Clicking one hatches
 // it. The repository holds only the number of eggs; this class keeps the sprites in step with it.
 import { Container, Sprite } from 'pixi.js';
 import { ART_SCALE } from './textures.js';

@@ -1,9 +1,9 @@
-// Windows only: ask Windows to start the app again after it crashes (tech design 3.8, "Keeping it attached").
+// Windows only: ask Windows to start the app again after it crashes.
 //
 // Why: the tank on the desktop is a child window of Explorer's window. When Explorer is killed (Task Manager,
 // Restart; or when it crashes), Windows destroys the tank's window from inside Explorer's death and Chromium cannot
 // survive that: the app ends at once with exit code 0xC000041D and no chance to log or recover. Measured with a
-// throwaway process as the parent (docs/02-tech-design.md 3.8). `RegisterApplicationRestart` makes Windows start the
+// throwaway process as the parent. `RegisterApplicationRestart` makes Windows start the
 // app again with the given command line. There is no helper process to keep running, and Windows restarts an app
 // only if it ran for at least a minute before it crashed, which also stops a crash loop at startup.
 

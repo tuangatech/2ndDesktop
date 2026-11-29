@@ -1,4 +1,4 @@
-// Visual numbers (decision D18): bubble timings, sway, decor placement. They are starting values for
+// Visual numbers: bubble timings, sway, decor placement. They are starting values for
 // the default 480 x 320 window, in units of height / 320 (see layout.js), and are tuned by eye.
 // The game economy lives in scenes/fishtank/game/config.js; the server never needs these.
 
@@ -67,8 +67,8 @@ export const visual = {
     verticesY: 8,
   },
   fish: {
-    flipSeconds: 0.25, // the left/right turn eases through zero over this time (FR-42)
-    pitchMaxDegrees: 25, // the body tilts up when climbing and down when diving (FR-45)
+    flipSeconds: 0.25, // the left/right turn eases through zero over this time
+    pitchMaxDegrees: 25, // the body tilts up when climbing and down when diving
     pitchSmoothing: 5, // per second
     acceleration: 2.2, // how fast the velocity follows the wanted velocity, in 1/second
     hopSeconds: [4, 10], // time between new horizontal targets
@@ -79,8 +79,8 @@ export const visual = {
     chaseSeparationFade: 20, // units from its pellet at which that push starts to fade out
     drowsySpeed: 0.55,
     sizeSmoothing: 3, // per second; points are applied smoothly
-    stageBlendSeconds: 2, // palette blend at a stage change (FR-14)
-    chaseSpeed: 1.4, // times the swim speed while chasing food (FR-47)
+    stageBlendSeconds: 2, // palette blend at a stage change
+    chaseSpeed: 1.4, // times the swim speed while chasing food
     chaseSpeedMax: 3.2, // never faster than this, even to catch a pellet that is about to land
     eatRadius: 7, // units, plus 4 per size
     wiggleSeconds: 0.9,
@@ -89,16 +89,16 @@ export const visual = {
   },
   food: {
     pelletDiameter: 3.4, // units (an adult tetra is 44 units long)
-    sinkSeconds: 6, // from the top of the water to the sand (FR-46)
+    sinkSeconds: 6, // from the top of the water to the sand
     swayAmplitude: 1.6, // units
     swaySpeed: 1.9, // radians per second
-    feedLoopSeconds: 2, // "Feed everyone" drops a pellet this often, in scene time (D28)
+    feedLoopSeconds: 2, // "Feed everyone" drops a pellet this often, in scene time
   },
-  // Pellets that float in the tank and are collected by a click (FR-3, FR-4).
+  // Pellets that float in the tank and are collected by a click.
   floating: {
     diameter: 7, // units; bigger than a dropped pellet so it is easy to click
     hitRadius: 10, // units
-    topMargin: 30, // units; pellets never appear in the top strip (D5)
+    topMargin: 30, // units; pellets never appear in the top strip
     bobAmplitude: 2.2, // units
     bobSpeed: 1.1, // radians per second
     driftAmplitude: 3, // units
@@ -115,9 +115,9 @@ export const visual = {
     slots: [0.42, 0.58, 0.3, 0.7], // where on the sand they rest, as fractions of the width
   },
   touch: {
-    pokeSeconds: 0.5, // a click on a fish makes it wiggle this long (FR-48; no label since DEC-71)
+    pokeSeconds: 0.5, // a click on a fish makes it wiggle this long (no label since DEC-71)
   },
-  // Fish react to the mouse pointer (FR-49, D26). Distances are in units.
+  // Fish react to the mouse pointer. Distances are in units.
   pointer: {
     noticeDistance: 120,
     movedRecentlySeconds: 2, // the pointer must have moved this recently to be noticed

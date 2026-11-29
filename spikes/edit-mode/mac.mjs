@@ -1,4 +1,4 @@
-// THROWAWAY Edit mode spike for macOS (platform plan Step 3, docs/edit-mode-spike.md, TODO-Mac W-17). Not part of the
+// THROWAWAY Edit mode spike for macOS (`docs/platform/05` section 6.1, TODO-Mac W-17). Not part of the
 // app: nothing imports it. Run from the repository root: npx electron spikes/edit-mode/mac.mjs   (quit a running tank
 // first; unset ELECTRON_RUN_AS_NODE). The log goes to the temp folder as edit-mode-spike-mac.log.
 //

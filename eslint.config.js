@@ -39,7 +39,7 @@ export default [
   },
   {
     // A scene never reads the clock itself: host.clock is the one source of time, so the manual clock and the seed of
-    // tests and `npm run shot` work for every scene (platform plan, the contract).
+    // tests and `npm run shot` work for every scene (`docs/platform/01` section 8).
     files: ['scenes/**/*.js', 'templates/scene/**/*.js'],
     ignores: ['scenes/*/tests/**', 'templates/scene/tests/**'],
     rules: {

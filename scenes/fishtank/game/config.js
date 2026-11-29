@@ -1,4 +1,4 @@
-// Tunable numbers of the game rules (functional spec 7.1). Nothing else in the code base holds game numbers
+// Tunable numbers of the game rules. Nothing else in the code base holds game numbers
 // (plan section 5). Visual numbers (bubbles, sway, decor) are in scenes/fishtank/view/visualConfig.js and are never
 // needed by a server. Times are in milliseconds.
 
@@ -6,37 +6,37 @@ const HOUR = 60 * 60 * 1000;
 
 export const config = {
   pellets: {
-    spawnIntervalMs: HOUR, // a new floating pellet appears this often (FR-1)
-    maxFloating: 32, // FR-2: the most that may float; `floatingCap` gives the cap for the fish and the stash (DEC-78)
+    spawnIntervalMs: HOUR, // a new floating pellet appears this often
+    maxFloating: 32, // the most that may float; `floatingCap` gives the cap for the fish and the stash (DEC-78)
     stockDays: 2, // the stash and the floating pellets together feed the fish this many days (DEC-78)
     floatingDays: 1, // the floating pellets alone feed the fish this many days, however full the stash is
     fullStashFloating: 2, // with a full stash, this many pellets may float
-    maxStash: 30, // FR-5
-    startFloating: 4, // a new tank starts with this many floating pellets (FR-16)
+    maxStash: 30,
+    startFloating: 4, // a new tank starts with this many floating pellets
   },
   growth: {
-    pointsPerPellet: 20, // FR-9
-    juvenileAt: 100, // points at which a fry becomes a juvenile (FR-11)
+    pointsPerPellet: 20,
+    juvenileAt: 100, // points at which a fry becomes a juvenile
     adultAt: 400, // points at which a juvenile becomes an adult
-    fryScale: 0.5, // a fry is this fraction of the adult size (FR-12)
+    fryScale: 0.5, // a fry is this fraction of the adult size
   },
   meals: {
     perFishPerDay: 2, // a fish takes at most this many pellets in any `windowMs` (DEC-71; there is no fullness)
     windowMs: 24 * HOUR,
   },
   drowsy: {
-    afterMs: 36 * HOUR, // no food for this long makes a fish drowsy (FR-10)
+    afterMs: 36 * HOUR, // no food for this long makes a fish drowsy
   },
   eggs: {
-    pelletsPerEgg: 12, // one egg for every 12 pellets fed in total (FR-17)
-    maxFish: 8, // FR-18
+    pelletsPerEgg: 12, // one egg for every 12 pellets fed in total
+    maxFish: 8,
   },
   start: {
-    fish: 2, // a new tank starts with 2 fry of different species (FR-16)
+    fish: 2, // a new tank starts with 2 fry of different species
   },
 };
 
-// The numbers a test build may change through tuning.json (decision D25), each with a sane range.
+// The numbers a test build may change through tuning.json, each with a sane range.
 // Anything not listed here, or outside its range, is ignored.
 const TUNABLE = {
   'pellets.spawnIntervalMs': [60 * 1000, 24 * HOUR],
