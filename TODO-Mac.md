@@ -119,6 +119,10 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 
 Your note on PR 125: "Proofs after every PR" now says `npm run verify` is green and that its summary line has the counts (none written in the file). The review goes on the PR as a `[Mac]` comment.
 
+### W-104: review PR 127 (`farmhouse-world`): the farm house refitted to `host.world`, V5b of v0.3 (a move: the pictures and numbers must not change)
+
+The review goes on the PR as a `[Mac]` comment; the PR body has the proofs. **Please do on your machine, before and after:** (1) run `npm run verify` on the branch; the gate `scenes/farmhouse/tests/refit-gate.test.js` has eight hashes taken before the refit (commit `d494e3e`), they must hold on macOS too (only numbers go in: if one differs, it is a platform difference in `Math` and worth knowing); (2) the pictures: `npm run build`, then for eight moments `SHOT_SCENE=farmhouse SHOT_AT=<local time> npm run shot -- <name> 1600x900 window 2` on `main` and on the branch (mine: storm 2026-07-02T18:10, fog 2026-10-06T08:10, rain 2026-04-02T12:10, drizzle 2026-09-04T12:10, clear 2026-06-01T08:10, cloudy 2026-11-02T08:10, dusk 2026-10-20T18:30, winter night 2026-12-21T22:00). On Windows dusk, storm and winter night are byte for byte the same; the five daytime ones differ only in the strip of the field where the animals walk (y over 940 of 1200), and **the same strip differs between two runs of the unchanged `main`**, so it is not the move; it looks like the animals in a shot are not a function of the manual clock alone (not looked into). Please check whether you see the same, and say if you want it looked at. **Please look at:** (3) DEC-95 (one seed for every scene, the farm house's own) and `host.world.look(kind)` as the interim of `preview` (V6b); (4) `today` as a getter made on first read (frozen when made; `JSON.stringify` shows it); (5) the size: about 450 lines changed, most of it moved or deleted code and test imports, flagged in the PR; (6) `sky.js`'s `timeOfDay` stays (it reads `host.time`), the plan listed it for the host and I did not move it.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -217,4 +221,4 @@ Your note on PR 125: "Proofs after every PR" now says `npm run verify` is green 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-103 (M ids are the Mac's).
+Highest ids used: W-104 (M ids are the Mac's).
