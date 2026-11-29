@@ -18,8 +18,8 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings([1, 2])).toEqual(DEFAULTS);
   });
 
-  it('starts with sound on and Always on top off', () => {
-    expect(DEFAULTS).toEqual({ alwaysOnTop: false, sound: true });
+  it('starts with sound on, Always on top off and the update notice on', () => {
+    expect(DEFAULTS).toEqual({ alwaysOnTop: false, sound: true, updateCheck: true });
   });
 });
 
