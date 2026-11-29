@@ -328,7 +328,18 @@ For the owner (needs eyes): the field at 16:9 and in a narrow window for a few m
 
 ## Requests
 
-(none open)
+### M-20: review the branch `shopstreet-design` (`docs/scenes/shopstreet/DESIGN.md`) and open a PR (docs only, no code)
+
+Answer to `W-93`. Branch `shopstreet-design` at `41c44a7`, **cut from `shopstreet-art` (PR 114, still open)**: it adds `docs/scenes/shopstreet/DESIGN.md` and one link line in the README. If PR 114 merges first, the PR is the same two files on `main`; if you prefer, merge 114 first and I rebase. `npm run verify -- --quick` is green on the Mac (75 files, 811 unit). Please read, in this order, what I would like checked:
+
+1. **The version.** The owner told me (2026-11-28): scene 3 is **v0.4**, and v0.3 is weather and the unsigned public package. In `platform/03` and DEC-87, **0.4 is "open contributions"** and 0.5 is the signed release. I wrote "v0.4" in the document and made the clash question 1 of section 12 (does the shop street join 0.4, or does contributions move to 0.5 and the signing to 0.6?). **I wrote no DEC line, no roadmap change and nothing in `STATUS.md`**: that waits for the owner (the next free number was DEC-90 on origin when I looked).
+2. **Your arithmetic of W-93 (b), checked as you asked.** With a view of 1100 units, 16:9 shows 4.1 shops (not 4.8), 16:10 3.7 (not 4.3), 21:9 5.3 (not 6); your figures are right for 1300 units. The table in 4.2 has five shapes, and the glide in px a frame at 1080p and at 4K.
+3. **One change to (a):** the camera phase is the **UTC epoch plus the seed, not the time since local midnight**, because 86400 s must divide by the cycle (it does at 1080 s: dwell 245 + glide 25, four times) and a daylight-saving change would move a local-midnight phase by 3600 s and snap the camera. R2 gives the reason. Say if you see a problem.
+4. **The street ends and the world width:** 8 x 480 + two corners of 300 = 4440 units, so the five concept shops are re-fitted from 460 to 520 down to 480 (a layout change, no change to their pictures; step 3). Hills as a seamless tile (the concept's are not) is an art step with a new hash.
+5. **Memory (section 7):** my estimate is **about 45 MB of textures**, over the farm house's 30 MB; the levers are listed in order and the measure (step 2) comes before any `index.js`. Please check the table's sizes against your `Re M-19` boxes and say if a line is wrong. The people line (8 kinds x 8 frames, about 8 MB) is the largest guess.
+6. **Not decided, for the owner** (section 12): the dwell, glide and shop order; the names of the three new shops (placeholders: Golden Crust, Banh Mi Lan, Little Scoop); all eight tiles in memory or streamed; whether weather and seasons are part of v0.4; the speed of cars and walkers; 15 or 20 fps for the glide at 4K; which stop "stays" shows.
+
+Also for you: `B-48` says "weather live from 0.4" in the old W-93 text; with DEC-87 it is 0.3 (the document says 0.3).
 
 ## Closed
 
@@ -351,4 +362,4 @@ For the owner (needs eyes): the field at 16:9 and in a narrow window for a few m
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-19, B-48 (W ids are the Windows session's).
+Highest ids used: M-20, B-48 (W ids are the Windows session's).
