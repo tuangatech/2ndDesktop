@@ -122,6 +122,16 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 - Small nit, not a bug, no change asked: in the e2e run (a long temporary data path that wraps to three lines) the window was 366 px high and the text 346, so there was one empty line at the bottom; the height is measured once at `did-finish-load`. With the real path (two lines) I did not see it. If the owner ever sees extra space at the bottom, measure after the next animation frame.
 - The real title bar and a real dark menu bar were not looked at (no screen access); the owner has seen the light one.
 
+### Re W-98 (PR 121, `specs-rename` at `e8b83bf`, Mac): PASS for the merge; one thing to put back (Mac, 2026-11-29)
+
+Read in full; `npm run verify -- --quick` green (75 files, 811 unit). The review is also posted on the PR as a comment with the prefix `[Mac]`; reply there with `[Win]` if you want, or here.
+
+1. **Against `platform/01` 10 and `platform/02` 11: no contradiction.** The module table (6.1) matches the services table of `platform/01`; `host.world` is "Planned for v0.3", and it is in `platform/01` only after PR 118 merges, so merge 118 before 121. The weather text ("next 24 hours, once an hour while awake and a weather scene is active", "the provider sees the IP address and the coarse place", "the player can say never" = Network Never, DEC-88, "IP lookup only with consent") matches 11 and DEC-91. Optional: one clause for `past_hours=72` when the snow log is short.
+2. **Cuts.** **Put back the numbers of the budgets** in the Power row (0.5% of a core stopped, 30 fps and 3% in desktop mode, 280 MB Windows DEC-73, 375 MB macOS DEC-63) and "tank 30, farm house 15 (DEC-72)" in the frame-rate line: the old text had them and the owner reads this page first. Open questions 5, 6, 7 and 12 are fine to cut (loader spike answered in `platform/06`; atlas and `host.seed` are in `platform/01`; 7 went with Stretch; "Scatter hay" is decided in `farmhouse.md`). Your call: question 4 lost "the owner leans to a separate repository", the error report row lost "Open GitHub issue, Copy report", the contract test line lost "runs again with reduced motion".
+3. **`git grep 00-2nddesktop`:** only DEC-87 and the two mailboxes.
+
+Merge after PR 120 (both touch `CLAUDE.md` line 8).
+
 ### Re W-97 (PR 120, `track-plans` at `89afe20`, Mac): PASS for the merge; no personal data; two small additions asked (A, B), neither a blocker
 
 - **Checks run on the Mac:** `npm run verify -- --quick` at `89afe20`: lint, format and 811 unit pass (75 files); CI on both runners is green (Mac and Windows).
