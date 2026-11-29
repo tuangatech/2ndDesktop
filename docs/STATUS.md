@@ -123,7 +123,7 @@ The features of the v0.2 row are all merged. What stands between here and the ta
 
 **Not needed any more:** the Mac memory cuts (B-21: the Mac is at about 350 to 357 of 375 MB with the birds and the garden); the Windows limit is settled at 280 MB (DEC-73).
 
-**After v0.2 (v0.3, `docs/platform/03` row 0.3):** the Electron fuses and the asar integrity check (B-13, DEC-46), the update check, the error-report window, code signing and a notarized Mac build (these need the owner's accounts), the release workflow and the download page. The weather provider (B-23, Open-Meteo proposed) is before v0.4. Later garden parts (summer and autumn flowers, bushes that change colour, DEC-81) wait for the owner.
+**After v0.2 (v0.3, `docs/platform/03` row 0.3):** the Electron fuses and the asar integrity check (B-13, DEC-46), the update check, the error-report window, the release workflow (unsigned, a pre-release) and the download page. **Signing and the notarized Mac build moved to the end, after v0.5 (DEC-87, the owner's accounts and the yearly Apple fee start then).** The weather provider (B-23, Open-Meteo proposed) is before v0.4. Later garden parts (summer and autumn flowers, bushes that change colour, DEC-81) wait for the owner.
 
 
 ## Waiting for the owner
