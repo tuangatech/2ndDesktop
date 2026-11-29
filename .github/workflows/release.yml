@@ -45,7 +45,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # The tag must name the version of package.json, and (but for a `-test` trial run) be on main, where CI has run.
+      # The tag must name the version of package.json, and (but for a `-test` trial run) be on main. That proves the commit
+      # was merged, not that its Check was green (an owner can bypass the rule of main); `npm test` below is the backstop.
       - name: Check the tag
         shell: bash
         env:
@@ -65,7 +66,8 @@ jobs:
         env:
           APP: ${{ matrix.app }}
         run: |
-          npx @electron/fuses read --app "$APP" | tee fuses.txt
+          # `--no-install`: the tool is a dev dependency (the lockfile pins it), never one fetched on release day.
+          npx --no-install @electron/fuses read --app "$APP" | tee fuses.txt
           for line in "RunAsNode is Disabled" "EnableNodeOptionsEnvironmentVariable is Disabled" \
             "EnableNodeCliInspectArguments is Disabled" "EnableEmbeddedAsarIntegrityValidation is Enabled" \
             "OnlyLoadAppFromAsar is Enabled"; do
@@ -90,16 +92,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  release:
-    name: Draft pre-release
+  # The checksums and the notes are made by repository code (scripts/release-files.mjs), so they are made here, with a
+  # token that can only read. The job below, which can write, runs no repository code at all: five pinned actions and one
+  # `gh` line, whatever commit the tag points at (the Mac's point on a `-test` tag, which may be on any branch).
+  prepare:
+    name: Checksums and notes
     needs: build
     runs-on: ubuntu-latest
-    # The protected environment (the owner creates it, with required reviewers; no secrets in the preview years).
-    environment: release
     permissions:
-      contents: write # the draft Release
-      id-token: write # the attestations (the signature of GitHub's own identity for this run)
-      attestations: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,7 +118,38 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           node scripts/release-files.mjs sums files
-          node scripts/release-files.mjs notes "$TAG" notes.md
+          mkdir prepared
+          mv files/SHA256SUMS.txt prepared/
+          node scripts/release-files.mjs notes "$TAG" prepared/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared
+          path: prepared/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Draft pre-release
+    needs: prepare
+    runs-on: ubuntu-latest
+    # The protected environment (the owner creates it, with required reviewers; no secrets in the preview years).
+    environment: release
+    permissions:
+      contents: write # the draft Release
+      id-token: write # the attestations (the signature of GitHub's own identity for this run)
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: files-*
+          merge-multiple: true
+          path: files
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prepared
+          path: prepared
+      - name: The checksums go with the files
+        run: mv prepared/SHA256SUMS.txt files/
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: files/*
@@ -125,8 +157,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG" files/* \
-            --draft --prerelease --verify-tag \
-            --title "2ndDesktop $TAG" \
-            --notes-file notes.md
+          gh release create "$TAG" files/*             --repo "$REPO" --draft --prerelease --verify-tag             --title "2ndDesktop $TAG"             --notes-file prepared/notes.md

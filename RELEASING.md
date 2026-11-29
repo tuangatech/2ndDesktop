@@ -5,6 +5,7 @@ How a version gets from `main` to a download. The design is in [`docs/platform/0
 ## Once, before the first release
 
 - In the repository settings, **Environments**: create `release` with the owner as a required reviewer (the release job waits for a click). No secrets.
+- **Only the owner may create a `v*` tag**: Settings, Rules, a tag ruleset on `v*` (create, update and delete limited to the owner). The workflow starts on any pushed `v*` tag and its build jobs run before the environment's gate, so a tag from anyone else must not be possible. On the environment `release`, set the deployment tags to `v*` as well.
 - The workflow cannot make a Release or an attestation unless **Actions** may use the `GITHUB_TOKEN` with the rights the jobs ask for (`contents: write`, `attestations: write`, `id-token: write`); the workflow names them itself, so the repository default can stay read-only.
 
 ## Each release
@@ -19,3 +20,5 @@ How a version gets from `main` to a download. The design is in [`docs/platform/0
 ## A trial run
 
 Push `v<version>-test` (on a branch if you like). The run is the same, the draft is called after the tag, and the draft is deleted afterwards (and the tag). Do this after any change to `release.yml` or `electron-builder.yml`.
+
+A `-test` tag may be on a branch nobody reviewed. The build and checksum jobs run that code with a read-only token; the job that writes (the draft and the attestations) runs none of it, only pinned actions and one `gh` command. Still, **read the commit before you approve the run at the environment**: the approval page shows the tag name, not the diff.
