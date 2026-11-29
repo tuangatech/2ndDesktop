@@ -30,4 +30,3 @@ No capabilities (no network, no place, no data kinds), so it needs no consent di
 | --- | --- |
 | Rules, record, look, sound, budget, tests, code map | `scenes/fishtank/DESIGN.md` |
 | Why fullness and names are gone | `DECISIONS.md`, DEC-71 |
-| The old project's specification (FR, NFR and D numbers in code comments) | `docs/reference/fishtank-v1/` |

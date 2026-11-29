@@ -149,7 +149,7 @@ Stretch needs little from the existing contract and one **new thing**.
 
 **The new thing: a scene that is started by the player and ends itself ("a session").** Today the platform has one active scene, shown as a wallpaper or in a window. Stretch needs:
 
-1. **A manifest that says it is a session scene:** `"kind": "session"`, `"modes": ["window"]`, a window request (`"window": { "alwaysOnTop": true, "aspect": 1.6, "height": 400 }`; the size is relative to the display, FR-63), and a list of `sessions` (`id`, `label`: the workouts and the exercises of the two tray lists) so the host can put "Start a workout" in the tray **without loading the scene**.
+1. **A manifest that says it is a session scene:** `"kind": "session"`, `"modes": ["window"]`, a window request (`"window": { "alwaysOnTop": true, "aspect": 1.6, "height": 400 }`; the size is relative to the display), and a list of `sessions` (`id`, `label`: the workouts and the exercises of the two tray lists) so the host can put "Start a workout" in the tray **without loading the scene**.
 2. **A visit, not a switch for good.** Choosing a session remembers the current scene and its mode, switches to Stretch in window mode (the usual reload with the save handshake, about 0.3 s), and when the session ends or the window is closed, switches back to the earlier scene and mode. Each scene keeps its own record, so nothing is lost.
 3. **Two calls for the scene:** `start(sessionId)` (the host sends it once the scene is loaded, the way a menu id is sent) and `host.session.end()` (the scene asks to be closed when the workout is done).
 

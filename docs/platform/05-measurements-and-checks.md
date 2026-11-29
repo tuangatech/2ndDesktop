@@ -1,6 +1,6 @@
 # Platform 5: Measurements and checks (what was measured, what passed, what is still open)
 
-Status: Draft v0.1, 2026-11-24. Companion document: `01-platform-architecture.md` (budgets and the contract). This document is the **durable home of the measurements and checks** of the fish-tank project, made by the Windows session (W1) and the Mac session (M1) and by the owner by hand. Most of the Mac results exist only in the mailbox file `TODO-Win.md`, which does not move to the new repository, so they are copied here. The raw files (`docs/perf-notes.md`, `desktop-spike.md`, `edit-mode-spike.md`, `gate-g1.md`) go to `docs/reference/fishtank-v1/` (document 3, section 7.2).
+Status: Draft v0.1, 2026-11-24. Companion document: `01-platform-architecture.md` (budgets and the contract). This document is the **durable home of the measurements and checks** of the fish-tank project, made by the Windows session (W1) and the Mac session (M1) and by the owner by hand. Most of the Mac results exist only in the mailbox file `TODO-Win.md`, which does not move to the new repository, so they are copied here. The raw files (`perf-notes.md`, `desktop-spike.md`, `edit-mode-spike.md`, `gate-g1.md`) were kept in `docs/reference/fishtank-v1/` and were removed with it (DEC-86); they are in the git history.
 
 ## 1. How to read this document
 
@@ -19,7 +19,7 @@ Machines: **W1** Windows 11 Pro build 26200 (the new desktop structure), Intel C
 
 - **Mac:** the memory footprint (`phys_footprint`, from `footprint -p`) summed over the 4 Electron processes, the number Activity Monitor shows. Electron's `getAppMetrics` working set counts shared pages and reads about **190 MB higher** (the diagnostics text now says so).
 - **Windows:** private bytes summed per process type (`app.getAppMetrics()`). W1's own GPU memory is **not** counted by private bytes, so Windows numbers on an integrated-graphics laptop are probably closer to the Mac's. Not measured.
-- **Budgets (NFR-4):** **280 MB on Windows** (250 until 2026-11-28, DEC-73), **375 MB on macOS** (350 MB by the owner's decision of 2026-11-21, because an empty WebGL page is already 245 MB there, section 4; raised on 2026-11-27, DEC-63).
+- **Budgets:** **280 MB on Windows** (250 until 2026-11-28, DEC-73), **375 MB on macOS** (350 MB by the owner's decision of 2026-11-21, because an empty WebGL page is already 245 MB there, section 4; raised on 2026-11-27, DEC-63).
 - **CI runners have no real GPU**: a CI memory number is not a machine number. Compare a scene with the empty scene **in the same run** instead of using a fixed number.
 - A development run on the Mac is within about 4 MB of the packaged app (since PR 28 and the Dock-icon fix, section 4.4). **Level: stated by the Mac session, no run behind it** (the only data are the main process rows: 40 to 45 MB in development against 44 MB packaged). Treat it as expected.
 
@@ -43,7 +43,7 @@ Method: the built app, a clean data folder, the same drawing resolution cap as t
 - **Frame rate:** window 58 to 59 fps, desktop mode 29 to 30 fps, on both. The CPU numbers on W1 are a lower bound (strong GPU); M1's are a lower bound too (strong chip).
 - **The scene switch** (a page reload by the main process): page loaded 97 to 114 ms, scene ready 150 to 201 ms on the Mac; 177 to 197 ms and 250 to 262 ms on Windows. About 0.3 s in all, which is the "blink".
 - **Two scenes cost almost nothing extra when loaded first:** the module loading before the renderer was +3 to +5 MB in window mode and no change in desktop mode (Mac, PR 40); the art move left the atlas **byte-identical**. A later scene that adds 3 to 5 MB is at the noise line, not a leak.
-- **Not measured:** 8-hour growth (NFR-4's "less than 20 MB over 8 hours"), memory after one hour on Windows, the active-window fps and CPU on Windows (NFR-3), start time on Windows, 4K, an integrated-graphics Windows laptop.
+- **Not measured:** 8-hour growth (the old goal of less than 20 MB over 8 hours), memory after one hour on Windows, the active-window fps and CPU on Windows, start time on Windows, 4K, an integrated-graphics Windows laptop.
 
 ### 3.1 Measured again on 2ndDesktop, and the 20 switches (work package 7.7, Windows W1 and the Mac M1)
 
@@ -154,7 +154,7 @@ The first frame-rate line after a resume can show a low number (0 to 3 fps) beca
 
 ### 6.1 Edit mode spike (Windows and Mac) (Measured; Edit mode itself is not built)
 
-Question: a window that takes clicks over the attached scene, without a flash or a focus fight. **S** is a second overlay window; **R** re-creates the attached window. Decision D51: **R**, because S needs a second page (about 262 MB against 250 on Windows, 385 to 410 MB against 350 on the Mac, computed from the baselines, not measured).
+Question: a window that takes clicks over the attached scene, without a flash or a focus fight. **S** is a second overlay window; **R** re-creates the attached window. Decision: **R**, because S needs a second page (about 262 MB against 250 on Windows, 385 to 410 MB against 350 on the Mac, computed from the baselines, not measured).
 
 | | Windows W1 | Mac M1 |
 | --- | --- | --- |

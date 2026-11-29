@@ -1,5 +1,5 @@
 // Windows only: show the tank on the desktop, behind the icons and above the system wallpaper.
-// Tech design 3.8. Written from the public Win32 documentation; the technique (a child window of the
+// Written from the public Win32 documentation; the technique (a child window of the
 // desktop layer) is the one used by live-wallpaper programs. No code is copied from any other project.
 //
 // Two desktop structures exist:
