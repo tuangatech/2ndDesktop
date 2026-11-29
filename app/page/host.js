@@ -20,6 +20,8 @@
  * @property {ReturnType<typeof import('./time.js').createTime>} time  the real time of the player's computer in its own time
  *           zone (`parts()`: date and time; `sun()`: sunrise, noon and sunset; `nightness()`: 0 day to 1 night). Pure functions
  *           of `clock`: with the manual clock they follow it. Never read the clock any other way (docs/platform/01 section 10)
+ * @property {ReturnType<typeof import('./world.js').createWorld>} world  the season, the weather, the time of day and the snow
+ *           cover at a moment as one frozen snapshot, the same for every scene (`at(ms)`, `now()`; docs/platform/01 section 10.2)
  * @property {ReturnType<typeof import('./place.js').createPlace>} place  `get()`: `{name, latitude, longitude, source}`, rounded
  *           to 0.1 degree; "Atlanta, GA" until the player types a city (0.3). The place never moves the clock
  * @property {ReturnType<typeof import('./safeArea.js').createSafeArea>} safeArea  `get()`: the insets of the taskbar, menu

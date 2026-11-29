@@ -6,7 +6,6 @@
 // are the scene's (the screen's shape moves it); this file has what is the same for every screen.
 
 import { clamp01, smooth } from './hash.js';
-import { stormness } from './weather.js';
 
 /** The barn's own picture and where the animals go in. Design units, as in layout.js; x from the barn's left edge. */
 export const BARN = Object.freeze({
@@ -46,7 +45,7 @@ const WALK_SHARE = 0.93;
  * @param {number} nightness  `host.time.nightness`
  * @param {{kind?: string, wind?: number}} weather
  */
-export const shelterAt = (nightness, weather) => Math.max(nightness, stormness(weather));
+export const shelterAt = (nightness, weather) => Math.max(nightness, weather.storminess);
 
 /**
  * How far one animal is on its way in, 0 (in the field) to 1 (through the door).

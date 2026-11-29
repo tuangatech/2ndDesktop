@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wx } from './world-helpers.js';
 import { createTime, localParts } from '../../../app/page/time.js';
 import {
   SMOKE_AT_OR_BELOW,
@@ -14,7 +15,7 @@ const MIN = 60_000;
 const SEC = 1000;
 const NY = 'America/New_York';
 const ATLANTA = 33.7;
-const CLEAR = { kind: 'clear', fog: 0 };
+const CLEAR = wx({ kind: 'clear', fog: 0 });
 /** A moment on the wall of New York (the offset of that date: -240 from March to November, else -300). */
 const at = (y, m, d, h, mi, s = 0) => {
   const offset = m >= 4 && m <= 10 ? -240 : -300;
@@ -93,10 +94,10 @@ describe('R3 window lights', () => {
 
   it('are on by day in a storm or in thick fog, and not in light fog or rain', () => {
     const noon = at(2026, 10, 20, 12, 0);
-    expect(values(lightsAt(noon, { kind: 'storm', fog: 0 })).every((v) => v > 0.8)).toBe(true);
-    expect(values(lightsAt(noon, { kind: 'fog', fog: 1 })).every((v) => v > 0.8)).toBe(true);
-    expect(values(lightsAt(noon, { kind: 'fog', fog: 0.5 })).every((v) => v === 0)).toBe(true);
-    expect(values(lightsAt(noon, { kind: 'rain', fog: 0.1 })).every((v) => v === 0)).toBe(true);
+    expect(values(lightsAt(noon, wx({ kind: 'storm', fog: 0 }))).every((v) => v > 0.8)).toBe(true);
+    expect(values(lightsAt(noon, wx({ kind: 'fog', fog: 1 }))).every((v) => v > 0.8)).toBe(true);
+    expect(values(lightsAt(noon, wx({ kind: 'fog', fog: 0.5 }))).every((v) => v === 0)).toBe(true);
+    expect(values(lightsAt(noon, wx({ kind: 'rain', fog: 0.1 }))).every((v) => v === 0)).toBe(true);
   });
 
   it('are the same for the same moment and seed, and a gap of any length lands in the right state', () => {
@@ -242,9 +243,9 @@ describe('R5 the truck', () => {
     expect(truck(12, 7, 12, () => false)).toMatchObject({ phase: 'parked', x: 0 });
     const noon = at(2026, 10, 20, 12, 0);
     const sun = timeAt(noon).sun();
-    const fine = { kind: 'clear' };
+    const fine = wx({ kind: 'clear' });
     expect(tripAllowed(noon, sun, fine, 0)).toBe(true);
-    expect(tripAllowed(noon, sun, { kind: 'storm' }, 0)).toBe(false);
+    expect(tripAllowed(noon, sun, wx({ kind: 'storm' }), 0)).toBe(false);
     expect(tripAllowed(noon, sun, fine, 0.8)).toBe(false);
     expect(tripAllowed(sun.sunrise - 5 * MIN, sun, fine, 0)).toBe(false); // before sunrise
     expect(tripAllowed(sun.sunset - 3 * MIN, sun, fine, 0)).toBe(false); // too late to be home before dark

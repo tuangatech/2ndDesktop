@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
 import { motionAt, slowAt } from '../game/view.js';
+import { worldFor } from './world-helpers.js';
 
 const MIN = 60_000;
 const NY = 'America/New_York';
@@ -22,6 +23,7 @@ const make = (ms, extra = {}) => {
     nightness: time.nightness(),
     latitude: ATLANTA,
     seed: SEED,
+    world: worldFor(time, ATLANTA),
     ...extra,
   });
   return { parts, slow, motion: motionAt(ms, parts, slow, { seed: SEED }) };

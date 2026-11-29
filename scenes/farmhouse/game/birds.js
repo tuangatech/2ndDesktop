@@ -3,7 +3,6 @@
 // function of the moment, the seed and the weather (R1), nothing is added up from frame to frame and nothing steps.
 
 import { smooth, unit } from './hash.js';
-import { stormness } from './weather.js';
 
 const TAU = Math.PI * 2;
 
@@ -46,7 +45,7 @@ export function flightAt(ms, seed) {
 export function birdWeather(nightness, weather) {
   const day = 1 - smooth(nightness / 0.3);
   const dry = 1 - smooth(weather.precipitation / 0.1);
-  const clear = 1 - stormness(weather);
+  const clear = 1 - weather.storminess;
   const fog = 1 - smooth(((weather.fog ?? 0) - 0.4) / 0.4);
   return day * dry * clear * fog;
 }

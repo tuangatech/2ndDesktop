@@ -1,7 +1,7 @@
 // Fast mode (docs/scenes/farmhouse.md section 4.3): each real day runs through one month, so a year takes twelve days.
 // Pure. The fast date is a function of the moment and of the moment Fast mode was switched on (kept in the record), so
 // after a gap it is right at once, like everything else (R1). The day the player switches it on is the first of January
-// of the place's own calendar (in a southern city that is summer: `seasonAt` shifts the hemisphere).
+// of the place's own calendar (in a southern city that is summer: `host.world` shifts the hemisphere).
 import { YEAR, wrapDay } from './season.js';
 
 const DAY_MS = 86_400_000;

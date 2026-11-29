@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createWorld, dayIndexOf } from '../../app/page/world.js';
+import { WORLD_SEED, createWorld, dayIndexOf } from '../../app/page/world.js';
 import { createTime } from '../../app/page/time.js';
 import { liveWeatherAt } from '../../app/page/world/live.js';
 import { seasonOf, northernDay } from '../../app/page/world/season.js';
-import { amountsOf, simulatedWeather, snowCoverAt } from '../../app/page/world/weather.js';
-import * as farm from '../../scenes/farmhouse/game/weather.js';
+import {
+  amountsOf,
+  simulatedWeather,
+  snowCoverAt,
+  weatherAt,
+} from '../../app/page/world/weather.js';
 import { worldGrid } from './fixtures/world-grid.js';
 
 const MIN = 60_000;
@@ -312,9 +316,9 @@ describe('at(ms, { dayOfYear }): a calendar of its own', () => {
       const fastDay = 196;
       const rightWhen = { ...real, dayOfYear: fastDay };
       const wrongWhen = { dayIndex: dayIndex + 90, dayOfYear: fastDay, minuteOfDay: 14 * 60 };
-      const right = farm.weatherAt(seed, rightWhen, ATLANTA).kind;
-      const wrong = farm.weatherAt(seed, wrongWhen, ATLANTA).kind;
-      const plain = farm.weatherAt(seed, real, ATLANTA).kind;
+      const right = weatherAt(seed, rightWhen, ATLANTA).kind;
+      const wrong = weatherAt(seed, wrongWhen, ATLANTA).kind;
+      const plain = weatherAt(seed, real, ATLANTA).kind;
       if (right !== wrong && right !== plain) found = { real, fastDay, right, wrong, plain };
     }
     expect(found).not.toBeNull();
@@ -407,5 +411,37 @@ describe('today: the highest and lowest temperature of the computer’s local da
     const a = make({ ms, latitude: ATLANTA }).world.now();
     const b = make({ ms, latitude: -33.9 }).world.now();
     expect(a.local).toEqual(b.local);
+  });
+});
+
+describe('what the farm house needs of host.world (v0.3, step V5b)', () => {
+  it('today is made when a scene first reads it, once for a snapshot, and is frozen like the rest', () => {
+    const { world } = make();
+    const s = world.now();
+    expect(Object.keys(s)).toContain('today');
+    expect(s.today).toBe(s.today);
+    expect(Object.isFrozen(s.today)).toBe(true);
+    expect(Object.isFrozen(s)).toBe(true);
+    expect(JSON.parse(JSON.stringify(s)).today).toEqual(s.today);
+  });
+
+  it('look gives the amounts of a kind of weather and its storminess, and refuses a kind that does not exist', () => {
+    const { world } = make();
+    expect(world.look('clear')).toEqual({
+      kind: 'clear',
+      cloud: 0.05,
+      precipitation: 0,
+      fog: 0,
+      wind: 0.25,
+      snowShare: 0,
+      storminess: 0,
+    });
+    expect(world.look('snow')).toMatchObject({ kind: 'snow', snowShare: 1, precipitation: 0.5 });
+    expect(world.look('storm').storminess).toBeGreaterThan(0.95);
+    expect(() => world.look('hail')).toThrow(/no weather kind/);
+  });
+
+  it('the weather seed is the farm house’s own, so that the move changed no picture', () => {
+    expect(WORLD_SEED).toBe(20_261_127);
   });
 });

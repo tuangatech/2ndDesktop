@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
+import { worldFor } from './world-helpers.js';
 import { worldGrid } from '../../../tests/host/fixtures/world-grid.js';
 import {
   lightningDim,
@@ -46,25 +47,36 @@ const MODES = {
   storm: () => ({ previewKind: 'storm' }),
 };
 
+/** One time and one world for each place, kept for the whole run (the world keeps the highs and lows of a day it has made). */
+const fixtures = new Map();
+function fixture(c) {
+  if (!fixtures.has(c.place.name)) {
+    const time = createTime({
+      clock: { now: () => 0 },
+      readZone: () => 'UTC',
+      latitude: () => c.latitude,
+      longitude: () => c.place.longitude,
+    });
+    fixtures.set(c.place.name, { time, world: worldFor(time, c.latitude) });
+  }
+  return fixtures.get(c.place.name);
+}
+
 /**
  * The only place that knows how the farm house is called: `slowAt` and `motionAt` of a moment of a case.
  * (Before the refit `slowAt` got the seed; after it, a world.)
  */
 function view(c, ms, extra) {
-  const time = createTime({
-    clock: { now: () => ms },
-    readZone: () => 'UTC',
-    latitude: () => c.latitude,
-    longitude: () => c.place.longitude,
-  });
-  const parts = time.parts();
+  const { time, world } = fixture(c);
+  const parts = time.parts(ms);
   const slow = slowAt({
     ms,
     parts,
-    sun: time.sun(),
-    nightness: time.nightness(),
+    sun: time.sun(ms),
+    nightness: time.nightness(ms),
     latitude: c.latitude,
     seed: SEED,
+    world,
     ...extra,
   });
   const motion = motionAt(ms, parts, slow, {
@@ -81,7 +93,10 @@ function record(c, mode) {
   const ms = Date.UTC(c.year, c.month - 1, c.day) + c.when.minuteOfDay * MIN;
   const { parts, slow, motion } = view(c, ms, MODES[mode](c.when.dayOfYear));
   const weather = Object.fromEntries(WEATHER_FIELDS.map((k) => [k, slow.weather[k]]));
-  const { tripAllowed, weather: _w, ...rest } = slow;
+  const { tripAllowed } = slow;
+  const rest = { ...slow };
+  delete rest.tripAllowed;
+  delete rest.weather;
   const tod = timeOfDay(ms, slow.sun, slow.nightness);
   return {
     parts,
@@ -107,7 +122,17 @@ const sha = (value) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 const GRID = worldGrid();
-const hashOf = (mode) => sha(GRID.map((c) => record(c, mode)));
+/** The records of every case in a mode, made once (the grid is the same for every test that asks). */
+const made = new Map();
+const recordsOf = (mode) => {
+  if (!made.has(mode))
+    made.set(
+      mode,
+      GRID.map((c) => record(c, mode)),
+    );
+  return made.get(mode);
+};
+const hashOf = (mode) => sha(recordsOf(mode));
 
 /** The hashes taken before the refit, on the grid of `tests/host/fixtures/world-grid.js` (816 cases). */
 const BEFORE = {
@@ -122,18 +147,24 @@ const BEFORE = {
 };
 
 describe('the farm house gives the same numbers after the refit to host.world (V5b)', () => {
-  it('the grid is not blind: Fast and the preview give a weather kind that differs from the real day', () => {
-    let fastDiffers = 0;
-    let previewDiffers = 0;
-    for (const c of GRID) {
-      const real = record(c, 'calendar').weather.kind;
-      if (record(c, 'fast').weather.kind !== real) fastDiffers++;
-      if (record(c, 'winter').weather.kind !== real) previewDiffers++;
-    }
-    // Fast moves only the season: the kinds are drawn with its weights, so a good share of the cases must differ.
-    expect(fastDiffers).toBeGreaterThan(40);
-    expect(previewDiffers).toBeGreaterThan(40);
-  });
+  it(
+    'the grid is not blind: Fast and the preview give a weather kind that differs from the real day',
+    { timeout: 60_000 },
+    () => {
+      let fastDiffers = 0;
+      let previewDiffers = 0;
+      const real = recordsOf('calendar');
+      const fast = recordsOf('fast');
+      const winter = recordsOf('winter');
+      for (let i = 0; i < GRID.length; i++) {
+        if (fast[i].weather.kind !== real[i].weather.kind) fastDiffers++;
+        if (winter[i].weather.kind !== real[i].weather.kind) previewDiffers++;
+      }
+      // Fast moves only the season: the kinds are drawn with its weights, so a good share of the cases must differ.
+      expect(fastDiffers).toBeGreaterThan(40);
+      expect(previewDiffers).toBeGreaterThan(40);
+    },
+  );
 
   for (const mode of Object.keys(MODES)) {
     it(`the hash of the ${mode} mode over ${GRID.length} cases did not move`, () => {

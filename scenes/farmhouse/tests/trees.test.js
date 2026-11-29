@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seasonAt } from '../game/season.js';
+import { seasonAt } from './world-helpers.js';
 import { floweringAt } from '../game/flowering.js';
 import {
   BACK_TREES,

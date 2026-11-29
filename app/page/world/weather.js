@@ -39,6 +39,25 @@ export const LOOK = Object.freeze({
 });
 /** The kinds of weather, in the order of `LOOK`. */
 export const KINDS = Object.freeze(Object.keys(LOOK));
+/**
+ * The amounts of one kind of weather, as a tray preview pins them (the farm house's "Clear", "Rain", "Snow" ...): the look of the
+ * kind with no noise, and its storminess. Until `host.world.preview` (v0.3, V6b) takes this over.
+ * @param {string} kind  one of `KINDS`
+ */
+export function lookOf(kind) {
+  const look = LOOK[kind];
+  if (!look) throw new Error(`no weather kind "${kind}"`);
+  const amounts = {
+    kind,
+    cloud: look.cloud,
+    precipitation: look.rain,
+    fog: look.fog,
+    wind: look.wind,
+    snowShare: kind === 'snow' ? 1 : 0,
+  };
+  return { ...amounts, storminess: storminess(amounts) };
+}
+
 /** No fog after the early morning, and no summer storm in the morning or the night. */
 const noFogAt = (startHour) => startHour < 4 || startHour >= 12;
 const noStormAt = (season, startHour) => season === 'summer' && (startHour < 12 || startHour >= 20);

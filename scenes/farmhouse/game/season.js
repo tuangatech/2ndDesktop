@@ -1,14 +1,14 @@
-// The season of the farm house as a smooth curve over the day of the year (docs/scenes/farmhouse.md section 4 and table
-// 4.2), not four switches. Pure: no Pixi, no clock. The keys below are for the default place (Atlanta, in the north);
-// a place in the southern hemisphere is the same curve shifted by half a year, and the flowering trees move with the
-// latitude (flowering.js).
+// What the farm house makes of the season (docs/scenes/farmhouse.md section 4 and table 4.2): the tables that turn the day on the
+// northern curve into a look (the leaves, their colour, the field, the winter light), as smooth curves and not four switches. The
+// season itself (its name, the hemisphere shift, the day on the northern curve) is `host.world`'s since v0.3 (DEC-93); the day
+// helpers (`wrapDay`, `northernDay`, `YEAR`) stay for the flowering and the garden, which have their own dates. Pure: no Pixi,
+// no clock.
 
 import { smooth } from './hash.js';
 
 export const YEAR = 365;
 /** Half a year, as whole days: a southern place is this far from the northern curve (and back: 182 + 183 = 365). */
 export const HALF_YEAR = 183;
-export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /** Atlanta's latitude, the place the keys are written for. */
 export const HOME_LATITUDE = 33.7;
 /** The shifts of the tables for a place (cooler, later spring) use at most this many degrees of latitude away from Atlanta,
@@ -75,7 +75,7 @@ const GRASS = [
   [330, 0.3],
   [365, 0.15],
 ];
-// How wintry the date is (snow is allowed only when this is above 0 or it is cold enough, see weather.js).
+// How wintry the date is (snow is allowed only when this is above 0 or it is cold enough, see `host.world`, the weather).
 const WINTER = [
   [1, 1],
   [50, 0.9],
@@ -85,26 +85,14 @@ const WINTER = [
   [365, 1],
 ];
 
-/** The name of the season of a northern day (meteorological: March, June, September, December). */
-export function seasonName(northDay) {
-  if (northDay >= 60 && northDay < 152) return 'spring';
-  if (northDay >= 152 && northDay < 244) return 'summer';
-  if (northDay >= 244 && northDay < 335) return 'autumn';
-  return 'winter';
-}
-
 /**
- * The season at a day of the year for a place.
- * @param {number} dayOfYear  1 to 366
- * @param {number} latitude  degrees, north positive
- * @returns {{name: string, day: number, leaf: number, turn: number, grass: number, winter: number}}
- *          `day` is the day on the northern curve; the four numbers are 0 to 1
+ * The looks of the farm house on a day of the northern curve: the four numbers (0 to 1) that the leaves, their colour, the
+ * field and the winter light follow. The curve itself (the name of the season, the hemisphere shift, `day`) is `host.world`'s.
+ * @param {number} day  `season.day` of a snapshot of `host.world`
+ * @returns {{leaf: number, turn: number, grass: number, winter: number}}
  */
-export function seasonAt(dayOfYear, latitude) {
-  const day = northernDay(dayOfYear, latitude);
+export function seasonLook(day) {
   return {
-    name: seasonName(day),
-    day,
     leaf: keyed(day, LEAF),
     turn: keyed(day, TURN),
     grass: keyed(day, GRASS),
@@ -118,7 +106,7 @@ export const PREVIEW_DAY = Object.freeze({ spring: 95, summer: 196, autumn: 293,
 /**
  * The day of the year a tray preview pins the scene to: the northern day, half a year later in the south, so the
  * preview "Autumn" is autumn at the place.
- * @param {string} name  one of SEASONS
+ * @param {string} name  spring, summer, autumn or winter
  * @param {number} latitude
  */
 export function previewDay(name, latitude) {

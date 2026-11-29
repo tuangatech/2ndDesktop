@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
+// The weather tests of the farm house, moved with the simulation to the host (v0.3, step V5b): the expected values are the same.
 import {
   BLOCK_HOURS,
   KINDS,
   SNOW_BELOW,
-  meanTemperature,
   snowCoverAt,
   weatherAt,
-} from '../game/weather.js';
+} from '../../app/page/world/weather.js';
+import { meanTemperature } from '../../app/page/world/season.js';
 
 const ATLANTA = 33.7;
 const SEED = 20261121;

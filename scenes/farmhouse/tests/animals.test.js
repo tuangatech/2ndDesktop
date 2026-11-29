@@ -208,14 +208,7 @@ describe('R12 Scatter hay', () => {
 describe('the rules stay pure', () => {
   it('no file of game/ imports Pixi, the page or the host', () => {
     const dir = fileURLToPath(new URL('../game/', import.meta.url));
-    for (const name of [
-      'animals.js',
-      'clockRules.js',
-      'flowering.js',
-      'hash.js',
-      'season.js',
-      'weather.js',
-    ]) {
+    for (const name of ['animals.js', 'clockRules.js', 'flowering.js', 'hash.js', 'season.js']) {
       const source = readFileSync(dir + name, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       for (const from of imports) expect(from.startsWith('./')).toBe(true);

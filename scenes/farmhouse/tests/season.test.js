@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  SEASONS,
-  PREVIEW_DAY,
-  northernDay,
-  previewDay,
-  seasonAt,
-  wrapDay,
-} from '../game/season.js';
+import { PREVIEW_DAY, northernDay, previewDay, wrapDay } from '../game/season.js';
+import { SEASONS, seasonAt } from './world-helpers.js';
 import { SPECIES, floweringAt } from '../game/flowering.js';
 
 const ATLANTA = 33.7;
