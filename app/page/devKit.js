@@ -6,7 +6,7 @@
 //   - the window shape: the stage is cut to an aspect ratio (3:2, 16:9, 21:9, a square, a portrait) inside the window, so
 //     `resize()` is called with the sizes a scene will meet on real desktops;
 //   - a pause, as if the desktop were covered (`setVisible(false)`, and `resume` on the way back).
-// Not here yet: weather, place and data kinds (they come with version 0.4), the power state, desktop-mode input
+// Not here yet: weather, place and data kinds (they come with version 0.3), the power state, desktop-mode input
 // (`DESKTOP2_TEST_RENDER_MODE=desktop` with `DESKTOP2_TEST=1` draws the desktop scene in a window).
 
 const HOUR = 60 * 60 * 1000;

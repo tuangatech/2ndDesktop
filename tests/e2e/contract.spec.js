@@ -25,7 +25,7 @@ import { launch, makeDataDir } from './helpers.js';
 // Run it with `npm run test:e2e` (it builds first); a direct `npx playwright test` needs `npm run build` before it.
 // Not checked yet: that a scene paused for an hour and resumed has the same state as one that ran the hour (the scenes
 // of today do not change with the clock; the farm house will, and gets the check with it), and the capabilities (none
-// exist before 0.4).
+// exist before 0.3).
 const { scenes } = readSceneManifests(path.join(import.meta.dirname, '..', '..', 'scenes'));
 
 /** Runs in the page. Returns what happened; the test judges it. */

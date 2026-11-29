@@ -130,7 +130,7 @@ The features of the v0.2 row are all merged. What stands between here and the ta
 
 ## The plan for v0.3
 
-Decided by the owner on 2026-11-28 (DEC-87, DEC-88, DEC-89; the rows are in `docs/platform/03` section 6.1). **v0.3 is the unsigned public preview of the two bundled scenes with live weather**; v0.4 is open contributions; v0.5 is the signed release, the last step (the Apple Developer year, about 99 dollars, and the Windows route start then; SignPath Foundation is free and may be applied for early).
+Decided by the owner on 2026-11-28 (DEC-87, DEC-88, DEC-89; the rows are in `docs/platform/03` section 6.1). **v0.3 is the unsigned public preview of the two bundled scenes with live weather**; v0.4 is the shop street, scene 3 (DEC-90); v0.5 is open contributions; v0.6 is the signed release, the last step (the Apple Developer year, about 99 dollars, and the Windows route start then; SignPath Foundation is free and may be applied for early).
 
 **Order of work** (one concern per pull request, each with a `W-n` for the Mac; the detailed list with the gate of each step is a local plan in `temp/`, not in the repository):
 1. The Electron fuses and the asar integrity check (B-13, DEC-46). Gate: the built `.app` starts and `codesign --verify --deep` passes; the fuses are flipped before the ad-hoc signing (the Mac, `Re W-90`).
