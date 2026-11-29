@@ -32,7 +32,7 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 
 ## Proofs after every PR
 
-Unit tests 356 (the 341 of the import plus the 15 of the rename PR) and e2e tests 38, all green; the golden hash of `scenes/fishtank/tests/golden.spec.js` unchanged (never update the snapshot); the two baseline pictures give the same hashes on the same machine (hashes in `docs/STATUS.md`); lint and format clean; `Check (macos-latest)` and `Check (windows-latest)` green. If a proof fails, stop and find what moved; do not widen the step.
+`npm run verify` green (lint, format, unit and e2e; its summary line has the counts, which only grow, so none is written here: a test that disappears is a change to explain in the PR); the golden hash of `scenes/fishtank/tests/golden.spec.js` unchanged (never update the snapshot); the two baseline pictures give the same hashes on the same machine (hashes in `docs/STATUS.md`); lint and format clean; `Check (macos-latest)` and `Check (windows-latest)` green. If a proof fails, stop and find what moved; do not widen the step.
 
 ## Rules to keep
 
