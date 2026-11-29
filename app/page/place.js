@@ -1,5 +1,5 @@
 // `host.place` (docs/platform/01 section 10): where the scene's weather and season are. In 0.2 it is the default place;
-// the typed city and the settings page come with 0.4 (DEC-57, DEC-60). The place never moves the clock: the time of day
+// the typed city and the settings page come with 0.3 (DEC-57, DEC-60, DEC-88). The place never moves the clock: the time of day
 // is the computer's (app/page/time.js). Coordinates are rounded to 0.1 degree, the most a scene or a provider ever sees
 // (docs/platform/02).
 
@@ -40,7 +40,7 @@ export function makePlace(raw) {
   };
 }
 
-/** Builds `host.place`: the current place, read each time (the settings change it in 0.4). */
+/** Builds `host.place`: the current place, read each time (the settings change it in 0.3). */
 export function createPlace(getPlace = () => DEFAULT_PLACE) {
   return {
     get: () => makePlace(getPlace()),
