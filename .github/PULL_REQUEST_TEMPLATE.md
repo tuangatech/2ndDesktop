@@ -2,7 +2,7 @@
 
 <!-- One concern per PR, under about 400 changed lines where possible. Never mix a move with a rename. -->
 
-## Proofs (docs/bootstrap/BOOTSTRAP.md, 7.3)
+## Proofs (the list in `CLAUDE.md`)
 
 - [ ] `npm test`: all green, the count is the one in `CLAUDE.md` (or the PR says why it changed)
 - [ ] `npm run test:e2e`: all green; the golden hash is unchanged (the snapshot was not updated)

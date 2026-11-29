@@ -1,4 +1,4 @@
-# A change to these paths asks the owner for a review (BOOTSTRAP section 9, item 11).
+# A change to these paths asks the owner for a review (DEC-84).
 # A second maintainer is not named yet (platform/03, section 8).
 /app/main/ @tuangatech
 /package.json @tuangatech

@@ -166,6 +166,8 @@ scenes/fishtank/
   tests/           see section 10
 ```
 
+ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `scenes/*/game/`: when a folder moves, change the glob in the same PR, or the protection stops silently.
+
 `art/`, the generator and the split of `tests/` into `unit/` and `e2e/` are still flat (`fishtank-migration.md` section 3).
 
 ## 10. Tests
@@ -175,6 +177,7 @@ scenes/fishtank/
 - End-to-end tests in the scene (4 files): feeding, the game (a new player's first day, Feed everyone, the meal limit message, eggs, the stash), the golden hash, and sounds and menu details (`step6`).
 - The platform's contract test and capability test run on the tank like every scene.
 - `npm run sim` (the pacing table), `npm run shot` (the reproducible picture), `npm run measure:switch` (memory and frame time).
+- A test never depends on `Math.random` or on where a fish or a pellet happens to be: one macOS CI flake (a floating pellet under the fish took the click) took three runs to find. Park the objects, or use the seed and the manual clock.
 - Hand checks: a covered desktop pauses; the tray text on both systems; the pointer reactions on the real desktop.
 
 ## 11. Open questions and out of scope
