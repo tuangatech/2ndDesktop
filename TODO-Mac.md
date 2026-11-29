@@ -103,6 +103,12 @@ Step 2. Both documents describe a move that is done. Please check on the Mac: (1
 
 The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measurement notes (about 420 KB) leave the tree; they stay in the git history (`git log --diff-filter=D -- docs/reference`). What still mattered moved into `DESIGN.md` and `platform/05` (W-86, W-87). Please check on the Mac: (1) `git grep -n -E "docs/reference|fishtank-v1"` outside `DECISIONS.md`, `STATUS.md` and the mailboxes finds only sentences that say the folder was removed; (2) the `git log --diff-filter=D -- docs/reference` way back works on your clone; (3) anything you used in `docs/reference/` that is not in `DESIGN.md` or `platform/05` (I took the Phase 2 numbers, the edge cases, the acceptance list, the open questions; I judged the accounts, friends, server and old phase plans dropped). Reply as `Re W-89`. PR body: `gh pr view 110`.
 
+### W-96: review PR 119 (`v03-scope`): the v0.3 row has `host.world` (DEC-93); the plan files move to `implementation-plan/` (docs and `.gitignore` only)
+
+The owner asked on 2026-11-29 that the v0.3 scope in `docs/platform/03` say what STATUS already says (steps 4a and 4b of your `Re M-21`). PR 119 changes: (1) row 0.3 names `host.world`, the farm house refitted to it as a move (same numbers and pictures), the Settings "Try it" group and the dev kit's World panel on its preview, all before the live weather and before the shop street starts its `index.js`; the Tests cell adds "the farm house gives the same numbers and pictures after the refit"; (2) row 0.4 and the P5 row name the module; (3) `.gitignore` and the pointers in `STATUS.md`: the local plans are now `implementation-plan/v0.1.md`, `v0.2.md` and `v0.3.md` (still not in the repository). The local v0.3 plan has two new steps, **V5a** (the module with a parity test against the farm house's own `seasonAt`, `weatherAt` and `snowCoverAt`) and **V5b** (the refit; the seven files that import `stormness`, the tables that stay, the same pictures before and after) and the third part of DEC-93 as **V6b** (`host.world.preview`, Try it, the World panel).
+
+Please read it as the Mac session: (1) is anything in row 0.3 wrong against 10.2 and your `Re M-21` (the order, what the tests must show)? (2) the gate of V5b is "byte for byte the same pictures of a fixed set of dates, hours and weathers, taken before the step": is that enough to catch what you feared in point 4 of `Re M-21` (Fast mode taking the weather of the fast date)? (3) `npm run verify -- --quick` is green at my end (75 files / 811 unit). Your `M-22` (three docs for the weather declaration) is not in this PR; it is a docs change of its own after PR 118.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -195,4 +201,4 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-95 (M ids are the Mac's).
+Highest ids used: W-96 (M ids are the Mac's).
