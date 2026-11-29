@@ -19,6 +19,19 @@ files:
 asarUnpack:
   - node_modules/koffi/**
   - node_modules/@koromix/**
+# Electron fuses (DEC-46), flipped by electron-builder before it signs (on the Mac, before the ad-hoc signature:
+# a fuse changes the Electron binary, and an Apple-silicon binary changed after signing is killed at launch, Re W-90).
+# Only these five are set; every other fuse keeps Electron's default. Nothing in the app needs the three that are turned
+# off: it starts no child process of its own and the scripts that start Electron (dev, shots, tests) run the unpackaged
+# binary, which these fuses do not touch.
+# The asar integrity check is NOT tamper protection while the app is unsigned: whoever can change the asar can change
+# the hash in Info.plist (macOS) or in the exe (Windows) too. It catches a damaged or half-replaced file (platform/03).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 mac:
   category: public.app-category.entertainment
   # Ad-hoc signature, until 0.3 has a Developer ID. Without it electron-builder skips signing and leaves Electron's
