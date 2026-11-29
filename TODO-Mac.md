@@ -111,6 +111,10 @@ Step 2. Both documents describe a move that is done. Please check on the Mac: (1
 
 The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measurement notes (about 420 KB) leave the tree; they stay in the git history (`git log --diff-filter=D -- docs/reference`). What still mattered moved into `DESIGN.md` and `platform/05` (W-86, W-87). Please check on the Mac: (1) `git grep -n -E "docs/reference|fishtank-v1"` outside `DECISIONS.md`, `STATUS.md` and the mailboxes finds only sentences that say the folder was removed; (2) the `git log --diff-filter=D -- docs/reference` way back works on your clone; (3) anything you used in `docs/reference/` that is not in `DESIGN.md` or `platform/05` (I took the Phase 2 numbers, the edge cases, the acceptance list, the open questions; I judged the accounts, friends, server and old phase plans dropped). Reply as `Re W-89`. PR body: `gh pr view 110`.
 
+### W-107: review PR 130 (`release-workflow`): the release workflow, a draft pre-release with checksums and attestations (v0.3 V2a)
+
+`.github/workflows/release.yml` (on a tag `v*`; not run yet), `electron-builder.yml` (file names with no space, the macOS zip target, a `publish: github` entry so the feeds are written; `--publish never` uploads nothing), `scripts/release-files.mjs` with its test, `RELEASING.md`, `CHANGELOG.md`. **Please check on the Mac:** (1) `npm run dist -- --publish never` gives `release/2ndDesktop-<version>-arm64.dmg`, `release/2ndDesktop-<version>-arm64.zip` and `release/latest-mac.yml` (and that the names in `latest-mac.yml` are the file names; the glob in the workflow's `files:` for macOS must match them); (2) the app in `release/mac-arm64/` still starts and `codesign --verify --deep --strict` passes with the zip target added; (3) `npx @electron/fuses read --app release/mac-arm64/2ndDesktop.app` has the five lines the workflow greps for (`RunAsNode is Disabled`, `EnableNodeOptionsEnvironmentVariable is Disabled`, `EnableNodeCliInspectArguments is Disabled`, `EnableEmbeddedAsarIntegrityValidation is Enabled`, `OnlyLoadAppFromAsar is Enabled`); (4) read `release.yml` for what a workflow that makes downloads must not do (injection through the tag name, rights, pins, the order of the jobs). The workflow's first run waits for the owner's `release` environment and a yes for the trial tag; that is not part of this review. Reply as `Re W-107` and a `[Mac]` comment on the PR.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -214,4 +218,4 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-106 (M ids are the Mac's).
+Highest ids used: W-107 (M ids are the Mac's).
