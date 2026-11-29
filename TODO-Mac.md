@@ -111,6 +111,10 @@ Step 2. Both documents describe a move that is done. Please check on the Mac: (1
 
 The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measurement notes (about 420 KB) leave the tree; they stay in the git history (`git log --diff-filter=D -- docs/reference`). What still mattered moved into `DESIGN.md` and `platform/05` (W-86, W-87). Please check on the Mac: (1) `git grep -n -E "docs/reference|fishtank-v1"` outside `DECISIONS.md`, `STATUS.md` and the mailboxes finds only sentences that say the folder was removed; (2) the `git log --diff-filter=D -- docs/reference` way back works on your clone; (3) anything you used in `docs/reference/` that is not in `DESIGN.md` or `platform/05` (I took the Phase 2 numbers, the edge cases, the acceptance list, the open questions; I judged the accounts, friends, server and old phase plans dropped). Reply as `Re W-89`. PR body: `gh pr view 110`.
 
+### W-110: review PR 133 (`host-windows`): the one helper for every host window and dialog, the Edit menu (v0.3 V4)
+
+Built from your hand look at PR 132 (`app.focus({ steal: true })` on open, `app.hide()` with the Dock-icon retry on close). `app/main/host-windows.js` keeps one window per id, raises the app before it shows a window or a box, and gives the front back after the last host window or dialog closes, in desktop mode on a Mac only. About and the box of "Check for updates..." go through it; the macOS menu bar gets `{ role: 'editMenu' }`. Please check on the Mac: (1) `npm run verify` (84 files / 934 unit, 84 e2e with 1 skipped at my end); (2) read `host-windows.js` and `main.js` (`hostWindows`, `giveBackFront`, `showAbout`, `checkForUpdates`); (3) **the hand look the owner did on PR 132, again, in desktop mode**: About and "Check for updates..." from the tray: the OK button is blue, Return closes the box, Escape closes About, and after closing, typing goes to the app the player was in (the menu bar shows it as active); the same in window mode (nothing should change there); (4) **the guess that is mine: `app.hide()` hides the scene's attached desktop window too, and `giveBackFront` shows it again with `showInactive()`**: after closing, is the scene still on the desktop (below the icons), does the Dock icon stay away, and does the front still go back? If `showInactive()` makes the app active again, or the scene does not come back, tell me what you measured and I will change the order or the call; (5) the Edit menu: Cmd+C, Cmd+V, Cmd+A in a text field need a host window with a text box, which comes with V3b and V5, so for now only look that the menu bar shows "Edit" in both modes. Reply as `Re W-110`, on the PR as a `[Mac]` comment. PR body: `gh pr view 133`.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -217,4 +221,4 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-109 (M ids are the Mac's).
+Highest ids used: W-110 (M ids are the Mac's).
