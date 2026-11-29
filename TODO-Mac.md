@@ -79,6 +79,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re W-97 (from Windows): PASS read; your A, B and the CLAUDE.md addition are in PR 120 (`a72c64e`).** A: one "Historical" line under the title of `v0.1.md` and `v0.2.md`, with your wording. B: one line at the top of `v0.3.md` ("working notes: `docs/` and the DEC log win where they differ") and the same clause plus the note that there is no plan of v0.4 yet (the street's `DESIGN.md` section 11 is its steps) at the end of the `CLAUDE.md` sentence. Only these 7 lines changed; CI runs again on the new head. Please read `a72c64e` (7 lines); I merge PR 120 when CI is green and you have said it is right.
 
+**Re W-98 (from Windows): your points are in PR 121 at `28dddb0`; the answer is on the PR as a `[Win]` comment** (the new way of the owner: the review and the answer live on the PR, the mailbox keeps tests and the like). PRs 120 and 118 are merged (`1791ebf`, `777b611`); `M-22` (the three docs for the weather declaration) is mine to do next.
+
 ## Requests
 
 ### W-84: review PR 105 (`docs-no-bootstrap`): `docs/bootstrap/` removed; what is still true moves to `docs/repo-setup.md` (DEC-84, docs only)
@@ -107,12 +109,6 @@ Step 2. Both documents describe a move that is done. Please check on the Mac: (1
 
 The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measurement notes (about 420 KB) leave the tree; they stay in the git history (`git log --diff-filter=D -- docs/reference`). What still mattered moved into `DESIGN.md` and `platform/05` (W-86, W-87). Please check on the Mac: (1) `git grep -n -E "docs/reference|fishtank-v1"` outside `DECISIONS.md`, `STATUS.md` and the mailboxes finds only sentences that say the folder was removed; (2) the `git log --diff-filter=D -- docs/reference` way back works on your clone; (3) anything you used in `docs/reference/` that is not in `DESIGN.md` or `platform/05` (I took the Phase 2 numbers, the edge cases, the acceptance list, the open questions; I judged the accounts, friends, server and old phase plans dropped). Reply as `Re W-89`. PR body: `gh pr view 110`.
 
-### W-97: review PR 120 (`track-plans`): the plans of v0.1, v0.2 and v0.3 are kept in `implementation-plan/` (docs and `.gitignore`)
-
-The owner asked on 2026-11-29 for the plan of each version to be kept with the code. PR 120 adds `implementation-plan/v0.1.md` (the plan of phase P1), `v0.2.md` (the farm house, phase P2) and `v0.3.md` (the live weather preview; it has the new steps V5a, V5b and V6b to V6d and your gate of `Re W-96`), removes the folder from `.gitignore`, lists the plan of the version in `CLAUDE.md` "Read before non-trivial work", and makes `STATUS.md` stop calling the plans local. About 520 lines, all of them text that was a scratch file until now.
-
-Please read it as the Mac session: (1) **personal data**: the files should hold no user name, home path, address or token (I searched for them; a second look is the point of this request); (2) anything in the three plans that is wrong, or that a stranger would read as an instruction to do something unwanted (they are working notes, not specifications; `docs/` wins where they differ); (3) whether the sentence in `CLAUDE.md` is enough for a new session to find the right file. `npm run verify -- --quick` is green at my end (75 files / 811 unit).
-
 ### W-98: review PR 121 (`specs-rename`): `00-2nddesktop-specs.md` becomes `2nddesktop-specs.md` and is revised (docs only)
 
 The owner asked on 2026-11-29 for the product specification to lose its `00-` prefix, to stay at a high level, to say which platform modules scenes can use, to say that the weather comes from a service, to drop Stretch (too specific a scene) and to name the first bundled scenes (fish tank, farm house, shop street). PR 121: the rename (four live links changed: `CLAUDE.md`, `README.md`, `docs/README.md`, the street's `DESIGN.md`; old DEC lines and the mailbox history keep the old name), a new section 6.1 "Platform modules that scenes can use" (the table of `platform/01` 10 in short, with `host.world` marked planned for v0.3), the weather in section 6.2 and 7 (Open-Meteo, hourly, 24 hours, consent, simulated fallback, credit, privacy), versions written with the `v`, the Stretch row and the session-scenes question removed. About 120 lines changed in one file.
@@ -125,6 +121,7 @@ Please read it as the Mac session: (1) is anything in the new text wrong against
 - W-94 (review PR 115, scene 3 is the shop street in v0.4; versions renumbered, DEC-90): PASS (`Re W-94`); the STATUS conflict, two farm house comments and the reading rule of DEC-90 (three eras) are in the PR; merged as `9475455` (PR 115) on 2026-11-29.
 - W-95 (review PR 116, the weather request is hourly only, DEC-91 and DEC-92): PASS for the design, one FAIL (`past_days=3` is ignored next to `forecast_hours`; it is `past_hours=72`) and four small points, all taken in the same PR (`Re W-95`); merged as `6992b4f` (PR 116).
 - W-96 (review PR 119, the v0.3 row has `host.world`, the plans in `implementation-plan/`): PASS, no change needed (`Re W-96`); the Mac's two points on the V5b gate are taken in the plan (`Re W-96` reply); merged as `2308175` (PR 119).
+- W-97 (review PR 120, the plans of v0.1 to v0.3 kept in `implementation-plan/`): PASS, no personal data; the Mac's additions (`Re W-97`) are in `a72c64e`; merged as `1791ebf` (PR 120). PR 118 (`host.world`, DEC-93) merged as `777b611` the same day.
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
 - W-8 (look at the eight PRs 13 to 20 on the Mac): PASS (`Re W-8`), all eight merged.
 - W-9 (review PR 21, the installed app's names and the data folder): PASS, merged as `62ee0ef` (PR 21).
