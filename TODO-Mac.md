@@ -117,6 +117,10 @@ First code of `host.world` (DEC-93, `platform/01` 10.2), in `app/page/world/`: `
 
 Please check: (1) the mapping table against your 10.2 and the plan: rain 0, 0.5, 2.5, 7.6 mm/h to 0, 0.25, 0.6, 1 (drizzle, rain and storm of the simulation sit on the points), wind over 15 m/s capped at 1, fog and snow from the kind; `unitsOf` gives a simulated `windDeg` from the seed (no direction exists in the farm house); (2) the phase edges in `daylight.js` (dawn from 40 minutes before sunrise to 30 after, an hour of golden, dusk from 30 before sunset to 40 after: night is exactly where `nightness` is 1; tested); (3) the shared grid `tests/host/fixtures/world-grid.js` (408 cases: every month, 29 February 2028, both ends of a year, the 13:19 minute 799, Atlanta and Sydney, two seeds) is what you want for V5b's hash of `view()` too, and whether to add the Fast and preview cases now; (4) the size: about 800 lines, mostly moved code and tests, one concern. Part 2 (`createWorld`, the snapshot, `at`, `now`, the live table, `today`) is next. `npm run verify -- --quick` green (77 files / 828 unit).
 
+### W-101: review PR 124 (`world-snapshot`): `host.world`, part 2 of V5a: `createWorld`, the snapshot, the live table, `today` (new code; stacked on PR 123)
+
+`app/page/world.js` and `app/page/world/live.js`; base is `world-simulation` (PR 123, `W-100`), so read 123 first. The review goes on the PR as a `[Mac]` comment. **Please decide one thing:** your 10.2 said the override `at(ms, { dayOfYear })` "gives the weather of `at(ms)` (the same kind)", but the farm house's `slowAt` passes the real `dayIndex` and the **override `dayOfYear`** to `weatherAt`, so the seed and blocks are the real day's while the kinds are drawn with the override day's season and the temperature uses its mean. A refit must keep the numbers, so the module does what `slowAt` does; the test finds a moment where that weather, the override date's own seed and the plain real weather all differ. I changed the two sentences of 10.2 and the `createWorld` signature in the PR; say if that is not what you meant. Also check: (1) the rain of the next row (13:19 holds the 14:00 row; at 14:00 exactly it is the 15:00 row), the blend by the minute, the snow rule, the coverage `[first row, last row)` and the two-hour gap; (2) `today`: the 24 hours of the computer's local day, `kind` at the local noon (my choice); (3) `now()` caching by the clock's ms and the table's identity (the connector must give a new array when the table changes). `npm run verify -- --quick` green (78 files / 846 unit).
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -213,4 +217,4 @@ Please check: (1) the mapping table against your 10.2 and the plan: rain 0, 0.5,
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-100 (M ids are the Mac's).
+Highest ids used: W-101 (M ids are the Mac's).
