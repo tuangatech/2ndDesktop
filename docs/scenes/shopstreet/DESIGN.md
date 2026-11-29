@@ -147,7 +147,7 @@ The weights are the chance, in an outing that stops at all, that this shop is th
 | Need | Why |
 | --- | --- |
 | `host.world` (`platform/01` 10.2) | season, weather, daylight, snow cover and the day's expected high; previews; the same world as the farm house. **Built in v0.3, before this scene** |
-| Manifest | `id: shopstreet`, `fps: 15`, two `options` (3), `budget.memoryMB` from the measure (7). `capabilities` is empty until the weather step, then `data: ["weather@1"]`, `place: "coarse"`, `net: null` (a scene with no grant gets the simulated world) |
+| Manifest | `id: shopstreet`, `fps: 15`, two `options` (3), `budget.memoryMB` from the measure (7). `capabilities: { data: ["weather@1"], place: "coarse", net: null }` **from the first `index.js`** (two manifest lines, no code; DEC-94), so that the street and the farm house show the same weather for a player who allowed live weather (a scene with no grant gets the simulated world) |
 | `host.clock` and `host.seed` | the only time source; the seeded outings, slots and camera offset |
 | `host.safeArea` | the icon strip and the taskbar or Dock (4.2) |
 | `host.settings.reducedMotion` and `onSettings` | R2 |
@@ -186,7 +186,7 @@ The farm house's target is 30 MB over the empty host, so the estimate is **over 
 
 ## 8. Offline behaviour and privacy
 
-With no network, no consent or no grant, the weather is the host's simulated weather (`host.world`), and the scene works as always. When the weather step lands, the scene declares `weather@1` and `place: "coarse"` like the farm house, and the host's consent flow of DEC-88 applies; the scene itself never makes a request.
+With no network, no consent or no grant, the weather is the host's simulated weather (`host.world`), and the scene works as always. The scene declares `weather@1` and `place: "coarse"` from its first `index.js`, like the farm house (DEC-94), and the host's consent flow of DEC-88 applies; the scene itself never makes a request.
 
 ## 9. Seasons, weather, time of day: what each changes (all in v0.4, after the first street step)
 
@@ -212,7 +212,7 @@ Each item is a function of `host.world.now()`; the structure above is what makes
 - **Shops:** every template draws, every operation is inside its tile, no pure black or white, the order table has eight different ids.
 - **World:** the scene run with fixed snapshots for each season, each weather kind and each daylight phase; the street never reads the clock or the weather itself (the lint rule for `scenes/`).
 - **Golden:** the SVG hash of the whole street at a fixed clock for each camera stop, as the concept's hash and the farm house's golden hash, and one for the people (a fixed moment of the cast); a change on purpose changes the hash in the same commit. The tank's golden hash is untouched.
-- **Contract:** the scene contract test, with `reducedMotion` on, after a gap of an hour, with each `people` value, and the capability test (a scene with no grants draws the simulated world).
+- **Contract:** the scene contract test, with `reducedMotion` on, after a gap of an hour, with each `people` value, and the capability test (the scene declares `weather@1` and `place: "coarse"`; with the grants removed in the test it draws the simulated world).
 - **Dev kit:** `npm run dev:scene -- shopstreet` with the World panel, a time slider and a pin for the camera stop.
 - **Hand checks on both systems:** the glide on a 4K screen, the icon strip next to the street, the Dock and the taskbar over the road, the first minute after a start, a door opening and closing, a rainy day, a night.
 
@@ -231,7 +231,7 @@ Each item is a function of `host.world.now()`; the structure above is what makes
 1. **Move** the colour module, the builders and `raster.js` to one shared place (a move, no rename; the picture hashes of both scenes unchanged).
 2. **Measure** the memory plan with a stub scene (section 7) on both systems; the numbers go to `platform/05`; the table is corrected from them.
 3. **The street as data:** shops drawn at their own origin, `streetLayout(order)`, corners, clear zones, five lamps and five trees, the three new shops from templates, the seamless hills (art; split in two or three PRs).
-4. **The first slice, running on both systems:** `scene.json`, `index.js`, the options, the camera, the cars and the **five passers-by who only walk** (autumn, day, one outfit, no shop stops), in the dev kit and in the real app, with the contract test. It gives the **real numbers** for the memory (the walkers' frames), the glide frame time at 1080p and 4K, and the people in view (question 4), before most of the art is written. The pure rules start here (`camera.js`, `placeAt`, `carAt`, the simplest `outingOf`) with their tests.
+4. **The first slice, running on both systems:** `scene.json` (with the two weather grants, DEC-94), `index.js`, the options, the camera, the cars and the **five passers-by who only walk** (autumn, day, one outfit, no shop stops), in the dev kit and in the real app, with the contract test. It gives the **real numbers** for the memory (the walkers' frames), the glide frame time at 1080p and 4K, and the people in view (question 4), before most of the art is written. The pure rules start here (`camera.js`, `placeAt`, `carAt`, the simplest `outingOf`) with their tests.
 5. **One shop stop, end to end:** the bakery and H1: the door opening and closing (the open doorway), the closed look, the item, the companion (the dog sits), `outingOf` with stops, hours and renormalised weights, the tests of 10 for them.
 6. **The rest of the cast and the shops:** H2 to H8, the other doors, closed looks and items, the wardrobe and the five bands, umbrellas, hoods and hats, the board (art and tables).
 7. **The world in the street:** time of day (the grade, the lights, the closed shops at night), which is in the exit test; then the seasons and then the weather, after it (section 9).
@@ -239,7 +239,7 @@ Each item is a function of `host.world.now()`; the structure above is what makes
 
 ## 12. Open questions for the owner (not decided here)
 
-1. **`host.world`: answered.** DEC-93 (the owner, 2026-11-29; with `platform/01` 10.2, branch `world-module`) records it. It still needs a place in the v0.3 plan (`docs/STATUS.md`, the Windows session's) before this scene can start.
+1. **`host.world`: answered.** DEC-93 (the owner, 2026-11-29; with `platform/01` 10.2, branch `world-module`) records it. It has its place in the v0.3 plan (`docs/STATUS.md`: the module, then the farm house refit, then the dev kit and Try it panels), and this scene starts after the refit.
 2. **The dwell, the glide and the order of the eight shops** (R2, 4.4): 230 s, 40 s and `smoothstep` (from the Windows review: the peak speed), and the order of the table. The names of the three new shops are placeholders.
 3. **Memory:** the estimate is about 49 MB (54 with lights and snow) against the farm house's 30. May the measure decide the target? May all eight tiles stay in memory if it fits, or is streaming wanted anyway?
 4. **The numbers of people:** Few, Some and Many (0.4, 0.7, 1.0) and about 2.5 in view for "Some": judged by eye in the dev kit.
