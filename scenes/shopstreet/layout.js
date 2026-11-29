@@ -31,6 +31,15 @@ export const SHOPS = Object.freeze([
   { id: 'restaurant-nora', kind: 'restaurant', x: 1920, w: 480, top: 302 },
 ]);
 
+/** The door of each shop: the middle (x) and the width of the door in design units. People of a later scene walk in by it. */
+export const DOORS = Object.freeze({
+  'boutique-rose': { x: 340, w: 92 },
+  'cafe-luma': { x: 910, w: 92 },
+  'boutique-oak': { x: 1220, w: 92 },
+  'decor-hearth': { x: 1580, w: 92 },
+  'restaurant-nora': { x: 2020, w: 92 },
+});
+
 /** Where the three street lamps and the three street trees stand (x). The lamps stand in the gaps between the sign lettering. */
 export const LAMPS_X = Object.freeze([395, 1385, 1970]);
 export const TREES_X = Object.freeze([470, 1470, 2372]);

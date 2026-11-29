@@ -4,7 +4,7 @@
 // and the awning. The fashion boutiques and the decor store have glass to the floor; the cafe and the restaurant glow
 // warm. The names on the signs are made up; they are drawn with the stroke lettering (lettering.js), not a font.
 import { makeRng } from '../../../shared/rng.js';
-import { LINES, SHOPS } from '../layout.js';
+import { DOORS, LINES, SHOPS } from '../layout.js';
 import { darker, lighter, mix } from './colour.js';
 import { ball, ellipse, glow, gradient, line, path, poly, rect } from './draw.js';
 import { lettering } from './lettering.js';
@@ -15,15 +15,6 @@ const BAND_H = 58;
 const PANE_TOP = BAND_TOP + BAND_H + 10; // 642
 const PANE_BOTTOM = 822;
 const CREAM = '#efe6d2';
-
-/** Where each door is (design units) and which way the door glass faces: the people of a later scene use it. */
-export const DOORS = Object.freeze({
-  'boutique-rose': { x: 340, w: 92 },
-  'cafe-luma': { x: 910, w: 92 },
-  'boutique-oak': { x: 1220, w: 92 },
-  'decor-hearth': { x: 1580, w: 92 },
-  'restaurant-nora': { x: 2020, w: 92 },
-});
 
 // ---------------------------------------------------------------------------------------------------------------
 // The floor above: modern. A flat roof with a thin cap, clean cladding (panels, timber slats, smooth render), a slim

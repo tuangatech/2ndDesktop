@@ -4,8 +4,8 @@
 // (a door is 214): a body is drawn as it would walk, from a phase of the stride, so a later scene can step the phase
 // with the clock and walk them. Everything is built facing right in its own space (feet at 0, 0, y up is negative) and
 // mapped to the sidewalk with a direction (1 right, -1 left) and a scale.
-import { darker } from './colour.js';
-import { ball, ellipse, line, shadow } from './draw.js';
+import { darker, n } from './colour.js';
+import { ball, ellipse, line, path, rect, shadow } from './draw.js';
 
 /** Two-bone reach: where the joint (knee, elbow) is when the root at (sx, sy) reaches for (tx, ty). */
 function reach(sx, sy, tx, ty, l1, l2, bend) {
@@ -64,7 +64,7 @@ export function person(o) {
   /** A rounded box from its left-top corner in the person's space: mirrored with the direction. */
   const box = (lx, ly, w, h, fill, rx = 0) => {
     const [px, py] = M(dir > 0 ? lx : lx + w, ly);
-    return { t: 'rect', x: round(px), y: round(py), w: round(w * s), h: round(h * s), fill, rx };
+    return rect(px, py, w * s, h * s, fill, { rx });
   };
   const ops = [];
   const th = phase * Math.PI * 2;
@@ -102,7 +102,7 @@ export function person(o) {
     coat === 'dress'
       ? `M${sl} -132 Q${sl} -141 ${sl + 7} -141 L${sr - 7} -141 Q${sr} -141 ${sr} -132 L${13} -104 Q${flare + 6} -78 ${flare} ${hem} Q0 ${hem + 4} ${-flare} ${hem} Q${-flare - 6} -78 ${-13} -104 Z`
       : `M${sl} -132 Q${sl} -141 ${sl + 7} -141 L${sr - 7} -141 Q${sr} -141 ${sr} -132 L${flare - 2} ${hem} Q0 ${hem + 4} ${-flare + 2} ${hem} Z`;
-  ops.push({ t: 'path', d: mapPath(body, M), fill: top });
+  ops.push(mapped(body, M, top));
   ops.push(
     line([M(shoulder[0] + 1, -140), M(0, hem + 2)], darker(top, 0.3), 1.6 * s, { alpha: 0.4 }),
   );
@@ -126,14 +126,13 @@ export function person(o) {
     ops.push(ellipse(...M(hx - 2.5, hy - 2.5), 13.2 * s, 13 * s, hair));
   }
   if (hairStyle === 'long') {
-    ops.push({
-      t: 'path',
-      d: mapPath(
+    ops.push(
+      mapped(
         `M${hx - 13} ${hy - 2} Q${hx - 17} ${hy + 22} ${hx - 9} ${hy + 36} L${hx - 1} ${hy + 30} L${hx - 1} ${hy} Z`,
         M,
+        hair,
       ),
-      fill: hair,
-    });
+    );
   }
   ops.push(ellipse(...M(hx + 2.5, hy + 1.5), 10 * s, 12 * s, skin));
   // A fringe of hair over the forehead.
@@ -145,22 +144,25 @@ export function person(o) {
   }
   if (scarf) {
     ops.push(ellipse(...M(hx - 1, -143), 12 * s, 5.4 * s, scarf));
-    ops.push({
-      t: 'path',
-      d: mapPath(`M${hx + 3} -142 L${hx + 10} -140 L${hx + 8} -112 L${hx + 1} -114 Z`, M),
-      fill: darker(scarf, 0.12),
-    });
+    ops.push(
+      mapped(
+        `M${hx + 3} -142 L${hx + 10} -140 L${hx + 8} -112 L${hx + 1} -114 Z`,
+        M,
+        darker(scarf, 0.12),
+      ),
+    );
   }
   return { ops, nearHand: { x: hand[0], y: hand[1] } };
 }
 
-const round = (v) => +v.toFixed(1);
+/** A filled path from points given in the person's own space (the same mapping `M` as the other parts). */
+const mapped = (d, M, fill) => path(mapPath(d, M), fill);
 
 /** Maps the points of a path text (M, L, Q with plain x y pairs) from the person's space to the picture. */
 function mapPath(d, M) {
   return d.replace(/(-?[\d.]+)[ ,](-?[\d.]+)/g, (_, a, b) => {
     const [px, py] = M(+a, +b);
-    return `${round(px)} ${round(py)}`;
+    return `${n(px)} ${n(py)}`;
   });
 }
 
@@ -185,32 +187,20 @@ export function dog({ x, y, dir = 1, s = 1, phase = 0 }) {
   // The far legs, the feathered tail, the body, the near legs.
   leg(-24, th, FUR_DARK);
   leg(24, th + Math.PI, FUR_DARK);
-  ops.push({
-    t: 'path',
-    d: mapPath('M-30 -52 Q-62 -50 -66 -78 Q-60 -66 -52 -64 Q-62 -90 -42 -66 Z', M),
-    fill: FUR_LIGHT,
-  });
-  ops.push({ t: 'path', d: mapPath('M-30 -50 Q-56 -52 -60 -74 Q-48 -62 -36 -58 Z', M), fill: FUR });
+  ops.push(mapped('M-30 -52 Q-62 -50 -66 -78 Q-60 -66 -52 -64 Q-62 -90 -42 -66 Z', M, FUR_LIGHT));
+  ops.push(mapped('M-30 -50 Q-56 -52 -60 -74 Q-48 -62 -36 -58 Z', M, FUR));
   ops.push(ellipse(...M(0, -50), 38 * s, 20 * s, FUR));
   ops.push(ellipse(...M(-4, -44), 32 * s, 12 * s, FUR_LIGHT, { alpha: 0.45 }));
   ops.push(ellipse(...M(28, -48), 14 * s, 18 * s, FUR_LIGHT));
   leg(-24, th + Math.PI, FUR);
   leg(24, th, FUR);
   // The neck, the head, the snout and the soft ear.
-  ops.push({
-    t: 'path',
-    d: mapPath('M24 -64 Q36 -80 44 -76 L50 -58 Q38 -44 26 -46 Z', M),
-    fill: FUR,
-  });
+  ops.push(mapped('M24 -64 Q36 -80 44 -76 L50 -58 Q38 -44 26 -46 Z', M, FUR));
   ops.push(ellipse(...M(46, -70), 15 * s, 13 * s, FUR));
   ops.push(ellipse(...M(59, -65), 11 * s, 7.4 * s, FUR_LIGHT));
   ops.push(ball(...M(68, -68), 3.2 * s, '#4a3426'));
   ops.push(ball(...M(50, -74), 2 * s, '#4a3426'));
-  ops.push({
-    t: 'path',
-    d: mapPath('M38 -76 Q30 -74 31 -58 Q34 -50 40 -58 Q43 -68 44 -76 Z', M),
-    fill: FUR_DARK,
-  });
+  ops.push(mapped('M38 -76 Q30 -74 31 -58 Q34 -50 40 -58 Q43 -68 44 -76 Z', M, FUR_DARK));
   ops.push(line([M(30, -57), M(40, -54)], '#b8453a', 3.4 * s, { cap: 'butt' }));
   const c = M(37, -55);
   return { ops, collar: { x: c[0], y: c[1] } };
@@ -252,22 +242,10 @@ export function stroller({
   ops.push(line([M(-26, -52), M(34, -46), M(40, -14)], '#5d6168', 3.6 * s));
   wheel(-20, 17);
   wheel(40, 12);
-  ops.push({
-    t: 'path',
-    d: mapPath('M-24 -50 Q-26 -80 -16 -84 L38 -80 Q48 -66 42 -48 Q10 -40 -24 -50 Z', M),
-    fill: colour,
-  });
-  ops.push({
-    t: 'path',
-    d: mapPath('M-22 -78 Q-6 -92 14 -88 L36 -80 Q10 -78 -22 -78 Z', M),
-    fill: '#efe4cf',
-  });
+  ops.push(mapped('M-24 -50 Q-26 -80 -16 -84 L38 -80 Q48 -66 42 -48 Q10 -40 -24 -50 Z', M, colour));
+  ops.push(mapped('M-22 -78 Q-6 -92 14 -88 L36 -80 Q10 -78 -22 -78 Z', M, '#efe4cf'));
   ops.push(ball(...M(28, -88), 8 * s, '#efcaa5'));
-  ops.push({
-    t: 'path',
-    d: mapPath('M-24 -64 Q-12 -112 28 -96 L26 -78 Q4 -90 -24 -64 Z', M),
-    fill: hood,
-  });
+  ops.push(mapped('M-24 -64 Q-12 -112 28 -96 L26 -78 Q4 -90 -24 -64 Z', M, hood));
   ops.push(line([M(-24, -64), M(28, -96)], darker(hood, 0.2), 1.6 * s, { alpha: 0.5 }));
   ops.push(line([M(-40, -96), M(-30, -96)], '#2f2d2b', 5.6 * s));
   return { ops, handle: { x: M(-35, -96)[0], y: M(-35, -96)[1] } };
@@ -277,13 +255,11 @@ export function stroller({
 function leash(a, b) {
   const mx = (a.x + b.x) / 2;
   const my = Math.max(a.y, b.y) + 12;
-  return {
-    t: 'path',
-    d: `M${round(a.x)} ${round(a.y)} Q${round(mx)} ${round(my)} ${round(b.x)} ${round(b.y)}`,
+  return path(`M${n(a.x)} ${n(a.y)} Q${n(mx)} ${n(my)} ${n(b.x)} ${n(b.y)}`, null, {
     stroke: '#7a3a2c',
     width: 1.8,
     cap: 'round',
-  };
+  });
 }
 
 // The colours of the walkers: autumn clothes, no pure colours.

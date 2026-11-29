@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DOORS } from '../art/shops.js';
 import { letteringWidth, lettering } from '../art/lettering.js';
 import { walkers } from '../art/people.js';
 import { streetLayers } from '../art/street.js';
 import { picturesToSvg } from '../art/toSvg.js';
-import { DESIGN, LANE, LAMPS_X, LINES, PLANTING, SHOPS, TREES_X } from '../layout.js';
+import { DESIGN, DOORS, LANE, LAMPS_X, LINES, PLANTING, SHOPS, TREES_X } from '../layout.js';
 
 const OPS = new Set(['rect', 'ellipse', 'path', 'glow', 'clip']);
 const HEX = /^#[0-9a-f]{6}$/;
