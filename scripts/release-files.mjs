@@ -99,14 +99,14 @@ function main(argv) {
   }
   if (command === 'notes') {
     const [tag, out] = args;
-    const entry = changelogEntry(
-      fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'),
-      versionOfTag(tag).replace(/-.*$/, ''),
-    );
+    const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+    const version = versionOfTag(tag).replace(/-.*$/, '');
+    // A trial run (a tag with a suffix) may be made before the entry of its version is written: it uses "Unreleased".
+    const entry =
+      changelogEntry(changelog, version) ??
+      (tag.includes('-') ? changelogEntry(changelog, 'Unreleased') : null);
     if (entry === null) {
-      console.error(
-        `CHANGELOG.md has no entry for ${versionOfTag(tag).replace(/-.*$/, '')} (RELEASING.md, step 2).`,
-      );
+      console.error(`CHANGELOG.md has no entry for ${version} (RELEASING.md, step 2).`);
       return 1;
     }
     fs.writeFileSync(out, releaseBody(entry, tag));
