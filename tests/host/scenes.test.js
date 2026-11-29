@@ -4,7 +4,7 @@ import { DEFAULT_SCENE, listScenes, resolveScene } from '../../app/page/scenes.j
 describe('the scene registry of the host', () => {
   it('knows the tank, with a manifest that names its atlas', () => {
     const tank = listScenes().find((scene) => scene.id === 'fishtank');
-    expect(tank).toMatchObject({ id: 'fishtank', name: 'Tank', schema: 1, atlas: 'fishtank' });
+    expect(tank).toMatchObject({ id: 'fishtank', name: 'Fish Tank', schema: 1, atlas: 'fishtank' });
   });
 
   it('gives every scene the fields the host needs', () => {
