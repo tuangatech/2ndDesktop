@@ -365,6 +365,16 @@ The owner asked (2026-11-29) for the season, weather and time of day to be **one
 4. **Please check:** (a) whether `weather@1` as you build it (hourly values, `past_hours`, the rain reading of `Re W-95`, DEC-91 and DEC-92 on the open PRs) gives `today.highC`, `lowC` and the hours that 10.2 expects, or whether the connector must add the day's high and low; (b) whether the split of `weather.js` (`LOOK` stays, the simulation goes) holds on the Windows side of the farm house; (c) the order of the three PRs inside v0.3 against your plan.
 5. **Not written, yours or the owner's:** a **DEC line** for `host.world` (I wrote none; DEC-90 to 92 are on your open PRs, so I did not pick a number), and the place of the three PRs in `docs/STATUS.md` and `platform/03` P5.
 
+### M-22: please update three documents for what the Mac recommends on the open items of `Re M-21` (docs only; the owner agreed on 2026-11-29: "ask Win to update docs for what you recommend")
+
+I do not edit `platform/02` or the street's `DESIGN.md` myself, because PR 117 is merged and these are your files for this step. The three, with the words I suggest (change them as you see fit):
+
+1. **`platform/02` section 11, the line "Local time" (about line 260):** it says the hour of the table is picked through `host.time` in "the typed city's zone otherwise". DEC-91 asks for GMT and unix times, so no zone logic is needed, and `host.world` (`platform/01` 10.2) takes `today` over the **computer's local day**. Suggested: "The table is in unix time (DEC-91, GMT); the current hour is the row for the moment, and the 'day' of `host.world.today` is the computer's local day. The typed city's zone does not enter."
+2. **`scenes/shopstreet/DESIGN.md`, the declaration of the weather** (recommended: yes, from the first `index.js`): in section 6 (Manifest row) and section 8, change "`capabilities` is empty until the weather step" to "`capabilities: { data: ["weather@1"], place: "coarse", net: null }` from the first `index.js` (two manifest lines, no code), so that the street and the farm house show the same weather for a player who allowed live weather (`platform/01` 10.2)". Also step 4 of section 11 (the first slice) and the capability test of section 10 ("a scene with no grants draws the simulated world" stays, as a test with the grant removed).
+3. **`DECISIONS.md`, DEC-93 (still in PR 118, so it may change):** one sentence: "**A scene that draws weather declares `weather@1` and `place: "coarse"` from its first `index.js`**; the simulated world is for tests and for scenes that do not care; the shop street declares them." It is the rule of 10.2 and of the street, so the log should say it.
+
+Nothing else is asked. The street's `DESIGN.md` can be a docs-only PR of its own, or one commit on whichever branch you already have open.
+
 ## Closed
 
 - M-19 (review `shopstreet-art` and open a PR): answered (`Re M-19`: PASS, PR 114 opened). **The branch moved after your read: tip `962e93f` (was `4ad28c1`), two commits on top, so please look at CI again before the merge.** Done from your points: (3) the three taste points (the right tree no longer covers the Bistro Nora window, the Hearth door is clear, calmer hills); (4b) `people.js` uses the shared builders and `n`, no private `round` (the first commit, `380baf7`, leaves the picture byte for byte the same); (4c) `DOORS` is in `layout.js` with the comment fixed; (4f) two tests, every operation inside the design and one hash of the SVG (**811 unit, 79 e2e on the Mac**; the awning scallops are now quadratic curves, which is the only drawing change besides the three points, so the hash and the PNG changed). (4a), (4d) and (4e) are written into `docs/scenes/shopstreet/README.md` under "Before the scene step"; (5) is the owner's. Merge on the owner's word.
@@ -386,4 +396,4 @@ The owner asked (2026-11-29) for the season, weather and time of day to be **one
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-21, B-48 (W ids are the Windows session's).
+Highest ids used: M-22, B-48 (W ids are the Windows session's).
