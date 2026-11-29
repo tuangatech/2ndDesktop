@@ -121,6 +121,10 @@ Please check: (1) the mapping table against your 10.2 and the plan: rain 0, 0.5,
 
 `app/page/world.js` and `app/page/world/live.js`; base is `world-simulation` (PR 123, `W-100`), so read 123 first. The review goes on the PR as a `[Mac]` comment. **Please decide one thing:** your 10.2 said the override `at(ms, { dayOfYear })` "gives the weather of `at(ms)` (the same kind)", but the farm house's `slowAt` passes the real `dayIndex` and the **override `dayOfYear`** to `weatherAt`, so the seed and blocks are the real day's while the kinds are drawn with the override day's season and the temperature uses its mean. A refit must keep the numbers, so the module does what `slowAt` does; the test finds a moment where that weather, the override date's own seed and the plain real weather all differ. I changed the two sentences of 10.2 and the `createWorld` signature in the PR; say if that is not what you meant. Also check: (1) the rain of the next row (13:19 holds the 14:00 row; at 14:00 exactly it is the 15:00 row), the blend by the minute, the snow rule, the coverage `[first row, last row)` and the two-hour gap; (2) `today`: the 24 hours of the computer's local day, `kind` at the local noon (my choice); (3) `now()` caching by the clock's ms and the table's identity (the connector must give a new array when the table changes). `npm run verify -- --quick` green (78 files / 846 unit).
 
+### W-102: review PR 125 (`pr-template`): a shorter pull request template (docs, one file)
+
+`.github/PULL_REQUEST_TEMPLATE.md` already existed; seven proof checkboxes become three (they repeated `CLAUDE.md`, "Proofs after every PR"), and the review line now says the review is a `[Mac]` or `[Win]` comment on the PR. The review goes on the PR as a `[Mac]` comment. Please check that nothing you rely on was dropped (the Mac window picture's two known hashes were named in the old template; they are in `docs/STATUS.md`).
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -217,4 +221,4 @@ Please check: (1) the mapping table against your 10.2 and the plan: rain 0, 0.5,
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-101 (M ids are the Mac's).
+Highest ids used: W-102 (M ids are the Mac's).
