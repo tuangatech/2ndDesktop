@@ -12,7 +12,7 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 
 **Reviews:** `reviews/` holds dated reviews of the code and the design, with the findings and what became of each (the first: `reviews/2026-11-25-host-security-review.md`).
 
-**The archive:** `reference/README.md` says what an old name, number or path in a comment means; `reference/fishtank-v1/` holds the old Fish Tank spec, plans and measurements.
+**The old documents:** the Fish Tank spec, plans and measurement notes that were kept in `reference/fishtank-v1/` were removed (DEC-86); they stay in the git history (`git log --diff-filter=D -- docs/reference`), and what still mattered is in `platform/05` and in `scenes/fishtank/DESIGN.md`.
 
 ## Platform (5 documents)
 
