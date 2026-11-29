@@ -1,3 +1,6 @@
+// The parity tests below compare the module with the farm house's own files in `scenes/farmhouse/game/`. They exist only while
+// both copies do: the refit of the farm house (v0.3, step V5b) deletes them with its copy, and the hash of its `view()` output
+// over the same grid takes their place.
 import { describe, expect, it } from 'vitest';
 import {
   FULL_WIND_MS,
@@ -90,6 +93,18 @@ describe('amounts and units', () => {
     expect(amountsOf({ ...base, kind: 'snow', cloud: 7 }).cloud).toBe(1);
   });
 
+  it('a hole in the data is a calm 0 and never a downpour or a NaN (the last line of defence)', () => {
+    for (const bad of [NaN, undefined, null, Infinity, -Infinity]) {
+      const a = amountsOf({ kind: 'rain', cloud: bad, precipMmH: bad, windMs: bad, tempC: 5 });
+      expect(a.precipitation).toBe(0);
+      expect(a.wind).toBe(0);
+      expect(a.cloud).toBe(0);
+      expect(precipitationAmount(bad)).toBe(0);
+      expect(windAmount(bad)).toBe(0);
+    }
+    expect(amountsOf({ kind: 'rain' })).toMatchObject({ cloud: 0, precipitation: 0, wind: 0 });
+  });
+
   it('units and amounts are inverse of each other (within one rounding step) below the full values', () => {
     for (let mm = 0; mm <= 7.6; mm += 0.1) {
       expect(precipitationMm(precipitationAmount(mm))).toBeCloseTo(mm, 9);
@@ -111,7 +126,7 @@ describe('amounts and units', () => {
       expect(w.tempC).toBe(w.temperature);
       expect(w.precipMmH).toBeCloseTo(precipitationMm(w.precipitation), 12);
       expect(w.windMs).toBeCloseTo(w.wind * FULL_WIND_MS, 12);
-      expect(Number.isInteger(w.windDeg) && w.windDeg >= 0 && w.windDeg < 360).toBe(true);
+      expect(Number.isFinite(w.windDeg) && w.windDeg >= 0 && w.windDeg < 360).toBe(true);
       expect(w.storminess).toBe(storminess(plain));
       // The units give the same amounts back (the rain within one rounding step).
       const back = amountsOf({
@@ -129,6 +144,32 @@ describe('amounts and units', () => {
 
 describe('the simulation as a curve', () => {
   const when = (dayIndex, dayOfYear, minuteOfDay) => ({ dayIndex, dayOfYear, minuteOfDay });
+
+  it('the wind direction turns the short way over the first 30 minutes of a block and never snaps', () => {
+    const jump = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
+    let biggest = 0;
+    const settled = new Set();
+    for (const seed of [1, 20_261_129]) {
+      for (let day = 0; day < 6; day++) {
+        let last = null;
+        for (let minute = 0; minute < 1440; minute += 1) {
+          const dayIndex = 20_000 + day + Math.floor(minute / 1440);
+          const m = minute % 1440;
+          const w = simulatedWeather(seed, when(dayIndex, 100 + day, m), 33.7);
+          if (last !== null) biggest = Math.max(biggest, jump(last, w.windDeg));
+          if (m % 240 === 100) settled.add(w.windDeg);
+          last = w.windDeg;
+        }
+      }
+    }
+    // One minute moves at most the steepest part of the S curve over the longest turn: 180 degrees in 30 minutes, 1.5 x 6.
+    expect(biggest).toBeLessThan(15);
+    expect(settled.size).toBeGreaterThan(10);
+    // Across midnight too (the block before is the last one of the day before).
+    const before = simulatedWeather(7, when(20_000, 100, 1439), 33.7).windDeg;
+    const after = simulatedWeather(7, when(20_001, 101, 0), 33.7).windDeg;
+    expect(jump(before, after)).toBeLessThan(15);
+  });
 
   it('the same inputs give the same weather, and another seed gives another year', () => {
     const a = when(20_000, 100, 700);

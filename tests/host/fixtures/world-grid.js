@@ -27,10 +27,13 @@ export const DATES = [
 /** Minutes after local midnight: midnight, inside the first half hour of a block, early, the 13:19 of the Mac's example,
  *  evening, and the last minute of the day. */
 export const MINUTES = [0, 29.5, 360, 799, 1080, 1439.5];
-/** Atlanta (the default place, north) and Sydney (south). */
+/** Atlanta (the default place, north), Sydney (south), Tromso (the clamp of the shift, polar day and night) and Singapore
+ *  (near the equator, where a latitude of 0 and up counts as north). */
 export const PLACES = [
   { name: 'Atlanta', latitude: 33.7, longitude: -84.4 },
   { name: 'Sydney', latitude: -33.9, longitude: 151.2 },
+  { name: 'Tromso', latitude: 69.6, longitude: 18.9 },
+  { name: 'Singapore', latitude: 1.3, longitude: 103.8 },
 ];
 export const SEEDS = [1, 20_261_129];
 

@@ -29,3 +29,9 @@ export const smooth = (t) => {
 };
 
 export const lerp = (a, b, t) => a + (b - a) * t;
+
+/** The direction between two bearings in degrees, the short way round (0 to 360). */
+export function lerpBearing(a, b, t) {
+  const diff = ((((b - a) % 360) + 540) % 360) - 180;
+  return (((a + diff * t) % 360) + 360) % 360;
+}
