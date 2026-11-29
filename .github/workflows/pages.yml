@@ -1,0 +1,59 @@
+name: Download page
+
+# Makes the download page (GitHub Pages) again each time a Release is PUBLISHED (a draft does not start it), so the two
+# buttons always point at the files of the newest published release. The page and the two update feeds are the whole
+# site. The feeds are copied here because `releases/latest` skips pre-releases, and every release of the preview years
+# is one (DEC-87): a fixed address under `releases/latest/download/` would answer "not found" until the signed release.
+#
+# The repository setting: Settings, Pages, Source = GitHub Actions (the owner sets it; platform/03 3.2).
+# The actions are pinned by commit (the version is in the comment). The tag name goes through an environment variable.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The tag of a published release (for example v0.3.0)'
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  page:
+    name: Make and deploy the page
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url,isPrerelease,isDraft,assets > release.json
+          node -e "const r=JSON.parse(require('fs').readFileSync('release.json','utf8')); if (r.isDraft) { console.error('The release is a draft.'); process.exit(1); }"
+          mkdir site
+          node scripts/download-page.mjs release.json site
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'latest.yml' --pattern 'latest-mac.yml' --dir site
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
