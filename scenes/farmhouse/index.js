@@ -145,7 +145,11 @@ export default async function create(host) {
     for (const a of motion.animals) herd.get(a.id)?.settle(a);
   };
   let lastMs = null;
-  /** A jump of the clock (the dev kit, a shot, the computer's clock set) in either direction is settled like a pause. */
+  /**
+   * A jump of the clock (the dev kit, a shot, the computer's clock set) in either direction is settled like a pause.
+   * The dev kit's x3600 speed is 120 s of clock a frame, so every frame settles and the legs do not animate there
+   * (x600 is 20 s a frame and does not); the animals move by minutes a frame at that speed anyway.
+   */
   const JUMP_MS = 60_000;
 
   /** Works out the view of a moment: the slow part at most once a second of clock time, the motion every frame. */
