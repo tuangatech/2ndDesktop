@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { WINDOW_RECTS } from '../art/house.js';
 import {
+  HOLLY_PLACES,
+  STEM_HEIGHT,
+  TULIP_BEDS,
   TULIP_COLOURS,
+  TULIP_SIZE,
   hollyBerriesPicture,
   hollyPicture,
   hollySnowPicture,
@@ -80,5 +85,30 @@ describe('the garden art', () => {
     }
     const flowers = new Set(TULIP_COLOURS.map((_, i) => JSON.stringify(tulipFlowerPicture(i).ops)));
     expect(flowers.size).toBe(4);
+  });
+});
+
+describe('the garden stands clear of the lit windows', () => {
+  // The lit windows are drawn over the grade, so over anything that reaches them: a bush or a tulip must stay below the glass.
+  const LOWEST_GLASS = Math.max(...Object.values(WINDOW_RECTS).map((r) => r.y + r.h)) + 5; // with the glow
+
+  it('keeps each holly off every window it stands under or beside', () => {
+    for (const { x, y, size } of HOLLY_PLACES) {
+      const left = x - 31 * size;
+      const right = x + 31 * size;
+      for (const [id, r] of Object.entries(WINDOW_RECTS)) {
+        const overlapsAcross = right > r.x - 5 && left < r.x + r.w + 5;
+        const overlapsDown = y - 42 * size < r.y + r.h + 5;
+        expect(overlapsAcross && overlapsDown, `holly at ${x} and window ${id}`).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the tulips below the glass, and short', () => {
+    // The top of the tallest: the stem and the cup (12 units high), the largest size, the lowest foot at y 588.
+    const top = 588 - (STEM_HEIGHT + 12) * TULIP_SIZE * 1.15;
+    expect(top).toBeGreaterThanOrEqual(LOWEST_GLASS - 1);
+    expect((STEM_HEIGHT + 12) * TULIP_SIZE * 1.15).toBeLessThan(40);
+    expect(TULIP_BEDS.length).toBe(1);
   });
 });

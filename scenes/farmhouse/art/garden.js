@@ -6,6 +6,18 @@ import { makePicture } from './draw.js';
 
 const RESOLUTION = 2;
 
+/** The tulips: about 27 units tall with the flower (the porch door is 60): the owner asked twice for smaller ones with shorter stems (DEC-81). */
+export const TULIP_SIZE = 0.95;
+export const STEM_HEIGHT = 20;
+/** The bed (design units, along the foot of the foundation, left of the porch steps) and how many tulips it holds. */
+export const TULIP_BEDS = Object.freeze([{ from: 868, to: 1004, count: 12 }]);
+/** The holly bushes: where their foot is and how large. They stand clear of the lit windows (x 935 to 975 and 1127 to 1167, down to y 553 with the glow), which are drawn over the grade and so over any bush that reaches them (the owner, 2026-11-28). */
+export const HOLLY_PLACES = Object.freeze([
+  { x: 895, y: 584, size: 1.0 },
+  { x: 1214, y: 584, size: 1.1 },
+  { x: 1288, y: 583, size: 1.0 },
+]);
+
 const oval = (x, y, rx, ry, fill, extra = {}) => ({ t: 'ellipse', x, y, rx, ry, fill, ...extra });
 const poly = (points, fill) => ({
   t: 'path',
@@ -21,14 +33,14 @@ export const TULIP_COLOURS = Object.freeze([
   ['#8d52b0', '#6a3a8a'],
 ]);
 
-/** A tulip's stem and its two long leaves, in its own space: the foot at the origin, standing 28 units high. */
+/** A tulip's stem and its two long leaves, in its own space: the foot at the origin, standing 20 units high. */
 export function tulipStemPicture() {
   const green = '#5d8a3e';
   const dark = '#46702d';
   const ops = [
     {
       t: 'path',
-      d: 'M 0 0 L 0 -28',
+      d: 'M 0 0 L 0 -20',
       stroke: green,
       width: 1.6,
       cap: 'round',
@@ -36,23 +48,23 @@ export function tulipStemPicture() {
     poly(
       [
         [0.5, 0],
-        [-6.5, -7],
-        [-6, -13],
-        [-1, -6],
+        [-5, -5],
+        [-4.5, -9.5],
+        [-1, -4.5],
       ],
       dark,
     ),
     poly(
       [
         [-0.5, 0],
-        [6.5, -6],
-        [6, -12],
-        [1, -5],
+        [5, -4.5],
+        [4.5, -9],
+        [1, -3.5],
       ],
       green,
     ),
   ];
-  return makePicture({ x: -9, y: -28, width: 18, height: 29, resolution: RESOLUTION }, ops);
+  return makePicture({ x: -9, y: -20, width: 18, height: 21, resolution: RESOLUTION }, ops);
 }
 
 /** A tulip's flower, in its own space: the stem's top (the foot of the cup) at the origin. Open: the petals spread. */

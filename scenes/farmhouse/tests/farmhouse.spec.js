@@ -190,7 +190,7 @@ test.describe('the farm house scene', () => {
       const spring = await garden('spring');
       expect(spring.tulips).toBeGreaterThan(5);
       expect(spring.open).toBeGreaterThan(5);
-      // A flower is a few units wide (a cup of about 12 on a stem of 28), not as wide as the bed's spacing.
+      // A flower is a few units wide (a cup of about 12 on a stem of 20), not as wide as the bed's spacing.
       expect(spring.flowerWidth).toBeGreaterThan(8);
       expect(spring.flowerWidth).toBeLessThan(20);
       expect(spring.berries).toBe(0);
