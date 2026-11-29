@@ -1,4 +1,4 @@
-// Layout of the tank for any width and height (tech design 3.8, FR-63). Pure functions, no drawing.
+// Layout of the tank for any width and height. Pure functions, no drawing.
 // One unit is height / 320, so the default 480 x 320 window has a unit of 1 and every size and speed
 // in the scene is a number of units.
 
@@ -57,7 +57,7 @@ export function slotCountFor(aspect) {
 const GOLDEN = 0.6180339887498949;
 
 /**
- * Decoration layout from the tank seed (FR-41). Same seed and aspect give the same result. Slots are made
+ * Decoration layout from the tank seed. Same seed and aspect give the same result. Slots are made
  * one after another and do not depend on the aspect, so a wider tank only adds slots at the end.
  *
  * @param {number} seed

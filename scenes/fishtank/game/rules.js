@@ -28,14 +28,14 @@ import { config } from './config.js';
  */
 /** @typedef {{localPlayerId: string, tank: Tank, fish: Fish[]}} TankState */
 
-/** The stage is always derived from points and never stored (FR-11). */
+/** The stage is always derived from points and never stored. */
 export function stageOf(points, cfg = config) {
   if (points >= cfg.growth.adultAt) return 'adult';
   if (points >= cfg.growth.juvenileAt) return 'juvenile';
   return 'fry';
 }
 
-/** Size as a fraction of the adult size: 50% at 0 points, 100% from 400 points, smooth in between (FR-12). */
+/** Size as a fraction of the adult size: 50% at 0 points, 100% from 400 points, smooth in between. */
 export function sizeOf(points, cfg = config) {
   const { fryScale, adultAt } = cfg.growth;
   const p = Math.min(Math.max(points, 0) / adultAt, 1);
@@ -58,9 +58,9 @@ export function floatingCap(state, cfg = config) {
 }
 
 /**
- * Pellets that appeared since `pelletsUpdatedAt` (FR-1, FR-2). None appear while `cap` pellets or more float
+ * Pellets that appeared since `pelletsUpdatedAt`. None appear while `cap` pellets or more float
  * (`floatingCap`; `maxFloating` when not given). A full tank banks nothing: when the tank is full afterwards the
- * timer restarts at `now`. A clock that went backwards re-anchors to `now` (D9). `lost` counts the pellets that
+ * timer restarts at `now`. A clock that went backwards re-anchors to `now`. `lost` counts the pellets that
  * did not fit.
  */
 export function settlePellets(tank, now, cfg = config, cap = cfg.pellets.maxFloating) {
@@ -89,7 +89,7 @@ export function settleFish(fish, now, cfg = config) {
   return recent.length === fish.mealsAt.length ? fish : { ...fish, mealsAt: recent };
 }
 
-/** True when the fish has had no food for more than 36 hours; a never-fed fish counts from its creation (D10). */
+/** True when the fish has had no food for more than 36 hours; a never-fed fish counts from its creation. */
 export function isDrowsy(fish, now, cfg = config) {
   return now - (fish.lastFedAt ?? fish.createdAt) > cfg.drowsy.afterMs;
 }
@@ -99,7 +99,7 @@ export function canEat(fish, now, cfg = config) {
   return recentMeals(fish, now, cfg).length < cfg.meals.perFishPerDay;
 }
 
-/** Eggs waiting: one for every 12 pellets fed, minus the ones already hatched (FR-17). */
+/** Eggs waiting: one for every 12 pellets fed, minus the ones already hatched. */
 export function eggsAvailable(tank, cfg = config) {
   return Math.max(0, Math.floor(tank.totalFed / cfg.eggs.pelletsPerEgg) - tank.eggsClaimed);
 }
@@ -118,7 +118,7 @@ export function settleState(state, now, cfg = config) {
   };
 }
 
-/** Moves up to `count` floating pellets to the stash (FR-4, FR-5). */
+/** Moves up to `count` floating pellets to the stash. */
 export function collect(state, count, now, cfg = config) {
   const settled = settleState(state, now, cfg);
   const { floatingPellets, stash } = settled.tank;
@@ -141,7 +141,7 @@ export function collect(state, count, now, cfg = config) {
 }
 
 /**
- * Feeds one pellet from the stash to a fish (FR-6 to FR-9). The economy is committed here (D1). Fails with
+ * Feeds one pellet from the stash to a fish. The economy is committed here. Fails with
  * `unknown_fish`, `stash_empty`, or `enough_today` when the fish has had its meals for the last 24 hours.
  */
 export function feed(state, fishId, now, cfg = config) {
@@ -170,7 +170,7 @@ export function feed(state, fishId, now, cfg = config) {
   };
 }
 
-/** Hatches a waiting egg into `newFish` (built by the caller from the seeded generator) (FR-17, FR-18). */
+/** Hatches a waiting egg into `newFish` (built by the caller from the seeded generator). */
 export function hatchEgg(state, newFish, now, cfg = config) {
   const settled = settleState(state, now, cfg);
   if (eggsAvailable(settled.tank, cfg) < 1) return { ok: false, reason: 'no_egg' };
@@ -190,7 +190,7 @@ export function hatchEgg(state, newFish, now, cfg = config) {
 export const newId = (rng) =>
   Array.from({ length: 4 }, () => rng.int(0, 0xffffffff).toString(16).padStart(8, '0')).join('');
 
-/** A new fry with its own seed (FR-17). The species is random unless given. */
+/** A new fry with its own seed. The species is random unless given. */
 export function newFish(now, rng, speciesIds, species = rng.pick(speciesIds)) {
   return {
     id: newId(rng),
@@ -203,7 +203,7 @@ export function newFish(now, rng, speciesIds, species = rng.pick(speciesIds)) {
   };
 }
 
-/** The first-launch state: 2 fry of different species, 4 floating pellets, an empty stash (FR-16). */
+/** The first-launch state: 2 fry of different species, 4 floating pellets, an empty stash. */
 export function newTankState(now, rng, speciesIds, cfg = config) {
   const first = rng.pick(speciesIds);
   const others = speciesIds.filter((id) => id !== first);
@@ -226,7 +226,7 @@ export function newTankState(now, rng, speciesIds, cfg = config) {
   };
 }
 
-/** What the tray menu and the HUD show, computed from the stored values and the clock (FR-61). */
+/** What the tray menu and the HUD show, computed from the stored values and the clock. */
 export function summarize(state, now, cfg = config) {
   const settled = settleState(state, now, cfg);
   const eaters = settled.fish.filter((fish) => canEat(fish, now, cfg)).length;

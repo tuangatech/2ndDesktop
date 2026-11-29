@@ -1,4 +1,4 @@
-// Fish react to the mouse pointer (FR-49, D26, tech design 3.3). The decisions are pure functions so they can be
+// Fish react to the mouse pointer. The decisions are pure functions so they can be
 // unit-tested; Fish.js only applies them. A reaction changes movement and never calls the repository.
 //
 // Times are in seconds of scene time, distances in pixels of the tank; `unit` is height / 320 (layout.js).
@@ -19,7 +19,7 @@ const setVelocity = (out, x, y, maxSpeed) => {
 
 export const NO_REACTION = Object.freeze({ state: 'none', since: 0, cooldownUntil: 0 });
 
-/** About 6 in 10 fish are curious, the rest shy. Derived from the seed, so nothing is saved (FR-49). */
+/** About 6 in 10 fish are curious, the rest shy. Derived from the seed, so nothing is saved. */
 export function personalityOf(seed, curiousShare = 0.6) {
   return makeRng((seed ^ 0x9e3779b1) >>> 0).next() < curiousShare ? 'curious' : 'shy';
 }

@@ -17,10 +17,10 @@ contextBridge.exposeInMainWorld('desktop2', {
   reportError: (text) => ipcRenderer.send('diag:error', String(text).slice(0, 2000)),
   // The tank is built and running; the main process counts 10 stable seconds before it trusts a desktop attach.
   reportReady: (info) => ipcRenderer.send('scene:ready', { name: String(info?.name ?? '') }),
-  // A click or key press in the window (the usage log counts minutes with activity, NFR-7).
+  // A click or key press in the window (the usage log counts minutes with activity).
   reportActivity: () => ipcRenderer.send('diag:activity'),
   reportNote: (text) => ipcRenderer.send('diag:note', String(text).slice(0, 2000)),
-  // The saved progress of the scene, one record per scene id (docs/03-platform-design.md section 5). No call carries an
+  // The saved progress of the scene, one record per scene id. No call carries an
   // id: the records are always those of the scene the main process assigned to this page (docs/platform/02 section 4).
   loadRecord: () => ipcRenderer.invoke('record:load', generation),
   saveRecord: (record) => ipcRenderer.send('record:save', record, generation),

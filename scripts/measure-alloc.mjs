@@ -1,6 +1,6 @@
 // Measures how much memory one frame of the tank allocates (short-lived objects the garbage collector must clean
 // up), with V8's sampling heap profiler. It drives `fishtank.update(1/30)` directly with the drawing loop stopped,
-// so the numbers do not depend on the display or the frame rate. See docs/perf-notes.md, "Garbage per frame".
+// so the numbers do not depend on the display or the frame rate. See `docs/platform/05` section 4.3.
 // Usage (after `npm run build`; build with `npx vite build --minify false` to see real function names):
 //   npm run measure:alloc -- [frames] [fish] [--top]
 //   npm run measure:alloc                  1800 frames, 8 fish

@@ -14,7 +14,7 @@ const remove = (dir) => {
   }
 };
 
-test.describe('the safe start (FR-64)', () => {
+test.describe('the safe start', () => {
   test('the first launch opens a window and remembers it', async () => {
     const dataDir = makeDataDir();
     try {

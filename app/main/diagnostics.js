@@ -1,4 +1,4 @@
-// "Copy diagnostics" (FR-36, NFR-7): a text the player can paste into a message. It must never contain the home
+// "Copy diagnostics": a text the player can paste into a message. It must never contain the home
 // folder or the user name, so everything goes through `sanitize`. Plain Node (no Electron), so it is unit-tested.
 
 import { PRODUCT_NAME } from './product.js';
@@ -88,7 +88,7 @@ export function shortenPaths(text) {
 }
 
 /**
- * The text copied to the clipboard (NFR-7). Every part is optional; the whole text is sanitized.
+ * The text copied to the clipboard. Every part is optional; the whole text is sanitized.
  * @param {{appInfo: object, mode: string,
  *          display?: {width: number, height: number, scale: number},
  *          displays?: {width: number, height: number, scale: number, primary?: boolean}[],

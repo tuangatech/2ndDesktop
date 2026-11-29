@@ -1,6 +1,6 @@
 // The far reef: soft, low-contrast silhouettes that stand behind everything and give the water depth (like the
 // blurry distant reef in an aquarium picture). Pure functions, no drawing: they turn the tank seed and the layout
-// into polygons, and TankScene fills them. Everything is sized in units (FR-63) and measured from the left edge,
+// into polygons, and TankScene fills them. Everything is sized in units and measured from the left edge,
 // so a wider tank only shows more of the same reef (ridges and blades) and never stretches it.
 
 import { makeRng } from '../../../shared/rng.js';

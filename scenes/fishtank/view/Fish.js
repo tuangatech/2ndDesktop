@@ -1,4 +1,4 @@
-// One fish (plan Step 3; FR-11 to FR-14, FR-21, FR-42, FR-45 to FR-47).
+// One fish.
 // Three MeshRope layers (tail and fins, body, accent stripe) share one array of points, so each can take its
 // own tint. A sine wave runs along the points from head to tail; the whole fish pitches towards its direction.
 import { Container, MeshRope, Point } from 'pixi.js';
@@ -152,7 +152,7 @@ export class Fish {
     }
   }
 
-  /** Bubbles and a small swell when the fish reaches a new stage (FR-14). */
+  /** Bubbles and a small swell when the fish reaches a new stage. */
   playStageEffect() {
     const u = this.layout.unit;
     const len = this.adultLengthPx * this.size;
@@ -183,7 +183,7 @@ export class Fish {
     this.applyTransform();
   }
 
-  /** A click on the fish (window mode): a short wiggle (FR-48). It changes no game numbers. */
+  /** A click on the fish (window mode): a short wiggle. It changes no game numbers. */
   poke() {
     this.wiggleTimer = Math.max(this.wiggleTimer, visual.touch.pokeSeconds);
   }
@@ -256,7 +256,7 @@ export class Fish {
     const swim = layout.swim;
     this.time += dt;
 
-    // Size follows the points smoothly (FR-12); the palette blends after a stage change (FR-13).
+    // Size follows the points smoothly; the palette blends after a stage change.
     this.size += (sizeOf(this.points) - this.size) * Math.min(1, dt * cfg.sizeSmoothing);
     if (this.fade < 1) {
       this.fade = Math.min(1, this.fade + dt / cfg.fadeInSeconds);
@@ -274,7 +274,7 @@ export class Fish {
     let maxSpeed = baseSpeed;
     let area = swim;
     const food = this.currentFood();
-    // The pointer: a curious fish comes over, a shy one swims off (FR-49). Eating always comes first.
+    // The pointer: a curious fish comes over, a shy one swims off. Eating always comes first.
     if (env.pointer) {
       const input = s.reactionInput;
       input.pos = this.pos;
@@ -307,7 +307,7 @@ export class Fish {
         const virtualMouth = s.virtualMouth;
         virtualMouth.x = this.pos.x + offset.x;
         virtualMouth.y = this.pos.y + offset.y;
-        // The lowest speed that still gets every queued pellet before it lands (a little faster than usual, FR-47).
+        // The lowest speed that still gets every queued pellet before it lands (a little faster than usual).
         const steps = s.steps;
         steps[0] = baseSpeed * cfg.chaseSpeed;
         steps[1] = baseSpeed * 1.9;
@@ -368,7 +368,7 @@ export class Fish {
         maxSpeed = reacting.maxSpeed;
       } else {
         // Wander: swim to a random point of the tank that changes every few seconds, so the paths run
-        // sideways and diagonally, up and down (FR-45).
+        // sideways and diagonally, up and down.
         this.hopTimer -= dt;
         const toHop = hypot(this.hop.x - this.pos.x, this.hop.y - this.pos.y);
         if (this.hopTimer <= 0 || toHop < 10 * u) {
@@ -418,7 +418,7 @@ export class Fish {
     const flipStep = (2 / cfg.flipSeconds) * dt;
     this.faceScale += clamp(this.faceSign - this.faceScale, -flipStep, flipStep);
 
-    // Tilt up when climbing and down when diving (FR-45), limited and smoothed.
+    // Tilt up when climbing and down when diving, limited and smoothed.
     const limitAngle = (cfg.pitchMaxDegrees * Math.PI) / 180;
     const angle = Math.atan2(this.vel.y, Math.max(Math.abs(this.vel.x), baseSpeed * 0.05));
     const pitchTarget = clamp(this.faceSign * angle, -limitAngle, limitAngle);
@@ -461,7 +461,7 @@ export class Fish {
     }
   }
 
-  /** Writes the rope points: a sine wave from head to tail with more swing towards the tail (FR-42). */
+  /** Writes the rope points: a sine wave from head to tail with more swing towards the tail. */
   layoutWave(phase, strength) {
     const { amplitude, wavelength, tailBoost } = this.species.wave;
     const n = this.ropePoints.length;

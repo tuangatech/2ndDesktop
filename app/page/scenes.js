@@ -1,4 +1,4 @@
-// The scenes the app knows (platform plan Step 1): every folder `scenes/<id>/` with a `scene.json` and an `index.js`.
+// The scenes the app knows: every folder `scenes/<id>/` with a `scene.json` and an `index.js`.
 // Vite lists them at build time, so a packed app needs no file access, and a scene is loaded only when it is chosen.
 
 export const DEFAULT_SCENE = 'fishtank';

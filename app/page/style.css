@@ -27,7 +27,7 @@ body {
   transition: opacity 0.3s ease-out;
 }
 
-/* The strip belongs to window mode only; desktop mode shows no HTML at all (D31). */
+/* The strip belongs to window mode only; desktop mode shows no HTML at all. */
 #strip {
   position: fixed;
   top: 0;
@@ -70,7 +70,7 @@ html[data-mode='desktop'] #strip {
   background: rgba(255, 255, 255, 0.2);
 }
 
-/* The HUD belongs to window mode too (D31). It lets clicks through to the canvas except on the label. */
+/* The HUD belongs to window mode too. It lets clicks through to the canvas except on the label. */
 #hud {
   position: fixed;
   inset: 0;

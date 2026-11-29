@@ -1,4 +1,4 @@
-// Dropped food (FR-46, FR-47, D17): a pellet appears where the player clicked, sinks slowly and sways. It is
+// Dropped food: a pellet appears where the player clicked, sinks slowly and sways. It is
 // given to the nearest fish, which always eats it, even when it has reached the sand.
 import { Container, Sprite } from 'pixi.js';
 import { ART_SCALE } from './textures.js';
@@ -19,7 +19,7 @@ export class DroppedPellet {
     /** @type {'sinking'|'resting'|'eaten'} */
     this.state = 'sinking';
     this.owner = null;
-    /** The owner's growth points after this meal; shown when the pellet is eaten (D1). */
+    /** The owner's growth points after this meal; shown when the pellet is eaten. */
     this.pointsAfter = 0;
     /** Velocity for the fish's prediction (the sway is small and ignored). */
     this.velocity = { x: 0, y: 0 };
@@ -58,7 +58,7 @@ export class FoodSystem {
 
   /**
    * The fish that has the shortest swim to (x, y), counting the way it has to swim for the pellets it already
-   * has queued, so a busy fish counts as farther away (FR-7).
+   * has queued, so a busy fish counts as farther away.
    * @param {Array<{pos:{x:number,y:number}, foodQueue:object[]}>} fishList
    */
   nearestFish(x, y, fishList) {
@@ -81,8 +81,8 @@ export class FoodSystem {
   }
 
   /**
-   * Drops a pellet at (x, y) for `fish`, which will eat it (FR-47). The meal is already counted in the
-   * repository (D1); `pointsAfter` is the fish's growth points after this meal, shown when it is eaten.
+   * Drops a pellet at (x, y) for `fish`, which will eat it. The meal is already counted in the
+   * repository; `pointsAfter` is the fish's growth points after this meal, shown when it is eaten.
    * Returns the pellet, or null when nothing happens (a click on the sand).
    */
   drop(x, y, fish, pointsAfter) {

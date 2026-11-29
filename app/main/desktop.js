@@ -1,4 +1,4 @@
-// Display mode controller (tech design 3.8, FR-60, FR-64, decisions D27 and D29).
+// Display mode controller.
 // Desktop mode: the tank fills the primary display, behind the icons and all windows.
 // Window mode: a small frameless window.
 // Switching re-creates the window, which is simpler and safer than re-parenting a live one.
@@ -15,9 +15,9 @@ import { WINDOW_RULES, fitWindowToDisplays, sizeLimitsFor } from './placement.js
 
 // How long the window must be still before its position and size are written to the settings.
 const SAVE_BOUNDS_MS = 500;
-// A desktop attach counts as good when it is still in place this long after the tank was attached and ready (FR-64).
+// A desktop attach counts as good when it is still in place this long after the tank was attached and ready.
 const STABLE_MS = 10_000;
-// Ways to attach a Chromium window to the Windows desktop. The attach test (docs/desktop-spike.md) tries
+// Ways to attach a Chromium window to the Windows desktop. The attach test tries
 // them and the one that works becomes the default.
 const VARIANTS = {
   base: { transparent: true },
@@ -34,7 +34,7 @@ const VARIANTS = {
   'in-workerw+show': { transparent: false, layered: true, parent: 'workerw', showFirst: true },
 };
 // The attach test showed that Chromium only draws in the attached window when it was shown as a normal
-// window first ("+show"). Which of the +show variants is best is confirmed in docs/desktop-spike.md.
+// window first ("+show"). The measurement is in `docs/platform/05` section 5.1.
 const DEFAULT_VARIANT = 'opaque+show';
 const CHECK_MS = 2000;
 // After an Explorer restart the desktop takes a few seconds to come back; the attach is tried again every
@@ -50,12 +50,12 @@ const FAILURE_WINDOW_MS = 60_000;
  * @param {(message: string) => void} deps.log
  * @param {(mode: string, reason?: string) => void} deps.onModeChanged
  * @param {(paused: boolean) => void} [deps.onPausedChanged]  called when the tank starts or stops being paused
- * @param {() => boolean} [deps.getAlwaysOnTop]  the "Always on top" setting (window mode only, FR-20)
+ * @param {() => boolean} [deps.getAlwaysOnTop]  the "Always on top" setting (window mode only)
  * @param {() => boolean} [deps.shouldPauseWhenCovered]  does a covered desktop stop the drawing now? The setting "When the desktop is covered" and the power state decide (cover-policy.js); the default is the quiet one
- * @param {boolean} [deps.startedAtLogin]  the first window is shown without taking focus (NFR-6)
+ * @param {boolean} [deps.startedAtLogin]  the first window is shown without taking focus
  * @param {(result: {ok: boolean, layout?: string, ms?: number, reason?: string}) => void} [deps.onAttachResult]  the outcome of each attach (diagnostics)
- * @param {(state: 'trying' | 'ok') => void} [deps.onDesktopAttempt]  the safe start (FR-64): 'trying' before an attach, 'ok' after it was stable
- * @param {() => ({x: number, y: number, width: number, height: number} | null)} [deps.getWindowBounds]  the remembered window rectangle (FR-19)
+ * @param {(state: 'trying' | 'ok') => void} [deps.onDesktopAttempt]  the safe start: 'trying' before an attach, 'ok' after it was stable
+ * @param {() => ({x: number, y: number, width: number, height: number} | null)} [deps.getWindowBounds]  the remembered window rectangle
  * @param {(bounds: {x: number, y: number, width: number, height: number}) => void} [deps.saveWindowBounds]
  */
 export function createDesktopController({
@@ -84,7 +84,7 @@ export function createDesktopController({
   let quietStart = startedAtLogin;
   let covered = false;
   let lastWinKey = '';
-  // Why the tank is paused (FR-22): 'cover' (a window covers the desktop), 'hidden' (window mode: minimized
+  // Why the tank is paused: 'cover' (a window covers the desktop), 'hidden' (window mode: minimized
   // or hidden), 'locked' (screen locked) and 'asleep' (suspended; app/main/power-pause.js). The renderer is told only when
   // "paused or not" changes.
   const pauseReasons = new Set();
@@ -101,7 +101,7 @@ export function createDesktopController({
   let failures = [];
   // Writes a window rectangle that is still waiting to be saved (before the window goes away without closing).
   let flushBounds = () => {};
-  // Safe start (FR-64): the attach is trusted after the window is in place, the renderer has said it is ready, and
+  // Safe start: the attach is trusted after the window is in place, the renderer has said it is ready, and
   // STABLE_MS have passed without the window being replaced.
   let attachedOk = false;
   let rendererIsReady = false;
@@ -151,7 +151,7 @@ export function createDesktopController({
     target.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   }
 
-  // Window rules (FR-19, D22): 3:2, between 360 x 240 and 1200 x 800 and never larger than the display it is on.
+  // Window rules: 3:2, between 360 x 240 and 1200 x 800 and never larger than the display it is on.
   // Placement is decided once, at launch, by the pure fitWindowToDisplays (app/main/placement.js).
   function windowOptions(testSize) {
     // Screenshots and tests can ask for any size (DESKTOP2_TEST=1 only); the normal rules do not apply.
@@ -200,7 +200,7 @@ export function createDesktopController({
     target.on('resize', later);
     target.on('move', later);
     target.on('moved', limits);
-    // Closing quits the app (FR-19), so the last position is written at once.
+    // Closing quits the app, so the last position is written at once.
     target.on('close', save);
     target.on('closed', () => clearTimeout(timer));
     flushBounds = () => {
@@ -244,12 +244,12 @@ export function createDesktopController({
     lockDown(win);
     if (!testSize) {
       // The 3:2 lock is macOS only: on Windows, setAspectRatio counts the invisible frame of the window (about 8 px)
-      // and the window lost a few pixels at every start. Without it the size round-trips exactly (tech design 3.7).
+      // and the window lost a few pixels at every start. Without it the size round-trips exactly.
       if (isMac) win.setAspectRatio(WINDOW_RULES.ratio);
       settleBounds({ x: options.x, y: options.y, width: options.width, height: options.height });
       trackWindowBounds(win);
     }
-    // Started at login: show the window without taking focus from what the player is doing (NFR-6).
+    // Started at login: show the window without taking focus from what the player is doing.
     const quiet = quietStart;
     quietStart = false;
     win.once('ready-to-show', () => (quiet ? win?.showInactive() : win?.show()));
@@ -588,7 +588,7 @@ export function createDesktopController({
     }
   }
 
-  // FR-20, D20: above other windows in window mode. macOS uses the "floating" level, which stays below full-screen
+  // Above other windows in window mode. macOS uses the "floating" level, which stays below full-screen
   // apps; Windows may show it above them, which the operating system allows. Desktop mode ignores the setting.
   function applyAlwaysOnTop() {
     if (!win || win.isDestroyed() || mode !== 'window') return;

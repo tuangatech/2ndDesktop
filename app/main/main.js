@@ -67,7 +67,7 @@ function log(message) {
 }
 
 const root = path.join(import.meta.dirname, '..', '..');
-// The channel ("release" or "test") comes from package.json; only development and test builds read tuning.json (D25).
+// The channel ("release" or "test") comes from package.json; only development and test builds read tuning.json.
 const channel = (() => {
   try {
     return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).desktop2?.channel;
@@ -80,7 +80,7 @@ if (!devSwitchesAllowed({ packaged: app.isPackaged, channel })) removeDevSwitche
 const devUrl = process.env.VITE_DEV_SERVER_URL;
 const isDev = Boolean(devUrl) || !app.isPackaged;
 
-// Development runs use their own data folder, so they never touch a real save (tech design 14.4).
+// Development runs use their own data folder, so they never touch a real save.
 if (process.env.DESKTOP2_USER_DATA) {
   app.setPath('userData', process.env.DESKTOP2_USER_DATA);
 } else if (isDev) {
@@ -91,7 +91,7 @@ app.setAppUserModelId(APP_ID);
 const userData = app.getPath('userData');
 // The app icon, for the window and the About box. The installed app gets its icon from the .exe and the .icns.
 const appIconPath = path.join(root, 'assets', 'app-icon.png');
-// One file per scene (docs/03-platform-design.md section 5); the tank is the only scene for now (D33).
+// One file per scene; the tank is the only scene for now.
 const records = createRecordStore({
   dir: path.join(userData, 'records'),
   // The error code only: the message holds a file path of the user.
@@ -145,7 +145,7 @@ if (process.env.DESKTOP2_NO_GPU === '1') app.disableHardwareAcceleration();
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
 
-// The local diagnostics log (NFR-7): days, minutes drawn, activity, a sample a minute, errors, start times.
+// The local diagnostics log: days, minutes drawn, activity, a sample a minute, errors, start times.
 const who = () => ({ home: os.homedir(), userName: os.userInfo().username });
 const usage = createUsageLog({
   file: path.join(app.getPath('userData'), 'diagnostics.json'),
@@ -230,7 +230,7 @@ let fallbackNote = null;
 // False when the mode was forced by DESKTOP2_MODE: such a run must not change the player's saved choice.
 let rememberMode = true;
 
-// The tray menu is built from what the scene reports every time it opens (FR-61, D38): the main process asks the
+// The tray menu is built from what the scene reports every time it opens: the main process asks the
 // renderer, waits at most 300 ms, and uses the last answer if the renderer is late. The answer is cleaned before it is
 // used (plain text, at most 60 characters), and only the ids of the last menu are forwarded back to the renderer.
 let lastSceneMenu = null;
@@ -260,7 +260,7 @@ function requestSceneMenu() {
 }
 
 // Desktop mode takes no clicks, so the main process reads the pointer about 10 times a second and sends it to the
-// renderer (FR-49, tech design 3.8). It only runs while the tank is drawn in desktop mode (NFR-1).
+// renderer. It only runs while the tank is drawn in desktop mode.
 let pointerTimer = null;
 let lastPointer;
 function syncPointerPolling() {
@@ -296,7 +296,7 @@ function syncPointerPolling() {
   }, 100);
 }
 
-// Launch at login (FR-37): the real state comes from the operating system, never from a stored copy, and only an
+// Launch at login: the real state comes from the operating system, never from a stored copy, and only an
 // installed app registers itself (a development run would register `electron`). The `--login` argument tells the
 // next start that it was opened at login, so it shows its window without taking focus.
 const LOGIN_ARGS = ['--login'];
@@ -359,7 +359,7 @@ async function describeGpu() {
   }
 }
 
-// "Copy diagnostics" (NFR-7): the text goes to the clipboard, and the menu item says "Copied" for a few seconds.
+// "Copy diagnostics": the text goes to the clipboard, and the menu item says "Copied" for a few seconds.
 let copiedAt = 0;
 async function copyDiagnostics() {
   let logLines = [];
@@ -578,7 +578,7 @@ async function buildMenuTemplate() {
     ...menuHandlers(),
     action: (id) => {
       if (!allowedIds.has(id)) return;
-      usage.activity(); // a tray menu action counts as player activity (NFR-7)
+      usage.activity(); // a tray menu action counts as player activity
       controller.getWindow()?.webContents.send('scene:action', id);
     },
     quit: () => app.quit(),
@@ -618,7 +618,7 @@ app.whenReady().then(async () => {
     onModeChanged: (mode, reason) => {
       fallbackNote = reason ? FALLBACK_NOTE : null;
       log(`mode is now ${mode}${reason ? ` (${reason})` : ''}`);
-      // The mode is remembered for the next launch (FR-60); a forced mode (development, tests) is not.
+      // The mode is remembered for the next launch; a forced mode (development, tests) is not.
       if (rememberMode) settingsStore.setChoices(settingsForMode(mode, reason));
       crashRestart.set(mode === 'desktop');
       syncPointerPolling();
@@ -629,7 +629,7 @@ app.whenReady().then(async () => {
     shouldPauseWhenCovered: () =>
       shouldPauseWhenCovered(readSettings().whenCovered, onBatteryPower()),
     startedAtLogin: startedAtLogin(),
-    // The safe start (FR-64): 'trying' goes to disk before the tank is attached to the desktop, 'ok' once it was stable.
+    // The safe start: 'trying' goes to disk before the tank is attached to the desktop, 'ok' once it was stable.
     onAttachResult: (result) => usage.desktopResult(result),
     onDesktopAttempt: (state) => {
       if (rememberMode) settingsStore.setChoices({ desktopAttempt: state });
@@ -639,7 +639,7 @@ app.whenReady().then(async () => {
     saveWindowBounds: (bounds) => settingsStore.setWindow(bounds),
   });
 
-  // Lock, sleep and suspend pause the tank (FR-22, NFR-1); it catches up when it resumes.
+  // Lock, sleep and suspend pause the tank; it catches up when it resumes.
   wirePowerPause(powerMonitor, controller.setPauseReason);
   // After the computer wakes up or is unlocked a page may answer late: the watch leaves it alone for 30 seconds.
   for (const event of ['resume', 'unlock-screen']) {
@@ -691,7 +691,7 @@ app.whenReady().then(async () => {
   // Lines from the page are limited to 20 a second each (docs/platform/02 section 4); a count of the lines left out
   // follows. What a page sends is cut and cleaned here (`pageLine`), whatever the preload did.
   const limited = (handler, options) => limitHandler(handler, { log, ...options });
-  // The saved progress of a scene (D8, D33): the renderer sends the whole record on every change, main writes it
+  // The saved progress of a scene: the renderer sends the whole record on every change, main writes it
   // after one second of quiet, and `before-quit` writes whatever is still waiting.
   ipcMain.handle('settings:get', () => ({ sound: readSettings().sound }));
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
@@ -745,7 +745,7 @@ app.whenReady().then(async () => {
       refreshAppMenu(); // the Tank menu of the macOS menu bar is named after the scene
     }
     controller.rendererReady();
-    // The time from the start of the process to a running tank (NFR-5), once per start.
+    // The time from the start of the process to a running tank, once per start.
     if (!startupLogged) {
       startupLogged = true;
       usage.startup(process.uptime() * 1000);
@@ -818,7 +818,7 @@ app.on('second-instance', () => {
   }
 });
 
-// Window mode: closing the window quits (D6). Desktop mode: the tray is the only control, so never quit here.
+// Window mode: closing the window quits. Desktop mode: the tray is the only control, so never quit here.
 app.on('window-all-closed', () => {
   if (!controller || controller.quitWhenAllClosed()) app.quit();
 });
@@ -828,7 +828,7 @@ app.on('before-quit', () => {
   pageWatch?.stop();
   usage.stop();
   usage.flush();
-  // A normal quit during the first 10 seconds on the desktop is not a failed attempt (FR-64).
+  // A normal quit during the first 10 seconds on the desktop is not a failed attempt.
   const onQuit = rememberMode ? settingsOnQuit(settingsStore.get()) : null;
   if (onQuit) settingsStore.setChoices(onQuit);
   if (!flushRecordsOnQuit()) log('quitting with an unsaved record');

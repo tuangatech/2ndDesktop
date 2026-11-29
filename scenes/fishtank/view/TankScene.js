@@ -1,8 +1,8 @@
-// The tank scene: every layer container of tech design 3.2 in its final order, including the ones
+// The tank scene: every layer container in its final order, including the ones
 // Phase 2 will fill. Phase 1 leaves surface, light shafts, floor light, shadows and depth shading empty for now.
 //
 // The scene shows the tank that the repository holds and sends the player's actions to it: it never decides a
-// number (D1). Clicks, tray actions and the feed loop all end in the same repository calls.
+// number. Clicks, tray actions and the feed loop all end in the same repository calls.
 import { Container, FillGradient, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { eggsAvailable } from '../game/rules.js';
 import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
@@ -17,7 +17,7 @@ import { backdropShapes } from './backdrop.js';
 import { computeLayout, layoutDecor } from './layout.js';
 import { visual } from './visualConfig.js';
 
-/** What the player is told when something cannot be done (FR-5, FR-7, FR-18). */
+/** What the player is told when something cannot be done. */
 export const MESSAGES = {
   enough_today: 'The fish have eaten enough for today. Come back later!',
   stash_empty: 'No food in the stash',
@@ -41,14 +41,14 @@ export class TankScene {
     this.seed = repository.getState().tank.decorSeed;
     this.time = 0;
     this.tickClock = 0;
-    /** False while nobody can see the tank: actions then change the numbers but skip the animation (FR-22). */
+    /** False while nobody can see the tank: actions then change the numbers but skip the animation. */
     this.visible = true;
     /** The "Feed everyone" loop, or null. */
     this.feeding = null;
     this.pointer = new PointerTracker();
     /** Called with a short text for the player (window mode shows it as a toast). */
     this.onMessage = null;
-    /** @type {{play: (name: string) => unknown}|null} The host's sounds. Only player actions call it (FR-38). */
+    /** @type {{play: (name: string) => unknown}|null} The host's sounds. Only player actions call it. */
     this.sound = null;
     this.layout = null;
     this.sway = [];
@@ -65,7 +65,7 @@ export class TankScene {
       time: 0,
       eat: (fish, pellet) => {
         this.food.consume(pellet);
-        // The meal was counted when the pellet was dropped (D1); the fish grows now. Pellets are eaten nearest
+        // The meal was counted when the pellet was dropped; the fish grows now. Pellets are eaten nearest
         // the sand first, which is not always the order they were dropped in, so growth never goes back.
         fish.setPoints(Math.max(fish.points, pellet.pointsAfter), true);
       },
@@ -188,7 +188,7 @@ export class TankScene {
     for (const record of records) {
       const existing = this.fishes.get(record.id);
       if (existing) {
-        // A meal that is still on its way is shown when the pellet is eaten (D1), not when it is dropped: the
+        // A meal that is still on its way is shown when the pellet is eaten, not when it is dropped: the
         // fish that was just fed keeps its points until then (dropAt gives the pellet the new points).
         const justFed = event?.type === 'feed' && event.fishId === record.id;
         if (existing.foodQueue.length === 0 && !justFed) {
@@ -220,7 +220,7 @@ export class TankScene {
     this.floating.setCollectTarget(point);
   }
 
-  /** Called when the tank becomes visible or hidden. Hiding stops the feed loop; showing catches up (FR-22). */
+  /** Called when the tank becomes visible or hidden. Hiding stops the feed loop; showing catches up. */
   setVisible(visible) {
     if (this.visible === visible) return;
     this.visible = visible;
@@ -261,7 +261,7 @@ export class TankScene {
   }
 
   /**
-   * A click at (x, y) in window mode. The order is fixed (FR-46, plan 5C): an egg or a floating pellet first,
+   * A click at (x, y) in window mode. The order is fixed: an egg or a floating pellet first,
    * then a fish, then the water, where the click drops a pellet.
    */
   click(x, y) {
@@ -277,7 +277,7 @@ export class TankScene {
     return this.dropAt(x, y);
   }
 
-  /** The player clicked a floating pellet: it goes to the stash (FR-4), unless the stash is full (FR-5). */
+  /** The player clicked a floating pellet: it goes to the stash, unless the stash is full. */
   collectPellet(entity) {
     // The clicked pellet is the one that flies to the stash when the count goes down.
     this.floating.pick(entity);
@@ -301,9 +301,9 @@ export class TankScene {
   }
 
   /**
-   * A pellet from the stash at (x, y) for the nearest fish that may still eat (FR-6, FR-7). The numbers change in the
-   * repository right now (D1); the pellet then sinks and the fish eats it. Nothing happens on the sand, with no
-   * fish, when no fish may eat or with an empty stash (FR-46). `fish` gives the pellet to that fish instead, when it
+   * A pellet from the stash at (x, y) for the nearest fish that may still eat. The numbers change in the
+   * repository right now; the pellet then sinks and the fish eats it. Nothing happens on the sand, with no
+   * fish, when no fish may eat or with an empty stash. `fish` gives the pellet to that fish instead, when it
    * may eat (the tray). Returns the result of the repository, or `{ ok: false, reason }`.
    */
   dropAt(x, y, { animate = this.visible, quiet = false, fish: target = null } = {}) {
@@ -350,7 +350,7 @@ export class TankScene {
   }
 
   /**
-   * The tray items "Feed a pellet" and "Feed everyone" (FR-6, D28): the player cannot aim, so the pellet goes to
+   * The tray items "Feed a pellet" and "Feed everyone": the player cannot aim, so the pellet goes to
    * the fish that has waited longest (not one of `skip`) and is dropped just under the surface above it.
    */
   feedOne(options = {}, skip = null) {
@@ -391,7 +391,7 @@ export class TankScene {
     this.feeding = null;
   }
 
-  /** Hatches a waiting egg (FR-17). `egg` is the one that was clicked; the tray hatches the first. */
+  /** Hatches a waiting egg. `egg` is the one that was clicked; the tray hatches the first. */
   hatch(egg = this.eggs.first()) {
     const state = this.repository.getState();
     if (eggsAvailable(state.tank, this.config) < 1) return { ok: false, reason: 'no_egg' };
@@ -411,7 +411,7 @@ export class TankScene {
     return result;
   }
 
-  /** The once-a-second tick: pellets and meals by the clock, and the drowsy look (FR-1, FR-10). */
+  /** The once-a-second tick: pellets and meals by the clock, and the drowsy look. */
   tick() {
     this.repository.tick();
     for (const fish of this.fishes.values()) fish.setDrowsy(this.repository.isDrowsy(fish.id));

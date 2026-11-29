@@ -24,7 +24,7 @@ const dev = params.get('dev') === '1';
 // until `options` is a free bag: the number of fish at the start, species and stages mixed (measurements only).
 const sceneOptions = parseSceneOptions(params.get('options'));
 const fishCount = Number(sceneOptions.fish) || 0;
-// Attach test (docs/desktop-spike.md): a big label and a magenta page background, so what is painted can be told apart.
+// Attach test: a big label and a magenta page background, so what is painted can be told apart.
 const lab = params.get('lab') === '1';
 const variant = params.get('variant') ?? '';
 const tag = params.get('tag') ?? '';
@@ -89,7 +89,7 @@ async function boot() {
     api?.reportError('The graphics context was lost again and again; the scene stays paused.');
   });
 
-  // The host's side of the scene contract (app/page/host.js, D33): the record of the active scene, the clock, the
+  // The host's side of the scene contract (app/page/host.js): the record of the active scene, the clock, the
   // random source, the sound and the HTML area. A scene gets nothing else.
   const clock = createClock(); // the wall clock; the dev kit and the tests move it (clock.js)
   // A record that had to be repaired or replaced is kept next to it as `<scene>-damaged-<time>.json`.
@@ -100,7 +100,7 @@ async function boot() {
         keepCopy: (data) => api.keepRecordCopy(data),
       }
     : { load: async () => ({ status: 'missing' }), save() {} };
-  // Sounds (FR-38): switched by the menu in the main process, which tells the renderer.
+  // Sounds: switched by the menu in the main process, which tells the renderer.
   const sound = new SoundPlayer({ enabled: (await api?.getSettings?.())?.sound !== false });
   api?.onSettingsChanged?.((settings) => sound.setEnabled(settings.sound !== false));
   // The real time of the computer, the place of the weather and the season, and what covers the scene (docs/platform/01
@@ -161,8 +161,8 @@ async function boot() {
     app.stage.addChild(big);
   }
 
-  // Window mode: a click goes to the scene (the tank: an egg or pellet, then a fish, then the water, FR-46) and the
-  // pointer moves the fish (FR-49). Desktop mode takes no clicks (D31); the main process sends the pointer position.
+  // Window mode: a click goes to the scene (the tank: an egg or pellet, then a fish, then the water) and the
+  // pointer moves the fish. Desktop mode takes no clicks; the main process sends the pointer position.
   if (mode === 'window') {
     app.canvas.addEventListener('pointerdown', (event) => {
       if (event.button === 0) scene.click(event.clientX, event.clientY);
@@ -175,7 +175,7 @@ async function boot() {
   } else {
     api?.onPointer?.((point) => (point ? scene.pointer(point.x, point.y) : scene.pointer(null)));
   }
-  // The tray menu (D38, FR-61): the main process asks for the scene's lines and items when the menu opens, and sends
+  // The tray menu: the main process asks for the scene's lines and items when the menu opens, and sends
   // back the id of the item that was chosen.
   // A scene that throws here must not break the menu: the answer is null and the main process uses the last one.
   api?.onMenuRequest(() => {
@@ -207,7 +207,7 @@ async function boot() {
     app.stage.addChild(label);
   }
 
-  // Average frame rate over 10 seconds, reported for the performance notes (NFR-2, NFR-3).
+  // Average frame rate over 10 seconds, reported for the performance notes.
   let frames = 0;
   let windowStart = performance.now();
   app.ticker.add((ticker) => {
@@ -235,7 +235,7 @@ async function boot() {
   };
   addEventListener('resize', syncResolution);
 
-  // Keep the picture sharp when the pixel ratio changes (FR-43), within the desktop cap.
+  // Keep the picture sharp when the pixel ratio changes, within the desktop cap.
   const watchRatio = () => {
     const query = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
     query.addEventListener(
@@ -249,7 +249,7 @@ async function boot() {
   };
   watchRatio();
 
-  // Pause when nobody can see the tank (FR-22). Chromium reports minimized and covered windows as hidden; the main
+  // Pause when nobody can see the tank. Chromium reports minimized and covered windows as hidden; the main
   // process also pauses it (a covered desktop, a locked screen). When it shows again the scene catches up on the
   // time that passed (the tank settles pellets and hunger from the clock).
   let documentHidden = document.visibilityState === 'hidden';
@@ -311,7 +311,7 @@ async function boot() {
       );
     }, 2500);
   }
-  // Minutes of player activity for the usage log (NFR-7): a click or key press, at most one report per 10 seconds.
+  // Minutes of player activity for the usage log: a click or key press, at most one report per 10 seconds.
   // Mouse movement alone does not count.
   let lastActivity = -Infinity;
   for (const type of ['pointerdown', 'keydown']) {

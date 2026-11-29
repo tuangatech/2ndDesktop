@@ -1,4 +1,4 @@
-// A first version of the measurement sampler (tech design 3.7, NFR-1 to NFR-4). It logs the CPU and memory
+// A first version of the measurement sampler. It logs the CPU and memory
 // of all the app's processes now and then. Step 6 replaces it with the diagnostics log (app/main/diagnostics.js).
 import { app } from 'electron';
 

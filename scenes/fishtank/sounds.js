@@ -1,4 +1,4 @@
-// The tank's three sounds (FR-38, D19, D36): recipes for the host's sound engine (app/page/SoundPlayer.js), which
+// The tank's three sounds: recipes for the host's sound engine (app/page/SoundPlayer.js), which
 // makes the voices and the shared room. The scene defines them when it is created and plays them by name, only as an
 // answer to something the player did (a click or a menu action; a test checks that the tick makes none).
 //

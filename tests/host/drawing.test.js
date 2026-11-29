@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_DESKTOP_PIXELS, drawingResolution } from '../../app/page/drawing.js';
 
-// The CPU and memory budgets (spec 7.3, NFR-2 and NFR-4) depend on desktop mode never drawing more than 1600 x 900.
+// The CPU and memory budgets depend on desktop mode never drawing more than 1600 x 900.
 const pixels = (width, height, resolution) => width * resolution * height * resolution;
 
 describe('drawingResolution', () => {

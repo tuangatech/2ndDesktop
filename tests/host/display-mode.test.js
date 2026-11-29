@@ -6,7 +6,7 @@ import {
   settingsOnQuit,
 } from '../../app/main/display-mode.js';
 
-describe('chooseStartMode (the safe start, FR-64)', () => {
+describe('chooseStartMode (the safe start)', () => {
   it('opens a window on the first launch, when nothing is stored', () => {
     expect(chooseStartMode({}, undefined)).toEqual({
       mode: 'window',

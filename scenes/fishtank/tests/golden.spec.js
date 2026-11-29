@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { seededRandomScript } from '../../../scripts/seeded-random.mjs';
 import { launch } from '../../../tests/e2e/helpers.js';
 
-// The golden state hash (platform plan D49): the gate for moving the tank into `scenes/fishtank/` (Step 1). With a
+// The golden state hash: the gate for moving the tank into `scenes/fishtank/` (Step 1). With a
 // fixed seed, the manual clock and a seeded Math.random, a scripted session is run (collect, drop three pellets, Feed
 // everyone, six hours pass, hatch an egg if one is waiting) and the scene is stepped 900 more times (30 seconds of
 // 1/30). Two hashes are taken: one of the saved state and the actions' results (without the time stamps, which follow

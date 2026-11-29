@@ -5,7 +5,7 @@ import { launch, makeDataDir } from './helpers.js';
 
 const readLog = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'diagnostics.json'), 'utf8'));
 
-test.describe('the diagnostics log (NFR-7)', () => {
+test.describe('the diagnostics log', () => {
   test('counts the open, the minutes drawn, activity, samples and the start time', async () => {
     const dataDir = makeDataDir();
     try {

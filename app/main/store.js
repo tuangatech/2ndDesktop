@@ -1,4 +1,4 @@
-// Safe JSON files (plan 5B, tech design 3.4): atomic writes, one backup, damaged files moved aside, and a
+// Safe JSON files: atomic writes, one backup, damaged files moved aside, and a
 // debounced writer. Used for the scene records and, later, the settings and the diagnostics log.
 // Plain Node (no Electron), so it is unit-tested with a temporary folder.
 import fs from 'node:fs';
@@ -67,7 +67,7 @@ export function readJson(file, { now = Date.now } = {}) {
 const MAX_RETRY_MS = 60_000;
 
 /**
- * A writer that saves after `delayMs` of quiet, and at once on `flushSync()` (called on quit, D8).
+ * A writer that saves after `delayMs` of quiet, and at once on `flushSync()` (called on quit).
  * A write can fail (on Windows an antivirus or the search indexer may hold the file for a moment, or the disk is
  * full): the data then stays pending, `onError(error, failures)` is called, and the write is tried again after a
  * growing delay. It never throws, because it runs from a timer in the main process.
@@ -114,7 +114,7 @@ const MAX_KEPT_COPIES = 5;
 const validId = isSceneId; // the one rule for a scene id (scene-id.js)
 
 /**
- * The records of the scenes (docs/03-platform-design.md section 5): one file per scene id in `dir`.
+ * The records of the scenes: one file per scene id in `dir`.
  * Anything that comes from the renderer is checked: the id is a plain slug, the data is a plain object of
  * a sane size.
  */

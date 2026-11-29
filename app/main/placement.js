@@ -1,4 +1,4 @@
-// Window rules and placement for window mode (FR-19, D22, tech design 3.7). Pure functions over plain rectangles,
+// Window rules and placement for window mode. Pure functions over plain rectangles,
 // so they are unit-tested without Electron. All numbers are device-independent pixels, as Electron reports them.
 
 export const WINDOW_RULES = Object.freeze({

@@ -1,4 +1,4 @@
-// The sound engine of the host (FR-38, D19, D36): synthesized with the Web Audio API, short and quiet. No sound files
+// The sound engine of the host: synthesized with the Web Audio API, short and quiet. No sound files
 // are shipped. A scene brings its own sounds as recipes: `define(name, recipe)`, then `play(name)` (work package 7.6;
 // the tank's are in scenes/fishtank/sounds.js). `play` is only ever called from something the player did (a click or
 // a tray action), never from a timer or from the game tick; the scene decides when, and a test checks it. The audio
@@ -7,7 +7,7 @@
 // A recipe is `(voice, at) => void`: it makes one sound from the engine's voices (`partial`, `bubble`, `touch`, `pick`,
 // `random`), starting at the time `at`.
 //
-// How the sounds are made (docs/04, D36):
+// How the sounds are made:
 // - One shared chain, built once with the context: voices go to a dry bus and to a send into a small generated
 //   room (convolution reverb), both into a master gain, a soft low-pass that takes the edge off, and a gentle
 //   compressor that keeps stacked sounds from getting louder than one.

@@ -1,5 +1,4 @@
-// Which display mode the app starts in, and how a bad desktop attach is remembered (FR-60, FR-64, D27, tech design
-// 3.8 "Safe start"). Pure functions over plain settings, so the state machine is unit-tested without Electron.
+// Which display mode the app starts in, and how a bad desktop attach is remembered. Pure functions over plain settings, so the state machine is unit-tested without Electron.
 //
 // Two settings are kept in settings.json:
 //   displayMode    'window' | 'desktop'              what the player last had (no value yet on the first launch)
@@ -12,7 +11,7 @@ export const CHOICES = Object.freeze({
   desktopAttempt: ['trying', 'ok', 'failed'],
 });
 
-/** The tray note when the app started in a window because the last desktop attempt did not finish (FR-64). */
+/** The tray note when the app started in a window because the last desktop attempt did not finish. */
 export const FALLBACK_NOTE = "Couldn't show on the desktop, showing in a window";
 
 /**
@@ -32,7 +31,7 @@ export function chooseStartMode(settings, forced) {
     }
     return { mode: 'desktop', reason: null, remember: true };
   }
-  // The first launch has no stored mode: it opens in a window with the hint (spec section 8).
+  // The first launch has no stored mode: it opens in a window with the hint.
   return { mode: 'window', reason: null, remember: true };
 }
 

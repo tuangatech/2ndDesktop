@@ -1,5 +1,5 @@
-// Pacing simulator (tech design 3.7, plan 5A): plays 30 days of the game for several visit patterns with the
-// shared rules, to check that the numbers keep the promises of the functional spec 7.2.
+// Pacing simulator: plays 30 days of the game for several visit patterns with the
+// shared rules, to check that the numbers keep the promises of `scenes/fishtank/DESIGN.md` section 4 (Pacing).
 // Usage: npm run sim
 // A visit collects every waiting pellet, gives every fish as many pellets as it may take now (the limit of meals in
 // 24 hours, DEC-71), and hatches every egg.

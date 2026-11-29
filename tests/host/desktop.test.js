@@ -307,7 +307,7 @@ describe('desktop mode controller', () => {
     expect(controller.quitWhenAllClosed()).toBe(true);
   });
 
-  it('keeps the window above others only in window mode, and only when the setting is on (FR-20)', async () => {
+  it('keeps the window above others only in window mode, and only when the setting is on', async () => {
     let on = true;
     const controller = makeController({ getAlwaysOnTop: () => on });
     await controller.start('window');
@@ -321,7 +321,7 @@ describe('desktop mode controller', () => {
     expect(created[1].alwaysOnTop).toBeUndefined(); // the tank is behind everything, so no setting
   });
 
-  it('shows the first window without taking focus when the app was started at login (NFR-6)', async () => {
+  it('shows the first window without taking focus when the app was started at login', async () => {
     const controller = makeController({ startedAtLogin: true });
     await controller.start('window');
     created[0].emit('ready-to-show');
@@ -333,7 +333,7 @@ describe('desktop mode controller', () => {
     expect(created[2].shown).toBe('show');
   });
 
-  describe('the safe start of the desktop mode (FR-64)', () => {
+  describe('the safe start of the desktop mode', () => {
     it('says trying before the attach, and ok only after the renderer is ready and 10 stable seconds', async () => {
       const states = [];
       const controller = makeController({ onDesktopAttempt: (state) => states.push(state) });
@@ -403,7 +403,7 @@ describe('desktop mode controller', () => {
     });
   });
 
-  describe('window rules and placement (FR-19)', () => {
+  describe('window rules and placement', () => {
     it('opens in the bottom-right corner on the first launch, in a 3:2 shape with the size limits', async () => {
       const controller = makeController();
       await controller.start('window');

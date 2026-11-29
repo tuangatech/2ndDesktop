@@ -5,7 +5,7 @@ import { launch, makeDataDir } from './helpers.js';
 
 const bounds = ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNormalBounds();
 
-test.describe('window rules and placement (FR-19)', () => {
+test.describe('window rules and placement', () => {
   test('opens at 480 x 320 inside the work area of the display, and has the size limits', async () => {
     const { app, close } = await launch();
     try {
@@ -83,7 +83,7 @@ test.describe('window rules and placement (FR-19)', () => {
       const { bounds: b, area } = result;
       expect(b.x + b.width).toBeLessThanOrEqual(area.x + area.width);
       expect(b.y + b.height).toBeLessThanOrEqual(area.y + area.height);
-      expect(Math.abs(b.width - 600)).toBeLessThanOrEqual(8); // keeps its size (FR-19)
+      expect(Math.abs(b.width - 600)).toBeLessThanOrEqual(8); // keeps its size
       await close();
     } finally {
       try {

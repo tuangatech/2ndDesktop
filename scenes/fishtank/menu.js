@@ -1,4 +1,4 @@
-// What the tank puts in the tray menu (platform plan D38): a status line and a list of items, from the summary of the
+// What the tank puts in the tray menu: a status line and a list of items, from the summary of the
 // tank. The host adds its own items (mode, settings, Quit) and sends the id of a chosen item back to `onMenu`.
 
 /** The status line, for example "2 pellets waiting · 5 in the stash". */
