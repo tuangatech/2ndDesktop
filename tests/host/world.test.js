@@ -18,16 +18,19 @@ function make({
   latitude = ATLANTA,
   seed = 7,
   table = null,
+  zone = 'UTC',
 } = {}) {
-  const state = { now: ms, table };
+  const state = { now: ms, table, latitude };
   const clock = { now: () => state.now };
   const time = createTime({
     clock,
-    readZone: () => 'UTC',
-    latitude: () => latitude,
+    readZone: () => zone,
+    latitude: () => state.latitude,
     longitude: () => -84.4,
   });
-  const place = { get: () => ({ name: 'Test', latitude, longitude: -84.4, source: 'default' }) };
+  const place = {
+    get: () => ({ name: 'Test', latitude: state.latitude, longitude: -84.4, source: 'default' }),
+  };
   const world = createWorld({ clock, time, place, seed, table: () => state.table });
   return { world, state };
 }
@@ -97,7 +100,19 @@ describe('a snapshot with no live data is the simulated world of the farm house'
   });
 });
 
-describe('now() is made once for a moment and a table', () => {
+describe('now() is made once for a moment, a table and a place', () => {
+  it('is a new snapshot when only the place changes and the clock stands still (the dev kit paused)', () => {
+    const { world, state } = make({ ms: Date.UTC(2026, 10, 15, 12, 0) });
+    const atlanta = world.now();
+    expect(atlanta.season.name).toBe('autumn');
+    state.latitude = -33.9;
+    const sydney = world.now();
+    expect(sydney).not.toBe(atlanta);
+    expect(sydney.season.name).toBe('spring');
+    expect(world.now()).toBe(sydney);
+    expect(sydney.today).not.toEqual(atlanta.today);
+  });
+
   it('gives the same object for the same clock and the same table, a new one when either changes', () => {
     const { world, state } = make();
     const a = world.now();
@@ -158,9 +173,52 @@ describe('live weather from the hourly table', () => {
     const { world } = make({ table });
     const rain = world.at(start + 13 * HOUR + 19 * MIN).weather;
     expect(rain.precipMmH).toBe(3);
-    expect(rain.precipitation).toBeCloseTo(0.6 + ((3 - 2.5) / (7.6 - 2.5)) * 0.4, 9);
+    const full = 0.6 + ((3 - 2.5) / (7.6 - 2.5)) * 0.4;
+    // The amount has turned most of the way (19 of the 30 minutes of the fade); the units are the row's exact number.
+    expect(rain.precipitation).toBeGreaterThan(0.5 * full);
+    expect(rain.precipitation).toBeLessThan(full);
+    expect(world.at(start + 13 * HOUR + 30 * MIN).weather.precipitation).toBeCloseTo(full, 9);
+    expect(world.at(start + 13 * HOUR).weather.precipitation).toBe(0);
+    // The units step at the hour (the dry 15:00 row), the amount does not: it starts to turn from the 14:00 row's.
     expect(world.at(start + 14 * HOUR).weather.precipMmH).toBe(0);
+    expect(world.at(start + 14 * HOUR).weather.precipitation).toBeCloseTo(full, 9);
+    expect(world.at(start + 14 * HOUR + 30 * MIN).weather.precipitation).toBe(0);
     expect(world.at(start + 12 * HOUR + 59 * MIN).weather.precipMmH).toBe(0);
+  });
+
+  it('the rain amount is continuous across every full hour of a table with different rain in each row', () => {
+    const mm = [0, 6, 0.2, 0.2, 9, 0, 3, 0.5, 0, 1.5, 0, 0];
+    const { world } = make({ table: rows(start, 12, (i) => ({ precipMmH: mm[i] })) });
+    let last = null;
+    let biggest = 0;
+    let top = 0;
+    for (let t = start; t < start + 11 * HOUR; t += 10_000) {
+      const amount = world.at(t).weather.precipitation;
+      if (last !== null) biggest = Math.max(biggest, Math.abs(amount - last));
+      top = Math.max(top, amount);
+      last = amount;
+    }
+    // The steepest part of the S curve over the widest turn (1 in 30 minutes) is 1.5 / 180 each ten seconds.
+    expect(biggest).toBeLessThan(0.01);
+    expect(top).toBeGreaterThan(0.9);
+  });
+
+  it('a hole in a row is never a downpour: the moments it touches are simulated', () => {
+    for (const bad of [undefined, NaN, null]) {
+      const table = rows(start, 24, (i) => ({ precipMmH: i === 14 ? bad : 0 }));
+      const { world } = make({ table });
+      for (const t of [start + 13 * HOUR + 19 * MIN, start + 14 * HOUR + 5 * MIN]) {
+        const w = world.at(t).weather;
+        expect(w.source).toBe('simulated');
+        expect(Number.isFinite(w.precipitation) && w.precipitation < 1).toBe(true);
+        expect(Number.isFinite(w.tempC) && Number.isFinite(w.windDeg)).toBe(true);
+      }
+      expect(world.at(start + 6 * HOUR).weather.source).toBe('live');
+    }
+    for (const field of ['cloud', 'windMs', 'windDeg', 'tempC']) {
+      const table = rows(start, 24, (i) => ({ [field]: i === 10 ? NaN : 5 }));
+      expect(liveWeatherAt(table, start + 9 * HOUR + 30 * MIN, false)).toBeNull();
+    }
   });
 
   it('carries the amounts of the mapping and the units side by side', () => {
@@ -270,6 +328,43 @@ describe('at(ms, { dayOfYear }): a calendar of its own', () => {
 
 describe('today: the highest and lowest temperature of the computer’s local day', () => {
   const midnight = Date.UTC(2026, 10, 15, 0);
+
+  it('is one value for every moment of a day with a time change, whoever asks first (23 and 25 hours)', () => {
+    const NY = 'America/New_York';
+    // [month, day, hours in the local day, the UTC hour of its noon]: spring forward and fall back of 2026.
+    for (const [month, day, hours, noonUtc] of [
+      [3, 8, 23, 16],
+      [11, 1, 25, 17],
+    ]) {
+      const origin = Date.UTC(2026, month - 1, day - 1);
+      const noon = Date.UTC(2026, month - 1, day, noonUtc);
+      // A row each hour with the temperature of its index: the high minus the low is the hours of the local day minus one.
+      const table = rows(origin, 72, (i) => ({
+        tempC: 5 + i,
+        kind: origin + i * HOUR === noon ? 'rain' : 'cloudy',
+      }));
+      const probe = make({ zone: NY }).world;
+      const moments = [];
+      for (
+        let t = Date.UTC(2026, month - 1, day);
+        t < Date.UTC(2026, month - 1, day + 1, 12);
+        t += 15 * MIN
+      ) {
+        const l = probe.at(t).local;
+        if (l.month === month && l.day === day) moments.push(t);
+      }
+      expect(moments.length).toBe(hours * 4);
+      const days = [false, true].map((backward) => {
+        const { world } = make({ zone: NY, table });
+        const todays = (backward ? [...moments].reverse() : moments).map((t) => world.at(t).today);
+        for (const today of todays) expect(today).toEqual(todays[0]);
+        return todays[0];
+      });
+      expect(days[1]).toEqual(days[0]);
+      expect(days[0].highC - days[0].lowC).toBe(hours - 1);
+      expect(days[0].kind).toBe('rain');
+    }
+  });
 
   it('is the highest and lowest of the 24 hours, simulated where no table is held', () => {
     const { world } = make({ ms: midnight + 9 * HOUR, seed: 3 });

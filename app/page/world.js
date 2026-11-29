@@ -52,12 +52,14 @@ function deepFreeze(value) {
  * @param {{parts: (ms?: number) => object, sun: (ms?: number) => object, nightness: (ms?: number) => number}} options.time  `host.time`
  * @param {{get: () => {latitude: number}}} options.place  `host.place`
  * @param {number} options.seed
- * @param {() => object[]|null} [options.table]  the live hourly table now (see `world/live.js`), or null: simulated
+ * @param {() => object[]|null} [options.table]  the live hourly table now (see `world/live.js`), or null: simulated. The
+ *        connector gives a NEW array whenever the rows change: `now()` knows a change by the identity of the array
  */
 export function createWorld({ clock, time, place, seed, table = () => null }) {
   let lastNow = null;
   let lastNowMs = null;
   let lastNowRows = null;
+  let lastNowPlace = null;
   let lastToday = null;
   let lastTodayKey = null;
   let lastTodayRows = null;
@@ -70,15 +72,20 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
 
   /** The highest and lowest temperature of the local day of `parts`, and the kind at its noon. */
   function todayOf(ms, parts, dayOfYear, latitude, rows, own) {
-    const key = `${dayIndexOf(parts)}|${dayOfYear}|${own}`;
+    const key = `${dayIndexOf(parts)}|${dayOfYear}|${own}|${latitude}`;
     if (lastTodayKey === key && lastTodayRows === rows) return lastToday;
-    const midnight = ms - parts.minuteOfDay * MIN;
+    // The hours of the local day by their wall date, not by an offset from `ms`: a day with a time change has 23 or 25 hours
+    // and `minuteOfDay` counts wall minutes, so the walk starts early enough for either (an hour before the midnight at the
+    // earliest, and 26 hours reach the end of the longest day) and keeps the hours of this date.
+    const first = ms - (parts.minuteOfDay + 60) * MIN;
     let highC = -Infinity;
     let lowC = Infinity;
     let kind = 'clear';
-    for (let hour = 0; hour < 24; hour++) {
-      const at = midnight + hour * HOUR;
+    let noonSeen = false;
+    for (let hour = 0; hour < 26; hour++) {
+      const at = first + hour * HOUR;
       const p = time.parts(at);
+      if (p.year !== parts.year || p.month !== parts.month || p.day !== parts.day) continue;
       const when = {
         dayIndex: dayIndexOf(p),
         dayOfYear: own ? dayOfYear : p.dayOfYear,
@@ -88,7 +95,10 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
       const w = weatherFor(at, p, when, latitude, season, rows, own);
       highC = Math.max(highC, w.tempC);
       lowC = Math.min(lowC, w.tempC);
-      if (hour === 12) kind = w.kind;
+      if (p.hour === 12 && !noonSeen) {
+        kind = w.kind;
+        noonSeen = true;
+      }
     }
     lastTodayKey = key;
     lastTodayRows = rows;
@@ -135,14 +145,17 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
 
   return {
     at,
-    /** The snapshot of the clock's now, made once for each moment and table: a frame asks as often as it likes. */
+    /** The snapshot of the clock's now, made once for each moment, table and place: a frame asks as often as it likes. */
     now() {
       const ms = clock.now();
       const rows = table();
-      if (lastNowMs !== ms || lastNowRows !== rows) {
+      const { latitude, longitude } = place.get();
+      const here = `${latitude}|${longitude}`;
+      if (lastNowMs !== ms || lastNowRows !== rows || lastNowPlace !== here) {
         lastNow = at(ms);
         lastNowMs = ms;
         lastNowRows = rows;
+        lastNowPlace = here;
       }
       return lastNow;
     },
