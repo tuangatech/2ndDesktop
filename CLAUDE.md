@@ -5,7 +5,7 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 ## Read before non-trivial work
 
 - `docs/STATUS.md`: where we are and what is next.
-- `implementation-plan/v<version>.md`: the plan of each version (decisions taken, the steps with their gates, the risks); read the one of the version being worked on.
+- `implementation-plan/v<version>.md`: the plan of each version (decisions taken, the steps with their gates, the risks); read the one of the version being worked on. These are working notes: `docs/` and the DEC log win where they differ. There is no plan of v0.4 yet (the steps in `docs/scenes/shopstreet/DESIGN.md` section 11 are its steps until one is written).
 - `docs/00-2nddesktop-specs.md`: the product in one page. `docs/DECISIONS.md`: why things are as they are (the log wins over prose).
 - `docs/platform/01` (architecture and the scene contract v0), `02` (security, data, network), `03` (releases and roadmap), `05` (what was measured and checked), `06` (the loader spike).
 - `docs/scenes/<id>.md`: a scene's design (the fish tank's master design is `scenes/fishtank/DESIGN.md`). `docs/repo-setup.md`: the GitHub settings and the things that cost time before.
