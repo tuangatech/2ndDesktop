@@ -539,7 +539,7 @@ The host reads manifests without loading any scene code (the registry). `schema`
 | `fps` | no | frame-rate hint (section 7.3), 5 to 30; default 30 |
 | `background.tickMs` | no | slow tick while drawing is stopped; default none |
 | `capabilities` | yes, may be empty | what the scene asks for (document 2, section 5); shown to the player in words |
-| `options` | no | choices the host shows in its menu and settings |
+| `options` | no | the scene's preferences, shown by the host in the Settings window with their defaults (the structure is in 11.2) |
 | `budget.memoryMB` | yes | **advisory:** the scene's share over the empty host, which CI measures against the empty scene on each system (the tank is 33 MB on Windows and 70 on the Mac, so `{ "win": 33, "mac": 70 }` is allowed); the watchdog at twice the budget stays (the Mac's E-12). **Not built yet (M-17):** nothing in `app/` or `shared/` reads `budget.memoryMB` or `capabilities`, and there is no watchdog; the memory sample once a minute (`app/main/usage-log.js`) is the place to start a warning |
 | `thumbnail` | yes | `assets/thumbnail.webp`, 16:9, 640 x 360, at most 150 KB |
 | `homepage`, `issues` | no | `https` links shown in the store card's "More" line, opened in the browser only after a click |
@@ -643,17 +643,14 @@ The menu has two parts with one separator between them. The **scene part comes f
   Feed the fish                       scene   menuItems(): at most 12 items, plain text
   Species >                           scene
   ----------
-  Options for Fish tank >             host    built from the manifest `options`
-  ----------
   Scenes >                            host    Fish tank (checked), Farm house, Desk ...
                                               ----
                                               Get more scenes...        (opens the store window)
                                               Updates for 2 scenes      (only when there are updates)
   Show in a window / Show on desktop  host
-  Always on top                       host    (window mode only)
-  Sound                               host    (checkbox)
+  Sound                               host    (checkbox: the quick mute stays, 11.1)
   ----------
-  Settings...                         host    covered-desktop, reduce motion, network, place, sources, ...
+  Settings...                         host    every other preference, in one window (11.1, DEC-89)
   Help >                              host    Check for updates..., Send error report...,
                                               Copy diagnostics, Open log folder, About
   Version 0.2.0 is available          host    (only when the index says so, section 5.6)
@@ -663,8 +660,8 @@ The menu has two parts with one separator between them. The **scene part comes f
 | Part | Who builds it | What is in it | Limits |
 | --- | --- | --- | --- |
 | Status line and scene items | the scene, through `status()` and `menuItems()` | its own actions and choices: feed, refresh, species, "Mark done" | plain text, at most 60 characters a label, at most 12 items, ids are opaque; the main process only accepts an id from the last menu it built |
-| "Options for <scene>" | the host, from `options` in `scene.json` | the scene's declared choices (season, theme), as radio items or checkboxes | what the manifest declares; the scene hears `onOption` |
-| Scenes, display mode, Always on top, Sound | the host | switching, getting scenes, showing in a window or on the desktop | the same for every scene |
+| The scene's options | the host, from `options` in `scene.json` | the scene's declared choices (season, theme), as radio items, checkboxes, a number or a short text; **in the Settings window** (11.1, DEC-89; until that window exists, an "Options for <scene>" submenu) | what the manifest declares; the scene hears `onOption` |
+| Scenes, display mode and Sound | the host | switching, getting scenes, showing in a window or on the desktop, the quick mute | the same for every scene |
 | Settings, Help, update line, Quit | the host | settings window, the error report and diagnostics, About, quit | the same for every scene |
 
 How it works: the main process asks the scene for `status()` and `menuItems()` when the menu opens (300 ms limit, last answer if the scene is late) and builds the whole menu itself. Host notes appear as a disabled grey line at the top of the host part when they matter ("Could not attach to the desktop, using a window"; "Drawing paused: desktop covered" is not shown, it is normal). A scene that is disabled or still loading shows only the host part. On the Mac the same items form the app menu (named after the scene), plus the menu bar icon's menu. In desktop mode every action of a scene exists as an item here, because the desktop takes no clicks.
@@ -698,6 +695,82 @@ Not settings, but in the same window: the scenes list (installed, get more, remo
 - **Logging** is local: a log file with a size cap and rotation in the data folder, `host.log(level, message)` for scenes (rate-limited and length-capped), and the host's own events (attach, errors, power changes, network calls by host name only). No telemetry.
 - **"Copy diagnostics"** is for developers (a contributor testing a scene, or a person helping on an issue): text to paste into a message, with more detail than the player's report. It holds: version, system, GPU (vendor named), display, mode, scene id and version, power state and the covered setting, the measurements of the last hours (CPU, memory with the basis named, frames), the start times, the last desktop attach, the capabilities granted, the hosts called, and the last log lines. It is sanitized: the home folder and the user name never appear, and tokens and the text of data kinds never appear. 
 - **"Send error report..."** is for players: a small window with an optional "What happened?" box and the exact text that would be sent (a short, sanitized summary and the last 200 log lines), with **Open GitHub issue**, **Copy report** and **Cancel**, and a visible support address (version 1; a single **Send** is added when the endpoint exists). Nothing leaves the computer without the player pressing one of them. It uses the same sanitizer as "Copy diagnostics" and a smaller size. The window offers **two buttons and a visible address** (a GitHub issue, copy, and an e-mail written by hand), and a direct "Send" later; the ways, the endpoint and the rules are in document 2, section 12. A player never needs the word "diagnostics".
+
+### 11.1 The settings window, and what stays in the tray (owner, 2026-11-28, DEC-89)
+
+**The rule.** The tray holds what a player does often or wants to see at a glance: the status line, the scene's own one-shot actions (feed, scatter hay, "Use live weather..."), Scenes, Show in a window or on the desktop, Settings..., Help, Quit. **Every preference lives in one Settings window that the tray opens.** A tray that has to grow with every scene and every version becomes a wall of text; the window grows by adding a section. The scene part of the tray stays at most 12 items (10.1), and a scene should use two or three.
+
+**The window.** One host window with a list of sections on the left and the section on the right (a host page, never scene code: document 2, section 3). A change applies at once, with no Apply button. It opens only after a player action (the tray item, or a link in a consent dialog), by the one helper that opens every host window (section 10, "Host windows"), works with the keyboard alone (Tab order, Esc closes) and has the Edit menu for its text fields. In desktop mode the tray is still the only surface and "Settings..." opens the window, as About does.
+
+| Section | What is in it | Built |
+| --- | --- | --- |
+| **General** | Always on top (window mode), Launch at login, Sound, When the desktop is covered, Reduce motion | v0.3 (Always on top, Launch at login, When the desktop is covered leave the tray in a separate PR, once the window exists; **Sound stays in the tray and the menu bar as well**) |
+| **This scene** | The scene's `options` from its manifest, drawn by the host: for the farm house the season mode (Calendar or Fast); a **Try it** group with the preview items, which are not saved and end with the session | v0.3 |
+| **Network and place** | The network setting (Ask first, Allow, Never; DEC-88), the place (a typed city, with the city search), live weather on or off for the scenes that use it | v0.3 |
+| **Updates** | "Tell me about updates", the version, Check now | v0.3 |
+| **Scenes** | The installed scenes: version, author, licence, memory budget, the permissions the player has given (**Revoke**), **Reset this scene's data**, **Remove** (never a bundled scene). From v0.4: the **Developer mode** switch with its plain warning and "Load a scene folder...". From v1.2: scene updates and the store | the list v0.3 (the two bundled scenes), Developer mode v0.4, the store v1.2 |
+| **Data sources** | The list the player builds (document 2, section 6) | P3, not scheduled |
+| **Privacy and About** | What leaves the machine (the table in document 2, section 11), the credits (Open-Meteo, fonts), Copy diagnostics, Send error report... | v0.3 |
+
+**For scenes that are not ours.** A scene never draws its own settings and never sees these pages. It declares `options` (types: toggle, choice, number, text; 11.2) and the host draws them, so a downloaded or loaded scene gets its page for free, in the same look, and hears `onOption`. Its permissions are shown in words, from the manifest, in the Scenes section.
+
+**Order of work.** The window and its sections are built in v0.3 with the settings pages of DEC-57 (the place and the network consent first). Taking the preference items out of the tray is a **separate pull request after the window exists**, so no preference is ever reachable from neither place. Until then the tray keeps them. **Sound stays in the tray** (the quick mute, for when a call starts; the Mac, `Re W-92`). **Always on top** is a window-mode item: it goes to General and to the **Window menu** of the macOS menu bar, where Mac users look for it, and not in the tray.
+
+**What the window must do on the macOS (the Mac, `Re W-92`; measured on `main` with a temporary script).**
+- **Focus.** A host window opened from a menu item comes to the front and takes the keyboard in desktop mode (no Dock icon). **Closing it does not give the front back**: the app stays the front app with no window, instead of the program that was in front. So the one helper that opens every host window also closes it with `app.hide()` and the Dock-icon retry (section 10, "Host windows"); **About moves to that helper in the same pull request**. An app with no Dock icon is not in Cmd+Tab, so a Settings window that falls behind another window comes back only through the tray: **"Settings..." focuses the open window and never makes a second one.**
+- **The Edit menu.** There is none today, and on macOS Cmd+C, Cmd+V, Cmd+X, Cmd+A and Cmd+Z do nothing in a text field without one. Add `{ role: 'editMenu' }` to the application menu in every mode (the menu bar is the app's while the window is in front, so it works in desktop mode too).
+- **Keys and fields.** Cmd+, opens Settings (the app menu item "Settings...", the name macOS uses since 13), Cmd+W closes it, Esc closes it, Tab goes through the controls in order (checked). Spell check is off on the city field and on `text` options (a town name would get a red line). The window is not resizable and has no minimize button, as Mac settings windows are.
+- **Read the real state when the window opens.** **Launch at login** is read back with `app.getLoginItemSettings()` each time, because the player can turn it off in System Settings, and on an unsigned build each update may need it turned on again (document 3, section 3.6). **Reduce motion** starts from the system setting (`prefers-reduced-motion` follows the macOS Accessibility setting) and the player may override it.
+
+**Memory.** The window opens on demand and is destroyed when it closes, so it costs nothing while it is shut. Its cost while open is measured on both systems before v0.3 closes (the empty host with the window open and closed), against the limits of DEC-63 and DEC-73.
+
+**The project rule changes** (`CLAUDE.md`): "every action also lives in the tray menu" now reads "every one-shot action also lives in the tray menu; a preference may live only in the Settings window, which the tray opens" (DEC-89).
+
+### 11.2 Declaring a scene's options: the structure (DEC-89)
+
+A scene lists its preferences in `scene.json`. The host reads the list without loading scene code, draws the controls in the Settings window under **This scene**, saves the values and gives the scene a complete set. A new scene gets its page by writing the list and nothing else.
+
+```json
+"options": [
+  { "id": "seasons", "type": "choice", "label": "Seasons",
+    "description": "Calendar follows the real date; Fast runs one month a day.",
+    "values": [ { "value": "calendar", "label": "Calendar" }, { "value": "fast", "label": "Fast (a month a day)" } ],
+    "default": "calendar" },
+  { "id": "birds", "type": "toggle", "label": "Birds", "default": true },
+  { "id": "fish", "type": "number", "label": "Fish", "min": 3, "max": 12, "step": 1, "unit": "fish", "default": 8 },
+  { "id": "density", "type": "number", "label": "Crowd", "values": [ { "value": 0, "label": "Off" }, 4, 8, 12 ], "default": 8 },
+  { "id": "greeting", "type": "text", "label": "Greeting", "maxLength": 30, "suggestions": [ "Good morning", "Welcome" ], "default": "" },
+  { "id": "previewSeason", "type": "choice", "label": "Preview season", "session": true,
+    "values": [ "off", "spring", "summer", "autumn", "winter" ], "default": "off" }
+]
+```
+
+| Field | Required | Rule |
+| --- | --- | --- |
+| `id` | yes | a JavaScript name: `^[a-z][a-zA-Z0-9]{0,31}$` (so `previewSeason` is fine and the scene reads `host.settings.options.previewSeason`, with no `options['preview-season']`), unique in the scene |
+| `type` | yes | `toggle` (on or off), `choice` (one of a fixed list of 2 to 12 pre-defined values), `number` (a bounded number, or one of a fixed list of numbers), `text` (a short plain text, with optional suggestions). There is **no `city` or place type**: the place is the host's setting (Network and place) and reaches the scene only as `place@1`, because a scene that held a free option and the place could send the place away (document 2, section 5) |
+| `label` | yes | plain text, at most 40 characters, no `&` |
+| `description` | no | one line, at most 140 characters, shown under the control |
+| `default` | yes, for every type | valid for the type: a boolean, one of the `values`, a number within `min` and `max` (and on the `step`) or one of its `values`, a text within `maxLength` |
+| `values` | for `choice` | 2 to 12 items, each a string or `{ "value", "label" }` (a string is its own label, with the first letter in capitals) |
+| `min`, `max`, `step`, `unit` | for `number` | `min` and `max` are required (unless `values` is given), **whole numbers only in v0.3** (`min`, `max`, `step` and `default` are integers; `step` defaults to 1), drawn as a stepper or a slider, never as a typed decimal; `unit` is a word shown after the number. Why: in a number field a player whose system uses a decimal comma types "1,5" and gets 15, and the field calls it valid (the Mac measured it); decimals come later with a host-parsed field that accepts both separators and shows the value it kept |
+| `values` | optional for `number` | a fixed list of 2 to 12 allowed numbers, each a number or `{ "value", "label" }` (for example 4, 8 and 12 fish, or `{ "value": 0, "label": "Off" }`); shown as a segmented control or a menu instead of a slider, and `default` must be one of them |
+| `suggestions` | optional for `text` | up to 8 pre-defined texts offered as quick picks; the player may still type another, within `maxLength` |
+| `maxLength` | for `text` | 1 to 60, default 30; the host strips control characters and trims |
+| `session` | no | `true`: not saved, back at its default at every start, and shown in a **Try it** group (the previews; they end with the session, as the tray previews do today) |
+| `applies` | no | `"now"` (default: the scene hears `onOption`) or `"reload"` (the host reloads the scene page after the change and says so next to the control) |
+
+At most 12 options for a scene. A manifest that breaks a rule is refused with the reason, in the registry (so the dev kit, `npm run validate` and the contract test show it), and the scene does not load.
+
+**Defaults, and what the scene sees.**
+- **Pre-defined values and the default.** Every option has a `default`. A `choice` (and a `number` that lists `values`) accepts **only** its pre-defined values, so the host never has to guess what an out-of-list value means; a `text` may offer `suggestions`. The control shows the default as selected until the player picks another, and the default is what "Reset to defaults" returns to.
+- The values are saved by the host in `settings.json` under `sceneOptions.<sceneId>.<optionId>`, not in the scene's record, so "Reset this scene's data" does not reset them and a record migration cannot lose them.
+- At every start the host builds the full set: for each declared option the saved value if it is still valid, otherwise the default. A saved value of an option that no longer exists is dropped; a saved value that no longer fits (a choice value removed, a number outside new limits, a changed type) goes back to the default. So the scene never meets a missing or invalid value, and a scene update that adds an option shows it at its default with no migration.
+- The scene reads the set once in `create(host)` as `host.settings.options` (a plain object `{ seasons: "calendar", birds: true, ... }`, frozen) and hears every later change in `onOption(id, value)`. (`host.options` stays what it is today, the development switches.)
+- The Settings window offers **Reset to defaults** for the scene, and a control that is not at its default shows a small mark.
+- Nothing about an option can reach the network or the disk by itself: the host stores plain values, and a scene that needs more declares a capability (document 2, section 5).
+
+**The two bundled scenes, as examples.** The fish tank has no option yet (the number of fish and the species are measurement switches, not preferences). The farm house declares `seasons` (calendar or fast, today the tray item "Seasons") and, with `session: true`, `previewSeason` and `previewWeather` (today the tray items "Preview season" and "Preview weather"); moving them is part of the v0.3 pull request that builds the window, with a test that the defaults reproduce today's behaviour. `templates/scene/scene.json` gets one example of each type, and the contract test checks for every scene that each default is valid, that a change reaches `onOption`, and that a reset returns the defaults.
 
 ## 12. Developing and testing a scene
 
