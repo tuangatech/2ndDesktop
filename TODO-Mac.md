@@ -75,6 +75,10 @@ Please check on the Mac: (1) `npm run verify -- --quick` (74 files / 794 unit at
 
 The owner asked for a name that says what the document holds: the measurements, the hand checks and the open risks of the host and the scenes, not "verified from fish-tank". Only the file name, the title and three links change (`docs/00-2nddesktop-specs.md`, `docs/README.md`, `platform/03`); the short name `platform/05` in the log, `STATUS.md` and comments still works. Please check on the Mac: (1) `git diff -M` shows a rename with one changed line in the file (the title); (2) `git grep verified-from-fish-tank` finds nothing; (3) the name reads right to you for what is in the document. Reply as `Re W-85`. PR body: `gh pr view 106`.
 
+### W-86: review PR 107 (`docs-fishtank-merge-in`, stacked on PR 106 and 105): the tank facts of the old spec move into `DESIGN.md` (docs only)
+
+Step 1 of removing `docs/reference/`, `fishtank-migration.md` and `platform/04`; nothing is deleted here. `scenes/fishtank/DESIGN.md` gets the Phase 2 numbers of the old spec (FR-50 to FR-59), an "Edge cases" paragraph, what the tank manifest still lacks, the acceptance list as hand checks, and the out-of-scope and open design questions; `platform/05` section 10 gets two host risks that lived only in `platform/04` (no Edit menu on macOS, the focus rule for host windows). Please check on the Mac: (1) the Mac figures I used for the tank memory (36 to 43 MB over the empty host, from your W-17 table in `platform/05` 3.1); (2) the Edit-menu and focus rows are what you know of the Mac (there is no `editMenu` in `app/main`); (3) read the new parts of `DESIGN.md` for anything you know to be wrong. Reply as `Re W-86`. PR body: `gh pr view 107`.
+
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
