@@ -1,4 +1,4 @@
-// The names of the product, in one place (BOOTSTRAP 7.2 step 3). The window page (app/page/index.html) cannot import
+// The names of the product, in one place (the rename PR). The window page (app/page/index.html) cannot import
 // this file; tests/host/product.test.js checks that its text is the same.
 
 export const PRODUCT_NAME = '2ndDesktop';

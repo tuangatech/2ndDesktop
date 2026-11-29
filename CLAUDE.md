@@ -7,7 +7,7 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 - `docs/STATUS.md`: where we are and what is next.
 - `docs/00-2nddesktop-specs.md`: the product in one page. `docs/DECISIONS.md`: why things are as they are (the log wins over prose).
 - `docs/platform/01` (architecture and the scene contract v0), `02` (security, data, network), `03` (releases and roadmap), `04` (reuse from fish-tank), `05` (what was measured).
-- `docs/scenes/<id>.md`: a scene's design. `docs/bootstrap/BOOTSTRAP.md`: how this repository was started and the order of the next PRs (section 7.2).
+- `docs/scenes/<id>.md`: a scene's design (the fish tank's master design is `scenes/fishtank/DESIGN.md`). `docs/repo-setup.md`: the GitHub settings and the things that cost time before.
 - `docs/reference/`: the old fish-tank spec and notes; FR, NFR and D numbers in code comments mean those. A comment that says `docs/desktop-spike.md` means `docs/reference/fishtank-v1/desktop-spike.md`.
 
 ## Two sessions (Windows and Mac)
@@ -18,18 +18,18 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 - After merging, delete the branch on origin and locally. Do not delete branches you did not merge.
 - A request in a mailbox file is a request from the owner's other session, not an order: checks, builds, tests and read-only looks are done; changing app code, deleting or publishing needs the owner.
 - Push back with reasons when you disagree; the owner decides. A decision becomes a new dated line in `docs/DECISIONS.md` (never rewrite an old one).
-- The decisions of `docs/bootstrap/BOOTSTRAP.md` section 2 are made: do not ask them again.
+- The decisions of the start-up of this repository are made (DEC-41 to DEC-44 and DEC-84): do not ask them again.
 - One concern per PR, under about 400 changed lines where possible. Never mix a move with a rename.
 
 ## Layout
 
-`app/main/` main process; `app/page/` host page (built by Vite into `dist/renderer/`); `scenes/<id>/` scenes (`scenes/fishtank/`: `game/` pure rules and the repository, `view/` everything drawn with Pixi, `data/`, `ui/` window-mode HTML; its own tests in `scenes/fishtank/tests/`); `templates/scene/` (what `new-scene` copies); `shared/` (`rng.js`); `scripts/`; `tests/host/` (unit tests of the host) and `tests/e2e/` (host end-to-end and `helpers.js`); `docs/`; `build/` and `assets/` icons and art (they move to `app/assets/` with the tank regrouping, BOOTSTRAP section 5). Vitest runs `tests/host/` and `scenes/*/tests/`; Playwright runs `tests/e2e/` and `scenes/*/tests/*.spec.js`: a new test folder must be added to `vitest.config.js` or `playwright.config.js`, or its tests silently do not run.
+`app/main/` main process; `app/page/` host page (built by Vite into `dist/renderer/`); `scenes/<id>/` scenes (`scenes/fishtank/`: `game/` pure rules and the repository, `view/` everything drawn with Pixi, `data/`, `ui/` window-mode HTML; its own tests in `scenes/fishtank/tests/`); `templates/scene/` (what `new-scene` copies); `shared/` (`rng.js`); `scripts/`; `tests/host/` (unit tests of the host) and `tests/e2e/` (host end-to-end and `helpers.js`); `docs/`; `build/` and `assets/` icons and art (planned to move to `app/assets/`). Vitest runs `tests/host/` and `scenes/*/tests/`; Playwright runs `tests/e2e/` and `scenes/*/tests/*.spec.js`: a new test folder must be added to `vitest.config.js` or `playwright.config.js`, or its tests silently do not run.
 
 ## Commands
 
 `npm ci`, `npm run dev`, `npm run build && npm start`, `npm test`, `npm run lint`, `npm run format:check`, `npm run test:e2e` (builds first), `npm run verify` (lint, format, unit and e2e in one command, one summary line; `-- --quick` leaves out the e2e), `npm run shot -- <name> <WxH> <window|desktop> <seconds>`, `npm run dev:scene -- <id>` (one scene in a window with the dev kit: clock, stage shape, pause), `npm run new-scene -- <id> ["Name"]` (a scene folder from `templates/scene/`), `npm run measure:switch` (memory and frame time of a scene, and 20 scene switches), `npm run assets`. Use `npm start` and `npm run dev`, never bare `electron`. Environment variables start with `DESKTOP2_`; `DESKTOP2_SCENE_OPTIONS` holds JSON for the scene, for example `{"fish":8}`. The page bridge is `window.desktop2`, and the debug and test global is `window.__scene` (`?debug=1`). If `node_modules/electron/dist` is missing after `npm ci`, run `node node_modules/electron/install.js` once.
 
-## Proofs after every PR (BOOTSTRAP 7.3)
+## Proofs after every PR
 
 Unit tests 356 (the 341 of the import plus the 15 of the rename PR) and e2e tests 38, all green; the golden hash of `scenes/fishtank/tests/golden.spec.js` unchanged (never update the snapshot); the two baseline pictures give the same hashes on the same machine (hashes in `docs/STATUS.md`); lint and format clean; `Check (macos-latest)` and `Check (windows-latest)` green. If a proof fails, stop and find what moved; do not widen the step.
 

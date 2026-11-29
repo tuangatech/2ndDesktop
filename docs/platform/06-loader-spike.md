@@ -1,4 +1,4 @@
-# The loader spike (P1, BOOTSTRAP step 7)
+# The loader spike (P1)
 
 Measured on **Windows 11, Electron 45.4.1, PixiJS 8.23.0, 2026-11-26** with `npm run spike:loader` (`spikes/loader/`). The Mac run is asked in `TODO-Mac.md` (W-11). The spike is a separate throwaway Electron app: it touches nothing in `app/`, and it is not part of `npm test` or CI (it opens a few small windows and a UDP socket).
 

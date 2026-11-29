@@ -1,4 +1,4 @@
-// One command for the proofs of every PR (docs/bootstrap/BOOTSTRAP.md section 7.3 and 9, point 6): lint, format check,
+// One command for the proofs of every PR (the proofs list of `CLAUDE.md`): lint, format check,
 // unit tests, then the end-to-end suite (`npm run test:e2e` builds first). It stops at the first step that fails,
 // prints the end of that step's output, and prints the same one line every time, so a PR text and a mailbox reply
 // quote the same thing:
@@ -6,7 +6,7 @@
 // Usage: npm run verify            all steps
 //        npm run verify -- --quick  lint, format and unit tests only (no build, no e2e)
 // What it does not check: the golden hash and the two pictures. The golden hash is part of the e2e suite; the pictures
-// are `npm run shot` (BOOTSTRAP 7.1) and are compared by hand, on the same machine.
+// are `npm run shot` and are compared by hand, on the same machine.
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 

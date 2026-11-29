@@ -1,6 +1,6 @@
 # Reference: what the old names mean
 
-2ndDesktop started as a snapshot of the private fish-tank repository (see `../bootstrap/BOOTSTRAP.md`). The code still carries comments written there. This page says where an old name, number or path leads. The files in `fishtank-v1/` are an archive: they describe the Fish Tank app as it was, in its own words, and are not kept current. The design set one folder up (`docs/platform/`, `docs/scenes/`) is the live one, and `../DECISIONS.md` wins where they differ.
+2ndDesktop started as a snapshot of the private fish-tank repository (the start-up document `bootstrap/BOOTSTRAP.md` was removed in DEC-84; see `../repo-setup.md` for where to find it). The code still carries comments written there. This page says where an old name, number or path leads. The files in `fishtank-v1/` are an archive: they describe the Fish Tank app as it was, in its own words, and are not kept current. The design set one folder up (`docs/platform/`, `docs/scenes/`) is the live one, and `../DECISIONS.md` wins where they differ.
 
 ## Old paths in a comment
 

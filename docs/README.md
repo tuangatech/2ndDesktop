@@ -8,7 +8,7 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 
 **Working on the repository:** `STATUS.md` (where we are and what is next; read it right after `../CLAUDE.md`), `DECISIONS.md` (the dated log of decisions; it wins over prose), `art-style.md` (the style guide for all art).
 
-**How the repository was started:** `bootstrap/BOOTSTRAP.md` (decisions, GitHub settings, the dev environment on Windows and Mac, the repository structure, the order of PRs, the first message for each session) and `bootstrap/import-from-fishtank.mjs` (the one-time copy script, already run).
+**The repository:** `repo-setup.md` (the GitHub settings, the two rules about the mailbox files and `main`, and the things that cost time before). How the repository was started (the import from the old fish-tank repository, the rename and the move) is in `STATUS.md` and in `DECISIONS.md` (DEC-41 to DEC-44); the start-up document and its copy script are in the git history (DEC-84).
 
 **Reviews:** `reviews/` holds dated reviews of the code and the design, with the findings and what became of each (the first: `reviews/2026-11-25-host-security-review.md`).
 
