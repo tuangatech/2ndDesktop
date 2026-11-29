@@ -73,7 +73,7 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 
 ### F. The shop street, scene 3 (the owner, 2026-11-28)
 
-- **B-48 (M, owner)** Scene 3 is the shop street (8 shops, a camera that pans, people walking). Steps: the design document `docs/scenes/shopstreet/DESIGN.md` (`W-93`, the Mac drafts); merge PR 114 (the concept picture: CI on both runners, then the owner's word); the owner names the version and a DEC line is written; the memory plan is measured before the first `index.js`. Later: seasons, weather, time of day, small things (like the farm house).
+- **B-48 (M, owner)** Scene 3 is the shop street (8 shops, a camera that pans, people walking). Steps: the design document `docs/scenes/shopstreet/DESIGN.md` (`W-93`, the Mac drafts); merge PR 114 (the concept picture: CI on both runners, then the owner's word); the owner named the version (v0.4, DEC-90, PR 115: open contributions are now v0.5, the signed release v0.6); the memory plan is measured before the first `index.js`. Later: seasons, weather, time of day, small things (like the farm house).
 
 ### Done
 
