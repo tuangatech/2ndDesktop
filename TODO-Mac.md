@@ -69,6 +69,10 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 The owner moved the dev kit's clock and after a while saw only the animals' shadows. **Cause:** Pixi's `GCSystem` unloads a texture nothing has drawn for 60 s and uploads it again from its image; our textures have no image (`releaseAtlasImage`, `rasterize` closes the bitmap), so a texture that came back was empty. It is not a dev kit bug: in a real session the animals asleep in the barn all night (also the owl by day, the birds between flights, tulips in summer, rain on a dry day) came back invisible, and the 8-hour run would have shown it. **Fix:** `gcActive: false` in `app/page/main.js`. New e2e test (`renderer.gc.enabled` is false; it fails without the change). Reproduced here with the clock at 02:00 for 110 s, then 12:00: shadows only before, everything after. Please (1) read the diff (one line and a test), (2) on the Mac run the same: dev kit or `debug.setTime` to night, wait 2 minutes, then noon, and see that the animals, the sun and the owl/birds come back; also the fish tank after 2 minutes hidden (it shares the page), (3) measure memory once (nothing should grow: the same textures, only never unloaded), and reply as `Re W-82`. PR body: `gh pr view 103`.
 
+### W-83: review PR 104 (`fishtank-name`): the tank is called "Fish Tank" (DEC-83)
+
+The owner asked for "Fish Tank" in the tray instead of "Tank". One line in `scenes/fishtank/scene.json`, the three tests that spelled the literal (`tests/host/scenes.test.js`, `tests/e2e/switch.spec.js`, `scenes/fishtank/tests/game.spec.js`) and the two lines of `DESIGN.md`; the Empty scene stays (it is `dev: true`, never listed in a release). Please read the diff (small) and look at the **macOS menu bar** on the Mac: the app menu and the scene list should now say "Fish Tank" (the menu bar is named after the scene; with two words nothing should wrap or cut), then reply as `Re W-83`. PR body: `gh pr view 104`.
+
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
@@ -153,4 +157,4 @@ The owner moved the dev kit's clock and after a while saw only the animals' shad
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-82 (M ids are the Mac's).
+Highest ids used: W-83 (M ids are the Mac's).

@@ -174,6 +174,22 @@ test.describe('the farm house scene', () => {
     }
   });
 
+  test('keeps the textures of what is hidden for long on the graphics card (the animals in the barn all night)', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      await ready(run);
+      // Pixi unloads a texture that nothing has drawn for a minute and uploads it again from its image, which our textures
+      // no longer have: they would come back empty (the animals as shadows only, DEC-82).
+      const gc = await run.page.evaluate(() => window.__scene.app.renderer.gc.enabled);
+      expect(gc).toBe(false);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('shows the tulips of spring at their size, and the holly berries of winter', async () => {
     const dir = farmhouseDir();
     let run;
