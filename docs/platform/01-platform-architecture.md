@@ -371,7 +371,7 @@ Third-party services (weather, geocoding, a calendar, an issue tracker, a feed) 
 
 ## 6. Desktop integration
 
-Learned in the Fish Tank project and written down in `docs/reference/` (desktop-spike, edit-mode-spike, perf-notes) of the old repository.
+Learned in the Fish Tank project and written down in `docs/reference/` (desktop-spike, edit-mode-spike, perf-notes) of the old repository (the folder was removed, DEC-86; it is in the git history).
 
 - **Desktop mode.** A borderless window drawn on the desktop itself: on Windows it is attached as a child of the desktop window behind the icons (through `koffi` calls to Win32; it re-attaches after Win+D, an Explorer restart or a wallpaper change); on macOS it is a window at desktop level, shown on all Spaces, with no Dock icon. It never takes keyboard focus, never covers a window and **receives no clicks**: the system gives the clicks to the icons and windows. It shows on the main display only for now.
 - **Window mode.** A normal small window that the player can move and resize, optional "Always on top" (it stays below full-screen apps on macOS). The scene may mount HTML in a node the host gives it (`host.ui`), in window mode only.
