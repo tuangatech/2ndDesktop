@@ -731,7 +731,8 @@ A scene lists its preferences in `scene.json`. The host reads the list without l
     "default": "calendar" },
   { "id": "birds", "type": "toggle", "label": "Birds", "default": true },
   { "id": "fish", "type": "number", "label": "Fish", "min": 3, "max": 12, "step": 1, "unit": "fish", "default": 8 },
-  { "id": "greeting", "type": "text", "label": "Greeting", "maxLength": 30, "default": "" },
+  { "id": "density", "type": "number", "label": "Crowd", "values": [ { "value": 0, "label": "Off" }, 4, 8, 12 ], "default": 8 },
+  { "id": "greeting", "type": "text", "label": "Greeting", "maxLength": 30, "suggestions": [ "Good morning", "Welcome" ], "default": "" },
   { "id": "previewSeason", "type": "choice", "label": "Preview season", "session": true,
     "values": [ "off", "spring", "summer", "autumn", "winter" ], "default": "off" }
 ]
@@ -740,12 +741,14 @@ A scene lists its preferences in `scene.json`. The host reads the list without l
 | Field | Required | Rule |
 | --- | --- | --- |
 | `id` | yes | lowercase letters, digits and dashes (camel case is not allowed), 1 to 32 characters, unique in the scene |
-| `type` | yes | `toggle` (on or off), `choice` (one of 2 to 12 values), `number` (a bounded number), `text` (a short plain text). There is **no `city` or place type**: the place is the host's setting (Network and place) and reaches the scene only as `place@1`, because a scene that held a free option and the place could send the place away (document 2, section 5) |
+| `type` | yes | `toggle` (on or off), `choice` (one of a fixed list of 2 to 12 pre-defined values), `number` (a bounded number, or one of a fixed list of numbers), `text` (a short plain text, with optional suggestions). There is **no `city` or place type**: the place is the host's setting (Network and place) and reaches the scene only as `place@1`, because a scene that held a free option and the place could send the place away (document 2, section 5) |
 | `label` | yes | plain text, at most 40 characters, no `&` |
 | `description` | no | one line, at most 140 characters, shown under the control |
-| `default` | yes | valid for the type: a boolean, one of the values, a number within `min` and `max` (and on the `step`), a text within `maxLength` |
+| `default` | yes, for every type | valid for the type: a boolean, one of the `values`, a number within `min` and `max` (and on the `step`) or one of its `values`, a text within `maxLength` |
 | `values` | for `choice` | 2 to 12 items, each a string or `{ "value", "label" }` (a string is its own label, with the first letter in capitals) |
-| `min`, `max`, `step`, `unit` | for `number` | `min` and `max` are required, `step` defaults to 1, `unit` is a word shown after the number |
+| `min`, `max`, `step`, `unit` | for `number` | `min` and `max` are required (unless `values` is given), `step` defaults to 1, `unit` is a word shown after the number |
+| `values` | optional for `number` | a fixed list of 2 to 12 allowed numbers, each a number or `{ "value", "label" }` (for example 4, 8 and 12 fish, or `{ "value": 0, "label": "Off" }`); shown as a segmented control or a menu instead of a slider, and `default` must be one of them |
+| `suggestions` | optional for `text` | up to 8 pre-defined texts offered as quick picks; the player may still type another, within `maxLength` |
 | `maxLength` | for `text` | 1 to 60, default 30; the host strips control characters and trims |
 | `session` | no | `true`: not saved, back at its default at every start, and shown in a **Try it** group (the previews; they end with the session, as the tray previews do today) |
 | `applies` | no | `"now"` (default: the scene hears `onOption`) or `"reload"` (the host reloads the scene page after the change and says so next to the control) |
@@ -753,6 +756,7 @@ A scene lists its preferences in `scene.json`. The host reads the list without l
 At most 12 options for a scene. A manifest that breaks a rule is refused with the reason, in the registry (so the dev kit, `npm run validate` and the contract test show it), and the scene does not load.
 
 **Defaults, and what the scene sees.**
+- **Pre-defined values and the default.** Every option has a `default`. A `choice` (and a `number` that lists `values`) accepts **only** its pre-defined values, so the host never has to guess what an out-of-list value means; a `text` may offer `suggestions`. The control shows the default as selected until the player picks another, and the default is what "Reset to defaults" returns to.
 - The values are saved by the host in `settings.json` under `sceneOptions.<sceneId>.<optionId>`, not in the scene's record, so "Reset this scene's data" does not reset them and a record migration cannot lose them.
 - At every start the host builds the full set: for each declared option the saved value if it is still valid, otherwise the default. A saved value of an option that no longer exists is dropped; a saved value that no longer fits (a choice value removed, a number outside new limits, a changed type) goes back to the default. So the scene never meets a missing or invalid value, and a scene update that adds an option shows it at its default with no migration.
 - The scene reads the set once in `create(host)` as `host.settings.options` (a plain object `{ seasons: "calendar", birds: true, ... }`, frozen) and hears every later change in `onOption(id, value)`. (`host.options` stays what it is today, the development switches.)
