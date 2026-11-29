@@ -1,4 +1,4 @@
-// Measures the host with one scene, and what switching scenes costs (work package 7.7; docs/platform/05, section 5).
+// Measures the host with one scene, and what switching scenes costs (work package 7.7; docs/platform/05, section 3.1).
 // A script, not a CI test: the numbers depend on the machine and its graphics card, so they are read by a person.
 //
 // It starts the built app with a clean data folder, lets it settle, measures memory of every process and the frame
