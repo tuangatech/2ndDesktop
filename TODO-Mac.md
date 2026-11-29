@@ -99,6 +99,10 @@ The owner does not want to pay the Apple year (or a Windows certificate) before 
 
 The owner agreed to the design: a network setting with three choices (Ask first by default, Allow for bundled scenes only, Never), the farm house starting simulated with the tray item "Use live weather..." opening one dialog with the city and the consent, and Open-Meteo with no key (`docs/platform/02` sections 5 and 11, `docs/scenes/farmhouse.md`). Please read it and answer: (1) the request line is tested live on Windows for the default place; does `https://api.open-meteo.com/v1/forecast?...` and the city search answer the same from the Mac (from `curl`, no app needed), and does a `forecast_days=2` trim the daily part? (2) on macOS a dialog opened from a tray menu item in **desktop mode** (no Dock icon, no HTML): does it take the keyboard and come to the front, as the About window does? (3) anything on the Mac side of "Allow" and "Never" that I missed. **Added 2026-11-28:** the live weather and the network setting are now part of v0.3 (not v0.4, DEC-87). Reply as `Re W-91`. PR body: `gh pr view 112`.
 
+### W-92: read PR 113 (`settings-window`): one Settings window for the preferences, the tray keeps the one-shot actions (DEC-89, docs only)
+
+The owner finds the tray would be overwhelming once the weather, the place, the network, updates and the error report are added. `docs/platform/01` section 11.1 (new) and the tray layout of 10.1: the tray keeps the status line, the scene's one-shot actions, Scenes, Show in a window or on the desktop, Settings..., Help and Quit; every preference moves to one Settings window (sections General, This scene, Network and place, Updates, Scenes, Privacy and About). **`CLAUDE.md` changes a rule** ("every action also lives in the tray menu" becomes "every one-shot action ...; a preference may live only in the Settings window"). Please read it as the Mac session and answer: (1) on macOS in **desktop mode** (no Dock icon): does a Settings window opened from the tray take the keyboard and come to the front, and does closing it leave the right app in front (the findings of your Edit-mode spike; same question as W-91 for the consent dialog)? (2) does a window with a side list of sections, text fields and a city type-ahead work with the macOS Edit menu and Tab order, as 10 requires? (3) the macOS menu bar is built from the same items (`menu.js` `sceneName`): does it need Always on top and Sound to stay, as Mac users look in the menu bar for them? (4) anything on the Mac side of the section list I missed. Reply as `Re W-92`. PR body: `gh pr view 113`.
+
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
@@ -185,4 +189,4 @@ The owner agreed to the design: a network setting with three choices (Ask first 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-91 (M ids are the Mac's).
+Highest ids used: W-92 (M ids are the Mac's).
