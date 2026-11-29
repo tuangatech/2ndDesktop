@@ -2,7 +2,7 @@
 
 Status: **design draft (W-93, second round 2026-11-29), nothing built.** The concept picture is PR 114, open when this was written (`README.md` in this folder: one October afternoon, five shops, drawn as lists of operations by pure modules). This document is what comes after it: the scene. **Version: v0.4** (the owner, 2026-11-28; DEC-90 and the v0.4 row of `platform/03` say so: open contributions are v0.5 and the signed release v0.6; v0.3 is the public preview, unsigned, with live weather, DEC-87). The row says the scene's **exit test is set by this document** (section 10.1). A feature is not built before its version starts.
 
-Naming: this is **scene 3 of the app**, a bundled scene (after the tank and the farm house). It is not "the third scene" of `platform/03` P6 and `00-2nddesktop-specs.md`, the small scene that proves contract v1 through Developer mode. The two are different things and the contract stays v0 until that one exists.
+Naming: this is **scene 3 of the app**, a bundled scene (after the tank and the farm house). It is not "the third scene" of `platform/03` P6 and `2nddesktop-specs.md`, the small scene that proves contract v1 through Developer mode. The two are different things and the contract stays v0 until that one exists.
 
 **It depends on `host.world`** (DEC-93, `platform/01` section 10.2, decided 2026-11-29, built in v0.3): the season, the weather and the time of day come from the host as one snapshot, the same as for the farm house, and the Settings "Try it" and the dev kit preview them for every scene. The shop street does not start its `index.js` before the farm house is refitted to that module (section 11).
 

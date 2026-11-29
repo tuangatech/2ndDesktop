@@ -82,7 +82,7 @@ The main process is the security boundary, and a scene is never trusted. A scene
 
 ## Documents
 
-- [`docs/00-2nddesktop-specs.md`](docs/00-2nddesktop-specs.md): the product on one page.
+- [`docs/2nddesktop-specs.md`](docs/2nddesktop-specs.md): the product on one page.
 - [`docs/README.md`](docs/README.md): the index of the design set; [`docs/STATUS.md`](docs/STATUS.md): where the work is now; [`docs/DECISIONS.md`](docs/DECISIONS.md): why things are as they are.
 - [`docs/platform/`](docs/platform/): architecture and the scene contract, security, data and network, releases and roadmap.
 - [`SECURITY.md`](SECURITY.md): how to report a vulnerability (privately).

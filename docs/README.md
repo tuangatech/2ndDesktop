@@ -4,7 +4,7 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 
 2ndDesktop puts a living scene on the desktop of a Windows or macOS computer. Scenes are folders that contributors write and players download from a scene store in the tray menu.
 
-**Start here:** `00-2nddesktop-specs.md`, the short product specification (overview, goals, users, concepts, how people use it, features by version, risks, open questions).
+**Start here:** `2nddesktop-specs.md`, the short product specification (overview, goals, users, concepts, how people use it, features by version, risks, open questions).
 
 **Working on the repository:** `STATUS.md` (where we are and what is next; read it right after `../CLAUDE.md`), `DECISIONS.md` (the dated log of decisions; it wins over prose), `art-style.md` (the style guide for all art).
 
