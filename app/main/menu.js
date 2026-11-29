@@ -68,11 +68,14 @@ export function whenCoveredItems(settings, handlers) {
 
 /**
  * The settings items: Always on top (window mode only), Launch at login, Sound, When the desktop is covered
- * (desktop mode only), Copy diagnostics, About.
+ * (desktop mode only), Tell me about updates, the update notice (when a newer version is known), Copy diagnostics,
+ * Check for updates..., About.
  * @param {{mode?: string, alwaysOnTop?: boolean, sound?: boolean, launchAtLogin?: boolean,
- *          canLaunchAtLogin?: boolean, copied?: boolean, whenCovered?: string}} settings
+ *          canLaunchAtLogin?: boolean, copied?: boolean, whenCovered?: string, updateCheck?: boolean,
+ *          updateVersion?: string|null}} settings
  * @param {{setSetting?: (key: string, value: boolean) => void, setWhenCovered?: (word: string) => void,
- *          copyDiagnostics?: () => void, about?: () => void}} handlers
+ *          copyDiagnostics?: () => void, about?: () => void, checkForUpdates?: () => void,
+ *          openDownloadPage?: () => void}} handlers
  * @param {{withAbout?: boolean}} [options]  the macOS menu bar has About in the application menu instead
  */
 export function settingsItems(settings, handlers, { withAbout = true } = {}) {
@@ -104,11 +107,29 @@ export function settingsItems(settings, handlers, { withAbout = true } = {}) {
       click: (item) => handlers.setSetting?.('sound', item.checked),
     },
     ...whenCoveredItems(settings, handlers),
+    {
+      // The daily check and the notice below; "Check for updates..." works whatever this says. Like the other
+      // preferences here it moves to the Settings window (v0.3 V5).
+      label: 'Tell me about updates',
+      type: 'checkbox',
+      checked: settings.updateCheck !== false,
+      click: (item) => handlers.setSetting?.('updateCheck', item.checked),
+    },
     { type: 'separator' },
+    // The notice: only a version number from the update file, in words written here; it opens the download page.
+    ...(settings.updateVersion
+      ? [
+          {
+            label: `Version ${settings.updateVersion} is available`,
+            click: () => handlers.openDownloadPage?.(),
+          },
+        ]
+      : []),
     {
       label: settings.copied ? 'Copied' : 'Copy diagnostics',
       click: () => handlers.copyDiagnostics?.(),
     },
+    { label: 'Check for updates...', click: () => handlers.checkForUpdates?.() },
   );
   if (withAbout) items.push({ label: `About ${PRODUCT_NAME}`, click: () => handlers.about?.() });
   return items;

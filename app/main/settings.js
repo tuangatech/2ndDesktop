@@ -11,7 +11,8 @@ import { readJson, writeJsonAtomic } from './store.js';
 // "When the desktop is covered" (a missing value means the default, `always`; see cover-policy.js).
 const CHOICES = Object.freeze({ ...DISPLAY_CHOICES, whenCovered: WHEN_COVERED });
 
-export const DEFAULTS = Object.freeze({ alwaysOnTop: false, sound: true });
+// `updateCheck` is "Tell me about updates" (docs/platform/03 section 3.5): on until the player turns it off.
+export const DEFAULTS = Object.freeze({ alwaysOnTop: false, sound: true, updateCheck: true });
 const BOOLEAN_KEYS = Object.keys(DEFAULTS);
 
 /**

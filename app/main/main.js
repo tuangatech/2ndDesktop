@@ -3,12 +3,14 @@ import {
   Menu,
   app,
   clipboard,
+  dialog,
   ipcMain,
   nativeImage,
   nativeTheme,
   powerMonitor,
   screen,
   session,
+  shell,
 } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -38,6 +40,14 @@ import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-reg
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
 import { createTray } from './tray.js';
+import {
+  DOWNLOAD_PAGE,
+  answerFor,
+  checkForUpdate,
+  createUpdateChecker,
+  createUpdateState,
+  feedUrl,
+} from './update-check.js';
 import { createUsageLog, usageLines } from './usage-log.js';
 import { startSampler } from './sampler.js';
 import { createRequestFilter, installSessionPolicy } from './session-policy.js';
@@ -327,6 +337,7 @@ function setSetting(key, value) {
   }
   if (!settingsStore.set(key, value)) return;
   if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
+  if (key === 'updateCheck') updates.start(); // starts or stops the daily check
   controller?.getWindow()?.webContents.send('settings:changed', { sound: readSettings().sound });
   refreshAppMenu();
 }
@@ -410,6 +421,60 @@ async function copyDiagnostics() {
   setTimeout(refreshAppMenu, 5100).unref();
 }
 
+// The update check (app/main/update-check.js, docs/platform/03 section 3.5): the one address is a constant there. The
+// variable below is for a run from source and the test build only (an installed release removes every DESKTOP2_ one).
+// The request goes through a session of its own (in memory, no cookies kept) that lets this one address through and
+// nothing else, so it needs no hole in the page's request filter.
+const updateFeed = process.env.DESKTOP2_UPDATE_URL || feedUrl(process.platform);
+let updateSession = null;
+function updateFetch(url, init) {
+  if (!updateSession) {
+    updateSession = session.fromPartition('update-check');
+    // The headers are the app's name and version and a fixed language, the same for every player (docs/platform/02 6.5).
+    updateSession.setUserAgent(`${PRODUCT_NAME}/${app.getVersion()}`, 'en-US');
+    updateSession.webRequest.onBeforeRequest((details, callback) =>
+      callback({ cancel: details.url !== updateFeed }),
+    );
+  }
+  return updateSession.fetch(url, init);
+}
+const updates = createUpdateChecker({
+  check: () => checkForUpdate({ fetch: updateFetch, url: updateFeed, current: app.getVersion() }),
+  current: app.getVersion(),
+  enabled: () => readSettings().updateCheck,
+  // Only an installed app makes the daily request by itself (a test run points it at a local server).
+  canRun: () => app.isPackaged || Boolean(process.env.DESKTOP2_UPDATE_URL),
+  state: createUpdateState({ file: path.join(userData, 'update.json') }),
+  onChange: () => refreshAppMenu(),
+  log,
+  firstDelayMs: Number(process.env.DESKTOP2_UPDATE_DELAY_MS) || undefined,
+});
+const openDownloadPage = () => void shell.openExternal(DOWNLOAD_PAGE);
+
+// "Check for updates...": a check now, and the answer in a message box (a newer version offers the download page).
+let checkingForUpdates = false;
+async function checkForUpdates() {
+  if (checkingForUpdates) return;
+  checkingForUpdates = true;
+  try {
+    const result = await updates.checkNow();
+    const answer = answerFor(result, app.getVersion());
+    const { response } = await dialog.showMessageBox({
+      type: 'info',
+      title: PRODUCT_NAME,
+      message: answer.message,
+      detail: answer.detail,
+      buttons: answer.buttons,
+      defaultId: 0,
+      cancelId: answer.buttons.length - 1,
+      noLink: true,
+    });
+    if (result.status === 'newer' && response === 0) openDownloadPage();
+  } finally {
+    checkingForUpdates = false;
+  }
+}
+
 // Wide enough that no paragraph ends with a single word on a line of its own (at 520 the Mac font left "app." alone).
 const ABOUT_WIDTH = 560;
 
@@ -427,6 +492,7 @@ function showAbout() {
     'Your desktop, alive, and quiet about it.',
     '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no telemetry.',
     'Open source (MIT license). The font is Nunito (SIL Open Font License). The art is original, drawn with an AI tool, and the sounds are made for this app.',
+    'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. "Tell me about updates" in the tray menu turns it off.',
     `Your saved progress stays on this computer, in: ${displayPath(path.join(userData, 'records'), {
       platform: process.platform,
       home: os.homedir(),
@@ -563,6 +629,8 @@ const menuSettings = () => ({
   launchAtLogin: launchAtLogin(),
   canLaunchAtLogin: canLaunchAtLogin(),
   copied: Date.now() - copiedAt < 5000,
+  updateCheck: readSettings().updateCheck,
+  updateVersion: updates.available(),
 });
 const menuHandlers = () => ({
   setMode: (mode) => controller.setMode(mode),
@@ -570,6 +638,8 @@ const menuHandlers = () => ({
   setWhenCovered,
   copyDiagnostics,
   about: showAbout,
+  checkForUpdates: () => void checkForUpdates(),
+  openDownloadPage,
   switchScene: (id) => void switchScene(id),
 });
 
@@ -651,6 +721,9 @@ app.whenReady().then(async () => {
   }
 
   createTray({ trayDir: path.join(root, 'assets', 'tray'), buildMenuTemplate });
+
+  // The daily check (`canRun`, above): "Check for updates..." works everywhere.
+  updates.start();
 
   // No default menu anywhere (it has Reload and Developer Tools). Windows has no menu bar; macOS gets its own.
   if (process.platform === 'darwin') {

@@ -52,7 +52,9 @@ describe('the tray template with the items of the tank', () => {
       'Launch at login',
       'Sound',
       'When the desktop is covered',
+      'Tell me about updates',
       'Copy diagnostics',
+      'Check for updates...',
       'About 2ndDesktop',
       'Quit',
     ]);
@@ -205,6 +207,40 @@ describe('the settings items', () => {
     ]);
   });
 
+  it('has "Tell me about updates" on unless it was switched off, and sends the new value to setSetting', () => {
+    expect(find(build({ mode: 'window' }), 'Tell me about updates').checked).toBe(true);
+    const calls = [];
+    const items = build(
+      { mode: 'window', updateCheck: false },
+      { setSetting: (key, value) => calls.push([key, value]) },
+    );
+    expect(find(items, 'Tell me about updates').checked).toBe(false);
+    find(items, 'Tell me about updates').click({ checked: true });
+    expect(calls).toEqual([['updateCheck', true]]);
+  });
+
+  it('has "Check for updates..." above About, and no notice while nothing newer is known', () => {
+    const check = vi.fn();
+    const items = build({ mode: 'window' }, { checkForUpdates: check });
+    find(items, 'Check for updates...').click();
+    expect(check).toHaveBeenCalledOnce();
+    const names = labels(items);
+    expect(names.indexOf('Check for updates...')).toBeLessThan(names.indexOf('About 2ndDesktop'));
+    expect(names.some((name) => /is available/.test(name))).toBe(false);
+  });
+
+  it('shows "Version x is available" only with a version, in words written here, and opens the download page', () => {
+    const open = vi.fn();
+    const items = build({ mode: 'window', updateVersion: '0.4.0' }, { openDownloadPage: open });
+    find(items, 'Version 0.4.0 is available').click();
+    expect(open).toHaveBeenCalledOnce();
+    const names = labels(items);
+    expect(names.indexOf('Version 0.4.0 is available')).toBeLessThan(
+      names.indexOf('Copy diagnostics'),
+    );
+    expect(names.indexOf('Version 0.4.0 is available')).toBeLessThan(names.indexOf('Quit'));
+  });
+
   it('greys Launch at login in a development run (only an installed app registers itself)', () => {
     const item = build({ mode: 'window', canLaunchAtLogin: false }).find((i) =>
       i.label?.startsWith('Launch at login'),
@@ -268,7 +304,9 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
       'Always on top',
       'Launch at login',
       'Sound',
+      'Tell me about updates',
       'Copy diagnostics',
+      'Check for updates...',
     ]);
     expect(labels(menu(app({ mode: 'desktop' }), 'Scene'))[0]).toBe('Show in a window');
   });
