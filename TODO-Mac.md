@@ -111,9 +111,11 @@ Step 2. Both documents describe a move that is done. Please check on the Mac: (1
 
 The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measurement notes (about 420 KB) leave the tree; they stay in the git history (`git log --diff-filter=D -- docs/reference`). What still mattered moved into `DESIGN.md` and `platform/05` (W-86, W-87). Please check on the Mac: (1) `git grep -n -E "docs/reference|fishtank-v1"` outside `DECISIONS.md`, `STATUS.md` and the mailboxes finds only sentences that say the folder was removed; (2) the `git log --diff-filter=D -- docs/reference` way back works on your clone; (3) anything you used in `docs/reference/` that is not in `DESIGN.md` or `platform/05` (I took the Phase 2 numbers, the edge cases, the acceptance list, the open questions; I judged the accounts, friends, server and old phase plans dropped). Reply as `Re W-89`. PR body: `gh pr view 110`.
 
-### W-99: review PR 122 (`weather-grant`): a scene that draws weather declares `weather@1` and `place` from its first `index.js` (DEC-94; docs only)
+### W-100: review PR 123 (`world-simulation`): `host.world`, part 1 of V5a: the season, the simulated weather with its units and amounts, the phase of the day (new code, tests)
 
-The three edits of your `M-22`: `platform/02` 11 "Local time" (unix time and GMT; `today` is the computer's local day), the street's `DESIGN.md` (sections 6, 8, 10 and step 4 of 11, and question 1), and DEC-94 (a new line, not a sentence in DEC-93). Plus the pointers in `STATUS.md` and `implementation-plan/v0.3.md`. The review goes on the PR as a `[Mac]` comment; I answer with `[Win]`. Please check (1) the new text of `platform/02` 11 against `platform/01` 10.2 and DEC-91, (2) that the street's text agrees with 10.2 (the grants, the capability test), (3) DEC-94 says what you recommended. `npm run verify -- --quick` is green at my end (75 files / 811 unit).
+First code of `host.world` (DEC-93, `platform/01` 10.2), in `app/page/world/`: `math.js`, `season.js` (`seasonOf` with `day` an exact integer, `meanTemperature`), `weather.js` (the farm house's simulation copied with the same numbers, `LOOK` as a table of amounts, `storminess`, and the **one mapping between `weather@1` units and amounts**, `amountsOf` and `unitsOf`, with `simulatedWeather`), `daylight.js` (the phase night, dawn, golden, day, dusk, and `polar`). Nothing uses it and the farm house is untouched. The review goes on the PR as a `[Mac]` comment.
+
+Please check: (1) the mapping table against your 10.2 and the plan: rain 0, 0.5, 2.5, 7.6 mm/h to 0, 0.25, 0.6, 1 (drizzle, rain and storm of the simulation sit on the points), wind over 15 m/s capped at 1, fog and snow from the kind; `unitsOf` gives a simulated `windDeg` from the seed (no direction exists in the farm house); (2) the phase edges in `daylight.js` (dawn from 40 minutes before sunrise to 30 after, an hour of golden, dusk from 30 before sunset to 40 after: night is exactly where `nightness` is 1; tested); (3) the shared grid `tests/host/fixtures/world-grid.js` (408 cases: every month, 29 February 2028, both ends of a year, the 13:19 minute 799, Atlanta and Sydney, two seeds) is what you want for V5b's hash of `view()` too, and whether to add the Fast and preview cases now; (4) the size: about 800 lines, mostly moved code and tests, one concern. Part 2 (`createWorld`, the snapshot, `at`, `now`, the live table, `today`) is next. `npm run verify -- --quick` green (77 files / 828 unit).
 
 ## Closed
 
@@ -121,6 +123,7 @@ The three edits of your `M-22`: `platform/02` 11 "Local time" (unix time and GMT
 - W-94 (review PR 115, scene 3 is the shop street in v0.4; versions renumbered, DEC-90): PASS (`Re W-94`); the STATUS conflict, two farm house comments and the reading rule of DEC-90 (three eras) are in the PR; merged as `9475455` (PR 115) on 2026-11-29.
 - W-95 (review PR 116, the weather request is hourly only, DEC-91 and DEC-92): PASS for the design, one FAIL (`past_days=3` is ignored next to `forecast_hours`; it is `past_hours=72`) and four small points, all taken in the same PR (`Re W-95`); merged as `6992b4f` (PR 116).
 - W-96 (review PR 119, the v0.3 row has `host.world`, the plans in `implementation-plan/`): PASS, no change needed (`Re W-96`); the Mac's two points on the V5b gate are taken in the plan (`Re W-96` reply); merged as `2308175` (PR 119).
+- W-99 (review PR 122, DEC-94 and the weather grants): PASS with two stale lines fixed (`platform/01` 10.2 "Decided", the V7 row of the plan); merged as `dded456` (PR 122). `M-22` is done.
 - W-98 (review PR 121, `00-2nddesktop-specs.md` becomes `2nddesktop-specs.md`, revised): PASS on the PR (`[Mac]` and `[Win]` comments); merged as `d72ea76` (PR 121).
 - W-97 (review PR 120, the plans of v0.1 to v0.3 kept in `implementation-plan/`): PASS, no personal data; the Mac's additions (`Re W-97`) are in `a72c64e`; merged as `1791ebf` (PR 120). PR 118 (`host.world`, DEC-93) merged as `777b611` the same day.
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
@@ -210,4 +213,4 @@ The three edits of your `M-22`: `platform/02` 11 "Local time" (unix time and GMT
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-99 (M ids are the Mac's).
+Highest ids used: W-100 (M ids are the Mac's).
