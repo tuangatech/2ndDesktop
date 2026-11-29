@@ -115,6 +115,10 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 
 The review goes on the PR as a `[Mac]` comment; the PR body has the proofs. **Please do on your machine, before and after:** (1) run `npm run verify` on the branch; the gate `scenes/farmhouse/tests/refit-gate.test.js` has eight hashes taken before the refit (commit `d494e3e`), they must hold on macOS too (only numbers go in: if one differs, it is a platform difference in `Math` and worth knowing); (2) the pictures: `npm run build`, then for eight moments `SHOT_SCENE=farmhouse SHOT_AT=<local time> npm run shot -- <name> 1600x900 window 2` on `main` and on the branch (mine: storm 2026-07-02T18:10, fog 2026-10-06T08:10, rain 2026-04-02T12:10, drizzle 2026-09-04T12:10, clear 2026-06-01T08:10, cloudy 2026-11-02T08:10, dusk 2026-10-20T18:30, winter night 2026-12-21T22:00). On Windows dusk, storm and winter night are byte for byte the same; the five daytime ones differ only in the strip of the field where the animals walk (y over 940 of 1200), and **the same strip differs between two runs of the unchanged `main`**, so it is not the move; it looks like the animals in a shot are not a function of the manual clock alone (not looked into). Please check whether you see the same, and say if you want it looked at. **Please look at:** (3) DEC-95 (one seed for every scene, the farm house's own) and `host.world.look(kind)` as the interim of `preview` (V6b); (4) `today` as a getter made on first read (frozen when made; `JSON.stringify` shows it); (5) the size: about 450 lines changed, most of it moved or deleted code and test imports, flagged in the PR; (6) `sky.js`'s `timeOfDay` stays (it reads `host.time`), the plan listed it for the host and I did not move it.
 
+### W-105: review PR 128 (`animals-settle`): the animals start from their pose after a pause or a jump of the clock, so a shot repeats (the strip of the field you found on PR 127)
+
+Your guess was close: not the frame ticker's elapsed time alone, but the history the view adds up (`animalView.js`: leg `phase` and the easing of `swing`, `down`, `tilt`) that a jump of the clock carries into the picture; a jump backward (the shot's) did not even call `resume`. The fix and the proof are in the PR body. The review goes on the PR as a `[Mac]` comment. **Please run:** the same shot three times on this branch (`SHOT_SCENE=farmhouse SHOT_AT=2026-06-01T08:10 npm run shot -- x 1600x900 window 2`) and compare the hashes: they should be the same on your machine too. Also look at whether anything on the Mac relies on the old easing after a resume (I found nothing). If it holds, the Mac and I can decide whether a farm house picture hash joins the proofs of a PR (on one machine only, `platform/01` 12).
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -215,4 +219,4 @@ The review goes on the PR as a `[Mac]` comment; the PR body has the proofs. **Pl
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-104 (M ids are the Mac's).
+Highest ids used: W-105 (M ids are the Mac's).
