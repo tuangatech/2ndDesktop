@@ -53,6 +53,11 @@ async function boot() {
     autoDensity: true,
     antialias: false, // multisampling costs 12 MB at the default window and 97 MB at the largest, with no visible gain on this art
     backgroundColor: 0x14507c,
+    // Pixi's garbage collector unloads a texture from the graphics card when nothing has drawn it for a minute, and uploads
+    // it again from its image when it is next drawn. Our textures have no image any more (the decoded image is dropped
+    // once it is on the card, see `releaseAtlasImage` and the farm house's `rasterize`), so a texture that came back would
+    // be empty: the animals asleep in the barn all night came back as their shadows only (DEC-82). The card keeps them.
+    gcActive: false,
   });
   document.getElementById('stage').appendChild(app.canvas);
   // A scene may ask for fewer frames than the host's cap (`fps` in scene.json), for example slow clouds.
