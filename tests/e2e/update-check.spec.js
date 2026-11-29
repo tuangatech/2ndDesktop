@@ -12,8 +12,10 @@ import { launch, makeDataDir } from './helpers.js';
 /** A server that answers with `body` and counts the requests it gets. */
 async function feedServer(body) {
   const seen = [];
+  const headers = [];
   const server = http.createServer((request, response) => {
     seen.push(request.url);
+    headers.push(request.headers);
     response.setHeader('content-type', 'text/yaml');
     response.end(body);
   });
@@ -22,6 +24,7 @@ async function feedServer(body) {
   return {
     url: `http://127.0.0.1:${port}/latest.yml`,
     seen,
+    headers,
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }
@@ -47,6 +50,11 @@ test('a newer version in the update file shows in the tray menu, with a fixed te
     expect(labels).toContain('Tell me about updates');
     expect(labels.filter((label) => /evil/.test(label))).toEqual([]);
     expect(feed.seen).toEqual(['/latest.yml']);
+    // The request says who asks the way docs/platform/02 6.5 promises: the app's name and version, a fixed language.
+    const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+    expect(feed.headers[0]['user-agent']).toBe(`2ndDesktop/${version}`);
+    expect(feed.headers[0]['accept-language']).toBe('en-US');
+    expect(feed.headers[0].cookie).toBeUndefined();
     const kept = JSON.parse(fs.readFileSync(path.join(run.dir, 'update.json'), 'utf8'));
     expect(kept.latest).toBe('9.9.9');
   } finally {

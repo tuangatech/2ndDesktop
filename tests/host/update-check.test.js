@@ -223,6 +223,8 @@ describe('the daily check', () => {
     enabled = true,
     current = '0.3.0',
     clock = NOW,
+    onChange = () => {},
+    canRun = () => true,
   } = {}) {
     const state = { enabled, clock };
     const timers = [];
@@ -235,8 +237,10 @@ describe('the daily check', () => {
       current,
       enabled: () => state.enabled,
       state: createUpdateState({ file }),
+      canRun,
       onChange: () => {
         changes += 1;
+        onChange();
       },
       log: (line) => lines.push(line),
       now: () => state.clock,
@@ -356,6 +360,31 @@ describe('the daily check', () => {
     await on.checker.checkNow();
     expect(on.checker.available()).toBe('0.4.0');
     expect(on.timers.at(-1).delay).toBe(DAY_MS);
+  });
+
+  it('plans the next check even when the menu refresh throws, and logs it', async () => {
+    const { checker, timers, lines } = make({
+      results: [{ status: 'newer', version: '0.4.0' }],
+      onChange: () => {
+        throw new Error('menu');
+      },
+    });
+    checker.start();
+    await expect(timers[0].callback()).resolves.toBeUndefined();
+    expect(timers).toHaveLength(2);
+    expect(timers[1].delay).toBe(RETRY_MS);
+    expect(lines.at(-1)).toBe('update check broke (Error)');
+  });
+
+  it('makes no daily check where it must not run (a run from source), however often it is started', async () => {
+    const { checker, state, timers } = make({ canRun: () => false });
+    checker.start();
+    state.enabled = false;
+    state.enabled = true;
+    checker.start();
+    expect(timers).toEqual([]);
+    await checker.checkNow(); // a check on demand still works, and it plans nothing
+    expect(timers).toEqual([]);
   });
 
   it('is never run twice at once by the timer', async () => {

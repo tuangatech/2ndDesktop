@@ -182,10 +182,13 @@ export function createUpdateState({ file }) {
 }
 
 /**
- * The daily check and the version it found. The first check is made `firstDelayMs` after `start`, or later when one
+ * The daily check and the version it found. `canRun` is false in a run from source, which never makes the daily
+ * request by itself (the setting, the timer and "Check for updates..." all leave it alone).
+ * The first check is made `firstDelayMs` after `start`, or later when one
  * was made less than a day ago; a check that failed is tried again after an hour. The setting "Tell me about updates"
  * stops the daily check and hides the notice; "Check for updates..." (`checkNow`) works whatever it says.
  * @param {{check: () => Promise<Awaited<ReturnType<typeof checkForUpdate>>>, current: string, enabled: () => boolean,
+ *          canRun?: () => boolean,
  *          state: ReturnType<typeof createUpdateState>, onChange?: () => void, log?: (line: string) => void,
  *          now?: () => number, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout,
  *          firstDelayMs?: number}} options
@@ -194,6 +197,7 @@ export function createUpdateChecker({
   check,
   current,
   enabled,
+  canRun = () => true,
   state,
   onChange = () => {},
   log = () => {},
@@ -212,8 +216,8 @@ export function createUpdateChecker({
   };
   const schedule = (delay) => {
     stop();
-    if (!enabled()) return;
-    timer = setTimer(() => void daily(), Math.min(Math.max(0, delay), MAX_TIMER_MS));
+    if (!enabled() || !canRun()) return;
+    timer = setTimer(() => daily(), Math.min(Math.max(0, delay), MAX_TIMER_MS));
     timer?.unref?.();
   };
   const settle = (result) => {
@@ -234,12 +238,17 @@ export function createUpdateChecker({
     timer = null;
     if (!enabled() || running) return;
     running = true;
+    let next = RETRY_MS;
     try {
       const result = await check();
       settle(result);
-      schedule(result.status === 'error' ? RETRY_MS : DAY_MS);
+      if (result.status !== 'error') next = DAY_MS;
+    } catch (error) {
+      // Whatever broke (the menu refresh, say) must not end the daily check: it is planned again below.
+      log(`update check broke (${error?.name ?? 'error'})`);
     } finally {
       running = false;
+      schedule(next);
     }
   }
 
@@ -247,7 +256,7 @@ export function createUpdateChecker({
     /** Starts the daily check (call again after the setting changed). */
     start() {
       stop();
-      if (!enabled()) return;
+      if (!enabled() || !canRun()) return;
       const due = stored.checkedAt > 0 ? stored.checkedAt + DAY_MS - now() : 0; // 0: never checked
       // A clock set back must not stop the check for years: anything beyond a day is a day.
       schedule(Math.max(firstDelayMs, Math.min(due, DAY_MS)));

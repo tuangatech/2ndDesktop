@@ -430,6 +430,8 @@ let updateSession = null;
 function updateFetch(url, init) {
   if (!updateSession) {
     updateSession = session.fromPartition('update-check');
+    // The headers are the app's name and version and a fixed language, the same for every player (docs/platform/02 6.5).
+    updateSession.setUserAgent(`${PRODUCT_NAME}/${app.getVersion()}`, 'en-US');
     updateSession.webRequest.onBeforeRequest((details, callback) =>
       callback({ cancel: details.url !== updateFeed }),
     );
@@ -440,6 +442,8 @@ const updates = createUpdateChecker({
   check: () => checkForUpdate({ fetch: updateFetch, url: updateFeed, current: app.getVersion() }),
   current: app.getVersion(),
   enabled: () => readSettings().updateCheck,
+  // Only an installed app makes the daily request by itself (a test run points it at a local server).
+  canRun: () => app.isPackaged || Boolean(process.env.DESKTOP2_UPDATE_URL),
   state: createUpdateState({ file: path.join(userData, 'update.json') }),
   onChange: () => refreshAppMenu(),
   log,
@@ -488,7 +492,7 @@ function showAbout() {
     'Your desktop, alive, and quiet about it.',
     '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no telemetry.',
     'Open source (MIT license). The font is Nunito (SIL Open Font License). The art is original, drawn with an AI tool, and the sounds are made for this app.',
-    'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and sends nothing else. "Tell me about updates" in the tray menu turns it off.',
+    'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. "Tell me about updates" in the tray menu turns it off.',
     `Your saved progress stays on this computer, in: ${displayPath(path.join(userData, 'records'), {
       platform: process.platform,
       home: os.homedir(),
@@ -718,9 +722,8 @@ app.whenReady().then(async () => {
 
   createTray({ trayDir: path.join(root, 'assets', 'tray'), buildMenuTemplate });
 
-  // The daily check runs in an installed app (or with DESKTOP2_UPDATE_URL, tests only): a run from source and the
-  // end-to-end tests never reach the real address by themselves. "Check for updates..." works everywhere.
-  if (app.isPackaged || process.env.DESKTOP2_UPDATE_URL) updates.start();
+  // The daily check (`canRun`, above): "Check for updates..." works everywhere.
+  updates.start();
 
   // No default menu anywhere (it has Reload and Developer Tools). Windows has no menu bar; macOS gets its own.
   if (process.platform === 'darwin') {
