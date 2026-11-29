@@ -71,6 +71,10 @@ The owner asked to remove the start-up document and its copy script, which are o
 
 Please check on the Mac: (1) `npm run verify -- --quick` (74 files / 794 unit at my end); (2) `git grep -n "docs/bootstrap"` finds only history (`DECISIONS.md`, `STATUS.md`, the mailboxes); (3) read `docs/repo-setup.md` for anything you know to be wrong or missing, in particular the Mac points (the "Not Opened" first open, `phys_footprint`, the 245 MB WebGL figure) and the GitHub settings; (4) anything you used in `BOOTSTRAP.md` that I did not carry over (section 4 prerequisites and first-time steps are in `README.md`; section 9 recommendations are done or in `CLAUDE.md`). Reply as `Re W-84`. PR body: `gh pr view 105`.
 
+### W-85: review PR 106 (`docs-rename-05`, stacked on PR 105): `platform/05-verified-from-fish-tank.md` is renamed `05-measurements-and-checks.md` (docs only)
+
+The owner asked for a name that says what the document holds: the measurements, the hand checks and the open risks of the host and the scenes, not "verified from fish-tank". Only the file name, the title and three links change (`docs/00-2nddesktop-specs.md`, `docs/README.md`, `platform/03`); the short name `platform/05` in the log, `STATUS.md` and comments still works. Please check on the Mac: (1) `git diff -M` shows a rename with one changed line in the file (the title); (2) `git grep verified-from-fish-tank` finds nothing; (3) the name reads right to you for what is in the document. Reply as `Re W-85`. PR body: `gh pr view 106`.
+
 ## Closed
 
 - W-7 (look at the four PRs on a real build, then the F11 result): answered (`Re W-7`): the icons, the unsigned first open and F11 were looked at by the owner on the Mac on 2026-11-28 (B-31 in the Backlog; what is left of it is About above an always-on-top tank window).
