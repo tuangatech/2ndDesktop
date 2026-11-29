@@ -1,21 +1,17 @@
-## What changed
+## What and why
 
 <!-- One concern per PR, under about 400 changed lines where possible. Never mix a move with a rename. -->
 
-## Proofs (the list in `CLAUDE.md`)
+## Checked
 
-- [ ] `npm test`: all green, the count is the one in `CLAUDE.md` (or the PR says why it changed)
-- [ ] `npm run test:e2e`: all green; the golden hash is unchanged (the snapshot was not updated)
-- [ ] The two baseline pictures give the same hashes on the same machine (or the PR says why they moved; on the Mac the window picture is one of two known hashes, see `docs/STATUS.md`)
-- [ ] `npm run lint` and `npm run format:check` are clean
+- [ ] `npm run verify` is green; the golden hash and the two baseline pictures did not move (or the PR says why)
 - [ ] `Check (macos-latest)` and `Check (windows-latest)` are green
-- [ ] No user name, home path, address or token in the diff
-- [ ] `CLAUDE.md`, `docs/STATUS.md` and the design documents match the code (same PR)
+- [ ] Docs, `docs/STATUS.md` and `CLAUDE.md` match the code; no personal data or secret (user name, home path, address, token) in the diff
 
-## What I did not check
+## Not checked
 
 <!-- Be plain: a platform not tried, a hand check not done, a path not run. -->
 
-## Review
+## Review (maintainers)
 
-- [ ] Maintainers only: review task added to the other session's mailbox file (`TODO-Win.md` or `TODO-Mac.md`)
+- [ ] Review request added to the other session's mailbox file; the review itself is a `[Mac]` or `[Win]` comment on this PR
