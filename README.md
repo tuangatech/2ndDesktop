@@ -35,7 +35,9 @@ Until version 0.6 a build that is shared with a few testers is not signed, so ea
 3. Under the line saying "2ndDesktop" was blocked, click **Open Anyway**.
 4. A second question appears with its own **Open Anyway** button. Click it, then enter your password or use Touch ID. The app opens by itself.
 
-This is needed once. Right-clicking the app and choosing Open no longer works on recent versions of macOS. An Intel Mac is not supported.
+This is needed once. Right-clicking the app and choosing Open no longer works on recent versions of macOS. An Intel Mac is not supported. After an update the steps come again, because each unsigned build is a new app to macOS.
+
+**Checking a download.** An unsigned file cannot prove who made it, so the release carries two checks. `SHA256SUMS.txt` lists the SHA-256 of every file: `shasum -a 256 -c SHA256SUMS.txt` on a Mac, `Get-FileHash <file>` in PowerShell. And GitHub attests that each file was built by this repository's release workflow from the tagged commit: `gh attestation verify <file> --repo tuangatech/2ndDesktop`. That says where the file was built, not that the code was audited. What leaves your computer is on one page: [`PRIVACY.md`](PRIVACY.md).
 
 **Where the saved progress is, and how to remove everything.** The saved tank and the settings are in `%APPDATA%\2ndDesktop` on Windows and `~/Library/Application Support/2ndDesktop` on a Mac. To remove the app, uninstall it from Apps (Windows) or drag it to the Bin (Mac); the folder stays until you delete it yourself. Nothing is sent anywhere: the app has no account and no telemetry.
 

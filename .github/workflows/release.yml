@@ -159,4 +159,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG" files/*             --repo "$REPO" --draft --prerelease --verify-tag             --title "2ndDesktop $TAG"             --notes-file prepared/notes.md
+          gh release create "$TAG" files/* \
+            --repo "$REPO" --draft --prerelease --verify-tag \
+            --title "2ndDesktop $TAG" \
+            --notes-file prepared/notes.md
