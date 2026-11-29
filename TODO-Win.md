@@ -71,6 +71,10 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 - **B-44** Require one approving review for `app/main/`, `package.json`, the lock file, CI and the build config before the first outside contributor (the owner is the only contributor until after 0.5). **Windows: defer until a second contributor exists.**
 - **B-46** A `&` in a hand-written scene name (from the old `Re W-20` and `W-26`): the Mac drops it and leaves two spaces, Windows makes the next letter an access key. Either double it in the menu label (`&&`, never tried on the Mac) or refuse it in the manifest check (as `new-scene` already does). Not decided.
 
+### F. The shop street, scene 3 (the owner, 2026-11-28)
+
+- **B-48 (M, owner)** Scene 3 is the shop street (8 shops, a camera that pans, people walking). Steps: the design document `docs/scenes/shopstreet/DESIGN.md` (`W-93`, the Mac drafts); merge PR 114 (the concept picture: CI on both runners, then the owner's word); the owner names the version and a DEC line is written; the memory plan is measured before the first `index.js`. Later: seasons, weather, time of day, small things (like the farm house).
+
 ### Done
 
 (Move a line here with the PR number.)
@@ -347,4 +351,4 @@ For the owner (needs eyes): the field at 16:9 and in a narrow window for a few m
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-19, B-47 (W ids are the Windows session's).
+Highest ids used: M-19, B-48 (W ids are the Windows session's).
