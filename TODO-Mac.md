@@ -115,6 +115,10 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 
 `.github/PULL_REQUEST_TEMPLATE.md` already existed; seven proof checkboxes become three (they repeated `CLAUDE.md`, "Proofs after every PR"), and the review line now says the review is a `[Mac]` or `[Win]` comment on the PR. The review goes on the PR as a `[Mac]` comment. Please check that nothing you rely on was dropped (the Mac window picture's two known hashes were named in the old template; they are in `docs/STATUS.md`).
 
+### W-103: review PR 126 (`claudemd-proofs`): the stale test counts in `CLAUDE.md` (docs, one line)
+
+Your note on PR 125: "Proofs after every PR" now says `npm run verify` is green and that its summary line has the counts (none written in the file). The review goes on the PR as a `[Mac]` comment.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -213,4 +217,4 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-102 (M ids are the Mac's).
+Highest ids used: W-103 (M ids are the Mac's).
