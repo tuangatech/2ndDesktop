@@ -20,5 +20,3 @@ Thumbs.db
 # local tool settings
 .claude/settings.local.json
 
-# scratch notes and the plan of each version (not part of the project)
-implementation-plan/
