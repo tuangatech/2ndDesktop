@@ -130,7 +130,7 @@ The features of the v0.2 row are all merged. What stands between here and the ta
 
 ## The plan for v0.3
 
-Decided by the owner on 2026-11-28 (DEC-87, DEC-88, DEC-89; the rows are in `docs/platform/03` section 6.1). **v0.3 is the unsigned public preview of the two bundled scenes with live weather**; v0.4 is open contributions; v0.5 is the signed release, the last step (the Apple Developer year, about 99 dollars, and the Windows route start then; SignPath Foundation is free and may be applied for early).
+Decided by the owner on 2026-11-28 (DEC-87, DEC-88, DEC-89; the rows are in `docs/platform/03` section 6.1). **v0.3 is the unsigned public preview of the two bundled scenes with live weather**; v0.4 is the shop street, scene 3 (DEC-90); v0.5 is open contributions; v0.6 is the signed release, the last step (the Apple Developer year, about 99 dollars, and the Windows route start then; SignPath Foundation is free and may be applied for early).
 
 **Order of work** (one concern per pull request, each with a `W-n` for the Mac; the detailed list with the gate of each step is a local plan in `temp/`, not in the repository):
 1. The Electron fuses and the asar integrity check (B-13, DEC-46). Gate: the built `.app` starts and `codesign --verify --deep` passes; the fuses are flipped before the ad-hoc signing (the Mac, `Re W-90`).
@@ -143,7 +143,7 @@ Decided by the owner on 2026-11-28 (DEC-87, DEC-88, DEC-89; the rows are in `doc
 
 **Hand checks that are open now (none is a pull request):** Windows: sleep across a sunset, the 8-hour run, the barn "next day", launch at login, an unplugged display or a second screen, the covered-desktop pause log (B-30). Mac: a real sleep and wake, the line `desktop is visible: resuming` after a cover, the `on-battery` event and the tray submenu in window mode (B-45), the 4-hour run again after PR 103. Both: the looks listed under "Closing v0.2". **New for v0.3:** launch at login after an update of an unsigned Mac build (the Mac, `Re W-90` (d)), the type-ahead city field in a window opened from the tray in desktop mode (`Re W-91`), the memory of the Settings window open and closed on both systems.
 
-**Decided on 2026-11-29 (DEC-91, DEC-92):** v0.3 has started; the weather request is hourly only; the snow log is seeded once with `past_days=3`; the connector uses `net.fetch`. **Owner decisions still open:** the tags `v0.1.0` and `v0.2.0` after the hand checks; R17 breath; B-40, B-41, B-42, B-46, B-47 (Dependabot); whether to apply to SignPath Foundation now; the later garden parts (DEC-81).
+**Decided on 2026-11-29 (DEC-91, DEC-92):** v0.3 has started; the weather request is hourly only; the snow log is seeded once with `past_hours=72`; the connector uses `net.fetch`. **Owner decisions still open:** the tags `v0.1.0` and `v0.2.0` after the hand checks; R17 breath; B-40, B-41, B-42, B-46, B-47 (Dependabot); whether to apply to SignPath Foundation now; the later garden parts (DEC-81).
 
 ## Waiting for the owner
 

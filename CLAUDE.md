@@ -1,6 +1,6 @@
 # 2ndDesktop
 
-A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain JavaScript ES modules, MIT). The app is a platform: the host does what is the same for every scene (desktop attach, tray, pausing, power, saving, settings); a scene is a folder (`scene.json` + `index.js`) that anyone can write. Bundled scenes: the fish tank and (0.2) the farm house. When a design choice is unclear, the simpler and quieter option wins.
+A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain JavaScript ES modules, MIT). The app is a platform: the host does what is the same for every scene (desktop attach, tray, pausing, power, saving, settings); a scene is a folder (`scene.json` + `index.js`) that anyone can write. Bundled scenes: the fish tank, (0.2) the farm house and (v0.4) the shop street. When a design choice is unclear, the simpler and quieter option wins.
 
 ## Read before non-trivial work
 

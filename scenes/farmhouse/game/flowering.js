@@ -1,5 +1,5 @@
 // The four flowering trees in front of the house (table 4.2 of docs/scenes/farmhouse.md): what each shows on a day of
-// the year. Pure. The dates are Atlanta's (the default place, DEC-60). For a typed city (0.4) the spring events move
+// the year. Pure. The dates are Atlanta's (the default place, DEC-60). For a typed city (0.3) the spring events move
 // about 4 days later for each degree of latitude further from the equator than Atlanta and the autumn ones earlier (a
 // rule of thumb to be tuned by eye, not a climate model); a southern city is shifted by half a year.
 
