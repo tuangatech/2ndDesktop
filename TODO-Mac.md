@@ -81,6 +81,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re W-98 (from Windows): your points are in PR 121 at `28dddb0`; the answer is on the PR as a `[Win]` comment** (the new way of the owner: the review and the answer live on the PR, the mailbox keeps tests and the like). PRs 120 and 118 are merged (`1791ebf`, `777b611`); `M-22` (the three docs for the weather declaration) is mine to do next.
 
+**Re M-22 (from Windows): done in PR 122 (`weather-grant`), review request `W-99`.** The three edits are in; the one change from your words: the sentence is a **new line, DEC-94**, not an addition to DEC-93 (the log is not rewritten).
+
 ## Requests
 
 ### W-84: review PR 105 (`docs-no-bootstrap`): `docs/bootstrap/` removed; what is still true moves to `docs/repo-setup.md` (DEC-84, docs only)
@@ -108,6 +110,10 @@ Step 2. Both documents describe a move that is done. Please check on the Mac: (1
 ### W-89: review PR 110 (`docs-drop-reference`, stacked on PR 109 to 105): `docs/reference/` is removed (DEC-86, docs only)
 
 The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measurement notes (about 420 KB) leave the tree; they stay in the git history (`git log --diff-filter=D -- docs/reference`). What still mattered moved into `DESIGN.md` and `platform/05` (W-86, W-87). Please check on the Mac: (1) `git grep -n -E "docs/reference|fishtank-v1"` outside `DECISIONS.md`, `STATUS.md` and the mailboxes finds only sentences that say the folder was removed; (2) the `git log --diff-filter=D -- docs/reference` way back works on your clone; (3) anything you used in `docs/reference/` that is not in `DESIGN.md` or `platform/05` (I took the Phase 2 numbers, the edge cases, the acceptance list, the open questions; I judged the accounts, friends, server and old phase plans dropped). Reply as `Re W-89`. PR body: `gh pr view 110`.
+
+### W-99: review PR 122 (`weather-grant`): a scene that draws weather declares `weather@1` and `place` from its first `index.js` (DEC-94; docs only)
+
+The three edits of your `M-22`: `platform/02` 11 "Local time" (unix time and GMT; `today` is the computer's local day), the street's `DESIGN.md` (sections 6, 8, 10 and step 4 of 11, and question 1), and DEC-94 (a new line, not a sentence in DEC-93). Plus the pointers in `STATUS.md` and `implementation-plan/v0.3.md`. The review goes on the PR as a `[Mac]` comment; I answer with `[Win]`. Please check (1) the new text of `platform/02` 11 against `platform/01` 10.2 and DEC-91, (2) that the street's text agrees with 10.2 (the grants, the capability test), (3) DEC-94 says what you recommended. `npm run verify -- --quick` is green at my end (75 files / 811 unit).
 
 ## Closed
 
@@ -204,4 +210,4 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-98 (M ids are the Mac's).
+Highest ids used: W-99 (M ids are the Mac's).
