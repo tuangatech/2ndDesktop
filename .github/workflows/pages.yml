@@ -5,7 +5,18 @@ name: Download page
 # site. The feeds are copied here because `releases/latest` skips pre-releases, and every release of the preview years
 # is one (DEC-87): a fixed address under `releases/latest/download/` would answer "not found" until the signed release.
 #
-# The repository setting: Settings, Pages, Source = GitHub Actions (the owner sets it; platform/03 3.2).
+# The repository settings (the owner makes them; RELEASING.md, "Once, before the first release"): Settings, Pages, Source =
+# GitHub Actions; then Settings, Environments, `github-pages`, Deployment branches and tags: add the tag pattern `v*` (a
+# run started by a published Release has the tag as its ref, and the environment lets only the default branch deploy
+# until then). `workflow_dispatch` from main needs no change.
+#
+# The page and the feeds are those of the release that was published LAST, not of the highest version: a late patch for an
+# older line, or a beta, replaces them. That is acceptable while every release is a pre-release of one line. A release
+# that is made a draft again leaves its page and feeds behind until this workflow runs for the previous good tag
+# (RELEASING.md, step 6).
+#
+# For a `release` event this file and scripts/download-page.mjs come from the tag's commit and run with `pages: write`;
+# publishing is the owner's own click after reading the draft (RELEASING.md).
 # The actions are pinned by commit (the version is in the comment). The tag name goes through an environment variable.
 
 on:

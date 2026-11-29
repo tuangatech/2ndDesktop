@@ -49,7 +49,8 @@ export function safeUrl(url) {
 
 const SCRIPT = `(function () {
   var p = navigator.userAgent + ' ' + (navigator.platform || '');
-  var which = /Mac/i.test(p) && !/iPhone|iPad/i.test(p) ? 'mac' : /Win/i.test(p) ? 'win' : '';
+  var touch = navigator.maxTouchPoints > 1;
+  var which = /Mac/i.test(p) && !touch ? 'mac' : /Win/i.test(p) ? 'win' : '';
   if (!which) return;
   var el = document.getElementById(which);
   if (el) el.classList.add('yours');
@@ -105,7 +106,7 @@ ${button('mac', 'macOS', 'Apple silicon only (not Intel)', mac)}
 <h2>Check what you downloaded</h2>
 <p>${sums ? `<a href="${escapeHtml(safeUrl(sums.url))}">${SUMS}</a> has the SHA-256 of every file: ` : ''}<code>shasum -a 256 -c ${SUMS}</code> on a Mac, <code>Get-FileHash &lt;file&gt;</code> in PowerShell. GitHub also attests that each file was built by this project&rsquo;s release workflow from the tagged commit: <code>gh attestation verify &lt;file&gt; --repo ${REPO}</code>. That says where the file was built, not that the code was audited.</p>
 <footer>
-<p>No account, no telemetry. <a href="https://github.com/${REPO}/blob/${escapeHtml(tag)}/PRIVACY.md">What leaves your computer</a> &middot; <a href="https://github.com/${REPO}/blob/${escapeHtml(tag)}/README.md">README</a> &middot; <a href="https://github.com/${REPO}/releases/tag/${escapeHtml(tag)}">This release</a> &middot; <a href="https://github.com/${REPO}/blob/${escapeHtml(tag)}/SECURITY.md">Report a vulnerability</a></p>
+<p>No account, no telemetry. <a href="https://github.com/${REPO}/blob/${encodeURIComponent(tag)}/PRIVACY.md">What leaves your computer</a> &middot; <a href="https://github.com/${REPO}/blob/${encodeURIComponent(tag)}/README.md">README</a> &middot; <a href="https://github.com/${REPO}/releases/tag/${encodeURIComponent(tag)}">This release</a> &middot; <a href="https://github.com/${REPO}/blob/${encodeURIComponent(tag)}/SECURITY.md">Report a vulnerability</a></p>
 </footer>
 </main>
 <script>${SCRIPT}</script>
