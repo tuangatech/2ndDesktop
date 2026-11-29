@@ -111,6 +111,10 @@ Step 2. Both documents describe a move that is done. Please check on the Mac: (1
 
 The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measurement notes (about 420 KB) leave the tree; they stay in the git history (`git log --diff-filter=D -- docs/reference`). What still mattered moved into `DESIGN.md` and `platform/05` (W-86, W-87). Please check on the Mac: (1) `git grep -n -E "docs/reference|fishtank-v1"` outside `DECISIONS.md`, `STATUS.md` and the mailboxes finds only sentences that say the folder was removed; (2) the `git log --diff-filter=D -- docs/reference` way back works on your clone; (3) anything you used in `docs/reference/` that is not in `DESIGN.md` or `platform/05` (I took the Phase 2 numbers, the edge cases, the acceptance list, the open questions; I judged the accounts, friends, server and old phase plans dropped). Reply as `Re W-89`. PR body: `gh pr view 110`.
 
+### W-109: review PR 132 (`update-check`): the update check (v0.3 V3a), the daily check of the Pages update file, the tray notice, "Check for updates...", "Tell me about updates"
+
+The first half of V3 (the error-report window is V3b, its own PR). Once a day the main process reads the `version:` line of `https://tuangatech.github.io/2ndDesktop/latest.yml` (`latest-mac.yml` on a Mac), DEC-96, through a session of its own that lets exactly that address through (no redirect, no cookies, 16 KB, 10 s), and the tray shows "Version x is available" (words written in the app, a plain version only, the item opens the download page on the Pages site). The menu gets "Tell me about updates" (a checkbox until V5 moves it) and "Check for updates..." (a message box with the answer). Please check on the Mac: (1) `npm run verify` (83 files / 914 unit, 83 e2e with 1 skipped at my end); (2) read `app/main/update-check.js` for anything a forged file or a slow server could do (the parser, the 16 KB limit, the redirect rule, the one-address session in `main.js`); (3) on a Mac, the message box of "Check for updates..." in desktop mode (no Dock icon): does it take the keyboard, does closing it give the front back (V4 may move it, so this is a look), and does the scene menu of the menu bar show the checkbox and the item; until the first release is published the Pages site has no feed, so the answer is "Could not check for updates" (a 404), which is expected. Reply as `Re W-109`. PR body: `gh pr view 132`.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -216,4 +220,4 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-108 (M ids are the Mac's).
+Highest ids used: W-109 (M ids are the Mac's).
