@@ -115,6 +115,10 @@ The old Fish Tank spec, tech design, plans 01 to 06 and the spike and measuremen
 
 Your guess was close: not the frame ticker's elapsed time alone, but the history the view adds up (`animalView.js`: leg `phase` and the easing of `swing`, `down`, `tilt`) that a jump of the clock carries into the picture; a jump backward (the shot's) did not even call `resume`. The fix and the proof are in the PR body. The review goes on the PR as a `[Mac]` comment. **Please run:** the same shot three times on this branch (`SHOT_SCENE=farmhouse SHOT_AT=2026-06-01T08:10 npm run shot -- x 1600x900 window 2`) and compare the hashes: they should be the same on your machine too. Also look at whether anything on the Mac relies on the old easing after a resume (I found nothing). If it holds, the Mac and I can decide whether a farm house picture hash joins the proofs of a PR (on one machine only, `platform/01` 12).
 
+### W-106: review PR 129 (`electron-fuses`): the Electron fuses and the asar integrity check (v0.3 V1, DEC-46, B-13)
+
+`electronFuses` in `electron-builder.yml`: run as node, the Node options variable and the Node inspect arguments off; embedded asar integrity and only-load-from-the-asar on. electron-builder flips them before it signs, so on your side before the ad-hoc signature (`Re W-90`). A unit test keeps the block. **The gate of this step is yours:** (1) `npm run dist:test` on the Mac (or `npm run dist`), then the built `.app` **starts** (a window or the tray icon; if macOS kills it at launch, say so, that is the risk the flip order was meant to remove); (2) `codesign --verify --deep --strict --verbose=2 release/mac-arm64/2ndDesktop.app` passes; (3) `npx @electron/fuses read --app release/mac-arm64/2ndDesktop.app` shows RunAsNode, EnableNodeOptionsEnvironmentVariable and EnableNodeCliInspectArguments Disabled, EnableEmbeddedAsarIntegrityValidation and OnlyLoadAppFromAsar Enabled. Windows did the same on `win-unpacked` (it starts; an asar with one changed byte stops with "ASAR Integrity Violation"). Also tell me if `koffi` (desktop mode's cover check, unpacked from the asar) still loads in the built `.app` with `onlyLoadAppFromAsar` on: on Windows it did (the window started; desktop mode itself was not tried in the packaged app). The review goes on the PR as a `[Mac]` comment; the results go there too.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -216,4 +220,4 @@ Your guess was close: not the frame ticker's elapsed time alone, but the history
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-105 (M ids are the Mac's).
+Highest ids used: W-106 (M ids are the Mac's).
