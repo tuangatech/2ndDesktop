@@ -1,0 +1,150 @@
+// `host.world` (docs/platform/01 section 10.2, DEC-93): the season, the weather and the time of day as one module that every
+// scene calls, so a sunny farm and a rainy street never happen to one player. `at(ms)` and `now()` give one frozen snapshot of
+// a moment. It reads only what is handed in (the clock, `host.time`, the place, the seed and the live hourly table), has no
+// capability of its own, and is a function of `ms`: a jump of the clock or a long gap gives the same snapshot as running
+// through it. A scene with no `weather@1` grant is given the default place and no table by the host, and gets the simulated
+// world; the host binds the grant in the step of the connector (v0.3, V7), not here.
+//
+// A snapshot:
+//   { ms, local, season, daylight, weather, snowCover, today }
+// see the typedef below. Palettes, the rules that use the numbers and every picture stay in the scene.
+
+import { daylightOf } from './world/daylight.js';
+import { liveWeatherAt } from './world/live.js';
+import { seasonOf } from './world/season.js';
+import { simulatedWeather, snowCoverAt } from './world/weather.js';
+
+const MIN = 60_000;
+const HOUR = 3_600_000;
+const DAY = 86_400_000;
+
+/**
+ * @typedef {object} Snapshot
+ * @property {number} ms  the moment
+ * @property {{year: number, month: number, day: number, hour: number, minute: number, minuteOfDay: number,
+ *             weekday: number, dayOfYear: number}} local  the computer's wall clock then (`host.time.parts`)
+ * @property {{name: string, day: number, position: number, south: boolean}} season  `day` is the northern day, an exact integer
+ * @property {object} daylight  `{phase, polar, nightness, sunrise, noon, sunset, dayLengthMinutes}`
+ * @property {object} weather  the farm house's amounts (0 to 1: `cloud`, `precipitation`, `fog`, `wind`, `snowShare`,
+ *           `temperature`, `storminess`), the units of `weather@1` (`precipMmH`, `windMs`, `windDeg`, `tempC`), the `kind`
+ *           and the `source` (`live` or `simulated`; `preview` comes with the previews)
+ * @property {number} snowCover  0 to 1
+ * @property {{highC: number, lowC: number, kind: string}} today  the highest and lowest temperature of the computer's local
+ *           day and the kind of weather at its noon: what people dress for
+ */
+
+/** A day number that changes by one each local day, for the weather's seed. */
+export const dayIndexOf = (parts) =>
+  Math.floor(Date.UTC(parts.year, parts.month - 1, parts.day) / DAY);
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const inner of Object.values(value)) deepFreeze(inner);
+  }
+  return value;
+}
+
+/**
+ * Builds `host.world`.
+ * @param {object} options
+ * @param {{now: () => number}} options.clock
+ * @param {{parts: (ms?: number) => object, sun: (ms?: number) => object, nightness: (ms?: number) => number}} options.time  `host.time`
+ * @param {{get: () => {latitude: number}}} options.place  `host.place`
+ * @param {number} options.seed
+ * @param {() => object[]|null} [options.table]  the live hourly table now (see `world/live.js`), or null: simulated
+ */
+export function createWorld({ clock, time, place, seed, table = () => null }) {
+  let lastNow = null;
+  let lastNowMs = null;
+  let lastNowRows = null;
+  let lastToday = null;
+  let lastTodayKey = null;
+  let lastTodayRows = null;
+
+  /** The weather at `ms`: live where the table covers it and no calendar of its own is asked for, simulated elsewhere. */
+  function weatherFor(ms, parts, when, latitude, season, rows, own) {
+    const summer = season.name === 'summer';
+    return (!own && liveWeatherAt(rows, ms, summer)) || simulatedWeather(seed, when, latitude);
+  }
+
+  /** The highest and lowest temperature of the local day of `parts`, and the kind at its noon. */
+  function todayOf(ms, parts, dayOfYear, latitude, rows, own) {
+    const key = `${dayIndexOf(parts)}|${dayOfYear}|${own}`;
+    if (lastTodayKey === key && lastTodayRows === rows) return lastToday;
+    const midnight = ms - parts.minuteOfDay * MIN;
+    let highC = -Infinity;
+    let lowC = Infinity;
+    let kind = 'clear';
+    for (let hour = 0; hour < 24; hour++) {
+      const at = midnight + hour * HOUR;
+      const p = time.parts(at);
+      const when = {
+        dayIndex: dayIndexOf(p),
+        dayOfYear: own ? dayOfYear : p.dayOfYear,
+        minuteOfDay: p.minuteOfDay,
+      };
+      const season = seasonOf(when.dayOfYear, latitude);
+      const w = weatherFor(at, p, when, latitude, season, rows, own);
+      highC = Math.max(highC, w.tempC);
+      lowC = Math.min(lowC, w.tempC);
+      if (hour === 12) kind = w.kind;
+    }
+    lastTodayKey = key;
+    lastTodayRows = rows;
+    lastToday = { highC, lowC, kind };
+    return lastToday;
+  }
+
+  /**
+   * The snapshot of a moment.
+   * @param {number} ms
+   * @param {{dayOfYear?: number}} [options]  a calendar of its own (the farm house's Fast mode): the season, the mean temperature
+   *        and so the snow follow that day of the year; the weather keeps the real day's seed and its four-hour blocks, is
+   *        simulated, and its kinds follow the season of the day asked for
+   * @returns {Snapshot}
+   */
+  function at(ms, options = {}) {
+    const own = options.dayOfYear !== undefined;
+    const parts = time.parts(ms);
+    const latitude = place.get().latitude;
+    const dayOfYear = own ? options.dayOfYear : parts.dayOfYear;
+    const when = { dayIndex: dayIndexOf(parts), dayOfYear, minuteOfDay: parts.minuteOfDay };
+    const season = seasonOf(dayOfYear, latitude);
+    const rows = table();
+    const weather = weatherFor(ms, parts, when, latitude, season, rows, own);
+    return deepFreeze({
+      ms,
+      local: {
+        year: parts.year,
+        month: parts.month,
+        day: parts.day,
+        hour: parts.hour,
+        minute: parts.minute,
+        minuteOfDay: parts.minuteOfDay,
+        weekday: parts.weekday,
+        dayOfYear: parts.dayOfYear,
+      },
+      season,
+      daylight: daylightOf(ms, time.sun(ms), time.nightness(ms)),
+      weather,
+      snowCover: snowCoverAt(seed, when, latitude),
+      today: todayOf(ms, parts, dayOfYear, latitude, rows, own),
+    });
+  }
+
+  return {
+    at,
+    /** The snapshot of the clock's now, made once for each moment and table: a frame asks as often as it likes. */
+    now() {
+      const ms = clock.now();
+      const rows = table();
+      if (lastNowMs !== ms || lastNowRows !== rows) {
+        lastNow = at(ms);
+        lastNowMs = ms;
+        lastNowRows = rows;
+      }
+      return lastNow;
+    },
+  };
+}
