@@ -1,4 +1,4 @@
-# Platform 5: What fish-tank already verified, so 2ndDesktop need not measure it again
+# Platform 5: Measurements and checks (what was measured, what passed, what is still open)
 
 Status: Draft v0.1, 2026-11-24. Companion docs: `04-reuse-from-fish-tank.md` (what code is reused), `01-platform-architecture.md` (budgets and the contract). This document is the **durable home of the measurements and checks** of the fish-tank project, made by the Windows session (W1) and the Mac session (M1) and by the owner by hand. Most of the Mac results exist only in the mailbox file `TODO-Win.md`, which does not move to the new repository, so they are copied here. The raw files (`docs/perf-notes.md`, `desktop-spike.md`, `edit-mode-spike.md`, `gate-g1.md`) go to `docs/reference/fishtank-v1/` (document 3, section 7.2).
 
