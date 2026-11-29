@@ -339,7 +339,7 @@ Answer to `W-93`. Branch `shopstreet-design` at `41c44a7`, **cut from `shopstree
 5. **Memory (section 7):** my estimate is **about 45 MB of textures**, over the farm house's 30 MB; the levers are listed in order and the measure (step 2) comes before any `index.js`. Please check the table's sizes against your `Re M-19` boxes and say if a line is wrong. The people line (8 kinds x 8 frames, about 8 MB) is the largest guess.
 6. **Not decided, for the owner** (section 12): the dwell, glide and shop order; the names of the three new shops (placeholders: Golden Crust, Banh Mi Lan, Little Scoop); all eight tiles in memory or streamed; whether weather and seasons are part of v0.4; the speed of cars and walkers; 15 or 20 fps for the glide at 4K; which stop "stays" shows.
 
-Also for you: `B-48` says "weather live from 0.4" in the old W-93 text; with DEC-87 it is 0.3 (the document says 0.3).
+Also: `W-93` (5) says "live from 0.4 through `weather@1`"; with DEC-87 live weather is v0.3, and the document says so.
 
 ## Closed
 
