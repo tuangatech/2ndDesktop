@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { letteringWidth, lettering } from '../art/lettering.js';
 import { walkers } from '../art/people.js';
@@ -19,6 +20,17 @@ function coloursOf(op) {
   if (op.stroke) out.push(op.stroke);
   if (op.colour) out.push(op.colour);
   return out;
+}
+
+/** The box an operation covers: [left, top, right, bottom]. Path text is x y pairs (no arcs). */
+function boxOf(op) {
+  if (op.t === 'rect') return [op.x, op.y, op.x + op.w, op.y + op.h];
+  if (op.t === 'ellipse' || op.t === 'glow')
+    return [op.x - op.rx, op.y - op.ry, op.x + op.rx, op.y + op.ry];
+  const nums = op.d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+  const xs = nums.filter((_, i) => i % 2 === 0);
+  const ys = nums.filter((_, i) => i % 2 === 1);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
 describe('the street layout', () => {
@@ -105,6 +117,38 @@ describe('the street picture', () => {
         }
       }
     }
+  });
+
+  it('keeps every operation inside the design, apart from the sky and the hills and a tree at the edge', () => {
+    // The sky glow and the rows of hill trees overrun the edges on purpose; the tree at the right edge is cut by it.
+    const slack = {
+      sky: Infinity,
+      hills: Infinity,
+      trunks: 120,
+      crowns: 120,
+      'falling-leaves': 120,
+    };
+    for (const layer of layers) {
+      const s = slack[layer.id] ?? 10;
+      for (const op of layer.ops) {
+        const [l, t, r, b] = boxOf(op);
+        const where = `${layer.id} ${JSON.stringify(op).slice(0, 80)}`;
+        expect(l, where).toBeGreaterThanOrEqual(-s);
+        expect(t, where).toBeGreaterThanOrEqual(-s);
+        expect(r, where).toBeLessThanOrEqual(DESIGN.width + s);
+        expect(b, where).toBeLessThanOrEqual(DESIGN.height + s);
+      }
+    }
+  });
+
+  it('draws the picture it drew before: one hash of the SVG', () => {
+    // A change of the picture on purpose changes this hash: run `npm run street:preview`, look at the picture, and put
+    // the new hash here in the same commit. A change that nobody meant shows up here.
+    const hash = createHash('sha256')
+      .update(picturesToSvg(layers, DESIGN))
+      .digest('hex')
+      .slice(0, 16);
+    expect(hash).toBe('47a24f5cb8b65d0a');
   });
 
   it('draws as an SVG that has no broken numbers', () => {

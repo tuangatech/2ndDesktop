@@ -378,7 +378,7 @@ export function walkers(lane) {
 
   // 3. Young parents with a stroller, right to left: he pushes, she walks ahead of them.
   {
-    const st = stroller({ x: 1760, y: lane.far + 14, dir: -1, s: K, phase: 0.1 });
+    const st = stroller({ x: 1805, y: lane.far + 14, dir: -1, s: K, phase: 0.1 });
     const dad = person({
       ...PARENTS.dad,
       x: st.handle.x + 40,
@@ -391,7 +391,7 @@ export function walkers(lane) {
     });
     const mum = person({
       ...PARENTS.mum,
-      x: 1668,
+      x: 1713,
       y: lane.far + 36,
       dir: -1,
       s: 1.05,
@@ -400,7 +400,7 @@ export function walkers(lane) {
     groups.push({
       id: 'parents-and-stroller',
       dir: -1,
-      x: 1750,
+      x: 1795,
       ops: [...mum.ops, ...st.ops, ...dad.ops],
     });
   }

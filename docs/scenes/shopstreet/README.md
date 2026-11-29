@@ -36,6 +36,17 @@ Pure modules in `scenes/shopstreet/art/` return lists of plain drawing operation
 
 The scene will paint each layer once to a texture, as the farm house does; the painter (`scenes/farmhouse/art/draw.js` and `raster.js`) is not copied yet because there is no scene to use it.
 
+## Before the scene step (from the Windows review of PR 114, 2026-11-29)
+
+These are for the PR that makes a scene of this picture, not for the concept:
+
+- **One colour module.** `art/colour.js` is a copy of `scenes/farmhouse/art/colour.js`, and `art/draw.js` has the farm house's operation format with its own builders. When the scene gets an `index.js`, move `mix`, `darker`, `lighter` and `n` (and the builders) to one shared module in a PR of its own (a move, no rename), and let both scenes import it (backlog B-2 and B-3).
+- **Memory.** The picture is 14 layers over 2400 x 1300: painted full size each is about 12 MB of RGBA, so 14 of them are 110 to 170 MB, against 250 MB on Windows and 375 MB on the Mac, and the farm house is already near its limit. Most layers are small (measured by the box of their operations: `cars` 4 % of the design, `curbside` 6 %, `outside` 8 %, `road` 13 %, `hills` 14 %, `people` 14 %; only `shops` is the whole picture). So paint each layer to its own bounding box, `sky`, `hills` and `road` at half the resolution, and count the textures before the first draft of `index.js` (`npm run measure:switch`).
+- **The shape of the screen.** 2400 x 1300 is 1.846. A 16:9 screen fitted to the width at 1920 px is 1040 px tall, so 40 px of the 1080 are missing at the bottom, and a 16:10 screen is 160 px short. The scene's design says what fills it: a longer road, or fit to height and crop the sides.
+- **The owner's call, not the code:** a dated line in `docs/DECISIONS.md` saying that the shop street is a candidate for the third scene (the art concept is merged, the scene waits for its version, id and name are not decided), and a place for it in `docs/STATUS.md`.
+
+Done after that review: `people.js` uses the shared builders and the colour module's `n` (no private `round`), `DOORS` is in `layout.js`, a test keeps every operation inside the design, and a test holds one hash of the SVG (a change of the picture on purpose changes it, so change it in the same commit).
+
 ## Not done, on purpose
 
 - No scene: no `scene.json`, `index.js`, record, menu or options. The contract is v0 until a third scene exists (`docs/platform/01`, section 8), and a scene is not built before the owner decides its version.

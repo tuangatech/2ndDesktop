@@ -75,7 +75,7 @@ export const shadow = (x, y, rx, ry = rx * 0.14, alpha = 0.2) =>
 
 /**
  * The operations scaled by `k` about the point (ax, ay): to make one piece bigger or smaller without changing its drawing
- * code. Path text must be plain x y pairs (M, L, Q), which every piece of this scene uses except the awning's arcs.
+ * code. Path text must be plain x y pairs (M, L, Q, no arcs), which every piece of this scene uses.
  * @param {object[]} ops
  */
 export function scaleOps(ops, k, ax, ay) {

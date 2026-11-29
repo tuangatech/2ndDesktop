@@ -816,7 +816,7 @@ function awning(x, w, y, colourA, colourB = null, depth = 48) {
     // The scallops of the hem.
     ops.push(
       path(
-        `M${sx} ${y + slope + 14} A${sw / 2} ${sw * 0.32} 0 0 0 ${sx + sw} ${y + slope + 14} Z`,
+        `M${sx} ${y + slope + 14} Q${sx + sw / 2} ${y + slope + 14 + sw * 0.64} ${sx + sw} ${y + slope + 14} Z`,
         c,
       ),
     );
@@ -1029,8 +1029,9 @@ const build = {
     return [
       ...panelWall(x, w, top, belt + 24, '#383d40', 51, 70),
       ...roofCap(x, w, top, '#1f2321'),
-      ...modernWindow(x + 36, belt - 200, w - 72, 150, 3, { seed: 51, dusk: true }),
-      ...glassRail(x + 36, belt - 124, w - 72, 74),
+      // The window stops short of the right edge, where the street tree stands in front of the wall.
+      ...modernWindow(x + 36, belt - 200, w - 226, 150, 2, { seed: 51, dusk: true }),
+      ...glassRail(x + 36, belt - 124, w - 226, 74),
       ...fascia(x, w, '#c9a05c'),
       ...shopFront(shop, {
         pier: '#6e352f',

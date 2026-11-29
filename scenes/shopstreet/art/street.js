@@ -88,7 +88,7 @@ function hillOps() {
     }
   };
   ops.push(rect(0, 260, W, 90, gradient(260, 350, '#cfd8c6', '#cfd8c6', 0, 0.9)));
-  row(302, 38, 62, 0.6, 0.55, 40);
+  row(302, 38, 62, 0.45, 0.62, 40);
   for (let x = 30; x < W; x += rng.range(110, 220)) {
     const h = rng.range(60, 96);
     ops.push(
@@ -106,7 +106,7 @@ function hillOps() {
       ),
     );
   }
-  row(326, 44, 70, 0.8, 0.28, 46);
+  row(326, 44, 70, 0.6, 0.42, 46);
   return ops;
 }
 
@@ -246,7 +246,8 @@ export function streetLayers() {
     ...mumPot(394, 884),
     ...mumPot(1160, 884, 46, ['#8a6fb0', '#b9a6d4', '#d9902f'], '#c9a05c'),
     ...mumPot(1280, 884, 46, ['#8a6fb0', '#b9a6d4', '#d9902f'], '#c9a05c'),
-    ...pumpkins(1575, 890),
+    // Small, left of the door, so the door and the people in front of it stay clear.
+    ...scaleOps(pumpkins(1538, 890), 0.85, 1538, 890),
     ...menuBoard(2110, 898, '#232825'),
   ];
   // At the curb, in front of the walking lanes, between the lamps and the trees.
