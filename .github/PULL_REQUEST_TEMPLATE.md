@@ -6,7 +6,7 @@
 
 - [ ] `npm run verify` is green; the golden hash and the two baseline pictures did not move (or the PR says why)
 - [ ] `Check (macos-latest)` and `Check (windows-latest)` are green
-- [ ] Docs, `docs/STATUS.md` and `CLAUDE.md` match the code; no personal data in the diff
+- [ ] Docs, `docs/STATUS.md` and `CLAUDE.md` match the code; no personal data or secret (user name, home path, address, token) in the diff
 
 ## Not checked
 
