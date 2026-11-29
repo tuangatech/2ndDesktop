@@ -1,6 +1,6 @@
 # Scene: Farm house (`farmhouse`)
 
-Status: v0.2, built (PRs 53 to 85: the scene, then the walk, the parts, the polish and the clean-ups; what is open is the hand checks of section 9 and the owner's look points, see `docs/STATUS.md`). The changes of the evening of 2026-11-27 (DEC-64: a red barn, hay by day only, small things that follow the clock, a blue and white C10 style truck, the horse's home, sun times) are marked "DEC-64" below and are built in their own PRs. The owner's decisions of 2026-11-27 (animals, truck, season menu, porch, fence, flowering trees, lights) are in sections 4.1, 4.2 and 5. The concept picture is `docs/scenes/farmhouse/farmhouse-autumn.svg` (and a PNG preview next to it) (a concept picture of an autumn evening, drawn by a seeded script; it is not the final art). It replaces the "mountain" of the old platform plan. It is the second scene of the first release (version 0.2 with simulated weather and no network; live weather in 0.4) and the first user of the host's time, place and weather services. Platform documents: `../platform/01` to `03`.
+Status: v0.2, built (PRs 53 to 85: the scene, then the walk, the parts, the polish and the clean-ups; what is open is the hand checks of section 9 and the owner's look points, see `docs/STATUS.md`). The changes of the evening of 2026-11-27 (DEC-64: a red barn, hay by day only, small things that follow the clock, a blue and white C10 style truck, the horse's home, sun times) are marked "DEC-64" below and are built in their own PRs. The owner's decisions of 2026-11-27 (animals, truck, season menu, porch, fence, flowering trees, lights) are in sections 4.1, 4.2 and 5. The concept picture is `docs/scenes/farmhouse/farmhouse-autumn.svg` (and a PNG preview next to it) (a concept picture of an autumn evening, drawn by a seeded script; it is not the final art). It replaces the "mountain" of the old platform plan. It is the second scene of the first release (version 0.2 with simulated weather and no network; live weather in 0.3) and the first user of the host's time, place and weather services. Platform documents: `../platform/01` to `03`.
 
 ## 1. Summary and vibe
 
@@ -12,7 +12,7 @@ Reference: a photograph the owner supplied (not in the repository, used for comp
 
 ## 2. The player's experience
 
-- **First minute:** a picture of the real time of day in today's season with today's weather. The tray menu says the weather source ("Live weather for Atlanta, GA" or "Simulated weather") and, from 0.4, offers to type the player's city.
+- **First minute:** a picture of the real time of day in today's season with today's weather. The tray menu says the weather source ("Live weather for Atlanta, GA" or "Simulated weather") and, from 0.3, offers **"Use live weather..."** while the weather is simulated. That item (the player's own action, never a dialog at launch) opens one dialog that asks for the city (type-ahead from the provider's city search) and for the consent together (DEC-88); with the network setting on "Never" the item says so and does nothing.
 - **A normal day:** the sky follows the sun, the windows light at dusk, light smoke rises from the chimney for two minutes at every full hour, the truck drives out and home every quarter hour, the animals graze and wander and go into the red barn at dusk (and come out at dawn), clouds drift, rain falls when it rains at the player's place. The player does nothing.
 - **After a gap** (Win+D, the end of a meeting): the scene settles what happened (`resume(gapMs)`): the light and the weather are right at once, the animals are in new places.
 - **Over the year:** the forest goes through the seasons day by day, from the fresh green of spring to the reds of October, to bare trees and snow.
@@ -25,7 +25,7 @@ Reference: a photograph the owner supplied (not in the repository, used for comp
   - Seasons: **Calendar** (the default: the real date) or **Fast** (each real day runs through one month, with simulated weather; section 4.3). This is a setting and is saved.
   - Season preview: Spring, Summer, Autumn, Winter, and "Back to the setting". A preview pins the scene to the middle of that season (rule R2) and is not saved: the next start follows the setting again.
   - **Scatter hay** (decided 2026-11-27): the animals walk to a spot in front of the fence, gather and eat for about a minute, then wander again. No fullness and nothing to manage. After a use there is a **pause of half a minute** before the next one (decided), so it cannot be repeated without end. **By day only** (DEC-64): at night and in a storm the animals are in the barn and the item is greyed ("Scatter hay (the animals are in the barn)").
-- **Host settings pages** (from the manifest options; **0.4**, DEC-57: in 0.2 there is no settings page, so the weather and season items above are tray items, and the place is the default one): the place (a **typed city**; with none typed the scene uses "Atlanta, GA" in the background for the weather and the season), "Weather: live or simulated", "Seasons: Calendar or Fast". There is no hemisphere setting: a typed city gives its latitude, and the default place is in the north.
+- **Host settings pages** (from the manifest options; **0.3**, DEC-57: in 0.2 there is no settings page, so the weather and season items above are tray items, and the place is the default one): the place (a **typed city**; with none typed the scene uses "Atlanta, GA" in the background for the weather and the season), "Weather: live or simulated", "Seasons: Calendar or Fast". There is no hemisphere setting: a typed city gives its latitude, and the default place is in the north.
 - **Window mode:** the same picture in a window; clicking an animal gives a small reaction (optional).
 
 ## 4. Rules and state
@@ -45,7 +45,7 @@ There are no game rules. The state is small and mostly derived:
   | December to February | bare, snow cover grows with cold and snowfall |
 
   The southern hemisphere is shifted by half a year (a typed city south of the equator). Snow cover follows the weather and the temperature as well as the date, so a warm January does not look like a snow field, and snow never appears in July.
-- **Weather overlays the season.** From `weather@1`: clear, partly cloudy, cloudy, fog, drizzle, rain, snow, storm. Two numbers set the strength: cloud cover (0 to 1) and precipitation. The type of precipitation follows the temperature. With no live weather (before 0.4, with no network or no consent, or in Fast mode) the weather is **simulated** from the seed, the date and the climate of the month at the place: deterministic, so two machines show the same weather, and it changes a few times a day.
+- **Weather overlays the season.** From `weather@1`: clear, partly cloudy, cloudy, fog, drizzle, rain, snow, storm. Two numbers set the strength: cloud cover (0 to 1) and precipitation. The type of precipitation follows the temperature. With no live weather (before 0.3, with no network or no consent, or in Fast mode) the weather is **simulated** from the seed, the date and the climate of the month at the place: deterministic, so two machines show the same weather, and it changes a few times a day.
 - **Time of day:** always the real clock of the computer, from `host.time`: night, dawn, day, golden hour, dusk. Solar noon comes from the computer's time zone **at its standard (non-daylight-saving) offset**, taken as the smaller of the January and July offsets of the zone (with the current offset, noon would be an hour late all summer), and the length of the day from the latitude of the place and the date, so a player in another time zone with the default place sees their own noon and a day as long as Atlanta's. (Atlanta's sunset on that player's clock would be nonsense, so the place never moves the clock.) **DEC-64:** when the place lies within 15 degrees of longitude of the meridian of the computer's zone (the player is in the place's own region), solar noon also moves by 4 minutes for each degree the place lies west (later) or east (earlier) of that meridian: Atlanta, 9.4 degrees west of the Eastern meridian, gets its sun about 38 minutes later than the plain zone rule gave. Further away the zone's meridian is used, as before.
 - **Animals:** seven, in three kinds (two horses, two cows, three sheep), by the rules R6 to R8 below; their positions are not saved. Nothing dies and nothing needs feeding.
 - **Record** (`records/farmhouse.json`, `schemaVersion` 1): `lastSeenAt`, the last weather kind shown (so the first frame after a reload does not jump) and, in Fast mode, the moment it was switched on. The animals have no names and no record (decided 2026-11-27); everything else is derived from the clock, the seed and the data.
@@ -83,7 +83,7 @@ There are no game rules. The state is small and mostly derived:
 
 ### 4.2 Season items
 
-One table of items for each season. The art is the same, the table gives the tint, the variant and the amount; the day of the year blends two neighbouring seasons. The dates below are for the default place, Atlanta (latitude 33.7 degrees north). **For a typed city (0.4, decided 2026-11-27) they move with the place:** the spring events (blossom, first green) come about 4 days later for each degree of latitude further from the equator than Atlanta and earlier for each degree nearer, the autumn colour the opposite way (a rough rule of thumb, to be tuned by eye and not a climate model), and a city in the southern hemisphere is shifted by half a year. Before 0.4 there is no typed city, so everyone sees the Atlanta dates.
+One table of items for each season. The art is the same, the table gives the tint, the variant and the amount; the day of the year blends two neighbouring seasons. The dates below are for the default place, Atlanta (latitude 33.7 degrees north). **For a typed city (0.3, decided 2026-11-27) they move with the place:** the spring events (blossom, first green) come about 4 days later for each degree of latitude further from the equator than Atlanta and earlier for each degree nearer, the autumn colour the opposite way (a rough rule of thumb, to be tuned by eye and not a climate model), and a city in the southern hemisphere is shifted by half a year. Before 0.3 there is no typed city, so everyone sees the Atlanta dates.
 
 | Group | Spring (March to May) | Summer (June to August) | Autumn (September to November) | Winter (December to February) |
 | --- | --- | --- | --- | --- |
@@ -101,14 +101,14 @@ One table of items for each season. The art is the same, the table gives the tin
 
 ### 4.3 Season modes
 
-Decided on 2026-11-27: two modes, set in the tray (0.2) and later on the settings page (0.4).
+Decided on 2026-11-27: two modes, set in the tray (0.2) and later on the settings page (0.3).
 
-- **Calendar (the default):** the season is the real date. The weather is live from the provider of 8.1 once 0.4 is out and the player has agreed to the network; before that, or with no network, it is simulated and the menu says "Simulated weather".
+- **Calendar (the default):** the season is the real date. The weather is live from the provider of 8.1 once 0.3 is out and the player has agreed to the network; before that, or with no network, it is simulated and the menu says "Simulated weather".
 - **Fast:** each real day runs through one month, so a year takes twelve days and the nature changes where the player can see it. The weather is always simulated, with the climate of the month that is showing. The fast date moves forward one calendar month per 24 real hours, smoothly (one hour is about 1.25 days). **When the player switches Fast on, that day is January** (decided 2026-11-27): the fast date starts at the first of January at that moment (the moment is kept in the record), the next real day is February, and so on, so a year takes twelve days; switching Fast off and on again starts again from January. The month names are those of the place's own calendar (in a southern city January is summer). The change at the switch is a slow cross-fade of a few seconds, so there is no cut.
 
 Concerns, for the owner to weigh:
 
-1. **Before 0.4 there is no live weather.** In 0.2 and 0.3 the default mode shows simulated weather too; "real weather from an API" is what 0.4 adds. The menu says which one is showing.
+1. **Before 0.3 there is no live weather.** In 0.2 the default mode shows simulated weather too; "real weather from an API" is what 0.3 adds. The menu says which one is showing.
 2. **Fast mode and live weather do not mix:** a real rainy day in a fast "July" would be wrong, so Fast forces simulated weather (written above).
 3. **The forest is one texture drawn from the palette of the day** (section 5, item 3). In Calendar mode it is redrawn at most once a day; in Fast mode the palette moves a month a day, so it needs a redraw about every 15 minutes while the scene is drawing. That is one more texture build every quarter hour, and while it runs the old and the new texture exist together (a peak of about twice 6 to 8 MB in the graphics process that a Mac may not give back at once). **A tint or palette change on the existing texture (a colour matrix, or a second copy tinted and cross-faded) comes first; a rebuild in place (one texture, redrawn) only if the tint looks wrong.** Either way it is measured with 20 switches and an hour of Fast mode on both systems, and a rebuild is done in one frame budget or split over frames (the 30 fps cap).
 4. **A day length that moves:** in Fast mode the length of the day (and so the window lights, R3) follows the fast date, so sunset moves by minutes within one real day. That is smooth, and no player will count it; it is stated so that the test does not expect the real sunset.
@@ -160,18 +160,18 @@ First-user cost: this scene is why `host.time`, `host.place` and `host.data` exi
 
 ## 8. Offline behaviour and privacy
 
-- With no network, no consent, or in Fast mode, the weather is simulated from the seed, the date and the month's climate, and the menu says "Simulated weather". The default place ("Atlanta, GA") is used when no city is typed, and the weather is simulated for it until the player agrees to the network (0.4).
+- With no network, no consent, or in Fast mode, the weather is simulated from the seed, the date and the month's climate, and the menu says "Simulated weather". The default place ("Atlanta, GA") is used when no city is typed, and the weather is simulated for it until the player agrees to the network (0.3).
 - With consent: rounded coordinates (0.1 degree) go to the weather provider once an hour while the farm house is active; nothing else leaves the machine. With no city typed, the request is for the coordinates of Atlanta, not of the player, but it is still a request from the player's computer, so the consent applies. The place is a typed city, the most private way.
 - The scene never sees the IP address or the exact place. The provider, like any web server, sees the player's IP address; the consent text says so.
 
-### 8.1 Weather provider (a proposal; the owner reads the terms before 0.4)
+### 8.1 Weather provider (a proposal; the owner reads the terms before 0.3)
 
-Looked up on 2026-11-27 on the providers' own pages. Terms change, so they are read again before 0.4; the MET Norway terms were revised on 5 November 2026.
+Looked up on 2026-11-27 on the providers' own pages. Terms change, so they are read again before 0.3; the MET Norway terms were revised on 5 November 2026.
 
 | Provider | Coverage and key | Terms | Fit |
 | --- | --- | --- | --- |
 | **Open-Meteo** | the whole world; hourly forecast with weather code, cloud cover, precipitation and temperature; **a city search (geocoding) API too**; no key, no sign-up | free for **non-commercial use** under 10,000 calls a day, 5,000 an hour and 600 a minute; data under CC BY 4.0 (the player-facing credit "Weather data by Open-Meteo.com" is needed); commercial use needs a paid plan | **Best:** one provider for the forecast and for the typed city; a player's one request an hour is far below the limits (each player calls from their own address). The project is free and MIT, which fits "non-commercial"; selling the app or showing ads would not |
-| **MET Norway** (Locationforecast) | the whole world; no key; no city search | free under CC BY 4.0 (credit needed); whether commercial use and acceptance of the terms are allowed as stated is **checked on the licence page before 0.4**; **every request must carry a User-Agent that names the app (or its domain) and a contact, an email or a website link** (a missing or generic one is throttled with 429; 403 is for coordinates with more than 4 decimals); under 20 requests a second, `Expires` and `If-Modified-Since` honoured, https and gzip; browsers are told to use a proxy (the main process is that proxy); the name "Yr" may not be used in the app | **Fallback:** the contact in the User-Agent must be the project's own (its GitHub project address qualifies as a website link), never a personal address; the city search would come from elsewhere |
+| **MET Norway** (Locationforecast) | the whole world; no key; no city search | free under CC BY 4.0 (credit needed); whether commercial use and acceptance of the terms are allowed as stated is **checked on the licence page before 0.3**; **every request must carry a User-Agent that names the app (or its domain) and a contact, an email or a website link** (a missing or generic one is throttled with 429; 403 is for coordinates with more than 4 decimals); under 20 requests a second, `Expires` and `If-Modified-Since` honoured, https and gzip; browsers are told to use a proxy (the main process is that proxy); the name "Yr" may not be used in the app | **Fallback:** the contact in the User-Agent must be the project's own (its GitHub project address qualifies as a website link), never a personal address; the city search would come from elsewhere |
 | **National Weather Service** (`api.weather.gov`) | the United States only; no key; a User-Agent is required; an API key is planned | open data, free for any use | **Not enough alone** (US only), though right for the default place |
 
 Recommendation: **Open-Meteo**, behind the host's `weather@1` connector (document 2, section 11), so that moving to MET Norway later is a change of the connector and not of the scene. The request is made by the main process. The weather codes of the provider map to the kinds of `weather@1`.
@@ -190,9 +190,9 @@ Recommendation: **Open-Meteo**, behind the host's `weather@1` connector (documen
 
 Answered on 2026-11-27 (kept here so the reasons stay):
 
-1. **"Each day is a season":** two modes, Calendar (the default, the real date and, from 0.4, real weather from an API) and Fast (one real day = one month, simulated weather). Concerns are in 4.3.
+1. **"Each day is a season":** two modes, Calendar (the default, the real date and, from 0.3, real weather from an API) and Fast (one real day = one month, simulated weather). Concerns are in 4.3.
 2. **Animals:** seven in three kinds (two horses, brown and beige; two cows; three sheep), and a tray item **Scatter hay** (R12).
-3. **Place:** a typed city; with none typed, "Atlanta, GA" is used in the background for the weather and the season. In 0.2 there is no settings page, so the place is the default one until 0.4 (DEC-57). The time of day follows the computer's clock and time zone, never the place (section 4).
+3. **Place:** a typed city; with none typed, "Atlanta, GA" is used in the background for the weather and the season. In 0.2 there is no settings page, so the place is the default one until 0.3 (DEC-57). The time of day follows the computer's clock and time zone, never the place (section 4).
 4. **Truck:** it moves, out and home every 15 minutes, forward and backward (R5).
 5. **Mountain:** three layers (section 5, item 3).
 6. **Names:** no names for the animals and no record of them.
@@ -206,4 +206,4 @@ Answered on 2026-11-27 (kept here so the reasons stay):
 
 Still open:
 
-7. **The weather provider:** a proposal is in 8.1 (Open-Meteo, MET Norway as the fallback); the owner reads the terms and decides before 0.4. Nothing in 0.2 or 0.3 waits for it.
+7. **The weather provider:** a proposal is in 8.1 (Open-Meteo, MET Norway as the fallback); the owner reads the terms and decides before 0.3. Nothing in 0.2 waits for it.
