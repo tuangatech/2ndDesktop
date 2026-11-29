@@ -143,6 +143,20 @@ export function createAnimalView({
         p.lower.rotation = joint.shin;
       });
     },
+    /**
+     * After a pause or a jump of the clock: forget the history. The easing of the pose and the walk (`swing`, `down`,
+     * `tilt`) and the leg phase are added up from frame to frame, so they carried the way here (the run of frames before the
+     * pause, how far the animal jumped); now they are what the pose asks for, and the phase is the animal's own. The picture
+     * is then a function of the clock and the frames since, and a shot of a moment is the same on every run.
+     * @param {{pose: string}} animal
+     */
+    settle(animal) {
+      state.phase = phase % 1;
+      state.down = DOWN[animal.pose] ?? 0;
+      state.tilt = TILT[animal.pose] ?? 0;
+      state.swing = animal.pose === 'walk' ? 1 : 0;
+      state.last = null;
+    },
     /** What the tests and the debug page can look at. */
     debug: () => ({
       phase: state.phase,
