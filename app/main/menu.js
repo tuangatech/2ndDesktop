@@ -172,8 +172,10 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
 /**
  * The macOS menu bar: the application menu with About, Hide and Cmd+Q, the Edit menu (copy and paste in the text fields of
  * host windows), a menu named after the scene with the mode
- * switch, Sound and Help, and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is visible in window mode, and in desktop
- * mode while a host window or box is open (the app is the front app then; otherwise the Dock icon is hidden and it never is). Windows has no menu bar.
+ * switch, Sound and Help, and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is drawn in window mode only. In desktop
+ * mode the Dock icon is hidden (the accessory activation policy), so the app has no menu bar even while a host window is open,
+ * but the key equivalents of this menu still work in the window that has the keyboard (Cmd+W, Cmd+V and Cmd+A were measured on a
+ * built app, M-26; Cmd+, with a window open in W-113; the other keys of the Edit menu go the same way). Windows has no menu bar.
  * Electron's default menu is not used, because it carries Reload and Developer Tools.
  * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof alwaysOnTopItems>[0] & {mode: 'desktop'|'window'}} settings
  * @param {Parameters<typeof settingsItems>[1] & {setMode: (mode: string) => void}} handlers
@@ -201,7 +203,7 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
       ],
     },
     // Without an Edit menu Cmd+C, Cmd+V, Cmd+X, Cmd+A and Cmd+Z do nothing in a text field of a host window (a typed
-    // city, "What happened?"). The menu bar is the app's while such a window is in front, in desktop mode too.
+    // city, "What happened?"). In desktop mode the menu bar is not drawn, but the shortcuts of this menu still work in that window.
     { role: 'editMenu' },
     {
       label: sceneName ?? 'Scene',
