@@ -160,6 +160,80 @@ describe('createSettingsStore', () => {
     expect(fs.statSync(file).mtimeMs).toBe(1000);
   });
 
+  it('saves the options of a scene under sceneOptions.<scene>.<option> and reads them back', () => {
+    const store = createSettingsStore({ file });
+    expect(store.setSceneOption('farmhouse', 'seasons', 'fast')).toBe(true);
+    expect(store.setSceneOption('farmhouse', 'birds', false)).toBe(true);
+    expect(store.setSceneOption('empty', 'count', 9)).toBe(true);
+    expect(JSON.parse(fs.readFileSync(file, 'utf8')).sceneOptions).toEqual({
+      farmhouse: { seasons: 'fast', birds: false },
+      empty: { count: 9 },
+    });
+    expect(createSettingsStore({ file }).get().sceneOptions.farmhouse.seasons).toBe('fast');
+  });
+
+  it('refuses an option of a bad scene id, a bad option id or a value that is not a plain value', () => {
+    const store = createSettingsStore({ file });
+    for (const [scene, id, value] of [
+      ['../x', 'a', 1],
+      ['A', 'a', 1],
+      ['farmhouse', 'bad-id', 1],
+      ['farmhouse', '__proto__', 1],
+      ['farmhouse', 'a', {}],
+      ['farmhouse', 'a', [1]],
+      ['farmhouse', 'a', null],
+      ['farmhouse', 'a', NaN],
+      ['farmhouse', 'a', 'x'.repeat(61)],
+    ]) {
+      expect(store.setSceneOption(scene, id, value), `${scene} ${id} ${String(value)}`).toBe(false);
+    }
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it('does not write the file again for the value that is already saved', () => {
+    const store = createSettingsStore({ file });
+    store.setSceneOption('empty', 'count', 9);
+    fs.utimesSync(file, new Date(1000), new Date(1000));
+    expect(store.setSceneOption('empty', 'count', 9)).toBe(true);
+    expect(fs.statSync(file).mtimeMs).toBe(1000);
+  });
+
+  it('forgets the options of one scene and keeps the others and the other settings', () => {
+    const store = createSettingsStore({ file });
+    store.set('sound', false);
+    store.setSceneOption('farmhouse', 'seasons', 'fast');
+    store.setSceneOption('empty', 'count', 9);
+    expect(store.clearSceneOptions('farmhouse')).toBe(true);
+    expect(store.get().sceneOptions).toEqual({ empty: { count: 9 } });
+    expect(store.clearSceneOptions('farmhouse')).toBe(true); // nothing left to forget
+    expect(store.clearSceneOptions('empty')).toBe(true);
+    expect(store.get().sceneOptions).toBeUndefined();
+    expect(store.get().sound).toBe(false);
+    expect(store.clearSceneOptions('../x')).toBe(false);
+  });
+
+  it('keeps from a hand-edited file only the options that have the shape of a value', () => {
+    const edited = {
+      sceneOptions: {
+        farmhouse: {
+          seasons: 'fast',
+          'bad-id': 1,
+          nested: { a: 1 },
+          list: [1],
+          nothing: null,
+          big: 'x'.repeat(61),
+        },
+        'Bad Scene': { a: 1 },
+        empty: 'not an object',
+        shop: { a: Infinity },
+      },
+    };
+    expect(normalizeSettings(edited).sceneOptions).toEqual({ farmhouse: { seasons: 'fast' } });
+    expect(normalizeSettings({ sceneOptions: 'x' }).sceneOptions).toBeUndefined();
+    expect(normalizeSettings({ sceneOptions: [1] }).sceneOptions).toBeUndefined();
+    expect(normalizeSettings({}).sceneOptions).toBeUndefined();
+  });
+
   it('starts with the defaults when the file is damaged', () => {
     fs.writeFileSync(file, '{not json');
     expect(createSettingsStore({ file }).get()).toEqual(DEFAULTS);
