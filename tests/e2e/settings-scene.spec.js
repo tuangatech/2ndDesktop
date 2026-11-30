@@ -111,6 +111,48 @@ test('"Reset to defaults" returns every option, tells the scene and forgets the 
   }
 });
 
+test('a text that is typed is kept after a short pause, without leaving the box or moving the caret', async () => {
+  const ctx = await start();
+  try {
+    const box = key(ctx, 'opt-greeting');
+    await box.click();
+    await box.pressSequentially('Good morning ', { delay: 20 });
+    await expect.poll(() => heard(ctx)).toEqual([['greeting', 'Good morning']]); // the host keeps it trimmed
+    expect(saved(ctx).empty.greeting).toBe('Good morning');
+    // The box was not drawn again under the typing: it still has the focus and the text as typed.
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('Good morning ');
+    await box.pressSequentially('Tuan');
+    await box.press('Enter');
+    await expect.poll(() => saved(ctx).empty.greeting).toBe('Good morning Tuan');
+  } finally {
+    await finish(ctx);
+  }
+});
+
+test('a text that is typed is not lost when the window is closed by Esc or by its close button', async () => {
+  for (const how of ['Escape', 'close']) {
+    const ctx = await start();
+    try {
+      const box = key(ctx, 'opt-greeting');
+      await box.click();
+      await box.fill(`Hello ${how}`);
+      if (how === 'Escape') await ctx.settings.keyboard.press('Escape');
+      else {
+        // What the close button of the title bar does: the window is closed by the main process.
+        await ctx.run.app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()
+            .find((w) => w.getTitle() === 'Settings')
+            ?.close(),
+        );
+      }
+      await expect.poll(() => saved(ctx)?.empty?.greeting).toBe(`Hello ${how}`);
+    } finally {
+      await finish(ctx);
+    }
+  }
+});
+
 test('a Try it option reaches the scene and is not saved', async () => {
   const ctx = await start();
   try {

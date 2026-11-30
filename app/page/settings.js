@@ -184,15 +184,37 @@ function optionText(option) {
     input.setAttribute('list', list.id);
     children.push(list);
   }
-  // What is typed is kept when the box is left or Enter is pressed (a change per key would save half a word); the window
-  // does not draw again while the box has the focus and a change is not yet sent (`typing`).
-  input.addEventListener('input', () => (input.dataset.typing = '1'));
-  input.addEventListener('change', () => {
-    delete input.dataset.typing;
-    changeOption(option.id, input.value);
+  // What is typed is kept, so a stray Esc, Cmd+W or the close button never loses it: a short pause after the last key sends
+  // it, the box being left or Enter sends it and draws the section again, and closing the window sends what is still waiting
+  // (`flushTyping`). Until then the window does not draw over the box (`typing`), and a send while the box has the focus does
+  // not draw either (the text would jump under the caret).
+  const send = async (redraw) => {
+    clearTimeout(pendingText.get(input)?.timer);
+    pendingText.delete(input);
+    const sent = input.value;
+    state = await api.setSceneOption(option.id, sent);
+    if (redraw || document.activeElement !== input) {
+      delete input.dataset.typing;
+      render();
+    }
+  };
+  input.addEventListener('input', () => {
+    input.dataset.typing = '1';
+    clearTimeout(pendingText.get(input)?.timer);
+    pendingText.set(input, { send, timer: setTimeout(() => send(false), TYPING_PAUSE_MS) });
   });
+  input.addEventListener('change', () => send(true));
   return el('label', { class: 'field' }, ...children, ...optionNotes(option));
 }
+
+// The text boxes that have something typed that is not sent yet, and how long a pause after a key counts as "done typing".
+const pendingText = new Map();
+const TYPING_PAUSE_MS = 400;
+function flushTyping() {
+  for (const { send } of [...pendingText.values()]) send(false);
+}
+addEventListener('pagehide', flushTyping);
+addEventListener('beforeunload', flushTyping);
 
 function optionControl(option) {
   if (option.type === 'toggle') return optionToggle(option);
@@ -218,7 +240,7 @@ function scene() {
       el('h2', { text: 'Try it' }),
       el('p', {
         class: 'muted',
-        text: 'These are not saved. They go back when the app starts again.',
+        text: 'These are not saved. They go back when the app starts again, or at once with "Reset to defaults".',
       }),
     );
     for (const option of tryIt) nodes.push(optionControl(option));
