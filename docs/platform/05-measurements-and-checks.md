@@ -174,6 +174,17 @@ Question: a window that takes clicks over the attached scene, without a flash or
 - **A reload must not lose host state:** a page that reloaded while the tank was paused started drawing again (the pause is sent only when it changes). Fixed (`fix-pause-after-reload`), and the pause is sent again after the new page loads. Test to keep: switch scenes while covered or minimized, and the new scene stays paused.
 - A scene whose atlas file is missing crashes the host at boot; `status()` or `menuItems()` that throw are not caught inside the IPC callback; `sound.play` names are the tank's; `resize(width, height, usable)` has no type; `update(dt)` has no cap in the host; `record.save` has no flush. These are the contract gaps listed in `01-platform-architecture.md` section 13, point 4.
 
+### 6.3 The Settings window: what it costs while open (Windows measured 2026-11-29; the Mac is to be measured)
+
+The window is a page of its own in its own renderer process, made when it opens and destroyed when it closes (v0.3 V5, `platform/01` 11.1). Method: a window-mode run from source, the sum of `privateBytes` over `app.getAppMetrics()` (the metric of `scripts/measure-switch.mjs` on Windows), the window opened, 4 seconds, closed, 4 seconds, three times.
+
+| Scene | Before | Window open | After closing |
+| --- | --- | --- | --- |
+| Fish tank | 221 to 237 MB | 258 to 262 MB | 229 to 237 MB |
+| Farm house | 223 to 244 MB | 266 to 268 MB | 236 to 244 MB |
+
+So **the window costs about 25 to 40 MB while it is open and nothing once it is shut** (the numbers after closing are the numbers before, within the noise of the first run). In window mode both scenes stay under 280 MB with it open. In desktop mode the farm house reads 259.6 MB (DEC-73), so with the window open it would read about 285 to 300 MB: above the limit **for the minutes the window is open**. The limit is for the steady state (after an hour, window shut); the window opens only on a player action and is shut by Escape, Cmd+W or its close button. The desktop-mode number and the Mac are not measured yet (the Mac: `W-113`).
+
 ## 7. Packaging, first open and diagnostics
 
 | Fact | Result |

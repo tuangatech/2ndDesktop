@@ -31,9 +31,26 @@ const BRIDGE = [
 // The error report window has a bridge of its own (preload-report.cjs): five calls, and no scene page ever gets it.
 const REPORT_BRIDGE = ['build', 'cancel', 'copy', 'copyAddress', 'openIssue'];
 
+// The Settings window has a bridge of its own too (preload-settings.cjs): it can change only what `applySetting`
+// lets through (four toggles and one choice), ask for a check, copy the diagnostics and open the report window.
+const SETTINGS_BRIDGE = [
+  'checkNow',
+  'close',
+  'copyDiagnostics',
+  'getState',
+  'onState',
+  'openDownloadPage',
+  'sendErrorReport',
+  'set',
+];
+
 const root = path.join(import.meta.dirname, '..', '..');
 const preload = fs.readFileSync(path.join(root, 'app', 'main', 'preload.cjs'), 'utf8');
 const reportPreload = fs.readFileSync(path.join(root, 'app', 'main', 'preload-report.cjs'), 'utf8');
+const settingsPreload = fs.readFileSync(
+  path.join(root, 'app', 'main', 'preload-settings.cjs'),
+  'utf8',
+);
 const main = fs.readFileSync(path.join(root, 'app', 'main', 'main.js'), 'utf8');
 const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]);
 
@@ -48,6 +65,12 @@ describe('the bridge between the page and the main process', () => {
     expect(reportPreload).not.toMatch(/^ {2}ipcRenderer:/m);
   });
 
+  it('gives the Settings window exactly its calls, under a name of its own', () => {
+    expect(all(settingsPreload, /^ {2}(\w+):/gm).sort()).toEqual(SETTINGS_BRIDGE);
+    expect(settingsPreload).toContain("exposeInMainWorld('desktop2Settings'");
+    expect(settingsPreload).not.toMatch(/^ {2}ipcRenderer:/m);
+  });
+
   it('never hands the page ipcRenderer, and has no call that names a scene', () => {
     const exposed = preload.slice(preload.indexOf('exposeInMainWorld'));
     expect(exposed).not.toMatch(/^ {2}ipcRenderer:/m);
@@ -56,7 +79,11 @@ describe('the bridge between the page and the main process', () => {
 
   it('uses exactly the channels that the main process answers', () => {
     const channels = /ipcRenderer\.(?:send|invoke)\('([^']+)'/g;
-    const fromPage = [...new Set([...all(preload, channels), ...all(reportPreload, channels)])];
+    const fromPage = [
+      ...new Set(
+        [preload, reportPreload, settingsPreload].flatMap((source) => all(source, channels)),
+      ),
+    ];
     const inMain = [...new Set(all(main, /ipcMain\.(?:on|handle)\(\s*'([^']+)'/g))];
     expect(inMain.sort()).toEqual(fromPage.sort());
   });

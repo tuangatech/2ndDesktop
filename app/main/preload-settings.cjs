@@ -1,0 +1,19 @@
+'use strict';
+// CommonJS on purpose: sandboxed preload scripts cannot be ES modules.
+// The bridge of the Settings window (v0.3 V5): a fixed list of calls. The page asks; the main process checks who asks,
+// what is asked, and does it. The page never gets ipcRenderer itself.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('desktop2Settings', {
+  getState: () => ipcRenderer.invoke('settings-window:state'),
+  set: (key, value) => ipcRenderer.invoke('settings-window:set', String(key), value),
+  checkNow: () => ipcRenderer.invoke('settings-window:check'),
+  openDownloadPage: () => ipcRenderer.send('settings-window:download'),
+  copyDiagnostics: () => ipcRenderer.invoke('settings-window:diagnostics'),
+  sendErrorReport: () => ipcRenderer.send('settings-window:report'),
+  close: () => ipcRenderer.send('settings-window:close'),
+  // The state again, when something changed outside the window (the tray, the system's login item, a new mode).
+  onState: (callback) => {
+    ipcRenderer.on('settings-window:changed', (_event, state) => callback(state));
+  },
+});
