@@ -76,7 +76,9 @@ test('Try it pins the season, the weather and the temperature of the farm house,
     await expect(key(ctx, 'world-clear')).toBeDisabled();
     // With nothing pinned the farm house is as it was before.
     const after = await snapshot(ctx);
-    expect({ ...after, active: null }).toEqual({ ...before, active: null });
+    // (the simulated temperature moves a hair with the real minutes between the two readings)
+    expect(after.temperature).toBeCloseTo(before.temperature, 1);
+    expect({ ...after, temperature: 0 }).toEqual({ ...before, temperature: 0 });
   } finally {
     await finish(ctx);
   }
