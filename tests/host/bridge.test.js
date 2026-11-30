@@ -32,7 +32,8 @@ const BRIDGE = [
 const REPORT_BRIDGE = ['build', 'cancel', 'copy', 'copyAddress', 'openIssue'];
 
 // The Settings window has a bridge of its own too (preload-settings.cjs): it can change only what `applySetting`
-// lets through (four toggles and one choice), ask for a check, copy the diagnostics and open the report window.
+// lets through (four toggles and one choice), change one option of the running scene (the main process checks the value
+// against the manifest) or reset them, ask for a check, copy the diagnostics and open the report window.
 const SETTINGS_BRIDGE = [
   'checkNow',
   'close',
@@ -40,8 +41,10 @@ const SETTINGS_BRIDGE = [
   'getState',
   'onState',
   'openDownloadPage',
+  'resetSceneOptions',
   'sendErrorReport',
   'set',
+  'setSceneOption',
 ];
 
 const root = path.join(import.meta.dirname, '..', '..');

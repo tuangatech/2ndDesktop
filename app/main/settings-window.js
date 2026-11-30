@@ -12,9 +12,10 @@ import { answerFor } from './update-check.js';
 /** The on/off settings the window may change, and the only ones. */
 export const TOGGLES = Object.freeze(['alwaysOnTop', 'launchAtLogin', 'sound', 'updateCheck']);
 
-/** The sections of the window, in order. The scene, network and place, and scenes sections come with their versions. */
+/** The sections of the window, in order. The network and place, and scenes sections come with their versions. */
 export const SECTIONS = Object.freeze([
   { id: 'general', title: 'General' },
+  { id: 'scene', title: 'This scene' },
   { id: 'updates', title: 'Updates' },
   { id: 'about', title: 'Privacy and About' },
 ]);
@@ -58,6 +59,7 @@ export const CREDITS = Object.freeze([
  * @param {string} input.version
  * @param {string|null} input.updateVersion  a newer version the last check found
  * @param {string} input.dataFolder  the folder with the saved progress, shown with `~` for the home folder
+ * @param {{name: string, options: object[]}} [input.scene]  the running scene's name and its options (`sceneView`)
  */
 export function settingsView(input) {
   return {
@@ -73,9 +75,28 @@ export function settingsView(input) {
     version: String(input.version),
     updateVersion: input.updateVersion ?? null,
     dataFolder: String(input.dataFolder ?? ''),
+    scene: input.scene ?? { name: '', options: [] },
     leaves: LEAVES,
     leavesNote: LEAVES_NOTE,
     credits: CREDITS,
+  };
+}
+
+/**
+ * The section "This scene" (docs/platform/01 section 11.1): the scene's declared options, each with the value it has now and
+ * whether that is its default (the window draws a small mark on one that is not). The host draws the controls; a scene
+ * never builds a settings screen.
+ * @param {string} name  the scene's name
+ * @param {object[]} described  `describeOptions(manifest.options)` (app/main/scene-options.js)
+ * @param {Record<string, boolean|number|string>} values  `sceneOptions.values(sceneId)`: the full set a scene sees
+ */
+export function sceneView(name, described, values) {
+  return {
+    name: String(name ?? ''),
+    options: described.map((option) => {
+      const value = Object.hasOwn(values, option.id) ? values[option.id] : option.default;
+      return { ...option, value, atDefault: value === option.default };
+    }),
   };
 }
 
