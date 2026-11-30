@@ -4,9 +4,12 @@ import { createTime } from '../../app/page/time.js';
 import {
   MONTH_DAY,
   PREVIEW_DAY,
+  PREVIEW_PLACES,
+  PREVIEW_TEMPERATURES as PAGE_TEMPERATURES,
   TEMPERATURE_LIMITS,
   checkPreview,
   previewDay,
+  previewPlace,
 } from '../../app/page/world/preview.js';
 import { SEASONS } from '../../app/page/world/season.js';
 import { KINDS } from '../../app/page/world/weather.js';
@@ -175,6 +178,83 @@ describe('host.world.preview', () => {
   });
 });
 
+describe('the place of a preview (the dev kit)', () => {
+  function withPlace() {
+    let moved = null;
+    const clock = { now: () => NOON };
+    const place = {
+      get: () =>
+        moved ?? { name: 'Atlanta, GA', latitude: ATLANTA, longitude: -84.4, source: 'default' },
+    };
+    const time = createTime({
+      clock,
+      readZone: () => 'UTC',
+      latitude: () => place.get().latitude,
+      longitude: () => place.get().longitude,
+    });
+    const world = createWorld({
+      clock,
+      time,
+      place,
+      seed: 20_261_127,
+      pinPlace: (to) => {
+        moved = to;
+      },
+    });
+    return { world, place };
+  }
+
+  it('moves the place of the world, and the seasons of a southern place come half a year later', () => {
+    const { world, place } = withPlace();
+    expect(world.now().season.name).toBe('autumn');
+    world.preview.set({ place: 'sydney' });
+    expect(place.get()).toMatchObject({ name: 'Sydney', latitude: -33.9, source: 'preview' });
+    expect(world.now().season.name).toBe('spring');
+    expect(world.preview.active).toEqual({ place: 'sydney' });
+    expect(world.now().weather.source).toBe('preview');
+    world.preview.set({ place: null });
+    expect(place.get().source).toBe('default');
+    expect(world.now().season.name).toBe('autumn');
+    expect(world.preview.active).toBeNull();
+  });
+
+  it('a new place is a new snapshot with its own length of day, and the clock is not moved', () => {
+    const { world } = withPlace();
+    const before = world.now();
+    world.preview.set({ place: 'reykjavik' });
+    const north = world.now();
+    expect(north).not.toBe(before);
+    expect(north.daylight).not.toEqual(before.daylight);
+    expect(north.local).toEqual(before.local);
+    expect(north.ms).toBe(before.ms);
+  });
+
+  it('clear() lets go of the place with the rest, and a place needs a world that can move it', () => {
+    const { world, place } = withPlace();
+    world.preview.set({ place: 'london', kind: 'fog' });
+    expect(place.get().name).toBe('London');
+    world.preview.clear();
+    expect(place.get().source).toBe('default');
+    expect(world.preview.active).toBeNull();
+    expect(() => world.preview.set({ place: 'atlantis' })).toThrow(TypeError);
+    expect(() => world.preview.set({ place: 3 })).toThrow(TypeError);
+    expect(place.get().source).toBe('default');
+    // The world of a scene's own test (no `pinPlace`) has no place preview.
+    expect(() => make().world.preview.set({ place: 'sydney' })).toThrow(TypeError);
+  });
+
+  it('the places of the list: ids that are different, coordinates to 0.1 degree, a southern one among them', () => {
+    expect(new Set(PREVIEW_PLACES.map((p) => p.id)).size).toBe(PREVIEW_PLACES.length);
+    for (const place of PREVIEW_PLACES) {
+      expect(previewPlace(place.id)).toMatchObject({ latitude: place.latitude, source: 'preview' });
+      expect(Math.round(place.latitude * 10) / 10).toBe(place.latitude);
+      expect(Math.round(place.longitude * 10) / 10).toBe(place.longitude);
+    }
+    expect(PREVIEW_PLACES.some((p) => p.latitude < 0)).toBe(true);
+    expect(previewPlace('atlantis')).toBeUndefined();
+  });
+});
+
 describe('the rules of a preview', () => {
   it('names the seasons by their middles, as the farm house always did', () => {
     expect(PREVIEW_DAY).toEqual({ spring: 95, summer: 196, autumn: 293, winter: 15 });
@@ -186,6 +266,7 @@ describe('the rules of a preview', () => {
     expect(PREVIEW_SEASONS).toEqual(SEASONS);
     expect(PREVIEW_KINDS).toEqual(KINDS);
     expect(MAIN_LIMITS).toEqual(TEMPERATURE_LIMITS);
+    expect(PREVIEW_TEMPERATURES).toEqual(PAGE_TEMPERATURES);
     for (const t of PREVIEW_TEMPERATURES) {
       expect(t).toBeGreaterThanOrEqual(TEMPERATURE_LIMITS.min);
       expect(t).toBeLessThanOrEqual(TEMPERATURE_LIMITS.max);

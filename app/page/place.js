@@ -1,9 +1,9 @@
 // `host.place` (docs/platform/01 section 10): where the scene's weather and season are. In 0.2 it is the default place;
 // the typed city and the settings page come with 0.3 (DEC-57, DEC-60, DEC-88). The place never moves the clock: the time of day
 // is the computer's (app/page/time.js). Coordinates are rounded to 0.1 degree, the most a scene or a provider ever sees
-// (docs/platform/02).
+// (docs/platform/02). The dev kit's World panel can move the place for the session (`host.world.preview`, source `preview`).
 
-/** @typedef {{name: string, latitude: number, longitude: number, source: 'default'|'player'}} Place */
+/** @typedef {{name: string, latitude: number, longitude: number, source: 'default'|'player'|'preview'}} Place */
 
 /** "Atlanta, GA" is what the weather and the season use when no city is typed (DEC-60). */
 export const DEFAULT_PLACE = Object.freeze({
@@ -36,7 +36,7 @@ export function makePlace(raw) {
     name: r.name.trim().slice(0, 60),
     latitude: roundCoordinate(r.latitude),
     longitude: roundCoordinate(r.longitude),
-    source: r.source === 'player' ? 'player' : 'default',
+    source: r.source === 'player' || r.source === 'preview' ? r.source : 'default',
   };
 }
 

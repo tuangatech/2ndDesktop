@@ -1,5 +1,5 @@
 // What `host.world.preview` accepts (docs/platform/01 section 10.2, V6b): the season, the weather and the temperature a player
-// or the dev kit pins for the session. Pure, so the world module and its tests share it. The main process holds the same
+// or the dev kit pins for the session, and, for the dev kit only, the place. Pure, so the world module and its tests share it. The main process holds the same
 // session value for the Settings window and has its own copy of these rules (`app/main/world-preview.js`: the page folder is
 // not part of the installed app), and `tests/host/world-preview.test.js` checks that the two agree.
 
@@ -12,6 +12,36 @@ export const PREVIEW_DAY = Object.freeze({ spring: 95, summer: 196, autumn: 293,
 export const MONTH_DAY = Object.freeze([15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349]);
 /** The temperatures a preview may pin (degrees C). */
 export const TEMPERATURE_LIMITS = Object.freeze({ min: -30, max: 50 });
+
+/** The temperatures the pickers offer (degrees C): a list, so a keyboard walks it. The main process has the same list. */
+export const PREVIEW_TEMPERATURES = Object.freeze([-15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40]);
+
+/**
+ * The places the dev kit offers, to see the other half of the year and a short or a long day: two in the north (one of them
+ * far north), one on the equator, two in the south. Coordinates to 0.1 degree, as every place is (`place.js`).
+ */
+export const PREVIEW_PLACES = Object.freeze(
+  [
+    { id: 'reykjavik', name: 'Reykjavik', latitude: 64.1, longitude: -21.9 },
+    { id: 'london', name: 'London', latitude: 51.5, longitude: -0.1 },
+    { id: 'singapore', name: 'Singapore', latitude: 1.4, longitude: 103.8 },
+    { id: 'sydney', name: 'Sydney', latitude: -33.9, longitude: 151.2 },
+    { id: 'cape-town', name: 'Cape Town', latitude: -33.9, longitude: 18.4 },
+  ].map((place) => Object.freeze(place)),
+);
+
+/** The place of an id of `PREVIEW_PLACES` (as a place of `host.place`), or undefined. */
+export function previewPlace(id) {
+  const found = PREVIEW_PLACES.find((place) => place.id === id);
+  return (
+    found && {
+      name: found.name,
+      latitude: found.latitude,
+      longitude: found.longitude,
+      source: 'preview',
+    }
+  );
+}
 
 const FIELDS = ['season', 'kind', 'temperatureC'];
 
@@ -48,16 +78,27 @@ function checkField(field, value) {
 }
 
 /**
- * Checks a patch of `preview.set`: only the known fields, each valid or `null`.
+ * Checks a patch of `preview.set`: only the known fields, each valid or `null`. The `place` field is known only when
+ * `options.place` is true (a world that was given a way to move its place: the page's, for the dev kit).
  * @param {unknown} patch
+ * @param {{place?: boolean}} [options]
  * @returns {{ok: true, patch: Record<string, unknown>} | {ok: false, reason: string}}
  */
-export function checkPreview(patch) {
+export function checkPreview(patch, { place = false } = {}) {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
     return { ok: false, reason: 'a preview is an object' };
   }
   const out = {};
   for (const key of Object.keys(patch)) {
+    if (key === 'place' && place) {
+      // The place is an id of `PREVIEW_PLACES`; only the dev kit's world has it (the Settings window and its main process do not).
+      if (patch.place === undefined) continue;
+      if (patch.place !== null && !previewPlace(patch.place)) {
+        return { ok: false, reason: 'a preview place that does not fit' };
+      }
+      out.place = patch.place;
+      continue;
+    }
     if (!FIELDS.includes(key)) return { ok: false, reason: `no preview field "${key}"` };
     if (patch[key] === undefined) continue;
     const checked = checkField(key, patch[key]);

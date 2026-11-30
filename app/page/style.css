@@ -101,6 +101,9 @@ html[data-mode='desktop'] #hud {
   flex-direction: column;
   gap: 4px;
   margin-top: 4px;
+  /* A short window scrolls the panel instead of cutting its last buttons off (the World panel made it about 295 px tall). */
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
 }
 
 #devkit .hidden {

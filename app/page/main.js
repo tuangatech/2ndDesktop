@@ -13,7 +13,7 @@ import { SoundPlayer } from './SoundPlayer.js';
 import { createClock } from './clock.js';
 import { createDevKit } from './devKit.js';
 import { createTime } from './time.js';
-import { createPlace } from './place.js';
+import { createPlace, DEFAULT_PLACE } from './place.js';
 import { WORLD_SEED, createWorld } from './world.js';
 import { createSafeArea } from './safeArea.js';
 
@@ -111,7 +111,9 @@ async function boot() {
   const optionsNow = { ...(settingsAtStart.options ?? {}) };
   // The real time of the computer, the place of the weather and the season, and what covers the scene (docs/platform/01
   // section 10). The place never moves the clock: the time of day is the computer's own (time.js).
-  const place = createPlace();
+  // The dev kit's World panel can move the place for the session (`host.world.preview`); nobody else does.
+  let placePinned = null;
+  const place = createPlace(() => placePinned ?? DEFAULT_PLACE);
   const time = createTime({
     clock,
     latitude: () => place.get().latitude,
@@ -119,15 +121,33 @@ async function boot() {
   });
   // The season, the weather and the time of day as one snapshot, the same for every scene (docs/platform/01 section 10.2). There is
   // no table of live weather until the connector (v0.3, V7), so the weather is the simulated one.
-  const world = createWorld({ clock, time, place, seed: WORLD_SEED });
+  const world = createWorld({
+    clock,
+    time,
+    place,
+    seed: WORLD_SEED,
+    pinPlace:
+      dev && mode === 'window'
+        ? (moved) => {
+            placePinned = moved;
+          }
+        : null,
+  });
   // What the player pinned in Settings "Try it" (the season, the weather, the temperature) lasts for the session, so a page
   // loaded again (a scene switch, a reload) is given it at the start, and each change after it (`settings:changed`).
+  // Only what the Settings window changed since the last time is applied, so the dev kit's own pins (a month, a place) stay.
+  let pinnedByWindow = {};
   const pinWorld = (pinned) => {
-    const wanted = JSON.stringify(pinned ?? {});
-    if (wanted === JSON.stringify(world.preview.active ?? {})) return;
-    world.preview.clear();
+    const wanted = pinned ?? {};
+    const patch = {};
+    for (const field of ['season', 'kind', 'temperatureC']) {
+      if (JSON.stringify(wanted[field]) !== JSON.stringify(pinnedByWindow[field])) {
+        patch[field] = wanted[field] ?? null;
+      }
+    }
+    pinnedByWindow = { ...wanted };
     try {
-      world.preview.set(pinned ?? {});
+      world.preview.set(patch);
     } catch {
       /* the main process has checked it; a value this page does not know is left out */
     }
@@ -325,6 +345,7 @@ async function boot() {
           app,
           stage: document.getElementById('stage'),
           clock,
+          world,
           onJump: (delta) => {
             if (delta > 0) scene.resume?.(delta);
             scene.update(0);

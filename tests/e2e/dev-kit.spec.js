@@ -162,6 +162,57 @@ test.describe('the dev kit', () => {
     }
   });
 
+  test('the World panel pins the season, the weather, the temperature and the place of any scene that reads the world', async () => {
+    const run = await withKit('farmhouse');
+    try {
+      const kit = await openKit(run.page);
+      const select = (name) => kit.getByLabel(`World ${name}`);
+      const read = () =>
+        run.page.evaluate(() => {
+          const { world, place } = window.__scene.host;
+          const s = world.now();
+          return {
+            season: s.season.name,
+            kind: s.weather.kind,
+            temperature: s.weather.temperature,
+            source: s.weather.source,
+            place: place.get().name,
+            active: world.preview.active,
+          };
+        });
+      const before = await read();
+      expect(before).toMatchObject({ source: 'simulated', place: 'Atlanta, GA', active: null });
+
+      await select('season').selectOption({ label: 'January' });
+      await select('weather').selectOption({ label: 'Snow' });
+      await select('temperature').selectOption({ label: '-5 °C' });
+      await expect
+        .poll(read)
+        .toMatchObject({ season: 'winter', kind: 'snow', temperature: -5, source: 'preview' });
+
+      // The place is the other half of the year: January in Sydney is summer, and the host's place says so.
+      await select('place').selectOption({ label: 'Sydney' });
+      await expect
+        .poll(read)
+        .toMatchObject({ season: 'summer', place: 'Sydney', active: { place: 'sydney' } });
+
+      // What Settings "Try it" pins joins the dev kit's pins and does not wipe them, and the panel shows it.
+      await run.app.evaluate(() => globalThis.__desktop2Test.changeWorldPreview({ kind: 'rain' }));
+      await expect(select('weather')).toHaveValue('rain');
+      expect(await read()).toMatchObject({ kind: 'rain', place: 'Sydney', season: 'summer' });
+      await expect(select('season')).toHaveValue('m1');
+
+      await kit.getByRole('button', { name: 'clear the world' }).click();
+      await expect
+        .poll(read)
+        .toMatchObject({ source: 'simulated', place: 'Atlanta, GA', active: null });
+      await expect(select('place')).toHaveValue('');
+      await expect(select('season')).toHaveValue('');
+    } finally {
+      await run.close();
+    }
+  });
+
   test('works for the tank too, next to its own panel', async () => {
     const run = await withKit('fishtank');
     try {
