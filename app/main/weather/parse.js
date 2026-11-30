@@ -13,7 +13,11 @@ import { kindOfCode } from './wmo.js';
 const HOUR_S = 3600;
 /** More than the 24 hours ahead and the 72 hours of the seed, with room; a longer answer is not ours. */
 export const MAX_ROWS = 200;
-/** The text of an answer is about 1.3 KB (24 hours) or 3.8 KB (96 hours); more than this is not an answer of ours. */
+/**
+ * The text of an answer is about 1.3 KB (24 hours) or 3.8 KB (96 hours); more than this is not an answer of ours. This counts
+ * characters of a text that is already read: the connector (V7c) must also cap the bytes it reads from the network before it
+ * decodes them (with the 10 second timeout, DEC-88).
+ */
 export const MAX_BYTES = 64 * 1024;
 /** No table starts before this unix time (2020-01-01): a number that small is a mistake, not a forecast. */
 const EARLIEST_S = 1_577_836_800;
@@ -50,8 +54,9 @@ const orNull = (value) => (value === null || value === undefined ? null : value)
 /**
  * Parses and checks the text (or the parsed JSON) of a forecast answer.
  * @param {string|object} answer
- * @param {{latitude: number, longitude: number}} [asked]  the place that was asked for: the answer must be for about there
- *        (within a degree), or it is refused
+ * @param {{latitude: number, longitude: number}} asked  the place that was asked for: the answer must be for about there
+ *        (within a degree, round the globe for the longitude), or it is refused. **Required**: without it the check of the
+ *        place would be skipped without a sound, so a call that forgets it is refused too.
  * @returns {{ok: true, rows: object[], log: object[]} | {ok: false, reason: string}}
  */
 export function parseForecast(answer, asked) {
@@ -67,13 +72,15 @@ export function parseForecast(answer, asked) {
   if (!body || typeof body !== 'object' || Array.isArray(body))
     return refuse('the answer is not an object');
   if (body.error) return refuse('the provider answered with an error');
-  if (asked) {
-    const { latitude, longitude } = body;
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
-      return refuse('the answer has no place');
-    if (Math.abs(latitude - asked.latitude) > 1 || Math.abs(longitude - asked.longitude) > 1) {
-      return refuse('the answer is for another place');
-    }
+  if (!asked || !Number.isFinite(asked.latitude) || !Number.isFinite(asked.longitude))
+    return refuse('no place was asked for, so the answer cannot be checked against one');
+  const { latitude, longitude } = body;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
+    return refuse('the answer has no place');
+  // The longitude is compared round the globe: 179.9 and -179.9 are 0.2 degrees apart.
+  const lonGap = Math.abs(longitude - asked.longitude) % 360;
+  if (Math.abs(latitude - asked.latitude) > 1 || Math.min(lonGap, 360 - lonGap) > 1) {
+    return refuse('the answer is for another place');
   }
   const hourly = body.hourly;
   if (!hourly || typeof hourly !== 'object' || Array.isArray(hourly))

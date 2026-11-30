@@ -3,7 +3,8 @@
 // is tolerated: the kind then follows the cloud cover, so a new code never breaks a table (a risk row of the v0.3 plan).
 //
 // A rain or drizzle that falls at or below the snow temperature is turned into snow later, by the world (`world/live.js`),
-// from the temperature, so the freezing codes stay drizzle and rain here.
+// from the temperature, so the freezing codes (56, 57, 66, 67) stay drizzle and rain here: the rule is in one place only, and a
+// row whose temperature is a hole never shows snow from its code alone (the test of the WMO table holds this).
 
 const TABLE = new Map([
   [0, 'clear'], // clear sky

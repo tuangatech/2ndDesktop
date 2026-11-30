@@ -109,6 +109,13 @@ describe('the WMO table', () => {
     expect(kindOfCode(95)).toBe('storm');
   });
 
+  it('keeps the freezing codes as drizzle and rain: the world makes them snow from the temperature, in one place', () => {
+    expect(kindOfCode(56)).toBe('drizzle');
+    expect(kindOfCode(57)).toBe('drizzle');
+    expect(kindOfCode(66)).toBe('rain');
+    expect(kindOfCode(67)).toBe('rain');
+  });
+
   it('tolerates a code it does not know: the kind follows the cloud cover', () => {
     expect(knownCode(42)).toBe(false);
     expect(kindOfCode(42, 5)).toBe('clear');
@@ -295,8 +302,15 @@ describe('parseForecast: broken answers are refused whole, with a reason', () =>
     refused(elsewhere);
     refused(sample(), { latitude: 64.1, longitude: 10 });
     expect(parseForecast(JSON.parse(answer24), asked).ok).toBe(true);
-    // With no place given there is nothing to compare with.
-    expect(parseForecast(sample()).ok).toBe(true);
+    // The place asked for is required: a call that forgets it is refused, not waved through.
+    expect(parseForecast(sample()).ok).toBe(false);
+    expect(parseForecast(sample(), {}).ok).toBe(false);
+    expect(parseForecast(sample(), null).ok).toBe(false);
+    // Longitudes are compared round the globe.
+    const edge = sample();
+    edge.longitude = 179.9;
+    expect(parseForecast(edge, { latitude: asked.latitude, longitude: -179.9 }).ok).toBe(true);
+    expect(parseForecast(edge, { latitude: asked.latitude, longitude: -177.9 }).ok).toBe(false);
     const noPlace = sample();
     delete noPlace.latitude;
     refused(noPlace);

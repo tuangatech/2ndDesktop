@@ -3,7 +3,10 @@
 // install, or a cache that is a day old, asks for the past 72 hours once so live snow does not fall on bare ground. Pure.
 
 const HOUR = 3_600_000;
-/** 8 days of hours. */
+/**
+ * 8 days of hours. The log keeps the forecast hours too (an answer carries 24 ahead), so about seven days of it are past: the snow
+ * cover (V7d) must read only the rows with `ms <= now`.
+ */
 export const LOG_MAX = 192;
 /** A log with fewer past hours than this is seeded again. */
 const SEED_BELOW_HOURS = 48;
