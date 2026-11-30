@@ -5,6 +5,7 @@ import { liveWeatherAt } from '../../app/page/world/live.js';
 import { seasonOf, northernDay } from '../../app/page/world/season.js';
 import {
   amountsOf,
+  lookOf,
   simulatedWeather,
   snowCoverAt,
   weatherAt,
@@ -65,7 +66,10 @@ describe('a snapshot with no live data is the simulated world of the farm house'
         day: c.day,
         dayOfYear: c.when.dayOfYear,
       });
-      expect(s.season).toEqual(seasonOf(c.when.dayOfYear, c.latitude));
+      expect(s.season).toEqual({
+        ...seasonOf(c.when.dayOfYear, c.latitude),
+        dayOfYear: c.when.dayOfYear,
+      });
       expect(s.weather).toEqual(simulatedWeather(c.seed, c.when, c.latitude));
       expect(s.weather.source).toBe('simulated');
       expect(s.snowCover).toBe(snowCoverAt(c.seed, c.when, c.latitude));
@@ -289,7 +293,7 @@ describe('at(ms, { dayOfYear }): a calendar of its own', () => {
     const real = world.at(ms);
     const july = world.at(ms, { dayOfYear: 196 });
     expect(real.season.name).toBe('autumn');
-    expect(july.season).toEqual(seasonOf(196, ATLANTA));
+    expect(july.season).toEqual({ ...seasonOf(196, ATLANTA), dayOfYear: 196 });
     expect(july.season.name).toBe('summer');
     expect(july.local.dayOfYear).toBe(319);
     const when = {
@@ -428,9 +432,8 @@ describe('what the farm house needs of host.world (v0.3, step V5b)', () => {
     expect(JSON.parse(JSON.stringify(s)).today).toEqual(s.today);
   });
 
-  it('look gives the amounts of a kind of weather and its storminess, and refuses a kind that does not exist', () => {
-    const { world } = make();
-    expect(world.look('clear')).toEqual({
+  it('lookOf gives the amounts of a kind of weather and its storminess, and refuses a kind that does not exist', () => {
+    expect(lookOf('clear')).toEqual({
       kind: 'clear',
       cloud: 0.05,
       precipitation: 0,
@@ -439,9 +442,9 @@ describe('what the farm house needs of host.world (v0.3, step V5b)', () => {
       snowShare: 0,
       storminess: 0,
     });
-    expect(world.look('snow')).toMatchObject({ kind: 'snow', snowShare: 1, precipitation: 0.5 });
-    expect(world.look('storm').storminess).toBeGreaterThan(0.95);
-    expect(() => world.look('hail')).toThrow(/no weather kind/);
+    expect(lookOf('snow')).toMatchObject({ kind: 'snow', snowShare: 1, precipitation: 0.5 });
+    expect(lookOf('storm').storminess).toBeGreaterThan(0.95);
+    expect(() => lookOf('hail')).toThrow(/no weather kind/);
   });
 
   it('the weather seed is the farm house’s own, so that the move changed no picture', () => {

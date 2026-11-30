@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_DAY, northernDay, previewDay, wrapDay } from '../game/season.js';
+import { PREVIEW_DAY, previewDay } from '../../../app/page/world/preview.js';
+import { northernDay, wrapDay } from '../game/season.js';
 import { SEASONS, seasonAt } from './world-helpers.js';
 import { SPECIES, floweringAt } from '../game/flowering.js';
 

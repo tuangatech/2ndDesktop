@@ -107,8 +107,9 @@ export default async function create(host) {
   let width = 1;
   let fit = coverFit(1, 1);
   let pointer = null;
-  // A tray preview of a season or a kind of weather lasts for the session and is never saved.
-  const preview = { season: null, kind: null };
+  // What the player pinned in Settings or the dev kit (`host.world.preview`: a season, a weather, a temperature) lasts for the
+  // session and is never saved; the scene only notices a change of it, to dip into it (`watchPreview`).
+  let previewSeen = host.world.preview.active;
   let hayStartedAt = null; // when "Scatter hay" was last used; lasts for the session, never saved
   let slow = null;
   let slowFor = -Infinity;
@@ -178,8 +179,6 @@ export default async function create(host) {
         latitude: latitude(),
         seed: SEED,
         world: host.world,
-        previewSeason: preview.season,
-        previewKind: preview.kind,
         fast: state.seasonMode === 'fast' ? fastDate(ms, state.fastStartedAt) : null,
       });
       slowFor = ms;
@@ -609,14 +608,13 @@ export default async function create(host) {
     }
   }
 
-  const SEASON_CYCLE = [null, 'spring', 'summer', 'autumn', 'winter'];
-  const KIND_CYCLE = [null, 'clear', 'cloudy', 'fog', 'rain', 'snow', 'storm'];
-  const nextOf = (cycle, current) => cycle[(cycle.indexOf(current) + 1) % cycle.length];
-  const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1);
-  const cycleLabel = (what, cycle, current) => {
-    const next = nextOf(cycle, current);
-    return `${what}: ${current ? cap(current) : 'off'} (next: ${next ? cap(next) : 'back to the setting'})`;
-  };
+  // A change of the world preview is a dip like a change of the season setting; the view is worked out again under the veil.
+  function watchPreview() {
+    const active = host.world.preview.active;
+    if (active === previewSeen) return;
+    previewSeen = active;
+    changeWithDip(() => {});
+  }
 
   // Scatter hay is for the day (R12): at night and in a storm the animals are in the barn.
   const hayReady = () => slow.hayAllowed && canScatter(now(), hayStartedAt);
@@ -634,6 +632,7 @@ export default async function create(host) {
     },
     // The scene is a function of the clock: nothing is added up here (the host does not cap `dt` for us).
     update(dt = 0) {
+      watchPreview();
       stepDip(Math.min(dt, 0.1));
       refresh();
       applyMotion(Math.min(dt, 0.1));
@@ -652,7 +651,7 @@ export default async function create(host) {
     status: () => {
       const season = SEASON_LABEL[slow.season.name];
       const fastNote =
-        state.seasonMode === 'fast' && !preview.season
+        state.seasonMode === 'fast' && !host.world.preview.active?.season
           ? ` (Fast: ${monthOf(slow.when.dayOfYear)})`
           : '';
       return {
@@ -672,22 +671,9 @@ export default async function create(host) {
         enabled: hayReady(),
       },
       { label: 'Weather: simulated' },
-      { id: 'preview-season', label: cycleLabel('Preview season', SEASON_CYCLE, preview.season) },
-      { id: 'preview-weather', label: cycleLabel('Preview weather', KIND_CYCLE, preview.kind) },
     ],
     onMenu(id) {
       if (id === 'hay' && hayReady()) hayStartedAt = now();
-      else if (id === 'preview-season') {
-        const next = nextOf(SEASON_CYCLE, preview.season);
-        changeWithDip(() => {
-          preview.season = next;
-        });
-      } else if (id === 'preview-weather') {
-        const next = nextOf(KIND_CYCLE, preview.kind);
-        changeWithDip(() => {
-          preview.kind = next;
-        });
-      }
     },
     // The player chose another way to count the seasons (a value the host has checked): a dip, and the change is made under it.
     onOption(id, value) {
@@ -716,8 +702,10 @@ export default async function create(host) {
       },
       // For tests and shots: pin a season and/or a kind of weather (null to let go), settled at once.
       preview: (next = {}) => {
-        preview.season = next.season ?? null;
-        preview.kind = next.kind ?? null;
+        const pinned = host.world.preview;
+        pinned.clear();
+        pinned.set({ season: next.season ?? null, kind: next.kind ?? null });
+        previewSeen = pinned.active; // settled at once: no dip
         refresh(true);
         applyMotion();
         if (art.ready) checkLandscape();

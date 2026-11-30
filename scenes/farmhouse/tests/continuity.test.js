@@ -3,8 +3,8 @@ import { createTime } from '../../../app/page/time.js';
 import { floweringAt } from '../game/flowering.js';
 import { fastDate } from '../game/fast.js';
 import { fallingAt, gradeAt, skyColours, timeOfDay } from '../game/sky.js';
-import { motionAt, slowAt } from '../game/view.js';
-import { meanTemperature, stormness, worldFor } from './world-helpers.js';
+import { motionAt } from '../game/view.js';
+import { meanTemperature, slowAt, stormness, worldFor } from './world-helpers.js';
 
 // The Mac walked the real rules one second at a time (Re W-33 to W-39) and found animals jumping a sixth of the field at
 // dusk and dawn, at the start of a storm and at midnight, and windows going from dark to lit in a second. Nothing in the

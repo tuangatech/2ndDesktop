@@ -68,12 +68,8 @@ test.describe('the farm house scene', () => {
         'layer-weather',
         'layer-grade',
       ]);
-      expect(info.menu.map((item) => item.id)).toEqual([
-        'hay',
-        undefined,
-        'preview-season',
-        'preview-weather',
-      ]);
+      // The previews of the season and the weather are the host's now ("Try it" in Settings), not tray items.
+      expect(info.menu.map((item) => item.id)).toEqual(['hay', undefined]);
       expect(info.menu[0]).toEqual({ id: 'hay', label: 'Scatter hay', enabled: true });
       expect(info.status.line).toMatch(/\(simulated weather\)$/);
       expect(['spring', 'summer', 'autumn', 'winter']).toContain(info.season);
@@ -262,13 +258,14 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('the Seasons option switches Fast mode, and the tray items the previews, through a dip; Fast mode is saved', async () => {
+  test('the Seasons option switches Fast mode, and Try it in Settings the season and the weather, through a dip; Fast mode is saved', async () => {
     const dir = farmhouseDir();
     let run;
     try {
       run = await launch({ dataDir: dir });
       // Runs the dip to its end by stepping the scene the way the host does. `item` is a tray item to choose, or null when the
-      // change comes from the host (the option "Seasons": the main process sends it and the page calls `onOption`).
+      // change comes from the host (the option "Seasons": the main process sends it and the page calls `onOption`; the
+      // world preview of "Try it": the page pins it and the scene sees it at its next update).
       const choose = (item, option) =>
         run.page.evaluate(
           async ({ item, wait }) => {
@@ -315,10 +312,24 @@ test.describe('the farm house scene', () => {
         .toBe('fast');
       const saved = JSON.parse(fs.readFileSync(recordOf(dir), 'utf8'));
       expect(typeof saved.fastStartedAt).toBe('number');
-      const season = await choose('preview-season'); // spring
+      // What "Try it" does, through the main process as the Settings window does it; the page pins it a moment later.
+      const pin = async (patch) => {
+        await run.app.evaluate(
+          (_electron, wanted) => globalThis.__desktop2Test.changeWorldPreview(wanted),
+          patch,
+        );
+        await expect
+          .poll(() =>
+            run.page.evaluate(() => JSON.stringify(window.__scene.host.world.preview.active)),
+          )
+          .toBe(JSON.stringify(patch));
+        return choose(null, false);
+      };
+      const season = await pin({ season: 'spring' });
+      expect(season.peak).toBeGreaterThan(0.95); // a dip, as a change of the setting
       expect(season.status).toMatch(/^Spring/);
-      expect(season.labels[2]).toMatch(/^Preview season: Spring \(next: Summer\)/);
-      const kind = await choose('preview-weather'); // clear
+      expect(season.labels).toHaveLength(2); // no tray item for it
+      const kind = await pin({ season: 'spring', kind: 'clear' });
       expect(kind.status).toMatch(/^Spring, clear/);
       const calendar = await setSeasons('calendar');
       expect(calendar.status).not.toMatch(/Fast/);

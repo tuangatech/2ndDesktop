@@ -120,6 +120,19 @@ async function boot() {
   // The season, the weather and the time of day as one snapshot, the same for every scene (docs/platform/01 section 10.2). There is
   // no table of live weather until the connector (v0.3, V7), so the weather is the simulated one.
   const world = createWorld({ clock, time, place, seed: WORLD_SEED });
+  // What the player pinned in Settings "Try it" (the season, the weather, the temperature) lasts for the session, so a page
+  // loaded again (a scene switch, a reload) is given it at the start, and each change after it (`settings:changed`).
+  const pinWorld = (pinned) => {
+    const wanted = JSON.stringify(pinned ?? {});
+    if (wanted === JSON.stringify(world.preview.active ?? {})) return;
+    world.preview.clear();
+    try {
+      world.preview.set(pinned ?? {});
+    } catch {
+      /* the main process has checked it; a value this page does not know is left out */
+    }
+  };
+  pinWorld(settingsAtStart.worldPreview);
   const safeArea = createSafeArea(() => ({
     mode,
     platform: info.platform ?? '',
@@ -162,6 +175,7 @@ async function boot() {
   // A change of an option: only the values that differ from what the scene was told reach `onOption`. A scene that throws
   // must not break the page.
   api?.onSettingsChanged?.((settings) => {
+    if ('worldPreview' in settings) pinWorld(settings.worldPreview);
     for (const [id, value] of Object.entries(settings.options ?? {})) {
       if (optionsNow[id] === value) continue;
       optionsNow[id] = value;

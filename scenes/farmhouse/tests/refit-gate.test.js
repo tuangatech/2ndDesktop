@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
-import { worldFor } from './world-helpers.js';
+import { slowAt, worldFor } from './world-helpers.js';
 import { worldGrid } from '../../../tests/host/fixtures/world-grid.js';
 import {
   lightningDim,
@@ -21,7 +21,7 @@ import {
   timeOfDay,
 } from '../game/sky.js';
 import { wrapDay } from '../game/season.js';
-import { motionAt, slowAt } from '../game/view.js';
+import { motionAt } from '../game/view.js';
 
 const MIN = 60_000;
 const SEED = 20261127;

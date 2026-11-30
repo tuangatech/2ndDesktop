@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
-import { KINDS, worldFor } from './world-helpers.js';
+import { KINDS, slowAt, worldFor } from './world-helpers.js';
 import {
   fallingAt,
   gradeAt,
@@ -10,7 +10,7 @@ import {
   cloudStrengths,
   fogAt,
 } from '../game/sky.js';
-import { motionAt, slowAt } from '../game/view.js';
+import { motionAt } from '../game/view.js';
 import { fastDate } from '../game/fast.js';
 
 // Every kind of weather in every month, at the three hours that look most different, in the north and in the south, and

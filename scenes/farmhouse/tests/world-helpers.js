@@ -4,8 +4,11 @@
 
 import { createWorld } from '../../../app/page/world.js';
 import { seasonOf } from '../../../app/page/world/season.js';
-import { storminess } from '../../../app/page/world/weather.js';
-import { previewWeather as previewWeatherOf } from '../game/view.js';
+import {
+  previewedWeather as previewedWeatherOf,
+  storminess,
+} from '../../../app/page/world/weather.js';
+import { slowAt as slowAtOf } from '../game/view.js';
 import { seasonLook } from '../game/season.js';
 
 export { SEASONS, meanTemperature, seasonOf } from '../../../app/page/world/season.js';
@@ -37,9 +40,29 @@ export function seasonAt(dayOfYear, latitude) {
   return { name: season.name, day: season.day, ...seasonLook(season.day) };
 }
 
-/** The weather a preview pins, as the view makes it (the look of the kind with the given temperature). */
+/** The weather a preview pins, as the host makes it (the look of the kind at the given temperature). */
 export const previewWeather = (kind, temperature) =>
-  previewWeatherOf(worldFor(null, 0).look(kind), temperature);
+  previewedWeatherOf({ temperature, tempC: temperature }, { kind }, WORLD_SEED, {
+    dayIndex: 0,
+    dayOfYear: 1,
+    minuteOfDay: 0,
+  });
+
+/**
+ * `slowAt` with a preview pinned for the one call: what the tray items "Preview season" and "Preview weather" were before
+ * `host.world.preview` (v0.3, V6b). `previewSeason` and `previewKind` are pinned on the world, the view is worked out, and the
+ * world is let go again.
+ */
+export function slowAt({ previewSeason = null, previewKind = null, ...input }) {
+  const { world } = input;
+  world.preview.clear();
+  world.preview.set({ season: previewSeason, kind: previewKind });
+  try {
+    return slowAtOf(input);
+  } finally {
+    world.preview.clear();
+  }
+}
 
 /** A weather literal of a test with its `storminess`, as a snapshot of `host.world` has it (the wind decides, as it did). */
 export const wx = (weather) => ({ ...weather, storminess: storminess(weather) });

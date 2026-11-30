@@ -8,7 +8,7 @@ import { hayAllowed, shelterAt } from './barn.js';
 import { smokeAmount, tripAllowed, truckAt, windowLights } from './clockRules.js';
 import { floweringAt, SPECIES } from './flowering.js';
 import { gardenAt } from './garden.js';
-import { previewDay, seasonLook } from './season.js';
+import { seasonLook } from './season.js';
 import { smooth } from './hash.js';
 
 const DAY = 86_400_000;
@@ -16,25 +16,6 @@ const DAY = 86_400_000;
 /** A day number that changes by one each local day, for the weather's seed. */
 export const dayIndexOf = (parts) =>
   Math.floor(Date.UTC(parts.year, parts.month - 1, parts.day) / DAY);
-
-/**
- * The weather a tray preview pins (Clear, Cloudy, Fog, Rain, Snow, Storm ...): the look of a kind (`host.world.look`) with the
- * temperature the simulation gave, and snow only as cold as snow needs. Not saved.
- * @param {object} look  `world.look(kind)`
- * @param {number} temperature
- */
-export function previewWeather(look, temperature) {
-  return {
-    kind: look.kind,
-    cloud: look.cloud,
-    precipitation: look.precipitation,
-    fog: look.fog,
-    wind: look.wind,
-    snowShare: look.snowShare,
-    temperature: look.kind === 'snow' ? Math.min(temperature, 0) : temperature,
-    storminess: look.storminess,
-  };
-}
 
 /**
  * @param {object} input
@@ -46,38 +27,19 @@ export function previewWeather(look, temperature) {
  * @param {number} input.seed  the scene's own (the window lights, the animals); the weather's is the host's
  * @param {ReturnType<typeof import('../../../app/page/world.js').createWorld>} input.world  `host.world`: the season, the weather and
  *        the snow cover of the moment (the farm house only draws them)
- * @param {string|null} [input.previewSeason]  a tray preview of a season (not saved)
- * @param {string|null} [input.previewKind]  a tray preview of a weather kind (not saved)
  * @param {{dayOfYear: number}|null} [input.fast]  the fast date (game/fast.js) in Fast mode: the season, the mean
  *        temperature and the snow follow it instead of the real date (the weather's seed stays the real day: `world.at(ms,
  *        { dayOfYear })` does that)
  */
-export function slowAt({
-  ms,
-  parts,
-  sun,
-  nightness,
-  latitude,
-  seed,
-  world,
-  previewSeason = null,
-  previewKind = null,
-  fast = null,
-}) {
-  const own = previewSeason ? previewDay(previewSeason, latitude) : (fast?.dayOfYear ?? null);
-  const dayOfYear = own ?? parts.dayOfYear;
+export function slowAt({ ms, parts, sun, nightness, latitude, seed, world, fast = null }) {
   // The weather always follows the real day and its four-hour blocks, so it changes as often as in Calendar mode and
   // cross-fades the same way; Fast mode moves only the season, the mean temperature and so the snow with the fast date
-  // (a calendar of its own, `world.at(ms, { dayOfYear })`).
-  const dayIndex = dayIndexOf(parts);
-  const when = { dayIndex, dayOfYear, minuteOfDay: parts.minuteOfDay };
-  const snapshot = own === null ? world.at(ms) : world.at(ms, { dayOfYear: own });
-  const weather = previewKind
-    ? previewWeather(world.look(previewKind), snapshot.weather.temperature)
-    : snapshot.weather;
-  // A previewed snowfall also puts snow on the ground, so the picture shows it.
-  const ground = snapshot.snowCover;
-  const snowCover = previewKind === 'snow' ? Math.max(ground, 0.5) : ground;
+  // (a calendar of its own, `world.at(ms, { dayOfYear })`). A season, a weather or a temperature that the player pinned in
+  // Settings or the dev kit (`world.preview`) is already in the snapshot, and a previewed season beats the Fast date.
+  const snapshot = fast ? world.at(ms, { dayOfYear: fast.dayOfYear }) : world.at(ms);
+  const { weather, snowCover } = snapshot;
+  const dayOfYear = snapshot.season.dayOfYear;
+  const when = { dayIndex: dayIndexOf(parts), dayOfYear, minuteOfDay: parts.minuteOfDay };
   const shelter = shelterAt(nightness, weather);
   return {
     ms,

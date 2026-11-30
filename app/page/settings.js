@@ -238,26 +238,89 @@ function optionControl(option) {
   return optionText(option);
 }
 
+// A menu of the "Try it" world group: "Live or simulated" (nothing pinned) first, then the choices; a change pins it at once.
+function worldMenu(key, label, field, choices, current) {
+  const select = el('select');
+  select.dataset.key = key;
+  select.append(
+    el('option', { value: '', text: 'Live or simulated', selected: current === null }),
+    ...choices.map(({ value, text }) =>
+      el('option', { value: String(value), text, selected: current === value }),
+    ),
+  );
+  select.addEventListener('change', async () => {
+    const raw = select.value;
+    const value = raw === '' ? null : field === 'temperatureC' ? Number(raw) : raw;
+    state = await api.setWorldPreview({ [field]: value });
+    render();
+  });
+  return el('label', { class: 'field' }, el('span', { text: label }), select);
+}
+
+const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+// The season, the weather and the temperature a player may pin to see a scene in another time of the year (host.world.preview).
+function worldTryIt() {
+  const { world } = state;
+  const stop = el('button', {
+    class: 'action',
+    type: 'button',
+    text: 'Stop trying',
+    disabled: !world.active,
+  });
+  stop.dataset.key = 'world-clear';
+  stop.addEventListener('click', async () => {
+    state = await api.setWorldPreview(null);
+    render();
+  });
+  return [
+    worldMenu(
+      'world-season',
+      'Season',
+      'season',
+      world.seasons.map((value) => ({ value, text: capital(value) })),
+      world.season,
+    ),
+    worldMenu(
+      'world-kind',
+      'Weather',
+      'kind',
+      world.kinds.map((value) => ({ value, text: capital(value) })),
+      world.kind,
+    ),
+    worldMenu(
+      'world-temperature',
+      'Temperature',
+      'temperatureC',
+      world.temperatures.map((value) => ({ value, text: `${value} °C` })),
+      world.temperatureC,
+    ),
+    stop,
+  ];
+}
+
 function scene() {
   const { name, options } = state.scene;
   const nodes = [el('h1', { text: 'This scene' })];
   if (name) nodes.push(el('p', { class: 'muted', text: name }));
-  if (options.length === 0) {
+  const tryIt = options.filter((item) => item.session);
+  if (options.length === 0 && !state.world.available) {
     nodes.push(el('p', { text: 'This scene has no options.' }));
     return nodes;
   }
   for (const option of options.filter((item) => !item.session)) nodes.push(optionControl(option));
-  const tryIt = options.filter((item) => item.session);
-  if (tryIt.length > 0) {
+  if (tryIt.length > 0 || state.world.available) {
     nodes.push(
       el('h2', { text: 'Try it' }),
       el('p', {
         class: 'muted',
-        text: 'These are not saved. They go back when the app starts again, or at once with "Reset to defaults".',
+        text: 'Not saved. Back when the app starts, or with "Reset to defaults" and "Stop trying".',
       }),
     );
     for (const option of tryIt) nodes.push(optionControl(option));
+    if (state.world.available) nodes.push(...worldTryIt());
   }
+  if (options.length === 0) return nodes;
   const reset = el('button', {
     class: 'action',
     type: 'button',

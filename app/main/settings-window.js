@@ -8,6 +8,7 @@
 
 import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';
 import { answerFor } from './update-check.js';
+import { PREVIEW_KINDS, PREVIEW_SEASONS, PREVIEW_TEMPERATURES } from './world-preview.js';
 
 /** The on/off settings the window may change, and the only ones. */
 export const TOGGLES = Object.freeze(['alwaysOnTop', 'launchAtLogin', 'sound', 'updateCheck']);
@@ -60,6 +61,7 @@ export const CREDITS = Object.freeze([
  * @param {string|null} input.updateVersion  a newer version the last check found
  * @param {string} input.dataFolder  the folder with the saved progress, shown with `~` for the home folder
  * @param {{name: string, options: object[]}} [input.scene]  the running scene's name and its options (`sceneView`)
+ * @param {object} [input.world]  the world preview of the "Try it" group (`worldView`)
  */
 export function settingsView(input) {
   return {
@@ -76,6 +78,7 @@ export function settingsView(input) {
     updateVersion: input.updateVersion ?? null,
     dataFolder: String(input.dataFolder ?? ''),
     scene: input.scene ?? { name: '', options: [] },
+    world: input.world ?? worldView(false, {}),
     leaves: LEAVES,
     leavesNote: LEAVES_NOTE,
     credits: CREDITS,
@@ -97,6 +100,26 @@ export function sceneView(name, described, values) {
       const value = Object.hasOwn(values, option.id) ? values[option.id] : option.default;
       return { ...option, value, atDefault: value === option.default };
     }),
+  };
+}
+
+/**
+ * The "Try it" world group of the section "This scene" (docs/platform/01 sections 10.2 and 11.1): shown only for a scene that
+ * reads the world (it declares `weather@1`), with what is pinned now and the lists the window offers. Not saved: it ends with
+ * the app.
+ * @param {boolean} available  the running scene reads the world
+ * @param {{season?: unknown, kind?: string, temperatureC?: number}} pinned  `worldPreview.get()`
+ */
+export function worldView(available, pinned) {
+  return {
+    available: Boolean(available),
+    season: pinned.season ?? null,
+    kind: pinned.kind ?? null,
+    temperatureC: pinned.temperatureC ?? null,
+    seasons: PREVIEW_SEASONS,
+    kinds: PREVIEW_KINDS,
+    temperatures: PREVIEW_TEMPERATURES,
+    active: Object.keys(pinned).length > 0,
   };
 }
 

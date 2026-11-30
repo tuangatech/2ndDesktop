@@ -10,8 +10,8 @@ import {
   visibility,
   walked,
 } from '../game/barn.js';
-import { motionAt, slowAt } from '../game/view.js';
-import { previewWeather, worldFor, wx } from './world-helpers.js';
+import { motionAt } from '../game/view.js';
+import { previewWeather, slowAt, worldFor, wx } from './world-helpers.js';
 
 const SEED = 20261127;
 const NY = 'America/New_York';
