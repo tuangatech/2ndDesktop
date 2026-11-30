@@ -47,24 +47,27 @@ describe('a bubble emitter at each level', () => {
   function run(level, seconds, random) {
     const made = [];
     const system = { unit: 1, level, emit: (x, y, d) => made.push([x, y, d]) };
-    const emitter = new BubbleEmitter(system, 10, 20);
+    // The random numbers are fixed before the emitter exists: its first pause is drawn in the constructor.
     if (random) vi.spyOn(Math, 'random').mockImplementation(random);
+    const emitter = new BubbleEmitter(system, 10, 20);
     for (let t = 0; t < seconds; t += 1 / 30) emitter.update(1 / 30);
     return made.length;
   }
 
   it('makes chains of the old length at Normal', () => {
     // Always the largest random number: chains of chainMax bubbles, pauses of pauseMax seconds.
-    const { chainMax, pauseMax, firstPauseMax } = visual.bubbles;
-    const first = run(1, firstPauseMax + 1, () => 0.9999);
+    const { chainMax, pauseMax, firstPauseMax, spacing } = visual.bubbles;
+    const chain = chainMax * spacing + 1; // the time a whole chain takes, and a second over
+    const first = run(1, firstPauseMax + chain, () => 0.9999);
     expect(first).toBe(chainMax);
-    expect(run(1, firstPauseMax + 1 + pauseMax + 3, () => 0.9999)).toBe(chainMax * 2);
+    expect(run(1, firstPauseMax + chain + pauseMax + chain, () => 0.9999)).toBe(chainMax * 2);
   });
 
   it('makes a third of the chain at Fewer, never fewer than one bubble', () => {
     const { chainMax, chainMin, firstPauseMax } = visual.bubbles;
     expect(run(1 / 3, firstPauseMax + 1, () => 0.9999)).toBe(Math.floor(chainMax / 3));
-    expect(run(1 / 3, firstPauseMax + 1, () => 0)).toBe(Math.max(1, Math.floor(chainMin / 3)));
+    // The shortest chain starts after 0.5 seconds and the next pause is 4: two seconds hold exactly the first chain.
+    expect(run(1 / 3, 2, () => 0)).toBe(Math.max(1, Math.floor(chainMin / 3)));
   });
 
   it('makes nothing at Off, however long it runs', () => {

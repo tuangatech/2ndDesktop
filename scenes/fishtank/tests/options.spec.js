@@ -22,8 +22,11 @@ const finish = async ({ run, dir }) => {
 // that runs the tank at once would still see the old value (it did on the Windows runner), so these wait until the scene
 // itself shows the new level.
 const LEVELS = { normal: 1, fewer: 1 / 3, off: 0 };
+// Polled on a timer, not on animation frames (the default): a window that is hidden or covered draws no frames.
 const waitForLevel = (run, level) =>
-  run.page.waitForFunction((n) => Math.abs(window.__scene.scene.bubbles.level - n) < 1e-9, level);
+  run.page.waitForFunction((n) => Math.abs(window.__scene.scene.bubbles.level - n) < 1e-9, level, {
+    polling: 50,
+  });
 const change = async (run, value) => {
   const accepted = await run.app.evaluate(
     (_, v) => globalThis.__desktop2Test.changeSceneOption('bubbles', v),
