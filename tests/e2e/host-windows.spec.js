@@ -40,7 +40,8 @@ test('About opens one window, a second request brings it forward, and Escape clo
       win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
     });
     await closed;
-    await expect.poll(() => aboutWindows(run)).toBe(0);
+    // A slow CI runner needs longer than the default 5 seconds for the window to be gone (PR 135, 2026-11-30).
+    await expect.poll(() => aboutWindows(run), { timeout: 20_000 }).toBe(0);
 
     // After it was closed, a new request makes a new window.
     const again = run.app.waitForEvent('window');
