@@ -1052,6 +1052,7 @@ app.whenReady().then(async () => {
   controller = createDesktopController({
     preloadPath: path.join(import.meta.dirname, 'preload.cjs'),
     iconPath: appIconPath,
+    quiet: quietTestRun,
     loadRenderer,
     log,
     onModeChanged: (mode, reason) => {

@@ -53,6 +53,7 @@ const FAILURE_WINDOW_MS = 60_000;
  * @param {() => boolean} [deps.getAlwaysOnTop]  the "Always on top" setting (window mode only)
  * @param {() => boolean} [deps.shouldPauseWhenCovered]  does a covered desktop stop the drawing now? The setting "When the desktop is covered" and the power state decide (cover-policy.js); the default is the quiet one
  * @param {boolean} [deps.startedAtLogin]  the first window is shown without taking focus
+ * @param {boolean} [deps.quiet]  every tank window is shown without taking focus (test runs on the owner's own machine only, `main.js`)
  * @param {(result: {ok: boolean, layout?: string, ms?: number, reason?: string}) => void} [deps.onAttachResult]  the outcome of each attach (diagnostics)
  * @param {(state: 'trying' | 'ok') => void} [deps.onDesktopAttempt]  the safe start: 'trying' before an attach, 'ok' after it was stable
  * @param {() => ({x: number, y: number, width: number, height: number} | null)} [deps.getWindowBounds]  the remembered window rectangle
@@ -68,6 +69,7 @@ export function createDesktopController({
   getAlwaysOnTop = () => false,
   shouldPauseWhenCovered = () => true,
   startedAtLogin = false,
+  quiet: quietRun = false,
   getWindowBounds = () => null,
   saveWindowBounds = () => {},
   onDesktopAttempt = () => {},
@@ -250,8 +252,7 @@ export function createDesktopController({
       trackWindowBounds(win);
     }
     // Started at login: show the window without taking focus from what the player is doing.
-    const quiet =
-      quietStart || (process.env.DESKTOP2_TEST === '1' && process.env.DESKTOP2_TEST_QUIET === '1');
+    const quiet = quietStart || quietRun;
     quietStart = false;
     win.once('ready-to-show', () => (quiet ? win?.showInactive() : win?.show()));
     applyAlwaysOnTop();
