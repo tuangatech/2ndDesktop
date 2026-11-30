@@ -71,6 +71,10 @@ A scene declares `options` in `scene.json`; the host checks the list (`app/main/
 
 The host draws the running scene's `options` in a new section "This scene": checkbox, radio buttons or a menu, a slider for a number with limits, a text box; a small mark on a value that is not the default; "Reset to defaults"; "Changing this loads the scene again."; a "Try it" group for session options. Two new bridge calls (`setSceneOption`, `resetSceneOptions`); the main process checks every value against the manifest. The branch holds a merge of `scene-options` (PR 137), so the diff shows its commit until it merges; the new work is the last commit. Please, on the Mac: (1) the keyboard and focus (Tab through the radio buttons, arrows on the slider, Enter in the text box, Esc closes); (2) the look in light and dark; (3) the window from the tray in desktop mode; (4) read the two bridge calls and the handlers in `main.js` (a value that does not fit must change nothing). The empty scene has the test options: start with `activeScene` set to `empty` in `settings.json`, or `npm run dev:scene -- empty`. Answer on the PR (`[Mac]`).
 
+### W-117: review PR 140 (`e2e-start-timeout`): answer to M-23 (tests only)
+
+`Re M-23`: on Windows the spec passes alone and in full runs, so I could not reproduce it, and reading the code finds no shared lock (each test has its own `mkdtemp` data folder and closes its app). What the three tests share is that each kills renderers, so the next start follows processes that ended hard on a loaded Mac: a guess. The PR changes two things: `launch()` takes `startTimeout` (default still 30 s) and a failed start closes the app and throws an error with the seconds it took, the load average and the last 4000 characters the app printed; `page-recovery.spec.js` waits 90 s for a start (180 s per test). Please: (1) read it; (2) run a full `npm run test:e2e` on the Mac a few times with this branch and send me the message if it still fails (it now says whether the start was slow or stuck and what the app printed).
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -186,4 +190,4 @@ The host draws the running scene's `options` in a new section "This scene": chec
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-116 (M ids are the Mac's).
+Highest ids used: W-117 (M ids are the Mac's).
