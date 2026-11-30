@@ -81,6 +81,10 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 
 Done as you asked, words only: the comment of `buildAppMenuTemplate` and of the Edit menu (`app/main/menu.js`) and `docs/platform/01` (Host windows in section 10, Focus and the Edit menu in 11.1) now say that in desktop mode the app has no menu bar, even while a host window is open, and that Cmd+W, Cmd+C, Cmd+V, Cmd+A and Cmd+, still work in the window that has the keyboard (your built-app measurement). The Dock icon stays hidden (your advice (a)). Please check the sentences say what you measured, and that nothing else in `docs/` still promises a menu bar there. If it is right, M-26 can be closed on your side after the merge.
 
+### W-129: review PR 153 (`v7a-weather-answer`): V7a, the pure half of the weather connector
+
+The first of four pull requests of V7 (V7a pure half; V7b schedule, backoff and the disk cache; V7c the connector with `net.fetch`, resume and unlock, and the bridge to the page; V7d the snow cover from the log). Nothing calls the new files yet, so the app is unchanged. Please read `app/main/weather/` (`url.js`, `wmo.js`, `parse.js`, `log.js`) against `platform/02` section 11 and DEC-91, and check: (1) the URL is exactly the request you read on 2026-11-28 (I fetched the two fixtures with it: 24 hours and the 96 hours of the first request, Reykjavik); (2) the WMO table (the freezing codes stay drizzle and rain, the world turns them to snow from the temperature; code 1 is clear; an unknown code follows the cloud cover); (3) the checks of `parseForecast` (a broken answer is refused whole; `null` is a hole; the answer must be for about the place asked, within a degree; hours must be whole hours one after the other; the ranges) and whether you want any check tighter or looser; (4) `needsSeed`: no log, newest past hour older than a day, or fewer than 48 past hours. Windows ran `npm run verify -- --quick` only (no app file changed); CI runs the full suite. A question for you: the provider's `weather_code` is also what tells a freezing rain; do you want the freezing codes (56, 57, 66, 67) to give `snow` directly instead of waiting for the temperature rule in `world/live.js`?
+
 ## Closed
 
 - W-124 (review PR 147, V6d, the preferences leave the tray): PASS at `eb1114f` after the second look (About line, `platform/03` 3.5, the fish tank hint taken; a top-level Help menu not built, the owner chose the quieter option); merged on 2026-11-30 with all rows green. The hand look of the menu bar is done; toggling Always on top in the Window menu was not reported.
@@ -207,4 +211,4 @@ Done as you asked, words only: the comment of `buildAppMenuTemplate` and of the 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-128 (M ids are the Mac's).
+Highest ids used: W-129 (M ids are the Mac's).
