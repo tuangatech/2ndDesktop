@@ -7,6 +7,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop2Settings', {
   getState: () => ipcRenderer.invoke('settings-window:state'),
   set: (key, value) => ipcRenderer.invoke('settings-window:set', String(key), value),
+  // The running scene's options (the section "This scene"): the main process checks the value against the manifest.
+  setSceneOption: (id, value) =>
+    ipcRenderer.invoke('settings-window:scene-option', String(id), value),
+  resetSceneOptions: () => ipcRenderer.invoke('settings-window:scene-reset'),
   checkNow: () => ipcRenderer.invoke('settings-window:check'),
   openDownloadPage: () => ipcRenderer.send('settings-window:download'),
   copyDiagnostics: () => ipcRenderer.invoke('settings-window:diagnostics'),

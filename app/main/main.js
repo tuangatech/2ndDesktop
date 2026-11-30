@@ -18,7 +18,7 @@ import path from 'node:path';
 import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
 import { errorReportHtml } from './error-report-page.js';
-import { applySetting, checkAnswer, settingsView } from './settings-window.js';
+import { applySetting, checkAnswer, sceneView, settingsView } from './settings-window.js';
 import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindows } from './host-windows.js';
@@ -734,7 +734,13 @@ const dataFolderText = () =>
   });
 function settingsState() {
   const settings = readSettings();
+  const scene = chosenScene();
   return settingsView({
+    scene: sceneView(
+      sceneList.find((item) => item.id === scene)?.name,
+      sceneOptions.describe(scene),
+      sceneOptions.values(scene),
+    ),
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),
@@ -808,6 +814,18 @@ ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settin
 ipcMain.handle('settings-window:set', (event, key, value) => {
   if (!fromSettings(event)) return null;
   applySetting(key, value, { setSetting, setWhenCovered });
+  return settingsState();
+});
+// One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest
+// (a value that does not fit, or an option the scene does not declare, changes nothing) and the answer is the state as it is.
+ipcMain.handle('settings-window:scene-option', async (event, id, value) => {
+  if (!fromSettings(event)) return null;
+  if (typeof id === 'string') await changeSceneOption(id, value);
+  return settingsState();
+});
+ipcMain.handle('settings-window:scene-reset', async (event) => {
+  if (!fromSettings(event)) return null;
+  await resetSceneOptions();
   return settingsState();
 });
 ipcMain.handle('settings-window:check', async (event) => {
