@@ -25,7 +25,7 @@ import {
   settingsView,
   worldView,
 } from './settings-window.js';
-import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
+import { shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindows } from './host-windows.js';
 import { devSwitchesAllowed, removeDevSwitches } from './dev-switches.js';
@@ -591,7 +591,7 @@ function showAbout() {
     'Your desktop, alive, and quiet about it.',
     '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no telemetry.',
     'Open source (MIT license). The font is Nunito (SIL Open Font License). The art is original, drawn with an AI tool, and the sounds are made for this app.',
-    'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. "Tell me about updates" in the tray menu turns it off.',
+    'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. "Tell me about updates" in Settings turns it off.',
     `Your saved progress stays on this computer, in: ${displayPath(path.join(userData, 'records'), {
       platform: process.platform,
       home: os.homedir(),
@@ -990,17 +990,12 @@ const menuSettings = () => ({
   mode: controller?.getMode(),
   alwaysOnTop: readSettings().alwaysOnTop,
   sound: readSettings().sound,
-  whenCovered: normalizeWhenCovered(readSettings().whenCovered),
-  launchAtLogin: launchAtLogin(),
-  canLaunchAtLogin: canLaunchAtLogin(),
   copied: Date.now() - copiedAt < 5000,
-  updateCheck: readSettings().updateCheck,
   updateVersion: updates.available(),
 });
 const menuHandlers = () => ({
   setMode: (mode) => controller.setMode(mode),
   setSetting,
-  setWhenCovered,
   copyDiagnostics,
   about: showAbout,
   checkForUpdates: () => void checkForUpdates(),
