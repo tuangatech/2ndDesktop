@@ -13,10 +13,12 @@ export const HOUR = 60 * 60 * 1000;
  * Starts the app in window mode with its own data folder. Pass `dataDir` to start again with the same save;
  * the folder is then left for the caller to remove.
  */
-export async function launch({ dataDir, env = {} } = {}) {
+export async function launch({ dataDir, env = {}, startTimeout = 30_000 } = {}) {
   const ownsDir = !dataDir;
   const dir = dataDir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'fishtank-e2e-'));
+  const began = Date.now();
   const app = await electron.launch({
+    timeout: startTimeout,
     args: ['.'],
     env: {
       ...cleanEnv,
@@ -31,8 +33,25 @@ export async function launch({ dataDir, env = {} } = {}) {
       ...env,
     },
   });
-  const page = await app.firstWindow();
-  await page.waitForFunction(() => window.__ready === true);
+  // What the app prints is kept, so a start that is too slow says what it was doing (M-23).
+  let output = '';
+  for (const stream of [app.process().stdout, app.process().stderr]) {
+    stream?.on('data', (chunk) => (output = (output + chunk).slice(-4000)));
+  }
+  let page;
+  try {
+    page = await app.firstWindow({ timeout: startTimeout });
+    await page.waitForFunction(() => window.__ready === true);
+  } catch (error) {
+    const seconds = ((Date.now() - began) / 1000).toFixed(1);
+    await app.close().catch(() => {});
+    if (ownsDir) fs.rmSync(dir, { recursive: true, force: true });
+    throw new Error(
+      `the app did not start in ${seconds} s (load average ${os.loadavg().map((n) => n.toFixed(1))}): ` +
+        `${error.message}\n--- last output of the app ---\n${output || '(none)'}`,
+      { cause: error },
+    );
+  }
   return {
     app,
     page,

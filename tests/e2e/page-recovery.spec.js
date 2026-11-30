@@ -6,6 +6,10 @@ import { launch, makeDataDir } from './helpers.js';
 // A killed renderer and a page stuck in a loop are recovered (docs/platform/01 section 4, DEC-74). The watch asks the page
 // every 400 ms here instead of every 10 s (DESKTOP2_TEST_WATCH_MS, tests only).
 const env = { DESKTOP2_TEST_WATCH_MS: '400' };
+// These tests kill renderers, so the app starts again after processes that ended hard; on a loaded Mac a start took
+// more than 30 s in full runs (M-23). The start gets 90 s here, and the test the time for it.
+const startTimeout = 90_000;
+test.describe.configure({ timeout: 180_000 });
 
 const tabPid = (app) =>
   app.evaluate(
@@ -38,7 +42,7 @@ async function recovered(app, oldPid) {
 }
 
 test('a killed renderer is replaced: the page is loaded again', async () => {
-  const run = await launch({ env });
+  const run = await launch({ env, startTimeout });
   try {
     const old = await tabPid(run.app);
     expect(old).not.toBeNull();
@@ -51,7 +55,7 @@ test('a killed renderer is replaced: the page is loaded again', async () => {
 });
 
 test('a page stuck in a loop is found and replaced', async () => {
-  const run = await launch({ env });
+  const run = await launch({ env, startTimeout });
   try {
     const old = await tabPid(run.app);
     run.page
@@ -70,7 +74,7 @@ test('a page stuck in a loop is found and replaced', async () => {
 test('a scene that dies three times gives way to the bundled one', async () => {
   const dir = makeDataDir();
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'farmhouse' }));
-  const run = await launch({ dataDir: dir, env });
+  const run = await launch({ dataDir: dir, env, startTimeout });
   try {
     expect(await activeScene(run.app)).toBe('farmhouse');
     for (let i = 0; i < 3; i++) {
