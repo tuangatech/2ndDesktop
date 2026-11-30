@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import { describeOptions } from '../../app/main/scene-options.js';
 import {
   LEAVES,
   SECTIONS,
   TOGGLES,
   applySetting,
   checkAnswer,
+  sceneView,
   settingsView,
 } from '../../app/main/settings-window.js';
 
@@ -124,5 +126,45 @@ describe('checkAnswer', () => {
       message: 'Could not check for updates.',
       offerDownload: false,
     });
+  });
+});
+
+describe('the section "This scene"', () => {
+  const described = describeOptions([
+    { id: 'birds', type: 'toggle', label: 'Birds', default: true },
+    { id: 'fish', type: 'number', label: 'Fish', min: 3, max: 12, default: 6 },
+    {
+      id: 'preview',
+      type: 'choice',
+      label: 'Preview',
+      session: true,
+      values: ['off', 'night'],
+      default: 'off',
+    },
+  ]);
+
+  it('is the second section, after General', () => {
+    expect(SECTIONS.map((section) => section.id)).toEqual(['general', 'scene', 'updates', 'about']);
+    expect(SECTIONS[1].title).toBe('This scene');
+  });
+
+  it('gives every option its value and whether it is at the default', () => {
+    const view = sceneView('Farm house', described, { birds: false, fish: 6, preview: 'off' });
+    expect(view.name).toBe('Farm house');
+    expect(view.options.map((o) => [o.id, o.value, o.atDefault])).toEqual([
+      ['birds', false, false],
+      ['fish', 6, true],
+      ['preview', 'off', true],
+    ]);
+    expect(view.options[2].session).toBe(true);
+    expect(structuredClone(view)).toEqual(view);
+  });
+
+  it('uses the default for a value that is missing, and gives an empty list for a scene without options', () => {
+    expect(sceneView('x', described, {}).options.every((o) => o.atDefault)).toBe(true);
+    expect(sceneView(undefined, [], {})).toEqual({ name: '', options: [] });
+    expect(settingsView(input).scene).toEqual({ name: '', options: [] });
+    const scene = sceneView('Farm house', described, {});
+    expect(settingsView({ ...input, scene }).scene).toEqual(scene);
   });
 });

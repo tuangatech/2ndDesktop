@@ -18,7 +18,7 @@ import path from 'node:path';
 import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
 import { errorReportHtml } from './error-report-page.js';
-import { applySetting, checkAnswer, settingsView } from './settings-window.js';
+import { applySetting, checkAnswer, sceneView, settingsView } from './settings-window.js';
 import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindows } from './host-windows.js';
@@ -40,6 +40,8 @@ import { createPageWatch } from './page-watch.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
+import { createJoinedRunner } from './joined-runner.js';
+import { createSceneOptionState } from './scene-options.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -136,6 +138,12 @@ const chosenScene = () =>
 function readSettings() {
   return { ...settingsStore.get(), activeScene: chosenScene() };
 }
+// The options of the scenes (docs/platform/01 section 11.2): the manifests declare them, `settings.json` keeps the values
+// and the main process checks every change. The page gets the full set of its own scene and never decides a value.
+const sceneOptions = createSceneOptionState({
+  store: settingsStore,
+  declaredOf: (id) => sceneList.find((scene) => scene.id === id)?.options ?? [],
+});
 function readTuning() {
   if (!isDev && channel !== 'test') return null;
   const read = readJson(path.join(userData, 'tuning.json'));
@@ -343,8 +351,56 @@ function setSetting(key, value) {
   if (!settingsStore.set(key, value)) return;
   if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
   if (key === 'updateCheck') updates.start(); // starts or stops the daily check
-  controller?.getWindow()?.webContents.send('settings:changed', { sound: readSettings().sound });
+  pushSettingsToPage();
   refreshAppMenu();
+}
+
+// What the page needs of the settings: the sound switch and the full set of options of its own scene. Sent when one of
+// them changes; the page compares the options with what it had and tells the scene (`onOption`).
+function pageSettings() {
+  return {
+    sound: readSettings().sound,
+    options: sceneOptions.values(chosenScene(), { live: true }),
+  };
+}
+function pushSettingsToPage() {
+  controller?.getWindow()?.webContents.send('settings:changed', pageSettings());
+}
+
+// A change of one option of the running scene, asked by the Settings window (V6, the section "This scene") or a test:
+// checked against the manifest, saved (or kept for the session), and sent to the page. An option that `applies` on
+// "reload" saves the scene's record first and loads the page again.
+async function changeSceneOption(id, value) {
+  const scene = chosenScene();
+  const result = sceneOptions.set(scene, id, value);
+  if (!result.ok) return false;
+  if (result.changed) await applyOptionChange(result.applies === 'reload');
+  return true;
+}
+// "Reset to defaults" of the running scene.
+async function resetSceneOptions() {
+  const result = sceneOptions.reset(chosenScene());
+  if (!result.ok) return false;
+  if (result.changed.length > 0) await applyOptionChange(result.reload);
+  return true;
+}
+// The page is told of what changed (the options that apply on "reload" are not in what it is told), and a change that
+// needs a reload loads the page again, once: changes that come close together are one reload. While a scene switch is under
+// way the value is only saved, and the scene reads it when the page loads (the switch loads it).
+const requestReload = createJoinedRunner(async () => {
+  await askPageToSave();
+  records.flushAll();
+  await reloadPage();
+});
+async function applyOptionChange(reload) {
+  pushSettingsToPage();
+  if (!reload || switcher.isBusy() || controller?.isSwitching()) return;
+  try {
+    await requestReload();
+  } catch (error) {
+    // The value is saved and the scene reads it at the next load; a failed load does not stop the next change's reload.
+    log(`reload after an option change failed (${error?.code ?? error?.name ?? 'error'})`);
+  }
 }
 
 // "When the desktop is covered" (docs/platform/01 section 7.1): saved, then applied to a desktop that is covered now.
@@ -693,7 +749,13 @@ const dataFolderText = () =>
   });
 function settingsState() {
   const settings = readSettings();
+  const scene = chosenScene();
   return settingsView({
+    scene: sceneView(
+      sceneList.find((item) => item.id === scene)?.name,
+      sceneOptions.describe(scene),
+      sceneOptions.values(scene),
+    ),
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),
@@ -769,6 +831,19 @@ ipcMain.handle('settings-window:set', (event, key, value) => {
   applySetting(key, value, { setSetting, setWhenCovered });
   return settingsState();
 });
+// One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest
+// (a value that does not fit, or an option the scene does not declare, changes nothing) and the answer is the state as it is.
+ipcMain.handle('settings-window:scene-option', async (event, id, value) => {
+  if (!fromSettings(event)) return null;
+  if (typeof id === 'string') await changeSceneOption(id, value);
+  return settingsState();
+});
+ipcMain.handle('settings-window:scene-reset', async (event) => {
+  if (!fromSettings(event)) return null;
+  await resetSceneOptions();
+  return settingsState();
+});
+
 // One "Check now" at a time: a second request while one is out gets the answer of the first (the page draws its button
 // disabled too, but the main process does not rely on that).
 let settingsCheck = null;
@@ -867,6 +942,8 @@ if (process.env.DESKTOP2_TEST === '1') {
   globalThis.__desktop2Test = {
     switchScene,
     setWhenCovered,
+    changeSceneOption,
+    resetSceneOptions,
     menuTemplate: () => buildMenuTemplate(),
     about: showAbout,
     errorReport: showErrorReport,
@@ -1025,7 +1102,11 @@ app.whenReady().then(async () => {
   const limited = (handler, options) => limitHandler(handler, { log, ...options });
   // The saved progress of a scene: the renderer sends the whole record on every change, main writes it
   // after one second of quiet, and `before-quit` writes whatever is still waiting.
-  ipcMain.handle('settings:get', () => ({ sound: readSettings().sound }));
+  // The options in the answer are those of the scene the main process assigned to the page that asks.
+  ipcMain.handle('settings:get', (event) => ({
+    sound: readSettings().sound,
+    options: sceneOptions.values(sceneOf.get(event.sender) ?? chosenScene()),
+  }));
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
   // carries an id, so a scene reaches only its own record.
   ipcMain.handle('record:load', (event, generation) => {

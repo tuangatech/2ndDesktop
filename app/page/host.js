@@ -30,6 +30,11 @@
  * @property {ReturnType<typeof import('../../shared/rng.js').makeRng>} rng
  * @property {Record<string, unknown>|null} tuning  numbers a test build may change (tuning.json); the scene checks them
  * @property {{root: HTMLElement|null}} ui  the element for the scene's own HTML in window mode; null in desktop mode
+ * @property {{options: Readonly<Record<string, boolean|number|string>>}} settings  the scene's own preferences, declared in
+ *           `scene.json` under `options` and drawn by the host in the Settings window (docs/platform/01 section 11.2).
+ *           `options` is a frozen object with a value for every declared option: the saved one if it still fits, otherwise
+ *           the default, so a scene never meets a missing or invalid value. Read it once in `create(host)`; every later
+ *           change comes to the scene's `onOption(id, value)`
  * @property {{fish?: number, dev?: boolean}} options  development switches (DESKTOP2_SCENE_OPTIONS, a JSON object; DESKTOP2_DEV); `fish`
  *           is the tank's, a named exception until `options` becomes a free bag
  * @property {'window'|'desktop'} mode
@@ -54,6 +59,8 @@
  * @property {() => {id?: string, label: string, enabled?: boolean}[]} menuItems  items of the tray menu, in order; one
  *           without an `id` is a greyed line
  * @property {(id: string) => void} onMenu  an item of `menuItems()` was chosen
+ * @property {(id: string, value: boolean|number|string) => void} [onOption]  optional: a preference declared in
+ *           `scene.json` changed (a valid value; the one with `applies: "reload"` reloads the page instead)
  * @property {() => object} serialize  the state that is saved
  * @property {() => void} dispose
  * @property {object} [debug]  objects for tests and measurements, exposed on `window.__scene` with `?debug=1`
