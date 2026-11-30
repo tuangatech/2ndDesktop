@@ -34,7 +34,7 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 
 `npm run verify` green (lint, format, unit and e2e; its summary line has the counts, which only grow, so none is written here: a test that disappears is a change to explain in the PR); the golden hash of `scenes/fishtank/tests/golden.spec.js` unchanged (never update the snapshot); the two baseline pictures give the same hashes on the same machine (hashes in `docs/STATUS.md`); `Check (macos-latest)` and `Check (windows-latest)` green. If a proof fails, stop and find what moved; do not widen the step.
 
-**When to run what locally (DEC-99).** CI already runs the full suite on both runners for every PR, so a full local run only adds what CI cannot show (the real window server, focus, the lock), and it costs about 3 minutes of the owner's screen and keyboard.
+**When to run what locally (DEC-99).** This narrows the proof above for runs on your own machine only: CI runs the full suite on both runners for every PR. CI already runs the full suite on both runners for every PR, so a full local run only adds what CI cannot show (the real window server, focus, the lock), and it costs about 3 minutes of the owner's screen and keyboard.
 
 | Change                                                                                           | Run locally                                                      |
 | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
