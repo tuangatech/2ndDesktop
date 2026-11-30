@@ -55,6 +55,7 @@ describe('the tray template with the items of the tank', () => {
       'Tell me about updates',
       'Copy diagnostics',
       'Check for updates...',
+      'Send error report...',
       'About 2ndDesktop',
       'Quit',
     ]);
@@ -229,6 +230,13 @@ describe('the settings items', () => {
     expect(names.some((name) => /is available/.test(name))).toBe(false);
   });
 
+  it('has "Send error report..." that calls its handler', () => {
+    const send = vi.fn();
+    const items = build({ mode: 'window' }, { sendErrorReport: send });
+    find(items, 'Send error report...').click();
+    expect(send).toHaveBeenCalledOnce();
+  });
+
   it('shows "Version x is available" only with a version, in words written here, and opens the download page', () => {
     const open = vi.fn();
     const items = build({ mode: 'window', updateVersion: '0.4.0' }, { openDownloadPage: open });
@@ -316,6 +324,7 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
       'Tell me about updates',
       'Copy diagnostics',
       'Check for updates...',
+      'Send error report...',
     ]);
     expect(labels(menu(app({ mode: 'desktop' }), 'Scene'))[0]).toBe('Show in a window');
   });

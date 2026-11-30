@@ -16,6 +16,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { aboutHtml, aboutStaysOnTop } from './about.js';
+import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
+import { errorReportHtml } from './error-report-page.js';
 import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindows } from './host-windows.js';
@@ -559,6 +561,117 @@ function makeAboutWindow() {
   });
 }
 
+// "Send error report..." (docs/platform/02 section 12.1, app/main/error-report.js): a window that shows the exact text,
+// and the player decides: "Open GitHub issue" (the short facts go in the address, the whole report to the clipboard),
+// "Copy report", or Cancel. The app makes no network call itself; only the player's browser does. The log is read when
+// the window opens, and the text is built again here, in the main process, from what the page sends (the box's text).
+const REPORT_WIDTH = 640;
+const REPORT_HEIGHT = 680;
+let reportLogLines = [];
+let reportWindow = null;
+// Tests only (DESKTOP2_TEST=1): the addresses that were to be opened, and nothing is opened.
+const openedForTest = [];
+function openExternalUrl(url) {
+  if (process.env.DESKTOP2_TEST === '1') {
+    openedForTest.push(url);
+    return Promise.resolve();
+  }
+  return shell.openExternal(url);
+}
+const reportData = (what) => ({
+  appInfo: {
+    version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+  },
+  mode: controller?.getMode(),
+  scene: { id: chosenScene(), name: sceneName ?? undefined },
+  whatHappened: what,
+  logLines: reportLogLines,
+});
+// Only the window of the report may ask (a scene page or an About page never has this bridge, but the check is cheap).
+const fromReport = (event) => Boolean(reportWindow) && event.sender === reportWindow.webContents;
+
+function showErrorReport() {
+  const { win, isNew } = hostWindows.open('error-report', makeReportWindow);
+  if (!isNew) return;
+  reportWindow = win;
+  win.once('closed', () => {
+    if (reportWindow === win) reportWindow = null;
+  });
+  try {
+    reportLogLines = tailLines(
+      fs.readFileSync(path.join(userData, 'desktop-spike.log'), 'utf8'),
+      200,
+    );
+  } catch {
+    reportLogLines = []; // No log yet.
+  }
+  win.webContents.once('did-finish-load', () => hostWindows.present(win));
+  const html = errorReportHtml({
+    name: PRODUCT_NAME,
+    supportAddress: SUPPORT_ADDRESS,
+    dark: nativeTheme.shouldUseDarkColors,
+  });
+  win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+}
+
+function makeReportWindow() {
+  const dark = nativeTheme.shouldUseDarkColors;
+  return new BrowserWindow({
+    width: REPORT_WIDTH,
+    height: REPORT_HEIGHT,
+    useContentSize: true,
+    show: false,
+    title: 'Send error report',
+    icon: nativeImage.createFromPath(appIconPath),
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
+    backgroundColor: dark ? '#1e1e1e' : '#ffffff',
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(import.meta.dirname, 'preload-report.cjs'),
+    },
+  });
+}
+
+ipcMain.handle('report:build', (event, what) =>
+  fromReport(event) ? buildReport(reportData(what), who()).text : '',
+);
+ipcMain.handle('report:copy', (event, what) => {
+  if (!fromReport(event)) return false;
+  clipboard.writeText(buildReport(reportData(what), who()).text);
+  return true;
+});
+ipcMain.handle('report:issue', async (event, what) => {
+  if (!fromReport(event)) return false;
+  const { text, facts } = buildReport(reportData(what), who());
+  const url = issueUrl(facts, what, who());
+  if (!url.startsWith(`${NEW_ISSUE_URL}?`)) return false;
+  clipboard.writeText(text);
+  try {
+    await openExternalUrl(url);
+    return true;
+  } catch (error) {
+    log(`error report: the browser did not open (${error?.message ?? error})`);
+    return false;
+  }
+});
+ipcMain.handle('report:copy-address', (event) => {
+  if (!fromReport(event) || !SUPPORT_ADDRESS) return false;
+  clipboard.writeText(SUPPORT_ADDRESS);
+  return true;
+});
+ipcMain.on('report:cancel', (event) => {
+  if (fromReport(event) && !reportWindow.isDestroyed()) reportWindow.close();
+});
+
 // The scene switch (docs/platform/01 section 4): the old page saves, main writes the records, the choice goes to
 // settings.json, and the page loads again. The tray and the macOS menu call `switchScene`.
 function askPageToSave() {
@@ -632,6 +745,8 @@ if (process.env.DESKTOP2_TEST === '1') {
     setWhenCovered,
     menuTemplate: () => buildMenuTemplate(),
     about: showAbout,
+    errorReport: showErrorReport,
+    openedUrls: () => [...openedForTest],
   };
 }
 
@@ -655,6 +770,7 @@ const menuHandlers = () => ({
   copyDiagnostics,
   about: showAbout,
   checkForUpdates: () => void checkForUpdates(),
+  sendErrorReport: showErrorReport,
   openDownloadPage,
   switchScene: (id) => void switchScene(id),
 });

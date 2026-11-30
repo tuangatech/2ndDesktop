@@ -44,4 +44,4 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 - All art and sound are original (SVG drawn here, synthesized audio); fonts OFL. No downloaded assets.
 - A feature is not built before its version starts (`docs/platform/03`, 6.1). Nothing after 0.3 is backlog.
 - Git: never add a `Co-Authored-By` or "Generated with Claude" line. Commit with the GitHub no-reply address (set in this clone only, never a personal address).
-- No personal data in the repository: no user names, paths with a home folder, addresses, tokens.
+- No personal data in the repository: no user names, paths with a home folder, addresses, tokens. One exception, decided by the owner: `SUPPORT_ADDRESS` in `app/main/error-report.js` (DEC-97).
