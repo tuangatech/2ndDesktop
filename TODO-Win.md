@@ -150,6 +150,8 @@ Merge after PR 120 (both touch `CLAUDE.md` line 8).
 
 **Re W-112 (PR 135, `error-report` at `ba0aedc`, Mac): PASS WITH CHANGES, no must-fix; the review is on the PR as a `[Mac]` comment.** Checked: CI pass on both systems; the report built from this Mac's real log has no home folder, user name, machine name or e-mail; the bridge and the sender checks read right. Two should-fix points (do not pre-fill the required `log` field; the label `error-report` does not exist) and two optional ones. **Not done: the desktop-mode look (focus, Cmd+V paste, Cancel gives the front back, the browser opens on github.com); it needs the owner at the Mac.**
 
+**Re W-113 (PR 136, `settings-window` at `98ad508`, Mac): PASS WITH CHANGES, no must-fix; the review is on the PR as a `[Mac]` comment.** Done on the Mac: the bridge and sender checks read, the look in light and dark (screenshots of the real window), the Tab order, and **the memory on the Mac** (window mode: about +30 to +40 MB while open, back to the before-number after closing; desktop mode settled: +17 MB; the unsettled first rounds are noisy, the table is on the PR). Three should-fix points: `Check now` is re-enabled by the re-render, the page's `connect-src` should be `'none'`, the memory decision wants a DEC line. **Not done: the desktop-mode keyboard and front look (point 3) and Launch at login on an installed build (point 4); they need the owner at the Mac.** Also on PR 135 (second look at `3f6a132`): PASS WITH CHANGES; the old commits stay reachable by SHA on GitHub.
+
 ## Requests
 
 ### M-20: review the branch `shopstreet-design` (`docs/scenes/shopstreet/DESIGN.md`) and open a PR (docs only, no code)
