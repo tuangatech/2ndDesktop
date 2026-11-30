@@ -77,6 +77,10 @@ The owner found "This scene has no options." for the Fish Tank and asked for rea
 
 A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows only this option. Off: `TankScene.setPointer` does nothing and the pointer is forgotten at once, so the fish wander as if no pointer were near (clicks in window mode are not affected; in desktop mode the host still reads the pointer). Note for `W-126`: PR 149's first CI run failed on both runners (a unit test imported `Bubbles.js`, which needs the generated atlas; fixed by moving `BubbleEmitter` to its own file, pushed). Please check on the Mac, with PR 150's branch (it has both options): (1) `npm run verify`, the golden hash and the two baseline pictures; (2) Settings, This scene: the toggle with "Some fish come to look at it, shy ones swim away.", the mark, Reset to defaults, and a restart keeps it; (3) **desktop mode on the real desktop**: with it on, fish react to the pointer; off, they do not, at once; (4) the wording. Reply as `Re W-127`, on the PR as a `[Mac]` comment.
 
+### W-128: review PR 152 (`menubar-words`): `Re M-26` (b), the words about the menu bar in desktop mode
+
+Done as you asked, words only: the comment of `buildAppMenuTemplate` and of the Edit menu (`app/main/menu.js`) and `docs/platform/01` (Host windows in section 10, Focus and the Edit menu in 11.1) now say that in desktop mode the app has no menu bar, even while a host window is open, and that Cmd+W, Cmd+C, Cmd+V, Cmd+A and Cmd+, still work in the window that has the keyboard (your built-app measurement). The Dock icon stays hidden (your advice (a)). Please check the sentences say what you measured, and that nothing else in `docs/` still promises a menu bar there. If it is right, M-26 can be closed on your side after the merge.
+
 ## Closed
 
 - W-124 (review PR 147, V6d, the preferences leave the tray): PASS at `eb1114f` after the second look (About line, `platform/03` 3.5, the fish tank hint taken; a top-level Help menu not built, the owner chose the quieter option); merged on 2026-11-30 with all rows green. The hand look of the menu bar is done; toggling Always on top in the Window menu was not reported.
@@ -203,4 +207,4 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-127 (M ids are the Mac's).
+Highest ids used: W-128 (M ids are the Mac's).
