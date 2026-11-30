@@ -10,6 +10,8 @@ function fakeWindow(calls, name = 'win') {
   win.show = () => calls.push(`${name}.show`);
   win.focus = () => calls.push(`${name}.focus`);
   win.isDestroyed = () => destroyed;
+  win.visible = true;
+  win.isVisible = () => win.visible;
   win.close = () => {
     calls.push(`${name}.close`);
     destroyed = true;
@@ -96,13 +98,21 @@ describe('opening a host window', () => {
 
   it('closes the window on Escape and on no other key', () => {
     const { hosts, calls } = setup();
-    const { win } = hosts.open('about', () => fakeWindow(calls));
+    const { win } = hosts.open('about', () => fakeWindow(calls), { escapeCloses: true });
     win.webContents.emit('before-input-event', {}, { type: 'keyDown', key: 'a' });
     win.webContents.emit('before-input-event', {}, { type: 'keyUp', key: 'Escape' });
     expect(calls).not.toContain('win.close');
     win.webContents.emit('before-input-event', {}, { type: 'keyDown', key: 'Escape' });
     expect(calls).toContain('win.close');
     expect(hosts.isOpen('about')).toBe(false);
+  });
+
+  it('leaves a window open on Escape unless it asked for it (a text box must not lose what was typed)', () => {
+    const { hosts, calls } = setup();
+    const { win } = hosts.open('report', () => fakeWindow(calls));
+    win.webContents.emit('before-input-event', {}, { type: 'keyDown', key: 'Escape' });
+    expect(calls).not.toContain('win.close');
+    expect(hosts.isOpen('report')).toBe(true);
   });
 
   it('does not show a window that was destroyed meanwhile', () => {
@@ -160,6 +170,26 @@ describe('giving the front back', () => {
     });
     expect(() => hosts.open('about', () => fakeWindow([])).win.close()).not.toThrow();
     expect(calls).toEqual(['host window: giving the front back failed (TypeError)']);
+  });
+});
+
+describe('a window that was never shown', () => {
+  it('does not keep the front from being given back after a dialog', async () => {
+    const { hosts, calls } = setup();
+    const { win } = hosts.open('about', () => fakeWindow(calls));
+    win.visible = false; // its page did not load, so it stayed hidden
+    await hosts.dialog(async () => {});
+    expect(calls.filter((c) => c === 'giveBack')).toHaveLength(1);
+  });
+
+  it('still counts once it is shown', async () => {
+    const { hosts, calls } = setup();
+    const { win } = hosts.open('about', () => fakeWindow(calls));
+    await hosts.dialog(async () => {});
+    calls.length = 0;
+    win.visible = true;
+    await hosts.dialog(async () => {});
+    expect(calls).not.toContain('giveBack'); // About is in view
   });
 });
 

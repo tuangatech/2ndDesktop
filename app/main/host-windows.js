@@ -33,9 +33,11 @@ export function createHostWindows({ platform, mode, raiseApp, giveBackFront, log
   const raise = () => {
     if (isMac) raiseApp();
   };
+  // A window that was made but never shown (its page did not load) holds nothing: only the ones in view count.
+  const shown = () => [...windows.values()].filter((w) => alive(w) && (w.isVisible?.() ?? true));
   /** After the last host window or dialog: give the front back, where it is lost (desktop mode on a Mac). */
   function release() {
-    if (windows.size > 0 || dialogs > 0) return;
+    if (shown().length > 0 || dialogs > 0) return;
     if (isMac && mode() === 'desktop') {
       try {
         giveBackFront();
@@ -57,12 +59,14 @@ export function createHostWindows({ platform, mode, raiseApp, giveBackFront, log
     /**
      * The window with this id, made by `create` the first time and brought forward every time after (a second request
      * never makes a second window). The window is shown by `present`, which the creator calls when it is ready, except
-     * that an existing window is presented here. Escape closes it.
+     * that an existing window is presented here. Escape closes it only when `escapeCloses` is set (About): a window
+     * with a text box (the error report, a city) must not throw away what was typed on a stray Escape.
      * @param {string} id
      * @param {() => any} create  makes the BrowserWindow, hidden (`show: false`)
+     * @param {{escapeCloses?: boolean}} [options]
      * @returns {{win: any, isNew: boolean}}
      */
-    open(id, create) {
+    open(id, create, { escapeCloses = false } = {}) {
       const existing = windows.get(id);
       if (alive(existing)) {
         present(existing);
@@ -75,9 +79,11 @@ export function createHostWindows({ platform, mode, raiseApp, giveBackFront, log
         if (windows.get(id) === win) windows.delete(id);
         release();
       });
-      win.webContents?.on('before-input-event', (_event, input) => {
-        if (input.type === 'keyDown' && input.key === 'Escape') win.close();
-      });
+      if (escapeCloses) {
+        win.webContents?.on('before-input-event', (_event, input) => {
+          if (input.type === 'keyDown' && input.key === 'Escape') win.close();
+        });
+      }
       return { win, isNew: true };
     },
 

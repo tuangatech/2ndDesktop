@@ -502,7 +502,7 @@ const ABOUT_WIDTH = 560;
 
 // One About window at a time (a second request brings it forward: `hostWindows.open`). Its page is built by about.js.
 function showAbout() {
-  const { win, isNew } = hostWindows.open('about', makeAboutWindow);
+  const { win, isNew } = hostWindows.open('about', makeAboutWindow, { escapeCloses: true });
   if (!isNew) return;
   const icon = nativeImage.createFromPath(appIconPath);
   const dark = nativeTheme.shouldUseDarkColors;
