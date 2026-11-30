@@ -174,8 +174,8 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
  * host windows), a menu named after the scene with the mode
  * switch, Sound and Help, and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is drawn in window mode only. In desktop
  * mode the Dock icon is hidden (the accessory activation policy), so the app has no menu bar even while a host window is open,
- * but the key equivalents of this menu (Cmd+W, Cmd+C, Cmd+V, Cmd+A, Cmd+,) still work in the window that has the keyboard
- * (the Mac measured it on a built app, M-26). Windows has no menu bar.
+ * but the key equivalents of this menu still work in the window that has the keyboard (Cmd+W, Cmd+V and Cmd+A were measured on a
+ * built app, M-26; Cmd+, with a window open in W-113; the other keys of the Edit menu go the same way). Windows has no menu bar.
  * Electron's default menu is not used, because it carries Reload and Developer Tools.
  * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof alwaysOnTopItems>[0] & {mode: 'desktop'|'window'}} settings
  * @param {Parameters<typeof settingsItems>[1] & {setMode: (mode: string) => void}} handlers
