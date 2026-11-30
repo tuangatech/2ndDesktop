@@ -18,9 +18,25 @@ const finish = async ({ run, dir }) => {
   await run.close();
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 };
-const change = (run, value) =>
-  run.app.evaluate((_, v) => globalThis.__desktop2Test.changeSceneOption('bubbles', v), value);
-const reset = (run) => run.app.evaluate(() => globalThis.__desktop2Test.resetSceneOptions());
+// The main process accepts a value and then tells the page; the answer comes back before the page has heard it. A test
+// that runs the tank at once would still see the old value (it did on the Windows runner), so these wait until the scene
+// itself shows the new level.
+const LEVELS = { normal: 1, fewer: 1 / 3, off: 0 };
+const waitForLevel = (run, level) =>
+  run.page.waitForFunction((n) => Math.abs(window.__scene.scene.bubbles.level - n) < 1e-9, level);
+const change = async (run, value) => {
+  const accepted = await run.app.evaluate(
+    (_, v) => globalThis.__desktop2Test.changeSceneOption('bubbles', v),
+    value,
+  );
+  if (accepted && value in LEVELS) await waitForLevel(run, LEVELS[value]);
+  return accepted;
+};
+const reset = async (run) => {
+  const done = await run.app.evaluate(() => globalThis.__desktop2Test.resetSceneOptions());
+  if (done) await waitForLevel(run, 1);
+  return done;
+};
 const savedValue = (file) =>
   JSON.parse(fs.readFileSync(file, 'utf8')).sceneOptions?.fishtank?.bubbles;
 
