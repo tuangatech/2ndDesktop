@@ -67,6 +67,10 @@ New host window, the second Vite entry (`app/page/settings.html`, `settings.js`,
 
 The test "records an error of the page" waited with `app.app.evaluate(() => true)`, which is true at once, so the log could be written before the page's error reached the main process (the Windows pull_request run of PR 140 failed on it once). It now waits until `desktop-spike.log` has the error line, which the main process writes synchronously just before it adds the error to the diagnostics log. One test changed, no app code. Please: (1) read it (about 15 lines); (2) run `tests/e2e/diagnostics.spec.js` a few times on the Mac; (3) say if you see a gap in the argument.
 
+### W-119: review PR 142 (`world-preview`): V6b first half, `host.world.preview` and the Try it group of Settings
+
+The season, the weather and the temperature can be pinned for the session: `host.world.preview` in the page (`set`, `clear`, `active`; a snapshot says `source: "preview"`), and the Try it group of the section "This scene" for a scene that declares `weather@1` (the farm house): a menu each and "Stop trying", one new bridge call (`setWorldPreview`), the main process holding the pin (`app/main/world-preview.js`, never saved). The farm house's tray items "Preview season" and "Preview weather" and `host.world.look` are gone; the scene dips into a change of the preview. Please check on the Mac: (1) `npm run verify` (the refit gate `scenes/farmhouse/tests/refit-gate.test.js` must give the same numbers; only the way it calls `slowAt` changed); (2) the real Settings window with the farm house, light and dark: the three menus by keyboard, Stop trying, the pin outliving the window and a scene switch; (3) the dip on the real farm house when a pin changes, and that nothing is pinned after a restart; (4) the main process's own copy of the rules (`world-preview.js`) against the page's (`app/page/world/preview.js`): is there a gap a hostile page could use? The second half (the dev kit's World panel with the place) is the next PR.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -185,4 +189,4 @@ The test "records an error of the page" waited with `app.app.evaluate(() => true
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-118 (M ids are the Mac's).
+Highest ids used: W-119 (M ids are the Mac's).
