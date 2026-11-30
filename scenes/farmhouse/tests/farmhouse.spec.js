@@ -71,12 +71,10 @@ test.describe('the farm house scene', () => {
       expect(info.menu.map((item) => item.id)).toEqual([
         'hay',
         undefined,
-        'seasons',
         'preview-season',
         'preview-weather',
       ]);
       expect(info.menu[0]).toEqual({ id: 'hay', label: 'Scatter hay', enabled: true });
-      expect(info.menu[2].label).toBe('Seasons: Calendar (switch to Fast)');
       expect(info.status.line).toMatch(/\(simulated weather\)$/);
       expect(['spring', 'summer', 'autumn', 'winter']).toContain(info.season);
       expect(info.animals).toBe(7);
@@ -264,36 +262,52 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('the tray items switch Fast mode and the previews through a dip, and Fast mode is saved', async () => {
+  test('the Seasons option switches Fast mode, and the tray items the previews, through a dip; Fast mode is saved', async () => {
     const dir = farmhouseDir();
     let run;
     try {
       run = await launch({ dataDir: dir });
-      // Runs the dip to its end by stepping the scene the way the host does.
-      const choose = (id) =>
-        run.page.evaluate(async (item) => {
-          const scene = window.__scene.fishtank;
-          scene.onMenu(item);
-          let peak = 0;
-          for (let i = 0; i < 400; i++) {
-            scene.update(0.1);
-            peak = Math.max(peak, scene.debug.dip().alpha);
-            if (scene.debug.dip().phase === 'idle') break;
-            await new Promise((resolve) => setTimeout(resolve, 15));
-          }
-          return {
-            peak,
-            dip: scene.debug.dip(),
-            status: scene.status().line,
-            labels: scene.menuItems().map((m) => m.label),
-          };
-        }, id);
-      const fast = await choose('seasons');
+      // Runs the dip to its end by stepping the scene the way the host does. `item` is a tray item to choose, or null when the
+      // change comes from the host (the option "Seasons": the main process sends it and the page calls `onOption`).
+      const choose = (item, option) =>
+        run.page.evaluate(
+          async ({ item, wait }) => {
+            const scene = window.__scene.fishtank;
+            if (item) scene.onMenu(item);
+            for (let i = 0; wait && i < 200 && scene.debug.dip().phase === 'idle'; i++) {
+              await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            let peak = 0;
+            for (let i = 0; i < 400; i++) {
+              scene.update(0.1);
+              peak = Math.max(peak, scene.debug.dip().alpha);
+              if (scene.debug.dip().phase === 'idle') break;
+              await new Promise((resolve) => setTimeout(resolve, 15));
+            }
+            return {
+              peak,
+              dip: scene.debug.dip(),
+              status: scene.status().line,
+              labels: scene.menuItems().map((m) => m.label),
+            };
+          },
+          { item, wait: Boolean(option) },
+        );
+      const setSeasons = async (value) => {
+        expect(
+          await run.app.evaluate(
+            (_electron, wanted) => globalThis.__desktop2Test.changeSceneOption('seasons', wanted),
+            value,
+          ),
+        ).toBe(true);
+        return choose(null, 'seasons');
+      };
+      const fast = await setSeasons('fast');
       expect(fast.dip.phase).toBe('idle');
       expect(fast.peak).toBeGreaterThan(0.95); // the veil came all the way in, so there was no cut
       expect(fast.dip.alpha).toBe(0);
       expect(fast.status).toMatch(/\(Fast: January\)/); // the first day is the first of January
-      expect(fast.labels[2]).toMatch(/^Seasons: Fast, January/);
+      expect(fast.labels.some((label) => label.startsWith('Seasons'))).toBe(false); // no tray item any more
       await expect
         .poll(() => modeOf(dir), {
           timeout: 10_000,
@@ -303,16 +317,56 @@ test.describe('the farm house scene', () => {
       expect(typeof saved.fastStartedAt).toBe('number');
       const season = await choose('preview-season'); // spring
       expect(season.status).toMatch(/^Spring/);
-      expect(season.labels[3]).toMatch(/^Preview season: Spring \(next: Summer\)/);
+      expect(season.labels[2]).toMatch(/^Preview season: Spring \(next: Summer\)/);
       const kind = await choose('preview-weather'); // clear
       expect(kind.status).toMatch(/^Spring, clear/);
-      const calendar = await choose('seasons');
-      expect(calendar.labels[2]).toBe('Seasons: Calendar (switch to Fast)');
+      const calendar = await setSeasons('calendar');
+      expect(calendar.status).not.toMatch(/Fast/);
       await expect
         .poll(() => modeOf(dir), {
           timeout: 10_000,
         })
         .toBe('calendar');
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a saved Seasons option starts the scene in Fast mode, and a restart goes on from the same start', async () => {
+    const dir = makeDataDir();
+    fs.writeFileSync(
+      path.join(dir, 'settings.json'),
+      JSON.stringify({
+        activeScene: 'farmhouse',
+        sceneOptions: { farmhouse: { seasons: 'fast' } },
+      }),
+    );
+    const startedAt = () => JSON.parse(fs.readFileSync(recordOf(dir), 'utf8')).fastStartedAt;
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      expect(await run.page.evaluate(() => window.__scene.fishtank.status().line)).toMatch(
+        /\(Fast: January\)/,
+      );
+      await expect.poll(() => modeOf(dir), { timeout: 10_000 }).toBe('fast');
+      const first = startedAt();
+      expect(typeof first).toBe('number');
+      await run.close();
+      run = await launch({ dataDir: dir });
+      await expect.poll(() => modeOf(dir), { timeout: 10_000 }).toBe('fast');
+      expect(startedAt()).toBe(first);
+      // The option is the one source: with it back on Calendar the next start is Calendar, whatever the record says.
+      await run.close();
+      fs.writeFileSync(
+        path.join(dir, 'settings.json'),
+        JSON.stringify({ activeScene: 'farmhouse' }),
+      );
+      run = await launch({ dataDir: dir });
+      expect(await run.page.evaluate(() => window.__scene.fishtank.status().line)).not.toMatch(
+        /Fast/,
+      );
+      await expect.poll(() => modeOf(dir), { timeout: 10_000 }).toBe('calendar');
     } finally {
       await run?.close().catch(() => {});
       fs.rmSync(dir, { recursive: true, force: true });
