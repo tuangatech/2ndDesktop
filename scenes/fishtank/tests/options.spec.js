@@ -68,6 +68,7 @@ test.describe('the Bubbles option of the fish tank', () => {
     try {
       expect(await ctx.run.page.evaluate(() => window.__scene.host.settings.options)).toEqual({
         bubbles: 'normal',
+        followPointer: true,
       });
       const result = await watch(ctx.run, 60);
       expect(result.made).toBeGreaterThan(20);
@@ -134,6 +135,7 @@ test.describe('the Bubbles option of the fish tank', () => {
     try {
       expect(await again.page.evaluate(() => window.__scene.host.settings.options)).toEqual({
         bubbles: 'off',
+        followPointer: true,
       });
       expect(await again.page.evaluate(() => window.__scene.scene.bubbles.level)).toBe(0);
       expect(await watch(again, 60)).toEqual({ made: 0, most: 0, running: 0 });
@@ -158,6 +160,117 @@ test.describe('the Bubbles option of the fish tank', () => {
       ).toBe(undefined);
     } finally {
       await finish(ctx);
+    }
+  });
+});
+
+test.describe('the "Fish follow the pointer" option of the fish tank', () => {
+  // Waits until the scene itself has the new value (the page hears it after the main process has answered).
+  const change = async (run, value) => {
+    const accepted = await run.app.evaluate(
+      (_, v) => globalThis.__desktop2Test.changeSceneOption('followPointer', v),
+      value,
+    );
+    if (accepted)
+      await run.page.waitForFunction((v) => window.__scene.scene.followPointer === v, value, {
+        polling: 50,
+      });
+    return accepted;
+  };
+
+  // Four fish, the pointer put on the first one and moved for two seconds of the tank's own time: how many fish react?
+  const reactions = (run) =>
+    run.page.evaluate(() => {
+      const { fishtank, scene, repository } = window.__scene;
+      const species = Object.keys(scene.art.species);
+      repository.dev.setFish(
+        Array.from({ length: 4 }, (_, i) => ({
+          species: species[i % species.length],
+          seed: 7300 + i,
+          points: 150 + i,
+        })),
+      );
+      for (let t = 0; t < 1; t += 1 / 30) fishtank.update(1 / 30);
+      const first = [...scene.fishes.values()][0];
+      let reacting = 0;
+      for (let t = 0; t < 2; t += 1 / 30) {
+        const { x, y } = first.pos;
+        fishtank.pointer(x + 30 + (t % 0.2) * 40, y);
+        fishtank.update(1 / 30);
+        reacting = Math.max(
+          reacting,
+          [...scene.fishes.values()].filter((f) => f.reaction.state !== 'none').length,
+        );
+      }
+      return { reacting, present: scene.pointer.present };
+    });
+
+  test('the fish react to the pointer at the default', async () => {
+    const ctx = await start();
+    try {
+      expect(await ctx.run.page.evaluate(() => window.__scene.host.settings.options)).toEqual({
+        bubbles: 'normal',
+        followPointer: true,
+      });
+      const result = await reactions(ctx.run);
+      expect(result.present).toBe(true);
+      expect(result.reacting).toBeGreaterThan(0);
+    } finally {
+      await finish(ctx);
+    }
+  });
+
+  test('Off forgets the pointer at once and no fish reacts; On brings the reactions back', async () => {
+    const ctx = await start();
+    try {
+      expect(await change(ctx.run, false)).toBe(true);
+      expect(await ctx.run.page.evaluate(() => window.__scene.scene.pointer.present)).toBe(false);
+      const off = await reactions(ctx.run);
+      expect(off).toEqual({ reacting: 0, present: false });
+      expect(await change(ctx.run, true)).toBe(true);
+      const on = await reactions(ctx.run);
+      expect(on.present).toBe(true);
+      expect(on.reacting).toBeGreaterThan(0);
+    } finally {
+      await finish(ctx);
+    }
+  });
+
+  test('a fish that is reacting stops when it is switched off, and clicks still work', async () => {
+    const ctx = await start();
+    try {
+      await reactions(ctx.run);
+      expect(await change(ctx.run, false)).toBe(true);
+      const after = await ctx.run.page.evaluate(() => {
+        const { fishtank, scene } = window.__scene;
+        for (let t = 0; t < 1; t += 1 / 30) fishtank.update(1 / 30);
+        const pos = [...scene.fishes.values()][0].pos;
+        fishtank.click(pos.x, pos.y); // the click on a fish is not a pointer reaction
+        return [...scene.fishes.values()].every((f) => f.reaction.state === 'none');
+      });
+      expect(after).toBe(true);
+    } finally {
+      await finish(ctx);
+    }
+  });
+
+  test('the choice is kept in settings.json and survives a restart', async () => {
+    const ctx = await start();
+    try {
+      expect(await change(ctx.run, false)).toBe(true);
+      expect(
+        JSON.parse(fs.readFileSync(ctx.file, 'utf8')).sceneOptions.fishtank.followPointer,
+      ).toBe(false);
+    } finally {
+      await ctx.run.close();
+    }
+    const again = await launch({ dataDir: ctx.dir });
+    try {
+      expect(await again.page.evaluate(() => window.__scene.scene.followPointer)).toBe(false);
+      expect(await reactions(again)).toEqual({ reacting: 0, present: false });
+    } finally {
+      await again.close();
+      fs.rmSync(ctx.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   });
 });

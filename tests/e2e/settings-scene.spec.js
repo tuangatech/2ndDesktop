@@ -299,9 +299,19 @@ test('the fish tank has the Bubbles choice: it applies at once and "Reset to def
     await expect.poll(level).toBe(0);
     await expect(marks(ctx)).toHaveCount(1);
     expect(saved(ctx)).toEqual({ fishtank: { bubbles: 'off' } });
+    await expect(
+      settings.getByText('Some fish come to look at the pointer; shy ones swim away.'),
+    ).toBeVisible();
+    const follows = () => ctx.run.page.evaluate(() => window.__scene.scene.followPointer);
+    await expect(key(ctx, 'opt-followPointer')).toBeChecked();
+    await key(ctx, 'opt-followPointer').uncheck();
+    await expect.poll(follows).toBe(false);
+    await expect(marks(ctx)).toHaveCount(2);
     await settings.getByRole('button', { name: 'Reset to defaults' }).click();
     await expect(marks(ctx)).toHaveCount(0);
     await expect(key(ctx, 'opt-bubbles-normal')).toBeChecked();
+    await expect(key(ctx, 'opt-followPointer')).toBeChecked();
+    await expect.poll(follows).toBe(true);
     await expect.poll(level).toBe(1);
     expect(saved(ctx)).toBeUndefined();
   } finally {
