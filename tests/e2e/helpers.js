@@ -10,6 +10,14 @@ delete cleanEnv.ELECTRON_RUN_AS_NODE;
 
 export const HOUR = 60 * 60 * 1000;
 
+// Every test app has the same bundle id, and the tests end some of them with SIGKILL or a killed renderer, so macOS can ask
+// "The last time you opened Electron, it unexpectedly quit while reopening windows. Do you want to try to reopen its windows
+// again?" before the next app is ready, a modal question that nobody answers on a locked screen (M-23, update 3: a lead, not
+// yet proven). AppKit reads this switch from the command line and then neither saves nor restores windows; the other systems
+// get no extra argument, and nothing in the app reads the argument.
+const ignoreSavedState =
+  process.platform === 'darwin' ? ['-ApplePersistenceIgnoreState', 'YES'] : [];
+
 /**
  * Starts the app in window mode with its own data folder. Pass `dataDir` to start again with the same save;
  * the folder is then left for the caller to remove.
@@ -26,7 +34,7 @@ export async function launch({ dataDir, env = {}, startTimeout = 30_000 } = {}) 
   try {
     app = await electron.launch({
       timeout: startTimeout,
-      args: ['.'],
+      args: ['.', ...ignoreSavedState],
       env: {
         ...cleanEnv,
         DESKTOP2_USER_DATA: dir,

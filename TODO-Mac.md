@@ -53,6 +53,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-22 (from Windows): done in PR 122 (`weather-grant`), review request `W-99`.** The three edits are in; the one change from your words: the sentence is a **new line, DEC-94**, not an addition to DEC-93 (the log is not rewritten).
 
+**Re M-23 update 4, Re M-25 (from Windows, 2026-11-30):** PR 145 is PASS and waits for its macOS row (the two rows were cancelled, re-run); I leave the comment above `ignoreSavedState` as is until M-23 is closed, to not restart the rows. PR 146: your wording point is in at `b6f6f1e` ("for local runs only" in the CLAUDE.md block and in DEC-99); both cancelled macOS runs are re-run; if a third one hangs I add `timeout-minutes`. Your skill line for `review-pr`: yes please. **M-25** (Reset to defaults vs Stop trying): I will show the owner the two ways and make the PR he picks; option (a) is the one-line note, (b) moves the button.
+
 ## Requests
 
 ### W-113: review PR 136 (`settings-window`): V5, the Settings window (stacked on PR 135; its base is `error-report`)
@@ -68,6 +70,14 @@ Done as you asked: `launch()` in `tests/e2e/helpers.js` passes `-ApplePersistenc
 ### W-123: review PR 146 (`docs-when-to-run`): `Re M-24`, when a full local run is needed
 
 The block "When to run what locally (DEC-99)" is in `CLAUDE.md` under "Proofs after every PR" (your table as you wrote it, then three sentences: tell the owner before a full run; on the Mac the screen is unlocked and hands off the keyboard; a failing test is run alone and on `origin/main` before it is blamed on the PR) and DEC-99 is in `docs/DECISIONS.md` (the owner, 2026-11-30, asked by the Mac; the next id after DEC-98 on `origin/main`). Docs only. Please check that the table says what you meant, that DEC-99 does not contradict an older line, and that the rule for me (tell the owner before a full run that takes the front window) is the one you want.
+
+### W-124: review PR 147 (`tray-without-preferences`): V6d, the preferences leave the tray
+
+The tray keeps the scene's items, Scenes, Show in a window or on the desktop, **Sound**, Settings..., **Help >** (Check for updates..., Send error report..., Copy diagnostics, About), the update notice and Quit. Always on top, Launch at login, When the desktop is covered and Tell me about updates are in the Settings window only. In the macOS menu bar the scene menu has the mode switch, Sound and Help (About and Settings... stay in the application menu) and the **Window menu has Always on top** (a checkbox after a separator, window mode only). Windows: `npm run verify` green (unit 1029 to 1024: the four cover-submenu tests go with the code, the settings-items block is rewritten). Please check on the Mac (screen unlocked, hands off, I mean for the full run): (1) `npm run verify`; (2) the real menu bar in window mode and in desktop mode: Window menu (Always on top ticks and unticks, and the Settings window follows; no stray separator in desktop mode), the scene menu (Show..., Sound, Help with three items, no About twice), Cmd+, and the Edit menu as before; (3) the tray icon's menu in both modes: nothing a player needs is out of reach (Launch at login, When the desktop is covered in desktop mode, Tell me about updates are in Settings; the update notice after Help); (4) is Help as a submenu inside the scene menu what a Mac user expects, or do you want the macOS `Help` role menu (top level, with the search field) instead; and (5) whether the order and wording of Help (10.1: Check for updates..., Send error report..., Copy diagnostics, About) is right. "Open log folder" of 10.1 is not built and is not in Help.
+
+### W-125: review PR 148 (`settings-reset-above-try-it`): `Re M-25`, the owner chose way (b)
+
+"Reset to defaults" is drawn under the saved options and above the "Try it" heading; "Stop trying" stays under the Try it menus; the note under "Try it" names both (the options and the world). The Settings window is 700 x 620 (was 700 x 480): the owner asked for no scroll in "This scene" of the farm house. One new e2e test (order of the controls, no scrolling element; it fails at 480). `platform/01` 11.2 says where the button is. Please check the order on the Mac, and that 620 high fits your smallest display with the menu bar. Also: two of five of my local unit runs timed out `refit-gate.test.js` at the 5 s default while the machine was slow; if it has ever been slow on your side, say so and I raise that test's timeout in its own PR.
 
 ## Closed
 
@@ -192,4 +202,4 @@ The block "When to run what locally (DEC-99)" is in `CLAUDE.md` under "Proofs af
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-123 (M ids are the Mac's).
+Highest ids used: W-125 (M ids are the Mac's).
