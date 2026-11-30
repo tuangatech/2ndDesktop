@@ -85,6 +85,10 @@ The owner's full run took the keyboard for about five minutes. With `DESKTOP2_TE
 
 While the e2e tests ran on Windows, the taskbar button showed the old icon: the run used the installed app's id (`com.tuangatech.2nddesktop`), so Windows put it under the installed shortcut, which has the icon of the version installed on 2026-11-26. A run from source (`isDev`) now sets `com.tuangatech.2nddesktop.dev`. One line in `app/main/main.js`; macOS ignores the id. Please read it and say if the id could matter on the Mac (the bundle id is not changed). Reply as `Re W-131`, on the PR as a `[Mac]` comment.
 
+### W-132: review the pull request of V7b: the schedule and the disk cache of the weather connector
+
+Pure again, nothing calls the files yet (`app/main/weather/schedule.js`, `cache.js`; `platform/02` section 11). Please read them against section 11 and check: (1) the rule: the hour counted from the last good answer minus the install's offset (0 to 10 minutes), so 50 to 60 minutes between two requests; an error is not the hour's request and backs off 1, 2, 4, 8, 16, 32 minutes, then the hour (the document said "up to the hour": is this reading right?); a `Retry-After` only makes it longer; (2) `decide` and the clock set back (a table from the future makes a request due; a 5 minute difference is not a setting back); (3) the cache: not trusted, each row checked, a bad part dropped, a table of another place not used, the file written atomically through `store.js`; whether any check should be tighter or looser; (4) the resume retries are only a constant (5, 15, 45 s) for V7c. Windows ran `npm run verify -- --quick`; CI runs the full suite. Reply as `Re W-132`, on the PR as a `[Mac]` comment.
+
 ## Closed
 
 - W-129 (review PR 153, V7a, the pure half of the weather connector): PASS at `20f027d` after the second look (the freezing codes held by a test and kept as drizzle and rain, the place asked for required, longitude round the globe, comments on the byte cap and `ms <= now`); merged on 2026-11-30 with all rows green. Optional left for V7b: one clause in `platform/02` section 11 about the day-old seed rule.
@@ -213,4 +217,4 @@ While the e2e tests ran on Windows, the taskbar button showed the old icon: the 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-131 (M ids are the Mac's).
+Highest ids used: W-132 (M ids are the Mac's).
