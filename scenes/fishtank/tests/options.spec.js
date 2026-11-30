@@ -162,11 +162,16 @@ test.describe('the Bubbles option of the fish tank', () => {
 });
 
 test.describe('the "Fish follow the pointer" option of the fish tank', () => {
-  const change = (run, value) =>
-    run.app.evaluate(
+  // Waits until the scene itself has the new value (the page hears it after the main process has answered).
+  const change = async (run, value) => {
+    const accepted = await run.app.evaluate(
       (_, v) => globalThis.__desktop2Test.changeSceneOption('followPointer', v),
       value,
     );
+    if (accepted)
+      await run.page.waitForFunction((v) => window.__scene.scene.followPointer === v, value);
+    return accepted;
+  };
 
   // Four fish, the pointer put on the first one and moved for two seconds of the tank's own time: how many fish react?
   const reactions = (run) =>
