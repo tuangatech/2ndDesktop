@@ -143,6 +143,53 @@ test('the sections: Updates checks now, Privacy and About lists what leaves and 
   }
 });
 
+test('"Check now" is one request at a time, however often it is pressed', async () => {
+  let requests = 0;
+  const server = http.createServer((_request, response) => {
+    requests += 1;
+    setTimeout(() => response.end('version: 9.9.9\n'), 400);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/latest.yml`;
+  const run = await launch({
+    env: { DESKTOP2_UPDATE_URL: url, DESKTOP2_UPDATE_DELAY_MS: '600000' },
+  });
+  try {
+    const page = await openSettings(run);
+    await page.getByRole('button', { name: 'Updates' }).click();
+    const check = page.getByRole('button', { name: 'Check now' });
+    await check.dblclick();
+    // The button that is drawn while the check is out is disabled (the new one, not a discarded old one).
+    await expect(check).toBeDisabled();
+    await expect(page.getByRole('status')).toContainText('Version 9.9.9 is available.');
+    await expect(check).toBeEnabled();
+    expect(requests).toBe(1);
+    // The main process does not rely on the page: two calls at once are one request and the same answer.
+    const answers = await page.evaluate(() =>
+      Promise.all([window.desktop2Settings.checkNow(), window.desktop2Settings.checkNow()]),
+    );
+    expect(answers[0]).toEqual(answers[1]);
+    expect(requests).toBe(2);
+  } finally {
+    await run.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('the Settings page may open no connection: its policy says connect-src none', async () => {
+  const run = await launch();
+  try {
+    const page = await openSettings(run);
+    const policy = await page.evaluate(
+      () => document.querySelector('meta[http-equiv="Content-Security-Policy"]').content,
+    );
+    expect(policy).toContain("connect-src 'none'");
+    expect(policy).not.toContain('__CONNECT_SRC__');
+  } finally {
+    await run.close();
+  }
+});
+
 test('the page can ask for nothing but its own few things', async () => {
   const run = await launch();
   try {
