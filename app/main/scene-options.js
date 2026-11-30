@@ -169,6 +169,9 @@ function checkOne(option, index, ids, problems) {
     problems.push(
       `${where}: id must be a name of letters and digits, a lowercase letter first, at most 32 characters`,
     );
+  } else if (option.id in Object.prototype) {
+    // `toString`, `valueOf`, `constructor` and the like would shadow a method of the scene's options object.
+    problems.push(`${where}: id "${option.id}" is a name every object already has; choose another`);
   } else if (ids.has(option.id)) {
     problems.push(`${name} is listed twice`);
   } else {
@@ -281,7 +284,7 @@ export function resolveOptions(declared, saved = {}, session = {}) {
     const source = option.session === true ? session : saved;
     out[option.id] =
       Object.hasOwn(source, option.id) && validValue(option, source[option.id])
-        ? source[option.id]
+        ? normalizeValue(option, source[option.id])
         : option.default;
   }
   return out;
@@ -305,9 +308,18 @@ export function createSceneOptionState({ store, declaredOf }) {
   const session = new Map(); // sceneId -> { optionId: value }, for the options with `session: true`
   const sessionOf = (sceneId) => session.get(sceneId) ?? {};
   return {
-    /** The full set a scene sees now. */
-    values: (sceneId) =>
-      resolveOptions(declaredOf(sceneId), store.get().sceneOptions?.[sceneId], sessionOf(sceneId)),
+    /**
+     * The full set a scene sees now. With `live: true` (what the page is told when something changes) the options that
+     * `apply` on "reload" are left out: the scene reads such a value only when the page loads again, never in `onOption`.
+     */
+    values(sceneId, { live = false } = {}) {
+      const declared = declaredOf(sceneId);
+      const all = resolveOptions(declared, store.get().sceneOptions?.[sceneId], sessionOf(sceneId));
+      if (!live) return all;
+      return Object.fromEntries(
+        declared.filter((o) => o.applies !== 'reload').map((o) => [o.id, all[o.id]]),
+      );
+    },
     /** The declared list of a scene, with labels, for the Settings window. */
     describe: (sceneId) => describeOptions(declaredOf(sceneId)),
     /**
