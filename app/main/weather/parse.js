@@ -22,7 +22,8 @@ export const MAX_BYTES = 64 * 1024;
 /** No table starts before this unix time (2020-01-01): a number that small is a mistake, not a forecast. */
 const EARLIEST_S = 1_577_836_800;
 
-const VARIABLES = {
+/** The range of each variable of the answer; the cache checks its own rows against the same numbers. */
+export const VARIABLES = {
   temperature_2m: [-90, 60],
   weather_code: [0, 999],
   cloud_cover: [0, 100],

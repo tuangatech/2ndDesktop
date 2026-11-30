@@ -6,6 +6,18 @@
 // from the temperature, so the freezing codes (56, 57, 66, 67) stay drizzle and rain here: the rule is in one place only, and a
 // row whose temperature is a hole never shows snow from its code alone (the test of the WMO table holds this).
 
+/** The kinds of `weather@1` that this table gives. */
+export const KINDS = Object.freeze([
+  'clear',
+  'partly',
+  'cloudy',
+  'fog',
+  'drizzle',
+  'rain',
+  'snow',
+  'storm',
+]);
+
 const TABLE = new Map([
   [0, 'clear'], // clear sky
   [1, 'clear'], // mainly clear
