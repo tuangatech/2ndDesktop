@@ -110,7 +110,10 @@ if (process.env.DESKTOP2_USER_DATA) {
 } else if (isDev) {
   app.setPath('userData', path.join(app.getPath('appData'), DEV_DATA_FOLDER));
 }
-app.setAppUserModelId(APP_ID);
+// A run from source (development and the tests) has its own Windows app id. With the installed app's id, Windows put the
+// run's taskbar button under the installed app's shortcut and showed *its* icon, which is the icon of the version that was
+// installed, not the one in this checkout. With its own id the button shows the window's icon (assets/app-icon.png).
+app.setAppUserModelId(isDev ? `${APP_ID}.dev` : APP_ID);
 
 const userData = app.getPath('userData');
 // The app icon, for the window and the About box. The installed app gets its icon from the .exe and the .icns.
