@@ -9,5 +9,18 @@
   "fps": 15,
   "atlas": null,
   "capabilities": { "data": ["weather@1"], "place": "coarse", "net": null },
-  "budget": { "memoryMB": 30 }
+  "budget": { "memoryMB": 30 },
+  "options": [
+    {
+      "id": "seasons",
+      "type": "choice",
+      "label": "Seasons",
+      "description": "Calendar follows the real date; Fast runs one month a day.",
+      "values": [
+        { "value": "calendar", "label": "Calendar" },
+        { "value": "fast", "label": "Fast (a month a day)" }
+      ],
+      "default": "calendar"
+    }
+  ]
 }
