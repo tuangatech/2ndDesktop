@@ -4,6 +4,7 @@
 // checks that both lists agree. Plain Node, so it is unit-tested.
 import fs from 'node:fs';
 import path from 'node:path';
+import { checkOptions } from './scene-options.js';
 import { SCENE_ID_PATTERN } from './scene-id.js';
 
 // The id is also the folder name and the name of the scene's record file (docs/platform/01 section 8.2: lowercase and
@@ -66,6 +67,8 @@ export function checkManifest(raw, folder) {
   if ('dev' in raw && typeof raw.dev !== 'boolean') {
     problems.push('dev must be true or false');
   }
+  // The scene's options (docs/platform/01 section 11.2): a list that breaks a rule refuses the scene, with every reason.
+  if ('options' in raw) problems.push(...checkOptions(raw.options));
   return problems.length ? { ok: false, problems } : { ok: true, manifest: { ...raw } };
 }
 

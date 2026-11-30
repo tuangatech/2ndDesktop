@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { defaultOptions, describeOptions } from '../../app/main/scene-options.js';
 import { readSceneManifests } from '../../app/main/scene-registry.js';
 import { launch, makeDataDir } from './helpers.js';
 
@@ -13,6 +14,8 @@ import { launch, makeDataDir } from './helpers.js';
 // and no HTML area):
 //   - create, resize to four sizes (every size must work), 600 updates with the pointer moving, a click (window
 //     mode), the tray lines (`status`, `menuItems`, an unknown menu id), a pause and a resume after an hour;
+//   - a scene that declares `options` in its manifest: each option is changed to another valid value and back to its default
+//     with `onOption` (a scene may leave it out), and an unknown id does nothing; the scene goes on running;
 //   - `serialize()` gives plain data: what JSON keeps is equal to what was returned;
 //   - a record that the scene saved through `host.record.save` is read by a second instance of the scene, which then runs;
 //   - after `dispose()` the stage and the ticker are as they were; five more cycles of create, run and dispose leave the
@@ -28,8 +31,25 @@ import { launch, makeDataDir } from './helpers.js';
 // exist before 0.3).
 const { scenes } = readSceneManifests(path.join(import.meta.dirname, '..', '..', 'scenes'));
 
+/**
+ * For every declared option, another valid value than the default: the contract changes the option to it and back.
+ * @param {object[]} declared
+ * @returns {{id: string, value: unknown, back: unknown}[]}
+ */
+function optionChanges(declared) {
+  const defaults = defaultOptions(declared);
+  return describeOptions(declared).map((option) => {
+    let value;
+    if (option.type === 'toggle') value = !option.default;
+    else if (option.type === 'text') value = option.default === 'x' ? 'y' : 'x';
+    else if (option.values) value = option.values.find((v) => v.value !== option.default).value;
+    else value = option.default === option.min ? option.min + option.step : option.min;
+    return { id: option.id, value, back: defaults[option.id] };
+  });
+}
+
 /** Runs in the page. Returns what happened; the test judges it. */
-async function runContract({ id, sizes, extraResizes }) {
+async function runContract({ id, sizes, extraResizes, changes }) {
   const { app, host, create } = window.__scene;
   const problems = [];
   const attempt = async (what, fn) => {
@@ -129,6 +149,18 @@ async function runContract({ id, sizes, extraResizes }) {
       for (let i = 0; i < 30; i++) scene.update(1 / 30);
     });
 
+    await attempt(`${mode}: options`, () => {
+      // A scene may leave `onOption` out; one that has it must take a valid value and the way back, and ignore an unknown id.
+      for (const { id: optionId, value, back } of changes) {
+        scene.onOption?.(optionId, value);
+        for (let i = 0; i < 5; i++) scene.update(1 / 30);
+        scene.onOption?.(optionId, back);
+        for (let i = 0; i < 5; i++) scene.update(1 / 30);
+      }
+      scene.onOption?.('no-such-option', 1);
+      scene.update(1 / 30);
+    });
+
     await attempt(`${mode}: serialize`, () => {
       const state = scene.serialize();
       result.serializeIsPlain = same(JSON.parse(JSON.stringify(state)), state);
@@ -218,7 +250,7 @@ test.describe('the scene contract', () => {
     expect(scenes.map((scene) => scene.id)).toEqual(expect.arrayContaining(['empty', 'fishtank']));
   });
 
-  for (const { id } of scenes) {
+  for (const { id, options } of scenes) {
     test(`${id}: create, resize, update, serialize, dispose`, async () => {
       const dir = makeDataDir();
       fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: id }));
@@ -232,7 +264,12 @@ test.describe('the scene contract', () => {
           [3440, 1440],
           [900, 900],
         ];
-        const report = await run.page.evaluate(runContract, { id, sizes, extraResizes: 30 });
+        const report = await run.page.evaluate(runContract, {
+          id,
+          sizes,
+          extraResizes: 30,
+          changes: optionChanges(options ?? []),
+        });
         expect(report.problems).toEqual([]);
         expect(errors).toEqual([]);
         for (const mode of ['window', 'desktop']) {
