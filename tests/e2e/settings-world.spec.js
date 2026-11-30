@@ -134,3 +134,27 @@ test('a scene that does not read the world has no world group, and a change that
     await finish(ctx);
   }
 });
+
+test('"Reset to defaults" is above "Try it", and the farm house section fits the window without a scroll', async () => {
+  const ctx = await start();
+  try {
+    const top = (locator) => locator.evaluate((node) => node.getBoundingClientRect().top);
+    await expect(key(ctx, 'world-clear')).toBeVisible();
+    expect(await top(key(ctx, 'scene-reset'))).toBeLessThan(
+      await top(ctx.settings.getByRole('heading', { name: 'Try it' })),
+    );
+    expect(await top(key(ctx, 'world-clear'))).toBeGreaterThan(
+      await top(key(ctx, 'world-temperature')),
+    );
+    const scrolls = await ctx.settings.evaluate(() =>
+      [...document.querySelectorAll('*')].some(
+        (node) =>
+          node.scrollHeight > node.clientHeight + 1 &&
+          ['auto', 'scroll'].includes(getComputedStyle(node).overflowY),
+      ),
+    );
+    expect(scrolls).toBe(false);
+  } finally {
+    await finish(ctx);
+  }
+});
