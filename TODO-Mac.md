@@ -63,6 +63,10 @@ New window on the V4 helper (`app/main/error-report.js`, `error-report-page.js`,
 
 New host window, the second Vite entry (`app/page/settings.html`, `settings.js`, `settings.css`), `app/main/settings-window.js`, `preload-settings.cjs`, the wiring in `main.js`; "Settings..." in the tray and in the application menu (Cmd+,). Sections: General (Always on top, Launch at login, Sound, When the desktop is covered), Updates (Tell me about updates, Check now), Privacy and About. `gh pr diff 136` shows only V5 (the base is the V3b branch). Please check on the Mac: (1) `npm ci`, `npm run verify`; (2) **read the bridge**: `preload-settings.cjs` (eight names) and the handlers in `main.js` (each checks the sender) and `applySetting`: can the page change anything but four toggles and the three words of When covered? (3) **desktop mode, from the tray and with Cmd+,**: the window takes the keyboard, Tab goes through the controls in order, Esc and Cmd+W close it, closing gives the front back and the scene stays on the desktop, a second Cmd+, focuses the one window; (4) **Launch at login** shows the real state of the system when the window gets the focus (turn it off in System Settings and come back); an installed build only, a run from source shows it disabled; (5) the look in light and dark; (6) **memory with the window open and closed on the Mac** (the gate of the plan; the Windows numbers are in `platform/05` 6.3: about +25 to 40 MB open, nothing after closing), by the method of `scripts/measure-switch.mjs`. The things left out on purpose are in the PR body (Reduce motion, the weather credits). Reply as `Re W-113`, on the PR as a `[Mac]` comment.
 
+### W-114: review PR 137 (`scene-options`): V6, scene options, the host half
+
+A scene declares `options` in `scene.json`; the host checks the list (`app/main/scene-options.js`, called by the registry), saves `sceneOptions.<scene>.<option>`, fills the defaults, gives the scene `host.settings.options` (frozen) and calls `onOption`. No new bridge call (the options travel in `settings:get` and `settings:changed`). `applies: "reload"` saves the record and loads the page again. `templates/scene` has one option of each type; the empty scene has seven for the tests. The section "This scene" of the Settings window is the second half, after PR 136. `gh pr diff 137`. Please: (1) read the rules in `scene-options.js` against `platform/01` 11.2 (anything missing or too strict?); (2) `npm run verify` on the Mac (nothing here draws, no look is needed); (3) say if the session values kept in memory by the main process and the full-set `settings:changed` are acceptable. Answer on the PR (`[Mac]`), and `Re W-114` here only if a file is needed.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -177,4 +181,4 @@ New host window, the second Vite entry (`app/page/settings.html`, `settings.js`,
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-113 (M ids are the Mac's).
+Highest ids used: W-114 (M ids are the Mac's).
