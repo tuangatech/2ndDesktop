@@ -6,8 +6,17 @@
 //   - the window shape: the stage is cut to an aspect ratio (3:2, 16:9, 21:9, a square, a portrait) inside the window, so
 //     `resize()` is called with the sizes a scene will meet on real desktops;
 //   - a pause, as if the desktop were covered (`setVisible(false)`, and `resume` on the way back).
-// Not here yet: weather, place and data kinds (they come with version 0.3), the power state, desktop-mode input
-// (`DESKTOP2_TEST_RENDER_MODE=desktop` with `DESKTOP2_TEST=1` draws the desktop scene in a window).
+//   - the world (`host.world.preview`, v0.3 V6b): the season (a name or a month), the weather (a kind and a temperature) and the
+//     place, for any scene that reads the world. They are the same pins as "Try it" in the Settings window, so the two agree;
+//     the time of day is the clock's.
+// Not here yet: the live weather and the data kinds (v0.3, with the connector), the scene's own manifest options (the Settings
+// window, opened from the menu, draws them), the power state, desktop-mode input (`DESKTOP2_TEST_RENDER_MODE=desktop` with
+// `DESKTOP2_TEST=1` draws the desktop scene in a window).
+
+import { DEFAULT_PLACE } from './place.js';
+import { PREVIEW_PLACES, PREVIEW_TEMPERATURES } from './world/preview.js';
+import { SEASONS } from './world/season.js';
+import { KINDS } from './world/weather.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -30,6 +39,79 @@ export const JUMPS = [
   ['+30 d', 30 * DAY],
 ];
 export const SPEEDS = [1, 60, 600, 3600];
+export const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const capital = (word) => word[0].toUpperCase() + word.slice(1);
+
+/**
+ * The choices of the World panel, by what each select pins: a value ('' is "live or simulated") and its label.
+ * @returns {Record<'season'|'kind'|'temperatureC'|'place', {value: string, label: string}[]>}
+ */
+export function worldChoices() {
+  const live = { value: '', label: 'Live or simulated' };
+  return {
+    season: [
+      live,
+      ...SEASONS.map((name) => ({ value: name, label: capital(name) })),
+      ...MONTHS.map((name, i) => ({ value: `m${i + 1}`, label: name })),
+    ],
+    kind: [live, ...KINDS.map((name) => ({ value: name, label: capital(name) }))],
+    temperatureC: [
+      live,
+      ...PREVIEW_TEMPERATURES.map((degrees) => ({
+        value: String(degrees),
+        label: `${degrees} °C`,
+      })),
+    ],
+    place: [
+      { value: '', label: `${DEFAULT_PLACE.name} (default)` },
+      ...PREVIEW_PLACES.map((place) => ({ value: place.id, label: place.name })),
+    ],
+  };
+}
+
+/** The patch of `host.world.preview.set` for a choice of the panel. */
+export function worldPatch(field, value) {
+  if (value === '') return { [field]: null };
+  if (field === 'season') {
+    if (/^m\d+$/.test(value)) return { season: { month: Number(value.slice(1)) } };
+    if (/^d\d+$/.test(value)) return { season: { dayOfYear: Number(value.slice(1)) } };
+    return { season: value };
+  }
+  if (field === 'temperatureC') return { temperatureC: Number(value) };
+  return { [field]: value };
+}
+
+/** The value each select shows for what is pinned now (`host.world.preview.active`, or null); `d20` is the 20th day of the year. */
+export function worldValues(active) {
+  const season = active?.season;
+  return {
+    season:
+      typeof season === 'string'
+        ? season
+        : season && 'month' in season
+          ? `m${season.month}`
+          : season
+            ? `d${season.dayOfYear}`
+            : '',
+    kind: active?.kind ?? '',
+    temperatureC: active?.temperatureC === undefined ? '' : String(active.temperatureC),
+    place: active?.place ?? '',
+  };
+}
 
 /** A window narrower than this (css px) starts with the panel closed; the click on "dev kit" opens it. */
 export const COLLAPSE_BELOW = 700;
@@ -59,9 +141,10 @@ export const fromLocalInput = (text) => new Date(text).getTime();
 /**
  * @param {{app: import('pixi.js').Application, stage: HTMLElement,
  *          clock: ReturnType<typeof import('./clock.js').createClock>,
+ *          world: import('./host.js').SceneHost['world'],
  *          onJump: (deltaMs: number) => void, setPaused: (paused: boolean) => void}} options
  */
-export function createDevKit({ app, stage, clock, onJump, setPaused }) {
+export function createDevKit({ app, stage, clock, world, onJump, setPaused }) {
   let shape = SHAPES[0];
 
   const panel = document.createElement('div');
@@ -184,9 +267,63 @@ export function createDevKit({ app, stage, clock, onJump, setPaused }) {
   pauseLabel.append(pause, text(' paused (as if covered)'));
   row(pauseLabel);
 
+  // The world: what `host.world.preview` pins. Each select pins its own field; "Clear" lets go of all of them. What Settings
+  // "Try it" or a scene's own code pins shows here too (the panel looks again every half second).
+  const choices = worldChoices();
+  const worldSelects = {};
+  const worldLabels = {
+    season: 'season',
+    kind: 'weather',
+    temperatureC: 'temperature',
+    place: 'place',
+  };
+  for (const field of Object.keys(choices)) {
+    const select = document.createElement('select');
+    select.ariaLabel = `World ${worldLabels[field]}`;
+    for (const choice of choices[field]) select.append(new Option(choice.label, choice.value));
+    select.addEventListener('change', () => {
+      try {
+        world.preview.set(worldPatch(field, select.value));
+      } catch (error) {
+        console.warn(`dev kit: ${error.message}`);
+      }
+      syncWorld();
+    });
+    worldSelects[field] = select;
+    row(text(`${worldLabels[field]} `), select);
+  }
+  row(
+    button(
+      'clear the world',
+      () => {
+        world.preview.clear();
+        syncWorld();
+      },
+      'Let go of every pin',
+    ),
+  );
+  let worldSeen;
+  function syncWorld() {
+    const active = world.preview.active;
+    if (active === worldSeen) return;
+    worldSeen = active;
+    const values = worldValues(active);
+    for (const [field, select] of Object.entries(worldSelects)) {
+      // A pin the panel has no choice for (a day of the year, 31 degrees: set by a scene's own code) gets one of its own.
+      if (![...select.options].some((o) => o.value === values[field])) {
+        select.append(new Option(`${values[field]} (set elsewhere)`, values[field]));
+      }
+      select.value = values[field];
+    }
+  }
+
   input.value = toLocalInput(clock.now());
   refresh();
-  const timer = setInterval(refresh, 500);
+  syncWorld();
+  const timer = setInterval(() => {
+    refresh();
+    syncWorld();
+  }, 500);
   document.body.append(panel);
   return {
     panel,

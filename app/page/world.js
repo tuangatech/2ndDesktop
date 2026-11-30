@@ -11,7 +11,7 @@
 
 import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
-import { checkPreview, previewDay } from './world/preview.js';
+import { checkPreview, previewDay, previewPlace } from './world/preview.js';
 import { seasonOf } from './world/season.js';
 import { previewedWeather, simulatedWeather, snowCoverAt } from './world/weather.js';
 
@@ -62,10 +62,12 @@ function deepFreeze(value) {
  * @param {{parts: (ms?: number) => object, sun: (ms?: number) => object, nightness: (ms?: number) => number}} options.time  `host.time`
  * @param {{get: () => {latitude: number}}} options.place  `host.place`
  * @param {number} options.seed
+ * @param {(place: object|null) => void} [options.pinPlace]  moves `place` (to the given one, or back to its own): given by the page,
+ *        which holds the place; without it `preview.set({ place })` throws. The dev kit's panel is its only user
  * @param {() => object[]|null} [options.table]  the live hourly table now (see `world/live.js`), or null: simulated. The
  *        connector gives a NEW array whenever the rows change: `now()` knows a change by the identity of the array
  */
-export function createWorld({ clock, time, place, seed, table = () => null }) {
+export function createWorld({ clock, time, place, seed, table = () => null, pinPlace = null }) {
   let lastNow = null;
   let lastNowMs = null;
   let lastNowRows = null;
@@ -181,7 +183,7 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
   const preview = {
     /** Pins parts of the world; a field set to `null` is let go. A value that does not fit throws and changes nothing. */
     set(patch) {
-      const checked = checkPreview(patch);
+      const checked = checkPreview(patch, { place: pinPlace !== null });
       if (!checked.ok) throw new TypeError(checked.reason);
       const next = { ...pinned };
       for (const [key, value] of Object.entries(checked.patch)) {
@@ -190,9 +192,12 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
       }
       if (JSON.stringify(next) === JSON.stringify(pinned ?? {})) return;
       pinned = Object.keys(next).length > 0 ? deepFreeze(next) : null;
+      // The place is the host's (`host.place`), so it is moved there; everything else is read from `pinned` as it is asked.
+      if ('place' in checked.patch) pinPlace?.((next.place && previewPlace(next.place)) || null);
     },
-    /** Lets go of every pin. */
+    /** Lets go of every pin, the place included. */
     clear() {
+      if (pinned?.place) pinPlace?.(null);
       pinned = null;
     },
     /** What is pinned now (frozen; a new object at each change, so `===` tells a change), or null. */

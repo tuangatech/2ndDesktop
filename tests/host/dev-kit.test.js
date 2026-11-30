@@ -9,10 +9,53 @@ import {
   SHAPES,
   SPEEDS,
   toLocalInput,
+  worldChoices,
+  worldPatch,
+  worldValues,
 } from '../../app/page/devKit.js';
 import { prepareDevScene } from '../../scripts/dev-scene.mjs';
 
 const repo = path.join(import.meta.dirname, '..', '..');
+
+describe('the dev kit World panel', () => {
+  it('offers live or simulated first in each list, then what can be pinned', () => {
+    const choices = worldChoices();
+    for (const list of Object.values(choices)) expect(list[0].value).toBe('');
+    expect(choices.season.map((c) => c.value)).toEqual([
+      '',
+      'spring',
+      'summer',
+      'autumn',
+      'winter',
+      ...Array.from({ length: 12 }, (_, i) => `m${i + 1}`),
+    ]);
+    expect(choices.kind).toHaveLength(9);
+    expect(choices.temperatureC.at(-1)).toEqual({ value: '40', label: '40 °C' });
+    expect(choices.place[0].label).toMatch(/default/);
+    expect(choices.place.some((c) => c.value === 'sydney')).toBe(true);
+  });
+
+  it('turns a choice into the patch of host.world.preview.set, and an empty one lets the field go', () => {
+    expect(worldPatch('season', 'winter')).toEqual({ season: 'winter' });
+    expect(worldPatch('season', 'm7')).toEqual({ season: { month: 7 } });
+    expect(worldPatch('season', 'd20')).toEqual({ season: { dayOfYear: 20 } });
+    expect(worldPatch('kind', 'snow')).toEqual({ kind: 'snow' });
+    expect(worldPatch('temperatureC', '-5')).toEqual({ temperatureC: -5 });
+    expect(worldPatch('place', 'sydney')).toEqual({ place: 'sydney' });
+    for (const field of ['season', 'kind', 'temperatureC', 'place']) {
+      expect(worldPatch(field, '')).toEqual({ [field]: null });
+    }
+  });
+
+  it('reads what is pinned back into the values of the selects', () => {
+    expect(worldValues(null)).toEqual({ season: '', kind: '', temperatureC: '', place: '' });
+    expect(
+      worldValues({ season: 'summer', kind: 'rain', temperatureC: 0, place: 'london' }),
+    ).toEqual({ season: 'summer', kind: 'rain', temperatureC: '0', place: 'london' });
+    expect(worldValues({ season: { month: 3 } }).season).toBe('m3');
+    expect(worldValues({ season: { dayOfYear: 20 } }).season).toBe('d20');
+  });
+});
 
 describe('the dev kit shapes', () => {
   it('fills the viewport when no shape is chosen', () => {
