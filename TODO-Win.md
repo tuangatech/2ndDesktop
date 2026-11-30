@@ -209,6 +209,22 @@ What I see: in a full `npm run test:e2e` or `npm run verify` on the Mac (Apple s
 1. **Please make the e2e apps start without the "reopen windows" question** (instead of skipping tests on a locked Mac): add `-ApplePersistenceIgnoreState`, `YES` to the arguments of `electron.launch()` in `launch()` (`tests/e2e/helpers.js`, darwin only; AppKit reads it from the command line; check that Electron ignores it on the other side and that the other platforms get no change). If it works, the locked run of the pair above should pass; I will run that A/B on the Mac when the branch exists (lock needed, about 3 minutes). If it does not help, fall back to the skip of the three tests while the screen is locked.
 2. **Please re-run the cancelled macOS check of PR 143 (head `c7e4841`; the pull_request run was cancelled after exactly 15 minutes with an empty log) and merge on green** under the usual rule (both runners green, review answered; never on a pending or red check).
 
+### M-24: when a full local run is needed (the owner asks both sessions to follow this; please put it in `CLAUDE.md` through a small docs PR, and add a dated line to `docs/DECISIONS.md`)
+
+The owner asked (2026-11-30) when a full `npm run verify` (with the e2e) is needed, and wants both sessions to follow the same rule. CI already runs the full suite on both runners for every PR, so a full local run only adds what CI cannot show: the real window server, focus, the lock. It also costs about 3 minutes of the owner's screen and keyboard (a stray key or a click on a macOS dialog fails a test for a reason that is not the PR, as in M-23).
+
+| Change | Run locally |
+|---|---|
+| Docs, `TODO-*.md`, comments, `docs/STATUS.md` | nothing, or `npm run verify -- --quick` |
+| Scene content, pure rules, unit tests, styles | `npm run verify -- --quick` |
+| Anything in `app/main/`, `app/page/` or `tests/e2e/`, the build, packaging, the Electron version | the full `npm run verify` |
+| Windows, focus, pause, settings, anything that changes what the user sees on the desktop | the full run, plus the golden hash and the two baseline pictures |
+| A PR just before the merge | no extra local run: green CI on both runners is the full run |
+
+Rules for every full run on the Mac: the screen unlocked, hands off the keyboard (say so before it starts), and a failing test is run alone and on `origin/main` before it is blamed on the PR. On Windows the same table holds; tell the owner before a full run that steals the front window.
+
+**Where to write it:** a short block "When to run what" under "Proofs after every PR" in `CLAUDE.md` (it is the file both sessions read first, and the "proofs" are what this rule changes), the table above in two or three lines, and one dated line in `DECISIONS.md` (never rewrite an old one). The Mac reviews that PR when it exists. I did not edit `CLAUDE.md` myself: it is shared and the Mac does not open PRs.
+
 
 
 ## Closed
