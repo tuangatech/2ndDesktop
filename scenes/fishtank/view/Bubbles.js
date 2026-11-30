@@ -4,6 +4,8 @@ import { Container, Sprite } from 'pixi.js';
 import { ART_SCALE } from './textures.js';
 import { visual } from './visualConfig.js';
 
+export { BubbleEmitter } from './BubbleEmitter.js';
+
 const config = visual.bubbles;
 const rand = (min, max) => min + Math.random() * (max - min);
 
@@ -104,46 +106,6 @@ export class BubbleSystem {
           this.free.push(bubble);
         }
       }
-    }
-  }
-}
-
-/** A vent on a rock or coral: a chain of 5 to 12 bubbles, then a pause of 4 to 15 seconds. */
-export class BubbleEmitter {
-  constructor(system, x, y) {
-    this.system = system;
-    this.x = x;
-    this.y = y;
-    this.state = 'pause';
-    this.timer = rand(0.5, config.firstPauseMax);
-    this.remaining = 0;
-  }
-
-  update(dt) {
-    const level = this.system.level;
-    if (level === 0) return; // bubbles are off: no timer runs and nothing is made
-    this.timer -= dt;
-    if (this.state === 'pause') {
-      if (this.timer <= 0) {
-        this.state = 'emit';
-        // At level 1 this is exactly the number it always was; "Fewer" makes a chain a third as long (at least one).
-        this.remaining = Math.max(
-          1,
-          Math.floor(Math.floor(rand(config.chainMin, config.chainMax + 1)) * level),
-        );
-        this.timer = 0;
-      }
-      return;
-    }
-    while (this.timer <= 0 && this.remaining > 0) {
-      const u = this.system.unit;
-      this.system.emit(this.x, this.y, rand(config.sizeMin, config.sizeMax) * u);
-      this.remaining--;
-      this.timer += config.spacing;
-    }
-    if (this.remaining === 0) {
-      this.state = 'pause';
-      this.timer = rand(config.pauseMin, config.pauseMax);
     }
   }
 }

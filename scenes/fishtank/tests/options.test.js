@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BubbleEmitter } from '../view/Bubbles.js';
+import { BubbleEmitter } from '../view/BubbleEmitter.js';
 import { bubbleLevel } from '../view/options.js';
 import { visual } from '../view/visualConfig.js';
 import manifest from '../scene.json';
