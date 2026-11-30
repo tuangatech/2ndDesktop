@@ -37,6 +37,7 @@ import { createPageWatch } from './page-watch.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
+import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState } from './scene-options.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
@@ -382,22 +383,20 @@ async function resetSceneOptions() {
 // The page is told of what changed (the options that apply on "reload" are not in what it is told), and a change that
 // needs a reload loads the page again, once: changes that come close together are one reload. While a scene switch is under
 // way the value is only saved, and the scene reads it when the page loads (the switch loads it).
-const RELOAD_JOIN_MS = 150;
-let reloadQueued = false;
-let reloadRun = Promise.resolve();
+const requestReload = createJoinedRunner(async () => {
+  await askPageToSave();
+  records.flushAll();
+  await reloadPage();
+});
 async function applyOptionChange(reload) {
   pushSettingsToPage();
   if (!reload || switcher.isBusy() || controller?.isSwitching()) return;
-  if (reloadQueued) return reloadRun;
-  reloadQueued = true;
-  reloadRun = reloadRun.then(async () => {
-    await new Promise((resolve) => setTimeout(resolve, RELOAD_JOIN_MS));
-    reloadQueued = false;
-    await askPageToSave();
-    records.flushAll();
-    await reloadPage();
-  });
-  return reloadRun;
+  try {
+    await requestReload();
+  } catch (error) {
+    // The value is saved and the scene reads it at the next load; a failed load does not stop the next change's reload.
+    log(`reload after an option change failed (${error?.code ?? error?.name ?? 'error'})`);
+  }
 }
 
 // "When the desktop is covered" (docs/platform/01 section 7.1): saved, then applied to a desktop that is covered now.
