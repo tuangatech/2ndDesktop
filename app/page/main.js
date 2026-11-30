@@ -102,8 +102,13 @@ async function boot() {
       }
     : { load: async () => ({ status: 'missing' }), save() {} };
   // Sounds: switched by the menu in the main process, which tells the renderer.
-  const sound = new SoundPlayer({ enabled: (await api?.getSettings?.())?.sound !== false });
+  const settingsAtStart = (await api?.getSettings?.()) ?? {};
+  const sound = new SoundPlayer({ enabled: settingsAtStart.sound !== false });
   api?.onSettingsChanged?.((settings) => sound.setEnabled(settings.sound !== false));
+  // The scene's own options (docs/platform/01 section 11.2): the main process sends the full set, checked against the
+  // manifest. The scene reads it once in create(host) as `host.settings.options` (frozen) and hears each later change
+  // in `onOption(id, value)`.
+  const optionsNow = { ...(settingsAtStart.options ?? {}) };
   // The real time of the computer, the place of the weather and the season, and what covers the scene (docs/platform/01
   // section 10). The place never moves the clock: the time of day is the computer's own (time.js).
   const place = createPlace();
@@ -144,6 +149,7 @@ async function boot() {
     tuning: info.tuning ?? null,
     ui: { root: mode === 'window' ? document.getElementById('hud') : null },
     options: { ...sceneOptions, fish: fishCount, dev: dev && mode === 'window' },
+    settings: { options: Object.freeze({ ...optionsNow }) },
     mode,
     log: (message) => {
       console.log(message);
@@ -153,6 +159,19 @@ async function boot() {
   const scene = await create(host);
   app.stage.addChild(scene.root);
   scene.resize(app.screen.width, app.screen.height);
+  // A change of an option: only the values that differ from what the scene was told reach `onOption`. A scene that throws
+  // must not break the page.
+  api?.onSettingsChanged?.((settings) => {
+    for (const [id, value] of Object.entries(settings.options ?? {})) {
+      if (optionsNow[id] === value) continue;
+      optionsNow[id] = value;
+      try {
+        scene.onOption?.(id, value);
+      } catch (error) {
+        api.reportError(`onOption ${id}: ${String(error?.stack ?? error)}`);
+      }
+    }
+  });
   app.renderer.on('resize', () => scene.resize(app.screen.width, app.screen.height));
 
   if (lab) {

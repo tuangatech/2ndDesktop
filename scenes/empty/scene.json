@@ -6,5 +6,57 @@
   "license": { "code": "MIT" },
   "schema": 1,
   "atlas": null,
-  "dev": true
+  "dev": true,
+  "options": [
+    { "id": "sparkle", "type": "toggle", "label": "Sparkle", "default": true },
+    {
+      "id": "shade",
+      "type": "choice",
+      "label": "Shade",
+      "description": "A choice of a fixed list.",
+      "values": ["day", "dusk", { "value": "night", "label": "Night (dark)" }],
+      "default": "day"
+    },
+    {
+      "id": "count",
+      "type": "number",
+      "label": "Count",
+      "min": 3,
+      "max": 12,
+      "step": 3,
+      "unit": "things",
+      "default": 6
+    },
+    {
+      "id": "crowd",
+      "type": "number",
+      "label": "Crowd",
+      "values": [{ "value": 0, "label": "Off" }, 4, 8, 12],
+      "default": 8
+    },
+    {
+      "id": "greeting",
+      "type": "text",
+      "label": "Greeting",
+      "maxLength": 30,
+      "suggestions": ["Good morning", "Welcome"],
+      "default": ""
+    },
+    {
+      "id": "previewShade",
+      "type": "choice",
+      "label": "Preview shade",
+      "session": true,
+      "values": ["off", "dusk", "night"],
+      "default": "off"
+    },
+    {
+      "id": "layout",
+      "type": "choice",
+      "label": "Layout",
+      "applies": "reload",
+      "values": ["wide", "tall"],
+      "default": "wide"
+    }
+  ]
 }

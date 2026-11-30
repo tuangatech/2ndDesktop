@@ -5,6 +5,7 @@ import { WHEN_COVERED } from './cover-policy.js';
 import { CHOICES as DISPLAY_CHOICES } from './display-mode.js';
 import { normalizeWindowBounds } from './placement.js';
 import { isSceneId } from './scene-id.js';
+import { OPTION_ID_PATTERN } from './scene-options.js';
 import { readJson, writeJsonAtomic } from './store.js';
 
 // The settings that are one of a few known words: the display mode and the desktop attempt, and
@@ -29,10 +30,38 @@ export function normalizeSettings(raw) {
   for (const [key, allowed] of Object.entries(CHOICES)) {
     if (!allowed.includes(data[key])) delete out[key];
   }
+  // The values of the scenes' options (`sceneOptions.<sceneId>.<optionId>`, docs/platform/01 section 11.2): only plain values
+  // under a valid scene id and option id are kept. Whether a value still fits its option is decided when the scene starts.
+  const sceneOptions = normalizeSceneOptions(data.sceneOptions);
+  if (sceneOptions) out.sceneOptions = sceneOptions;
+  else delete out.sceneOptions;
   const windowBounds = normalizeWindowBounds(data.window);
   if (windowBounds) out.window = windowBounds;
   else delete out.window;
   return out;
+}
+
+const MAX_SAVED_TEXT = 60;
+const isSavedValue = (value) =>
+  typeof value === 'boolean' ||
+  Number.isFinite(value) ||
+  (typeof value === 'string' && value.length <= MAX_SAVED_TEXT);
+
+/** `sceneOptions` of the file as `{ sceneId: { optionId: value } }`, or null when nothing in it is usable. */
+function normalizeSceneOptions(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  for (const [sceneId, values] of Object.entries(raw)) {
+    if (!isSceneId(sceneId) || !values || typeof values !== 'object' || Array.isArray(values))
+      continue;
+    const kept = Object.fromEntries(
+      Object.entries(values).filter(
+        ([id, value]) => OPTION_ID_PATTERN.test(id) && isSavedValue(value),
+      ),
+    );
+    if (Object.keys(kept).length > 0) out[sceneId] = kept;
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 /** @param {{file: string}} options */
@@ -79,6 +108,33 @@ export function createSettingsStore({ file }) {
       const current = cache ?? load();
       if (current.activeScene === id) return true;
       return save({ ...current, activeScene: id });
+    },
+    /**
+     * Saves one option of a scene. The caller has checked the value against the scene's manifest (`validValue`); here only
+     * the shape is checked: a scene id, an option id and a plain value. Returns false for anything else.
+     */
+    setSceneOption(sceneId, optionId, value) {
+      if (!isSceneId(sceneId) || !OPTION_ID_PATTERN.test(optionId) || !isSavedValue(value))
+        return false;
+      const current = cache ?? load();
+      const mine = current.sceneOptions?.[sceneId] ?? {};
+      if (mine[optionId] === value) return true;
+      return save({
+        ...current,
+        sceneOptions: { ...current.sceneOptions, [sceneId]: { ...mine, [optionId]: value } },
+      });
+    },
+    /** Forgets every saved option of a scene ("Reset to defaults"). Returns true when nothing was saved or it is done. */
+    clearSceneOptions(sceneId) {
+      if (!isSceneId(sceneId)) return false;
+      const current = cache ?? load();
+      if (!current.sceneOptions?.[sceneId]) return true;
+      const rest = { ...current.sceneOptions };
+      delete rest[sceneId];
+      const next = { ...current };
+      if (Object.keys(rest).length > 0) next.sceneOptions = rest;
+      else delete next.sceneOptions;
+      return save(next);
     },
     /** Remembers the window rectangle (x, y, width, height). Returns false for anything that is not a rectangle. */
     setWindow(bounds) {

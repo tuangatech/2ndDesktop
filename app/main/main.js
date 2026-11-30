@@ -37,6 +37,7 @@ import { createPageWatch } from './page-watch.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
+import { createSceneOptionState } from './scene-options.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -133,6 +134,12 @@ const chosenScene = () =>
 function readSettings() {
   return { ...settingsStore.get(), activeScene: chosenScene() };
 }
+// The options of the scenes (docs/platform/01 section 11.2): the manifests declare them, `settings.json` keeps the values
+// and the main process checks every change. The page gets the full set of its own scene and never decides a value.
+const sceneOptions = createSceneOptionState({
+  store: settingsStore,
+  declaredOf: (id) => sceneList.find((scene) => scene.id === id)?.options ?? [],
+});
 function readTuning() {
   if (!isDev && channel !== 'test') return null;
   const read = readJson(path.join(userData, 'tuning.json'));
@@ -339,8 +346,42 @@ function setSetting(key, value) {
   if (!settingsStore.set(key, value)) return;
   if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
   if (key === 'updateCheck') updates.start(); // starts or stops the daily check
-  controller?.getWindow()?.webContents.send('settings:changed', { sound: readSettings().sound });
+  pushSettingsToPage();
   refreshAppMenu();
+}
+
+// What the page needs of the settings: the sound switch and the full set of options of its own scene. Sent when one of
+// them changes; the page compares the options with what it had and tells the scene (`onOption`).
+function pageSettings() {
+  return { sound: readSettings().sound, options: sceneOptions.values(chosenScene()) };
+}
+function pushSettingsToPage() {
+  controller?.getWindow()?.webContents.send('settings:changed', pageSettings());
+}
+
+// A change of one option of the running scene, asked by the Settings window (V6, the section "This scene") or a test:
+// checked against the manifest, saved (or kept for the session), and sent to the page. An option that `applies` on
+// "reload" saves the scene's record first and loads the page again.
+async function changeSceneOption(id, value) {
+  const scene = chosenScene();
+  const result = sceneOptions.set(scene, id, value);
+  if (!result.ok) return false;
+  if (result.changed) await applyOptionChange(result.applies === 'reload');
+  return true;
+}
+// "Reset to defaults" of the running scene.
+async function resetSceneOptions() {
+  const result = sceneOptions.reset(chosenScene());
+  if (!result.ok) return false;
+  if (result.changed.length > 0) await applyOptionChange(result.reload);
+  return true;
+}
+async function applyOptionChange(reload) {
+  if (!reload) return pushSettingsToPage();
+  if (switcher.isBusy() || controller?.isSwitching()) return pushSettingsToPage();
+  await askPageToSave();
+  records.flushAll();
+  await reloadPage();
 }
 
 // "When the desktop is covered" (docs/platform/01 section 7.1): saved, then applied to a desktop that is covered now.
@@ -630,6 +671,8 @@ if (process.env.DESKTOP2_TEST === '1') {
   globalThis.__desktop2Test = {
     switchScene,
     setWhenCovered,
+    changeSceneOption,
+    resetSceneOptions,
     menuTemplate: () => buildMenuTemplate(),
     about: showAbout,
   };
@@ -782,7 +825,11 @@ app.whenReady().then(async () => {
   const limited = (handler, options) => limitHandler(handler, { log, ...options });
   // The saved progress of a scene: the renderer sends the whole record on every change, main writes it
   // after one second of quiet, and `before-quit` writes whatever is still waiting.
-  ipcMain.handle('settings:get', () => ({ sound: readSettings().sound }));
+  // The options in the answer are those of the scene the main process assigned to the page that asks.
+  ipcMain.handle('settings:get', (event) => ({
+    sound: readSettings().sound,
+    options: sceneOptions.values(sceneOf.get(event.sender) ?? chosenScene()),
+  }));
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
   // carries an id, so a scene reaches only its own record.
   ipcMain.handle('record:load', (event, generation) => {
