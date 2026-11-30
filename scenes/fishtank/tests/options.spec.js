@@ -172,7 +172,9 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
       value,
     );
     if (accepted)
-      await run.page.waitForFunction((v) => window.__scene.scene.followPointer === v, value);
+      await run.page.waitForFunction((v) => window.__scene.scene.followPointer === v, value, {
+        polling: 50,
+      });
     return accepted;
   };
 
