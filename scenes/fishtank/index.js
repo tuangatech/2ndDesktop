@@ -39,6 +39,7 @@ export default async function create(host) {
   // record). They change how the tank looks, never a game number. This is `host.settings.options`, not `host.options`
   // (the measurement switches below). The host's tests build hosts without `settings`, so it may be missing.
   scene.setBubbles(host.settings?.options?.bubbles);
+  scene.setFollowPointer(host.settings?.options?.followPointer);
 
   // Measurements only (DESKTOP2_SCENE_OPTIONS='{"fish":8}'): a tank of mixed species and stages that is never saved.
   const fishCount = host.options?.fish ?? 0;
@@ -116,6 +117,7 @@ export default async function create(host) {
     // The player changed a choice in Settings (a value the host has checked); an id this scene does not know is ignored.
     onOption: (id, value) => {
       if (id === 'bubbles') scene.setBubbles(value);
+      else if (id === 'followPointer') scene.setFollowPointer(value);
     },
     serialize: () => repository.getState(),
     dispose: () => scene.destroy(),

@@ -9,10 +9,14 @@ import manifest from '../scene.json';
 
 describe('the manifest', () => {
   it('declares Bubbles with Normal as the default, the way the tank was before', () => {
-    const [option, ...others] = manifest.options;
-    expect(others).toEqual([]);
-    expect(option).toMatchObject({ id: 'bubbles', type: 'choice', default: 'normal' });
+    const option = manifest.options.find((o) => o.id === 'bubbles');
+    expect(option).toMatchObject({ type: 'choice', default: 'normal' });
     expect(option.values.map((v) => v.value)).toEqual(['normal', 'fewer', 'off']);
+  });
+
+  it('declares "Fish follow the pointer" as a toggle that is on by default, and nothing else', () => {
+    expect(manifest.options.map((o) => o.id)).toEqual(['bubbles', 'followPointer']);
+    expect(manifest.options[1]).toMatchObject({ type: 'toggle', default: true });
   });
 
   it('has a level for every value it offers', () => {

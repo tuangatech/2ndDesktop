@@ -47,6 +47,8 @@ export class TankScene {
     /** The "Feed everyone" loop, or null. */
     this.feeding = null;
     this.pointer = new PointerTracker();
+    /** The player's "Fish follow the pointer" choice: when false the pointer is never given to the fish. */
+    this.followPointer = true;
     /** Called with a short text for the player (window mode shows it as a toast). */
     this.onMessage = null;
     /** @type {{play: (name: string) => unknown}|null} The host's sounds. Only player actions call it. */
@@ -235,7 +237,15 @@ export class TankScene {
 
   /** The pointer is over the tank at (x, y) (window mode: its events; desktop mode: read by the main process). */
   setPointer(x, y) {
+    if (!this.followPointer) return;
     this.pointer.move(x, y, this.time);
+  }
+
+  /** The player's "Fish follow the pointer" choice. Off forgets the pointer at once, so the fish go back to wandering. */
+  setFollowPointer(value) {
+    if (typeof value !== 'boolean') return;
+    this.followPointer = value;
+    if (!value) this.pointer.leave();
   }
 
   clearPointer() {
