@@ -5,6 +5,8 @@
 export const visual = {
   bubbles: {
     poolSize: 60,
+    // The player's "Bubbles" choice (scene.json option `bubbles`): the share of a chain that is made. Normal is today's tank.
+    levels: { normal: 1, fewer: 1 / 3, off: 0 },
     chainMin: 5,
     chainMax: 12,
     spacing: 0.12, // seconds between bubbles in a chain

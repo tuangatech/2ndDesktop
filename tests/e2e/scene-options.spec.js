@@ -253,7 +253,7 @@ test.describe('the options of a scene', () => {
 
   test('a scene without options gets an empty set and refuses every change', async () => {
     const dir = makeDataDir();
-    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'fishtank' }));
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'plain' }));
     const run = await launch({ dataDir: dir });
     try {
       expect(await hostOptionsOf(run)).toEqual({});

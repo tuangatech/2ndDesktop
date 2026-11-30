@@ -15,6 +15,7 @@ import { SwayMesh } from './SwayMesh.js';
 import { ART_SCALE, makeSandTexture } from './textures.js';
 import { backdropShapes } from './backdrop.js';
 import { computeLayout, layoutDecor } from './layout.js';
+import { bubbleLevel } from './options.js';
 import { visual } from './visualConfig.js';
 
 /** What the player is told when something cannot be done. */
@@ -605,6 +606,12 @@ export class TankScene {
     this.root.destroy({ children: true });
     for (const gradient of Object.values(this.gradients)) gradient.destroy();
     this.sandTexture.destroy(true);
+  }
+
+  /** The player's "Bubbles" choice ('normal', 'fewer' or 'off'), applied to the running tank. Another value is ignored. */
+  setBubbles(value) {
+    const level = bubbleLevel(value);
+    if (level !== undefined) this.bubbles.setLevel(level);
   }
 
   /** A few bubbles where an egg has hatched. */

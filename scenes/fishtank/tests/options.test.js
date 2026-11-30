@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BubbleEmitter } from '../view/Bubbles.js';
+import { bubbleLevel } from '../view/options.js';
+import { visual } from '../view/visualConfig.js';
+import manifest from '../scene.json';
+
+// The "Bubbles" option of the tank (scene.json `options`): the mapping from the value to the number the view uses, and
+// what an emitter makes at each level. The tank at its default must make exactly what it made before the option.
+
+describe('the manifest', () => {
+  it('declares Bubbles with Normal as the default, the way the tank was before', () => {
+    const [option, ...others] = manifest.options;
+    expect(others).toEqual([]);
+    expect(option).toMatchObject({ id: 'bubbles', type: 'choice', default: 'normal' });
+    expect(option.values.map((v) => v.value)).toEqual(['normal', 'fewer', 'off']);
+  });
+
+  it('has a level for every value it offers', () => {
+    for (const { value } of manifest.options[0].values) {
+      expect(bubbleLevel(value)).toBeTypeOf('number');
+    }
+  });
+});
+
+describe('bubbleLevel', () => {
+  it('is 1 for Normal, a third for Fewer and 0 for Off', () => {
+    expect(bubbleLevel('normal')).toBe(1);
+    expect(bubbleLevel('fewer')).toBeCloseTo(1 / 3);
+    expect(bubbleLevel('off')).toBe(0);
+  });
+
+  it('ignores a value it does not know', () => {
+    for (const value of ['loud', '', 'toString', '__proto__', 1, true, null, undefined, {}]) {
+      expect(bubbleLevel(value)).toBeUndefined();
+    }
+  });
+});
+
+describe('a bubble emitter at each level', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // Runs one emitter for a long time against a stand-in for the bubble system and counts what it releases.
+  function run(level, seconds, random) {
+    const made = [];
+    const system = { unit: 1, level, emit: (x, y, d) => made.push([x, y, d]) };
+    const emitter = new BubbleEmitter(system, 10, 20);
+    if (random) vi.spyOn(Math, 'random').mockImplementation(random);
+    for (let t = 0; t < seconds; t += 1 / 30) emitter.update(1 / 30);
+    return made.length;
+  }
+
+  it('makes chains of the old length at Normal', () => {
+    // Always the largest random number: chains of chainMax bubbles, pauses of pauseMax seconds.
+    const { chainMax, pauseMax, firstPauseMax } = visual.bubbles;
+    const first = run(1, firstPauseMax + 1, () => 0.9999);
+    expect(first).toBe(chainMax);
+    expect(run(1, firstPauseMax + 1 + pauseMax + 3, () => 0.9999)).toBe(chainMax * 2);
+  });
+
+  it('makes a third of the chain at Fewer, never fewer than one bubble', () => {
+    const { chainMax, chainMin, firstPauseMax } = visual.bubbles;
+    expect(run(1 / 3, firstPauseMax + 1, () => 0.9999)).toBe(Math.floor(chainMax / 3));
+    expect(run(1 / 3, firstPauseMax + 1, () => 0)).toBe(Math.max(1, Math.floor(chainMin / 3)));
+  });
+
+  it('makes nothing at Off, however long it runs', () => {
+    expect(run(0, 600)).toBe(0);
+  });
+
+  it('does no work at Off: its timer does not move', () => {
+    const system = { unit: 1, level: 0, emit: () => {} };
+    const emitter = new BubbleEmitter(system, 0, 0);
+    const timer = emitter.timer;
+    for (let i = 0; i < 100; i++) emitter.update(0.5);
+    expect(emitter.timer).toBe(timer);
+    expect(emitter.state).toBe('pause');
+  });
+
+  it('starts again after Off when the level comes back', () => {
+    const system = { unit: 1, level: 0, emit: vi.fn() };
+    const emitter = new BubbleEmitter(system, 0, 0);
+    for (let t = 0; t < 30; t += 1 / 30) emitter.update(1 / 30);
+    expect(system.emit).not.toHaveBeenCalled();
+    system.level = 1;
+    for (let t = 0; t < 30; t += 1 / 30) emitter.update(1 / 30);
+    expect(system.emit).toHaveBeenCalled();
+  });
+});

@@ -28,19 +28,33 @@ export class BubbleSystem {
       this.pool.push({ sprite });
     }
     this.free = [...this.pool];
+    // The player's "Bubbles" choice: 1 is the tank as it was, a third makes shorter chains, 0 makes no bubble at all.
+    this.level = 1;
+  }
+
+  /** Off ends the bubbles at once and the emitters then do no work; the other levels act on the next chain. */
+  setLevel(level) {
+    this.level = level;
+    if (level === 0) this.clear();
+  }
+
+  /** Drops every running bubble. */
+  clear() {
+    for (const bubble of this.active) bubble.sprite.visible = false;
+    this.free = [...this.pool];
+    this.active = [];
   }
 
   /** Called on a resize: the unit and the surface line change, and running bubbles are dropped. */
   setSize(unit, surfaceY) {
     this.unit = unit;
     this.surfaceY = surfaceY;
-    for (const bubble of this.active) bubble.sprite.visible = false;
-    this.free = [...this.pool];
-    this.active = [];
+    this.clear();
   }
 
-  /** Releases one bubble at (x, y). `diameter` is in pixels. If the pool is empty the bubble is skipped. */
+  /** Releases one bubble at (x, y). `diameter` is in pixels. If the pool is empty or bubbles are off the bubble is skipped. */
   emit(x, y, diameter) {
+    if (this.level === 0) return;
     const bubble = this.free.pop();
     if (!bubble) return;
     const u = this.unit;
@@ -106,11 +120,17 @@ export class BubbleEmitter {
   }
 
   update(dt) {
+    const level = this.system.level;
+    if (level === 0) return; // bubbles are off: no timer runs and nothing is made
     this.timer -= dt;
     if (this.state === 'pause') {
       if (this.timer <= 0) {
         this.state = 'emit';
-        this.remaining = Math.floor(rand(config.chainMin, config.chainMax + 1));
+        // At level 1 this is exactly the number it always was; "Fewer" makes a chain a third as long (at least one).
+        this.remaining = Math.max(
+          1,
+          Math.floor(Math.floor(rand(config.chainMin, config.chainMax + 1)) * level),
+        );
         this.timer = 0;
       }
       return;
