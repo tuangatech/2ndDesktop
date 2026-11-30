@@ -80,6 +80,17 @@ const SEASON_LABEL = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', win
  */
 export default async function create(host) {
   let state = startState(await host.record.load());
+  // "Seasons" is an option of the manifest (docs/platform/01 section 11.2), not an item of the tray: Calendar follows the real
+  // date, Fast runs a month a day from the moment it was switched on. The host gives the choice (`host.settings.options`) and
+  // tells the scene of a change (`onOption`); the record keeps only what the scene needs to follow Fast mode (`seasonMode`
+  // and when it started), so a restart in Fast mode goes on from where it was.
+  const options = { ...host.settings?.options };
+  const settleSeasons = (at) => {
+    const fast = options.seasons === 'fast';
+    if (fast && state.seasonMode !== 'fast') state = startFast(state, at);
+    else if (!fast && state.seasonMode === 'fast') state = stopFast(state);
+  };
+  settleSeasons(host.clock.now());
   host.record.save(state);
 
   const root = new Container();
@@ -661,25 +672,12 @@ export default async function create(host) {
         enabled: hayReady(),
       },
       { label: 'Weather: simulated' },
-      {
-        id: 'seasons',
-        label:
-          state.seasonMode === 'fast'
-            ? `Seasons: Fast, ${monthOf(slow.when.dayOfYear)} (switch to Calendar)`
-            : 'Seasons: Calendar (switch to Fast)',
-      },
       { id: 'preview-season', label: cycleLabel('Preview season', SEASON_CYCLE, preview.season) },
       { id: 'preview-weather', label: cycleLabel('Preview weather', KIND_CYCLE, preview.kind) },
     ],
     onMenu(id) {
       if (id === 'hay' && hayReady()) hayStartedAt = now();
-      else if (id === 'seasons') {
-        const toFast = state.seasonMode !== 'fast';
-        changeWithDip(() => {
-          state = toFast ? startFast(state, host.clock.now()) : stopFast(state);
-          host.record.save(state);
-        });
-      } else if (id === 'preview-season') {
+      else if (id === 'preview-season') {
         const next = nextOf(SEASON_CYCLE, preview.season);
         changeWithDip(() => {
           preview.season = next;
@@ -690,6 +688,15 @@ export default async function create(host) {
           preview.kind = next;
         });
       }
+    },
+    // The player chose another way to count the seasons (a value the host has checked): a dip, and the change is made under it.
+    onOption(id, value) {
+      if (id !== 'seasons') return;
+      options.seasons = value;
+      changeWithDip(() => {
+        settleSeasons(host.clock.now());
+        host.record.save(state);
+      });
     },
     serialize: () => ({ ...state }),
     dispose() {
