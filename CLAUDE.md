@@ -34,6 +34,18 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 
 `npm run verify` green (lint, format, unit and e2e; its summary line has the counts, which only grow, so none is written here: a test that disappears is a change to explain in the PR); the golden hash of `scenes/fishtank/tests/golden.spec.js` unchanged (never update the snapshot); the two baseline pictures give the same hashes on the same machine (hashes in `docs/STATUS.md`); `Check (macos-latest)` and `Check (windows-latest)` green. If a proof fails, stop and find what moved; do not widen the step.
 
+**When to run what locally (DEC-99).** CI already runs the full suite on both runners for every PR, so a full local run only adds what CI cannot show (the real window server, focus, the lock), and it costs about 3 minutes of the owner's screen and keyboard.
+
+| Change                                                                                           | Run locally                                                      |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Docs, `TODO-*.md`, comments, `docs/STATUS.md`                                                    | nothing, or `npm run verify -- --quick`                          |
+| Scene content, pure rules, unit tests, styles                                                    | `npm run verify -- --quick`                                      |
+| Anything in `app/main/`, `app/page/` or `tests/e2e/`, the build, packaging, the Electron version | the full `npm run verify`                                        |
+| Windows, focus, pause, settings, anything that changes what the user sees on the desktop         | the full run, plus the golden hash and the two baseline pictures |
+| A PR just before the merge                                                                       | no extra local run: green CI on both runners is the full run     |
+
+Before a full run, say so to the owner (a stray key or a click on a macOS dialog fails a test for a reason that is not the PR). On the Mac the screen must be unlocked and hands off the keyboard (M-23). A failing test is run alone and on `origin/main` before it is blamed on the PR.
+
 ## Rules to keep
 
 - Node 24, Electron pinned exactly, `contextIsolation` on, `nodeIntegration` off, sandbox on. The main process is the security boundary; a scene is never trusted (`docs/platform/02`).
