@@ -218,6 +218,37 @@ test.describe('the options of a scene', () => {
     }
   });
 
+  test('changes that reload the scene and come close together are one reload, and the scene never hears them', async () => {
+    const ctx = await start();
+    try {
+      let loads = 0;
+      ctx.run.page.on('load', () => (loads += 1));
+      const results = await Promise.all([
+        change(ctx.run, 'layout', 'tall'),
+        change(ctx.run, 'layout', 'wide'),
+        change(ctx.run, 'layout', 'tall'),
+      ]);
+      expect(results).toEqual([true, true, true]);
+      await expect
+        .poll(
+          () =>
+            ctx.run.page
+              .evaluate(
+                () => window.__ready === true && window.__scene.host.settings.options.layout,
+              )
+              .catch(() => false),
+          { timeout: 20_000 },
+        )
+        .toBe('tall');
+      await ctx.run.page.waitForTimeout(1000);
+      expect(loads).toBe(1);
+      expect(await heardOf(ctx.run)).toEqual([]);
+      expect(saved(ctx.file).empty.layout).toBe('tall');
+    } finally {
+      await finish(ctx);
+    }
+  });
+
   test('a scene without options gets an empty set and refuses every change', async () => {
     const dir = makeDataDir();
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'fishtank' }));

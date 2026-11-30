@@ -105,6 +105,21 @@ describe('checkOptions', () => {
     expect(problemsOf([null])).toContain('is not an object');
   });
 
+  it('refuses an id that every object already has, so it never shadows a method', () => {
+    for (const id of [
+      'toString',
+      'valueOf',
+      'constructor',
+      'hasOwnProperty',
+      'isPrototypeOf',
+      'toLocaleString',
+      'propertyIsEnumerable',
+    ]) {
+      expect(problemsOf(withOption({ id })), id).toContain('a name every object already has');
+    }
+    expect(checkOptions(withOption({ id: 'toStringMode' }))).toEqual([]);
+  });
+
   it('refuses a bad label or description (plain text, no &)', () => {
     for (const label of ['', ' ', 'a & b', 'x'.repeat(41), 'line\nbreak', 5]) {
       expect(problemsOf(withOption({ label })), String(label)).toContain('label must be');
@@ -281,6 +296,10 @@ describe('resolveOptions: the set a scene sees', () => {
     expect(out.birds).toBe(true);
   });
 
+  it('gives a saved text cleaned, as the host would have kept it', () => {
+    expect(resolveOptions(GOOD, { greeting: '  hi  ' }).greeting).toBe('hi');
+  });
+
   it('keeps a session option out of the saved values, and the saved ones out of the session values', () => {
     expect(resolveOptions(GOOD, { previewSeason: 'summer' }).previewSeason).toBe('off');
     expect(resolveOptions(GOOD, {}, { previewSeason: 'summer' }).previewSeason).toBe('summer');
@@ -381,6 +400,19 @@ describe('the state of the options (what main.js uses)', () => {
     });
     expect(state.values('garden').greeting).toBe('Hi');
     expect(read().sceneOptions.garden.greeting).toBe('Hi');
+  });
+
+  it('leaves the options that reload out of what the page is told later, and keeps them in the full set', () => {
+    const { state } = make();
+    state.set('garden', 'layout', 'b');
+    expect(state.values('garden').layout).toBe('b');
+    const live = state.values('garden', { live: true });
+    expect(Object.keys(live)).not.toContain('layout');
+    expect(Object.keys(live).sort()).toEqual(
+      GOOD.filter((o) => o.id !== 'layout')
+        .map((o) => o.id)
+        .sort(),
+    );
   });
 
   it('keeps a session option out of the file and says that a reload option reloads', () => {
