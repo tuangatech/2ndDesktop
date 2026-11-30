@@ -353,7 +353,10 @@ function setSetting(key, value) {
 // What the page needs of the settings: the sound switch and the full set of options of its own scene. Sent when one of
 // them changes; the page compares the options with what it had and tells the scene (`onOption`).
 function pageSettings() {
-  return { sound: readSettings().sound, options: sceneOptions.values(chosenScene()) };
+  return {
+    sound: readSettings().sound,
+    options: sceneOptions.values(chosenScene(), { live: true }),
+  };
 }
 function pushSettingsToPage() {
   controller?.getWindow()?.webContents.send('settings:changed', pageSettings());
@@ -376,12 +379,25 @@ async function resetSceneOptions() {
   if (result.changed.length > 0) await applyOptionChange(result.reload);
   return true;
 }
+// The page is told of what changed (the options that apply on "reload" are not in what it is told), and a change that
+// needs a reload loads the page again, once: changes that come close together are one reload. While a scene switch is under
+// way the value is only saved, and the scene reads it when the page loads (the switch loads it).
+const RELOAD_JOIN_MS = 150;
+let reloadQueued = false;
+let reloadRun = Promise.resolve();
 async function applyOptionChange(reload) {
-  if (!reload) return pushSettingsToPage();
-  if (switcher.isBusy() || controller?.isSwitching()) return pushSettingsToPage();
-  await askPageToSave();
-  records.flushAll();
-  await reloadPage();
+  pushSettingsToPage();
+  if (!reload || switcher.isBusy() || controller?.isSwitching()) return;
+  if (reloadQueued) return reloadRun;
+  reloadQueued = true;
+  reloadRun = reloadRun.then(async () => {
+    await new Promise((resolve) => setTimeout(resolve, RELOAD_JOIN_MS));
+    reloadQueued = false;
+    await askPageToSave();
+    records.flushAll();
+    await reloadPage();
+  });
+  return reloadRun;
 }
 
 // "When the desktop is covered" (docs/platform/01 section 7.1): saved, then applied to a desktop that is covered now.
