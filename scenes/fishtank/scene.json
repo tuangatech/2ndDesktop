@@ -23,7 +23,7 @@
       "id": "followPointer",
       "type": "toggle",
       "label": "Fish follow the pointer",
-      "description": "Some fish come to look at it, shy ones swim away.",
+      "description": "Some fish come to look at the pointer; shy ones swim away.",
       "default": true
     }
   ]
