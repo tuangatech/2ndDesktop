@@ -22,6 +22,7 @@ import {
   applySetting,
   checkAnswer,
   sceneView,
+  settingsHeight,
   settingsView,
   worldView,
 } from './settings-window.js';
@@ -754,7 +755,7 @@ ipcMain.on('report:cancel', (event) => {
 // Vite entry, `settings.html`) with a bridge of its own. It opens on demand and is destroyed when it closes. A change
 // applies at once; the tray and the macOS menu show the same state, and the window is told when they change it.
 const SETTINGS_WIDTH = 700;
-const SETTINGS_HEIGHT = 480;
+const SETTINGS_HEIGHT = 620;
 let settingsWindow = null;
 const fromSettings = (event) =>
   Boolean(settingsWindow) &&
@@ -825,7 +826,7 @@ function makeSettingsWindow() {
   const dark = nativeTheme.shouldUseDarkColors;
   const win = new BrowserWindow({
     width: SETTINGS_WIDTH,
-    height: SETTINGS_HEIGHT,
+    height: settingsHeight(SETTINGS_HEIGHT, screen.getPrimaryDisplay().workAreaSize.height),
     useContentSize: true,
     show: false,
     title: 'Settings',

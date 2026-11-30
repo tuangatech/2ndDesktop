@@ -124,6 +124,18 @@ export function worldView(available, pinned) {
 }
 
 /**
+ * The content height of the Settings window: 620, or less on a display whose work area is short (a 1366 x 768 laptop at
+ * 125% scaling has about 614), so the window, which cannot be resized or moved above the screen, is never taller than
+ * the display and the page scrolls inside it instead. 60 leaves room for the title bar and a margin; never below 320.
+ * @param {number} wanted
+ * @param {number} workAreaHeight  the height of the display's work area, in the same units as the window
+ */
+export function settingsHeight(wanted, workAreaHeight) {
+  if (!Number.isFinite(workAreaHeight) || workAreaHeight <= 0) return wanted;
+  return Math.max(320, Math.min(wanted, Math.floor(workAreaHeight) - 60));
+}
+
+/**
  * One change asked by the page. Only a known toggle with a true or false, or a known word of "When the desktop is
  * covered", is passed on; anything else is refused (the page is not trusted with more).
  * @param {unknown} key

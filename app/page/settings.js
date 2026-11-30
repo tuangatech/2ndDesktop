@@ -309,30 +309,35 @@ function scene() {
     return nodes;
   }
   for (const option of options.filter((item) => !item.session)) nodes.push(optionControl(option));
+  // "Reset to defaults" is above "Try it": it returns the scene's options (the session options of "Try it" too), and the world pins are ended by "Stop trying".
+  if (options.length > 0) {
+    const reset = el('button', {
+      class: 'action',
+      type: 'button',
+      text: 'Reset to defaults',
+      disabled: options.every((option) => option.atDefault),
+    });
+    reset.dataset.key = 'scene-reset';
+    reset.addEventListener('click', async () => {
+      state = await api.resetSceneOptions();
+      render();
+    });
+    nodes.push(reset);
+  }
   if (tryIt.length > 0 || state.world.available) {
     nodes.push(
       el('h2', { text: 'Try it' }),
       el('p', {
         class: 'muted',
-        text: 'Not saved. Back when the app starts, or with "Reset to defaults" and "Stop trying".',
+        text:
+          tryIt.length > 0
+            ? 'Not saved. Back when the app starts, or with "Reset to defaults" (the options) and "Stop trying" (the world).'
+            : 'Not saved. Back when the app starts, or with "Stop trying".',
       }),
     );
     for (const option of tryIt) nodes.push(optionControl(option));
     if (state.world.available) nodes.push(...worldTryIt());
   }
-  if (options.length === 0) return nodes;
-  const reset = el('button', {
-    class: 'action',
-    type: 'button',
-    text: 'Reset to defaults',
-    disabled: options.every((option) => option.atDefault),
-  });
-  reset.dataset.key = 'scene-reset';
-  reset.addEventListener('click', async () => {
-    state = await api.resetSceneOptions();
-    render();
-  });
-  nodes.push(reset);
   return nodes;
 }
 
