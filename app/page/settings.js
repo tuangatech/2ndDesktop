@@ -2,6 +2,8 @@
 // asks for a change through `window.desktop2Settings` (app/main/preload-settings.cjs); a change applies at once, with no
 // Apply button. Everything is drawn with textContent (no HTML from outside is ever parsed).
 
+import { fitsInRow } from './choiceLayout.js';
+
 const api = window.desktop2Settings;
 const params = new URLSearchParams(location.search);
 if (params.get('theme') === 'dark' || params.get('theme') === 'light') {
@@ -118,6 +120,11 @@ function optionList(option) {
       { class: 'choices' },
       el('legend', {}, option.label, ...mark(option)),
     );
+    // The radios sit in a `div` of their own (a flex `fieldset` is unreliable in some browsers); the legend, the mark and the
+    // description stay outside it.
+    const list = el('div', {
+      class: fitsInRow(option.values.map((v) => v.label)) ? 'choice-list inline' : 'choice-list',
+    });
     for (const { value, label } of option.values) {
       const input = el('input', {
         type: 'radio',
@@ -126,9 +133,9 @@ function optionList(option) {
       });
       input.dataset.key = `opt-${option.id}-${value}`;
       input.addEventListener('change', () => changeOption(option.id, value));
-      group.append(el('label', { class: 'row' }, input, el('span', { text: label })));
+      list.append(el('label', { class: 'row' }, input, el('span', { text: label })));
     }
-    group.append(...optionNotes(option));
+    group.append(list, ...optionNotes(option));
     return group;
   }
   const select = el('select', {});
@@ -198,10 +205,16 @@ function optionText(option) {
       render();
     }
   };
+  // An option that loads the scene again is sent only when the box is left, on Enter and when the window closes: a send at
+  // every pause would reload the scene with half a word in it.
+  const live = option.applies !== 'reload';
   input.addEventListener('input', () => {
     input.dataset.typing = '1';
     clearTimeout(pendingText.get(input)?.timer);
-    pendingText.set(input, { send, timer: setTimeout(() => send(false), TYPING_PAUSE_MS) });
+    pendingText.set(input, {
+      send,
+      timer: live ? setTimeout(() => send(false), TYPING_PAUSE_MS) : null,
+    });
   });
   input.addEventListener('change', () => send(true));
   return el('label', { class: 'field' }, ...children, ...optionNotes(option));

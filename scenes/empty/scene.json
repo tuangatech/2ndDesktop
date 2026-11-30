@@ -51,6 +51,26 @@
       "default": "off"
     },
     {
+      "id": "mood",
+      "type": "choice",
+      "label": "Mood",
+      "description": "Long labels: this one is drawn in a column.",
+      "values": [
+        { "value": "calm", "label": "Calm and quiet, for work" },
+        { "value": "lively", "label": "Lively, with more movement" },
+        { "value": "festive", "label": "Festive, for the holidays" }
+      ],
+      "default": "calm"
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "label": "Title",
+      "applies": "reload",
+      "maxLength": 20,
+      "default": ""
+    },
+    {
       "id": "layout",
       "type": "choice",
       "label": "Layout",

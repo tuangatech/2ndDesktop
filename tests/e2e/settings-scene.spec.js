@@ -46,7 +46,8 @@ test('the section draws a control for every option of the scene, at its default'
     await expect(key(ctx, 'opt-greeting')).toHaveValue('');
     await expect(key(ctx, 'opt-greeting')).toHaveAttribute('spellcheck', 'false');
     await expect(settings.getByText('A choice of a fixed list.')).toBeVisible();
-    await expect(settings.getByText('Changing this loads the scene again.')).toBeVisible();
+    // Two options of the empty scene reload it (Layout and Title): each says so.
+    await expect(settings.getByText('Changing this loads the scene again.')).toHaveCount(2);
     await expect(settings.getByRole('heading', { name: 'Try it' })).toBeVisible();
     await expect(key(ctx, 'opt-previewShade-off')).toBeChecked();
     await expect(marks(ctx)).toHaveCount(0);
@@ -150,6 +151,62 @@ test('a text that is typed is not lost when the window is closed by Esc or by it
     } finally {
       await finish(ctx);
     }
+  }
+});
+
+test('a short choice is drawn in one row, a long one in a column, and nothing overflows', async () => {
+  const ctx = await start();
+  try {
+    const top = (name) => key(ctx, name).evaluate((node) => node.getBoundingClientRect().top);
+    // Shade (Day, Dusk, Night (dark)) and Crowd (Off, 4, 8, 12) are short: the radios share a line.
+    const shade = [
+      await top('opt-shade-day'),
+      await top('opt-shade-dusk'),
+      await top('opt-shade-night'),
+    ];
+    expect(new Set(shade).size).toBe(1);
+    const crowd = await Promise.all(['0', '4', '8', '12'].map((v) => top(`opt-crowd-${v}`)));
+    expect(new Set(crowd).size).toBe(1);
+    // Mood has three labels of about 25 characters: a column, each radio below the one before.
+    const mood = [
+      await top('opt-mood-calm'),
+      await top('opt-mood-lively'),
+      await top('opt-mood-festive'),
+    ];
+    expect(mood[0]).toBeLessThan(mood[1]);
+    expect(mood[1]).toBeLessThan(mood[2]);
+    // The row and the column are the same radio group: the arrow keys move inside it, in a row too.
+    await key(ctx, 'opt-shade-day').focus();
+    await ctx.settings.keyboard.press('ArrowRight');
+    await expect.poll(() => heard(ctx)).toEqual([['shade', 'dusk']]);
+    // The content never scrolls sideways.
+    const overflow = await ctx.settings.evaluate(() => {
+      const main = document.getElementById('content');
+      return main.scrollWidth - main.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+  } finally {
+    await finish(ctx);
+  }
+});
+
+test('a text that reloads the scene is sent when the box is left or Enter is pressed, not at every pause', async () => {
+  const ctx = await start();
+  try {
+    let loads = 0;
+    ctx.run.page.on('load', () => (loads += 1));
+    const box = key(ctx, 'opt-title');
+    await box.click();
+    await box.pressSequentially('Half a wor', { delay: 30 });
+    await ctx.settings.waitForTimeout(1200); // longer than the pause that sends a live text
+    expect(loads).toBe(0);
+    expect(saved(ctx)).toBeUndefined();
+    await box.pressSequentially('d');
+    await box.press('Enter');
+    await expect.poll(() => saved(ctx)?.empty?.title, { timeout: 15_000 }).toBe('Half a word');
+    await expect.poll(() => loads, { timeout: 15_000 }).toBe(1);
+  } finally {
+    await finish(ctx);
   }
 });
 
