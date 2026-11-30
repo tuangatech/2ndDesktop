@@ -75,7 +75,8 @@ test('a change in the tray shows in the open window', async () => {
 });
 
 test('a second request focuses the one window, and Escape closes it', async () => {
-  const run = await launch();
+  // Active on purpose: focusing is what this test is about, which a quiet run (the default on the owner's machine) skips.
+  const run = await launch({ env: { DESKTOP2_TEST_QUIET: '0' } });
   try {
     const page = await openSettings(run);
     await run.app.evaluate(() => globalThis.__desktop2Test.settings());

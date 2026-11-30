@@ -12,7 +12,8 @@ const aboutWindows = (run) =>
   );
 
 test('About opens one window, a second request brings it forward, and Escape closes it', async () => {
-  const run = await launch();
+  // Active on purpose: bringing a window forward is the focus path, which a quiet run (the default on the owner's machine) skips.
+  const run = await launch({ env: { DESKTOP2_TEST_QUIET: '0' } });
   try {
     const opened = run.app.waitForEvent('window');
     await run.app.evaluate(() => globalThis.__desktop2Test.about());

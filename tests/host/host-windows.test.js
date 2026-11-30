@@ -9,6 +9,7 @@ function fakeWindow(calls, name = 'win') {
   win.webContents = new EventEmitter();
   win.show = () => calls.push(`${name}.show`);
   win.focus = () => calls.push(`${name}.focus`);
+  win.showInactive = () => calls.push(`${name}.showInactive`);
   win.isDestroyed = () => destroyed;
   win.visible = true;
   win.isVisible = () => win.visible;
@@ -20,7 +21,7 @@ function fakeWindow(calls, name = 'win') {
   return win;
 }
 
-function setup({ platform = 'darwin', mode = 'desktop' } = {}) {
+function setup({ platform = 'darwin', mode = 'desktop', quiet = false } = {}) {
   const calls = [];
   const state = { mode };
   const hosts = createHostWindows({
@@ -29,9 +30,22 @@ function setup({ platform = 'darwin', mode = 'desktop' } = {}) {
     raiseApp: () => calls.push('raise'),
     giveBackFront: () => calls.push('giveBack'),
     log: (line) => calls.push(`log: ${line}`),
+    quiet,
   });
   return { hosts, calls, state };
 }
+
+describe('a quiet run (tests on the owner’s own machine)', () => {
+  it('shows the window without raising the app and without the focus', () => {
+    const { hosts, calls } = setup({ quiet: true });
+    const { win } = hosts.open('about', () => fakeWindow(calls));
+    hosts.present(win);
+    expect(calls).toContain('win.showInactive');
+    expect(calls).not.toContain('raise');
+    expect(calls).not.toContain('win.show');
+    expect(calls).not.toContain('win.focus');
+  });
+});
 
 describe('opening a host window', () => {
   it('makes the window once, and brings the same one forward on every later request', () => {

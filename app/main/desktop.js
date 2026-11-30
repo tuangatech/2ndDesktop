@@ -250,7 +250,8 @@ export function createDesktopController({
       trackWindowBounds(win);
     }
     // Started at login: show the window without taking focus from what the player is doing.
-    const quiet = quietStart;
+    const quiet =
+      quietStart || (process.env.DESKTOP2_TEST === '1' && process.env.DESKTOP2_TEST_QUIET === '1');
     quietStart = false;
     win.once('ready-to-show', () => (quiet ? win?.showInactive() : win?.show()));
     applyAlwaysOnTop();

@@ -45,6 +45,10 @@ export async function launch({ dataDir, env = {}, startTimeout = 30_000 } = {}) 
         // no test depends on where a fish happens to swim. A test that needs real time passes DESKTOP2_MANUAL_TIME: '0'.
         DESKTOP2_SEED: '20261121',
         DESKTOP2_MANUAL_TIME: '1',
+        // On the owner's own machine the windows open without the focus, so a full run does not take their keyboard for minutes.
+        // CI keeps the real focus (the path a player has); `DESKTOP2_TEST_QUIET=0` in the environment turns it off locally too, and
+        // a test that is about focus passes `env: { DESKTOP2_TEST_QUIET: '0' }` to `launch` (two tests do, a few seconds in all).
+        DESKTOP2_TEST_QUIET: process.env.CI || process.env.DESKTOP2_TEST_QUIET === '0' ? '0' : '1',
         ...env,
       },
     });

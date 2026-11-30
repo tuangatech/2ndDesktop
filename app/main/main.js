@@ -509,6 +509,10 @@ async function copyDiagnostics() {
 // app active: the app is hidden then, so that the program the player was in is the front one again. `app.hide()` hides
 // the scene's desktop window too, so it is shown again at once (without taking the focus), and the Dock icon the
 // raising may have brought back is put away again.
+// Test runs on the owner's own machine (DESKTOP2_TEST=1 and DESKTOP2_TEST_QUIET=1): every window is shown without the focus, so a
+// full run does not take the keyboard from the owner's work. The e2e helper sets it unless it runs on CI, where the real focus
+// path stays tested. Never set for a player.
+const quietTestRun = process.env.DESKTOP2_TEST === '1' && process.env.DESKTOP2_TEST_QUIET === '1';
 const hostWindows = createHostWindows({
   platform: process.platform,
   mode: () => controller?.getMode(),
@@ -520,6 +524,7 @@ const hostWindows = createHostWindows({
     controller?.hideDock();
   },
   log,
+  quiet: quietTestRun,
 });
 
 // The update check (app/main/update-check.js, docs/platform/03 section 3.5): the one address is a constant there. The

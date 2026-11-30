@@ -22,8 +22,17 @@
  * @param {() => void} options.giveBackFront  hide the app so that the previous program is front again, put the Dock icon
  *        away and show the scene's desktop window again (`main.js`); asked only in desktop mode on a Mac
  * @param {(line: string) => void} [options.log]
+ * @param {boolean} [options.quiet]  show the windows without taking the focus or raising the app (test runs on the owner's own
+ *        machine only, so a full run does not take the keyboard from their work; never set for a player)
  */
-export function createHostWindows({ platform, mode, raiseApp, giveBackFront, log = () => {} }) {
+export function createHostWindows({
+  platform,
+  mode,
+  raiseApp,
+  giveBackFront,
+  log = () => {},
+  quiet = false,
+}) {
   const isMac = platform === 'darwin';
   /** @type {Map<string, any>} id -> window */
   const windows = new Map();
@@ -50,6 +59,10 @@ export function createHostWindows({ platform, mode, raiseApp, giveBackFront, log
   /** Shows a host window in front, with the keyboard. Call it when the window is ready to be seen. */
   function present(win) {
     if (!alive(win)) return;
+    if (quiet) {
+      win.showInactive();
+      return;
+    }
     raise();
     win.show();
     win.focus();
