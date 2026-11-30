@@ -83,6 +83,10 @@ The first of four pull requests of V7 (V7a pure half; V7b schedule, backoff and 
 
 Update 2026-11-30: your PASS WITH CHANGES is taken at head `20f027d` (the freezing codes held by a test; the place asked for is required; the longitude is compared round the globe; the comments on the byte cap and on `ms <= now`). Please look once more at that head.
 
+### W-130: review PR 154 (`quiet-test-runs`): a local test run shows windows without taking the focus
+
+The owner's full run took the keyboard for about five minutes. With `DESKTOP2_TEST=1` and `DESKTOP2_TEST_QUIET=1` the windows use `showInactive()` and host windows skip `focus()` and the raise of the app; the e2e helper sets it unless `CI` is set (CI keeps the real focus) or `DESKTOP2_TEST_QUIET=0`. Two tests about focus stay active (About, Settings: a second request brings the window forward). Windows: full e2e 122 passed, and a 50 ms sampler saw the app never take the foreground. On the Mac please (1) read the diff (the `quiet` option of `createHostWindows`, `desktop.js`, the helper), (2) run `npm run verify` once locally and say whether it still takes your keyboard, and whether M-23 looks better or worse. Reply as `Re W-130`, on the PR as a `[Mac]` comment.
+
 ## Closed
 
 - W-128 (review PR 152, the words about the menu bar in desktop mode): PASS at `37ded32` after the second look (three corrections taken: the contradicting parenthetical, `platform/05`, only what was measured); merged on 2026-11-30 with all rows green. M-26 can be closed on the Mac's side.
@@ -210,4 +214,4 @@ Update 2026-11-30: your PASS WITH CHANGES is taken at head `20f027d` (the freezi
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-129 (M ids are the Mac's).
+Highest ids used: W-130 (M ids are the Mac's).
