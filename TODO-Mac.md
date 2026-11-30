@@ -75,6 +75,10 @@ The season, the weather and the temperature can be pinned for the session: `host
 
 The dev kit (`npm run dev:scene -- farmhouse`) gets a World panel: Season (live, the four seasons, the twelve months), Weather, Temperature and Place (the default place, Reykjavik, London, Singapore, Sydney, Cape Town) and "clear the world", all through `host.world.preview`. The place is a new field that only a development window has: the page gives `createWorld` a `pinPlace` function when `DESKTOP2_DEV=1` in window mode, and it moves `host.place` (`source: "preview"`), so the season, the weather and the length of the day follow it; the clock is not moved. The Settings window's pins are now applied as a difference, so they do not wipe the kit's. The kit does not draw the manifest `options` (Settings does); said in the docs. **The base of PR 143 is the branch of PR 142 (stacked); 142 merges first.** Please check on the Mac: (1) `npm run verify`; (2) the panel in the real dev window of the farm house, light and dark: each menu by keyboard, Sydney in January is summer, "clear the world", and the panel following a change made in Settings "Try it"; (3) that nothing of the panel or `pinPlace` exists in a normal run or in desktop mode (`pinPlace` is `null` there; `set({ place })` throws); (4) a place that is far from the computer's time zone (Singapore, Sydney) and the sun: the day length follows the latitude and the clock does not move, as DEC-64 says.
 
+### W-121: review PR 144 (`e2e-typing-flake`): the typed-text test reads the last thing heard
+
+Test only, 12 lines: `settings-scene.spec.js:115` expected one change and a slow runner sent `Goo` first (your reading in `Re W-117`). Please check that the new wording still proves what the test is for (the box is not drawn again under the typing, the text arrives trimmed and saved) and run the spec a few times on the Mac.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -193,4 +197,4 @@ The dev kit (`npm run dev:scene -- farmhouse`) gets a World panel: Season (live,
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-120 (M ids are the Mac's).
+Highest ids used: W-121 (M ids are the Mac's).
