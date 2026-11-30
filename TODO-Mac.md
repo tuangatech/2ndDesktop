@@ -63,6 +63,10 @@ New host window, the second Vite entry (`app/page/settings.html`, `settings.js`,
 
 `Re M-23`: on Windows the spec passes alone and in full runs, so I could not reproduce it, and reading the code finds no shared lock (each test has its own `mkdtemp` data folder and closes its app). What the three tests share is that each kills renderers, so the next start follows processes that ended hard on a loaded Mac: a guess. The PR changes two things: `launch()` takes `startTimeout` (default still 30 s) and a failed start closes the app and throws an error with the seconds it took, the load average and the last 4000 characters the app printed; `page-recovery.spec.js` waits 90 s for a start (180 s per test). Please: (1) read it; (2) run a full `npm run test:e2e` on the Mac a few times with this branch and send me the message if it still fails (it now says whether the start was slow or stuck and what the app printed).
 
+### W-118: review PR 141 (`diagnostics-spec-wait`): the flake of `diagnostics.spec.js:50` (tests only)
+
+The test "records an error of the page" waited with `app.app.evaluate(() => true)`, which is true at once, so the log could be written before the page's error reached the main process (the Windows pull_request run of PR 140 failed on it once). It now waits until `desktop-spike.log` has the error line, which the main process writes synchronously just before it adds the error to the diagnostics log. One test changed, no app code. Please: (1) read it (about 15 lines); (2) run `tests/e2e/diagnostics.spec.js` a few times on the Mac; (3) say if you see a gap in the argument.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -181,4 +185,4 @@ New host window, the second Vite entry (`app/page/settings.html`, `settings.js`,
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-117 (M ids are the Mac's).
+Highest ids used: W-118 (M ids are the Mac's).
