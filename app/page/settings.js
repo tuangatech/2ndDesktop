@@ -314,7 +314,7 @@ function scene() {
       el('h2', { text: 'Try it' }),
       el('p', {
         class: 'muted',
-        text: 'These are not saved. They go back when the app starts again, or at once with "Reset to defaults" (the options) and "Stop trying" (the season, weather and temperature).',
+        text: 'Not saved. Back when the app starts, or with "Reset to defaults" and "Stop trying".',
       }),
     );
     for (const option of tryIt) nodes.push(optionControl(option));
