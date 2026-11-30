@@ -16,6 +16,8 @@ const DEFAULTS = {
   greeting: '',
   previewShade: 'off',
   layout: 'wide',
+  mood: 'calm',
+  title: '',
 };
 
 async function start(extra = {}) {
