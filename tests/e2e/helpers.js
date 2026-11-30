@@ -1,4 +1,5 @@
 import { _electron as electron } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,11 +47,36 @@ export async function launch({ dataDir, env = {}, startTimeout = 30_000 } = {}) 
     await page.waitForFunction(() => window.__ready === true, null, { timeout: startTimeout });
   } catch (error) {
     const seconds = ((Date.now() - began) / 1000).toFixed(1);
+    const pid = app?.process().pid;
+    // On a Mac, what the app that never opened a window was doing (M-23): read before the app is asked to quit,
+    // because the quit released the one that was stuck. It costs nothing when the start works.
+    let inspected = '';
+    if (pid && process.platform === 'darwin') {
+      for (const [command, args] of [
+        ['ps', ['-o', 'pid,ppid,stat,etime,pcpu', '-p', String(pid)]],
+        ['sample', [String(pid), '1']],
+      ]) {
+        try {
+          inspected += `\n$ ${command} ${args.join(' ')}\n${execFileSync(command, args, { encoding: 'utf8', timeout: 10_000 }).slice(0, 3000)}`;
+        } catch {
+          /* the process is gone, or the tool is not there */
+        }
+      }
+    }
     if (app) {
       // A stuck Electron may not leave: the message must not be lost to the test's own timeout.
       const closed = app.close().catch(() => {});
       const gone = new Promise((resolve) => setTimeout(resolve, 5_000, 'stuck'));
-      if ((await Promise.race([closed, gone])) === 'stuck') app.process().kill();
+      await Promise.race([closed, gone]);
+    }
+    if (pid) {
+      // `close()` can return and leave the process (M-23, the Mac): a failed start leaves nothing beside the next tests.
+      try {
+        process.kill(pid, 0);
+        process.kill(pid, 'SIGKILL');
+      } catch {
+        /* already gone */
+      }
     }
     try {
       // Electron may still hold the folder for a moment (Windows says EPERM); the message matters more.
@@ -61,7 +87,7 @@ export async function launch({ dataDir, env = {}, startTimeout = 30_000 } = {}) 
     }
     throw new Error(
       `the app did not start in ${seconds} s (load average ${os.loadavg().map((n) => n.toFixed(1))}): ` +
-        `${error.message}\n--- last output of the app ---\n${output || '(none)'}`,
+        `${error.message}\n--- last output of the app ---\n${output || '(none)'}${inspected}`,
       { cause: error },
     );
   }
