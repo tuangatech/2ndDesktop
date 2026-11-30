@@ -25,7 +25,7 @@ import {
   settingsView,
   worldView,
 } from './settings-window.js';
-import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
+import { shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindows } from './host-windows.js';
 import { devSwitchesAllowed, removeDevSwitches } from './dev-switches.js';
@@ -990,17 +990,12 @@ const menuSettings = () => ({
   mode: controller?.getMode(),
   alwaysOnTop: readSettings().alwaysOnTop,
   sound: readSettings().sound,
-  whenCovered: normalizeWhenCovered(readSettings().whenCovered),
-  launchAtLogin: launchAtLogin(),
-  canLaunchAtLogin: canLaunchAtLogin(),
   copied: Date.now() - copiedAt < 5000,
-  updateCheck: readSettings().updateCheck,
   updateVersion: updates.available(),
 });
 const menuHandlers = () => ({
   setMode: (mode) => controller.setMode(mode),
   setSetting,
-  setWhenCovered,
   copyDiagnostics,
   about: showAbout,
   checkForUpdates: () => void checkForUpdates(),

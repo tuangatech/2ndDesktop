@@ -34,6 +34,14 @@ const trayLabels = (run) =>
     (await globalThis.__desktop2Test.menuTemplate()).map((item) => item.label).filter(Boolean),
   );
 
+// The items of the Help submenu of the tray (V6d: the update preference itself is in the Settings window, not in the tray).
+const helpLabels = (run) =>
+  run.app.evaluate(async () =>
+    (await globalThis.__desktop2Test.menuTemplate())
+      .find((item) => item.label === 'Help')
+      .submenu.map((item) => item.label),
+  );
+
 const withFeed = (url) => ({ DESKTOP2_UPDATE_URL: url, DESKTOP2_UPDATE_DELAY_MS: '200' });
 
 test('a newer version in the update file shows in the tray menu, with a fixed text', async () => {
@@ -46,8 +54,8 @@ test('a newer version in the update file shows in the tray menu, with a fixed te
       .poll(() => trayLabels(run), { timeout: 15_000 })
       .toContain('Version 9.9.9 is available');
     const labels = await trayLabels(run);
-    expect(labels).toContain('Check for updates...');
-    expect(labels).toContain('Tell me about updates');
+    expect(await helpLabels(run)).toContain('Check for updates...');
+    expect(labels).not.toContain('Tell me about updates');
     expect(labels.filter((label) => /evil/.test(label))).toEqual([]);
     expect(feed.seen).toEqual(['/latest.yml']);
     // The request says who asks the way docs/platform/02 6.5 promises: the app's name and version, a fixed language.
@@ -83,8 +91,7 @@ test('with "Tell me about updates" off the app makes no request and shows no not
   fs.writeFileSync(path.join(dataDir, 'settings.json'), JSON.stringify({ updateCheck: false }));
   const run = await launch({ dataDir, env: withFeed(feed.url) });
   try {
-    const labels = await trayLabels(run);
-    expect(labels).toContain('Tell me about updates');
+    expect(await trayLabels(run)).not.toContain('Tell me about updates');
     // The check is due 200 ms after the start; wait well past that.
     await new Promise((resolve) => setTimeout(resolve, 2000));
     expect(feed.seen).toEqual([]);

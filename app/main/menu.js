@@ -1,9 +1,9 @@
-// The tray menu as a pure function: the scene gives a status line and its items
-//, so the menu is always current and nothing updates in the background. `settingsItems` is the one
-// list of settings items shared by the tray menu and the gear menu of the window; Phase 2 adds Reduced
-// effects and Day/night lighting there.
+// The tray menu as a pure function: the scene gives a status line and its items, so the menu is always current and nothing
+// updates in the background. Since v0.3 (V6d, docs/platform/01 sections 10.1 and 11.1) the tray holds no preference except
+// Sound (the quick mute): Always on top, Launch at login, When the desktop is covered and Tell me about updates are in the
+// Settings window, which the tray opens. `settingsItems` is the one list of the host's tail (Settings..., Help, the update
+// notice) shared by the tray menu and the scene menu of the macOS menu bar.
 
-import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';
 import { PRODUCT_NAME } from './product.js';
 
 const MAX_LABEL = 60;
@@ -44,37 +44,44 @@ export function sanitizeSceneMenu(raw) {
 }
 
 /**
- * "When the desktop is covered" (docs/platform/01 section 7.1): a submenu of three radio items. Desktop mode only,
- * because that is the only mode with a cover check; a window that is minimised or hidden always pauses.
- * @param {{mode?: string, whenCovered?: string}} settings
- * @param {{setWhenCovered?: (word: string) => void}} handlers
+ * Sound: the quick mute, the one preference that stays in the tray and the menu bar (for when a call starts; everything
+ * else is in the Settings window, 11.1).
+ * @param {{sound?: boolean}} settings
+ * @param {{setSetting?: (key: string, value: boolean) => void}} handlers
+ */
+export function soundItem(settings, handlers) {
+  return {
+    label: 'Sound',
+    type: 'checkbox',
+    checked: settings.sound !== false,
+    click: (item) => handlers.setSetting?.('sound', item.checked),
+  };
+}
+
+/**
+ * Always on top, for the Window menu of the macOS menu bar, where Mac users look for it (window mode only: the desktop
+ * has no window to raise). On Windows it is in the Settings window only.
+ * @param {{mode?: string, alwaysOnTop?: boolean}} settings
+ * @param {{setSetting?: (key: string, value: boolean) => void}} handlers
  * @returns {object[]}  zero or one menu items
  */
-export function whenCoveredItems(settings, handlers) {
-  if (settings.mode !== 'desktop') return [];
-  const current = normalizeWhenCovered(settings.whenCovered);
+export function alwaysOnTopItems(settings, handlers) {
+  if (settings.mode === 'desktop') return [];
   return [
     {
-      label: 'When the desktop is covered',
-      submenu: WHEN_COVERED.map((word) => ({
-        label: WHEN_COVERED_LABELS[word],
-        type: 'radio',
-        checked: word === current,
-        click: () => handlers.setWhenCovered?.(word),
-      })),
+      label: 'Always on top',
+      type: 'checkbox',
+      checked: Boolean(settings.alwaysOnTop),
+      click: (item) => handlers.setSetting?.('alwaysOnTop', item.checked),
     },
   ];
 }
 
 /**
- * The settings items: Settings... (the tray only), Always on top (window mode only), Launch at login, Sound, When the desktop is covered
- * (desktop mode only), Tell me about updates, the update notice (when a newer version is known), Copy diagnostics,
- * Check for updates..., Send error report..., About.
- * @param {{mode?: string, alwaysOnTop?: boolean, sound?: boolean, launchAtLogin?: boolean,
- *          canLaunchAtLogin?: boolean, copied?: boolean, whenCovered?: string, updateCheck?: boolean,
- *          updateVersion?: string|null}} settings
- * @param {{setSetting?: (key: string, value: boolean) => void, setWhenCovered?: (word: string) => void,
- *          copyDiagnostics?: () => void, about?: () => void, checkForUpdates?: () => void,
+ * The host's tail of the menu: Settings... (the tray only), Help (Check for updates..., Send error report..., Copy
+ * diagnostics, About) and, when a newer version is known, the update notice.
+ * @param {{copied?: boolean, updateVersion?: string|null}} settings
+ * @param {{copyDiagnostics?: () => void, about?: () => void, checkForUpdates?: () => void,
  *          sendErrorReport?: () => void, openSettings?: () => void, openDownloadPage?: () => void}} handlers
  * @param {{withAbout?: boolean, withSettings?: boolean}} [options]  the macOS menu bar has About and Settings in the
  *        application menu instead (Cmd+,), so it leaves both out here
@@ -83,59 +90,25 @@ export function settingsItems(settings, handlers, { withAbout = true, withSettin
   const items = withSettings
     ? [{ label: 'Settings...', click: () => handlers.openSettings?.() }]
     : [];
-  if (settings.mode !== 'desktop') {
+  items.push({
+    label: 'Help',
+    submenu: [
+      { label: 'Check for updates...', click: () => handlers.checkForUpdates?.() },
+      { label: 'Send error report...', click: () => handlers.sendErrorReport?.() },
+      {
+        label: settings.copied ? 'Copied' : 'Copy diagnostics',
+        click: () => handlers.copyDiagnostics?.(),
+      },
+      ...(withAbout ? [{ label: `About ${PRODUCT_NAME}`, click: () => handlers.about?.() }] : []),
+    ],
+  });
+  // The notice: only a version number from the update file, in words written here; it opens the download page.
+  if (settings.updateVersion) {
     items.push({
-      label: 'Always on top',
-      type: 'checkbox',
-      checked: Boolean(settings.alwaysOnTop),
-      click: (item) => handlers.setSetting?.('alwaysOnTop', item.checked),
+      label: `Version ${settings.updateVersion} is available`,
+      click: () => handlers.openDownloadPage?.(),
     });
   }
-  items.push(
-    {
-      // Only an installed app may register itself to start at login; a development run never does.
-      label:
-        settings.canLaunchAtLogin === false
-          ? 'Launch at login (installed app only)'
-          : 'Launch at login',
-      type: 'checkbox',
-      checked: Boolean(settings.launchAtLogin),
-      enabled: settings.canLaunchAtLogin !== false,
-      click: (item) => handlers.setSetting?.('launchAtLogin', item.checked),
-    },
-    {
-      label: 'Sound',
-      type: 'checkbox',
-      checked: settings.sound !== false,
-      click: (item) => handlers.setSetting?.('sound', item.checked),
-    },
-    ...whenCoveredItems(settings, handlers),
-    {
-      // The daily check and the notice below; "Check for updates..." works whatever this says. Like the other
-      // preferences here it moves to the Settings window (v0.3 V5).
-      label: 'Tell me about updates',
-      type: 'checkbox',
-      checked: settings.updateCheck !== false,
-      click: (item) => handlers.setSetting?.('updateCheck', item.checked),
-    },
-    { type: 'separator' },
-    // The notice: only a version number from the update file, in words written here; it opens the download page.
-    ...(settings.updateVersion
-      ? [
-          {
-            label: `Version ${settings.updateVersion} is available`,
-            click: () => handlers.openDownloadPage?.(),
-          },
-        ]
-      : []),
-    {
-      label: settings.copied ? 'Copied' : 'Copy diagnostics',
-      click: () => handlers.copyDiagnostics?.(),
-    },
-    { label: 'Check for updates...', click: () => handlers.checkForUpdates?.() },
-    { label: 'Send error report...', click: () => handlers.sendErrorReport?.() },
-  );
-  if (withAbout) items.push({ label: `About ${PRODUCT_NAME}`, click: () => handlers.about?.() });
   return items;
 }
 
@@ -187,6 +160,7 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
     settings.mode === 'desktop'
       ? { label: 'Show in a window', click: () => handlers.setMode('window') }
       : { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
+    soundItem(settings, handlers),
     { type: 'separator' },
     ...settingsItems(settings, handlers),
     { type: 'separator' },
@@ -198,10 +172,10 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
 /**
  * The macOS menu bar: the application menu with About, Hide and Cmd+Q, the Edit menu (copy and paste in the text fields of
  * host windows), a menu named after the scene with the mode
- * switch and the shared settings items, and a Window menu with Cmd+M and Cmd+W. It is visible in window mode, and in desktop
+ * switch, Sound and Help, and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is visible in window mode, and in desktop
  * mode while a host window or box is open (the app is the front app then; otherwise the Dock icon is hidden and it never is). Windows has no menu bar.
  * Electron's default menu is not used, because it carries Reload and Developer Tools.
- * @param {Parameters<typeof settingsItems>[0] & {mode: 'desktop'|'window'}} settings
+ * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof alwaysOnTopItems>[0] & {mode: 'desktop'|'window'}} settings
  * @param {Parameters<typeof settingsItems>[1] & {setMode: (mode: string) => void}} handlers
  * @param {{dev?: boolean, sceneName?: string|null}} [options]  a development run adds a Developer menu; the second
  *        menu is named after the scene (from its scene.json)
@@ -236,13 +210,19 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
         settings.mode === 'desktop'
           ? { label: 'Show in a window', click: () => handlers.setMode('window') }
           : { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
+        soundItem(settings, handlers),
         { type: 'separator' },
         ...settingsItems(settings, handlers, { withAbout: false, withSettings: false }),
       ],
     },
     {
       label: 'Window',
-      submenu: [{ role: 'minimize' }, { role: 'close', label: 'Close Window' }],
+      submenu: [
+        { role: 'minimize' },
+        { role: 'close', label: 'Close Window' },
+        ...(settings.mode === 'desktop' ? [] : [{ type: 'separator' }]),
+        ...alwaysOnTopItems(settings, handlers),
+      ],
     },
   ];
   if (dev) {

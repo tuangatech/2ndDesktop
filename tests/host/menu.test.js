@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  alwaysOnTopItems,
   buildAppMenuTemplate,
   buildTrayTemplate,
   sanitizeSceneMenu,
   sceneSwitchItems,
-  whenCoveredItems,
+  soundItem,
 } from '../../app/main/menu.js';
 import { menuItems, statusLine } from '../../scenes/fishtank/menu.js';
 
@@ -49,15 +50,9 @@ describe('the tray template with the items of the tank', () => {
       'Feed a pellet',
       'Feed everyone',
       'Show in a window',
-      'Settings...',
-      'Launch at login',
       'Sound',
-      'When the desktop is covered',
-      'Tell me about updates',
-      'Copy diagnostics',
-      'Check for updates...',
-      'Send error report...',
-      'About 2ndDesktop',
+      'Settings...',
+      'Help',
       'Quit',
     ]);
   });
@@ -151,128 +146,109 @@ describe('the menu when no fish may eat', () => {
   });
 });
 
-describe('the settings items', () => {
+describe('the host items of the tray (V6d: only Sound is a preference there)', () => {
   const build = (settings, extra = {}) => tray(base, settings, null, { ...handlers(), ...extra });
+  const help = (items) => find(items, 'Help').submenu;
 
-  it('lists Always on top, Launch at login, Sound, Copy diagnostics and About, between the mode switch and Quit', () => {
-    const names = labels(build({ mode: 'window', canLaunchAtLogin: true }));
-    for (const name of [
-      'Always on top',
-      'Launch at login',
-      'Sound',
-      'Copy diagnostics',
-      'About 2ndDesktop',
-    ]) {
-      expect(names).toContain(name);
+  it('has no preference but Sound: they are in the Settings window', () => {
+    for (const mode of ['window', 'desktop']) {
+      const names = labels(build({ mode, canLaunchAtLogin: true }));
+      for (const gone of [
+        'Always on top',
+        'Launch at login',
+        'When the desktop is covered',
+        'Tell me about updates',
+      ]) {
+        expect(names).not.toContain(gone);
+      }
+      expect(names).toContain('Sound');
+      expect(names).toContain('Settings...');
     }
-    expect(names.indexOf('Show on desktop')).toBeLessThan(names.indexOf('Always on top'));
-    expect(names.indexOf('About 2ndDesktop')).toBeLessThan(names.indexOf('Quit'));
   });
 
-  it('has no Always on top in desktop mode', () => {
-    const names = labels(build({ mode: 'desktop' }));
-    expect(names).not.toContain('Always on top');
-    expect(names).toContain('Sound');
+  it('puts Sound with the mode switch, then Settings..., Help and Quit in that order', () => {
+    const names = labels(build({ mode: 'window' }));
+    expect(names.indexOf('Show on desktop') + 1).toBe(names.indexOf('Sound'));
+    expect(names.indexOf('Sound')).toBeLessThan(names.indexOf('Settings...'));
+    expect(names.indexOf('Settings...') + 1).toBe(names.indexOf('Help'));
+    expect(names.indexOf('Help') + 1).toBe(names.indexOf('Quit'));
   });
 
-  it('shows the current values as checkboxes', () => {
-    const items = build({
-      mode: 'window',
-      alwaysOnTop: true,
-      sound: false,
-      launchAtLogin: true,
-      canLaunchAtLogin: true,
-    });
-    expect(find(items, 'Always on top').type).toBe('checkbox');
-    expect(find(items, 'Always on top').checked).toBe(true);
-    expect(find(items, 'Sound').checked).toBe(false);
-    expect(find(items, 'Launch at login').checked).toBe(true);
-  });
-
-  it('has sound on unless it was switched off', () => {
+  it('shows Sound as a checkbox, on unless it was switched off, and sends the new value to setSetting', () => {
     expect(find(build({ mode: 'window' }), 'Sound').checked).toBe(true);
-  });
-
-  it('sends the new value to setSetting', () => {
     const calls = [];
     const items = build(
-      { mode: 'window', canLaunchAtLogin: true },
+      { mode: 'window', sound: false },
       { setSetting: (key, value) => calls.push([key, value]) },
     );
-    find(items, 'Always on top').click({ checked: true });
-    find(items, 'Sound').click({ checked: false });
-    find(items, 'Launch at login').click({ checked: true });
-    expect(calls).toEqual([
-      ['alwaysOnTop', true],
-      ['sound', false],
-      ['launchAtLogin', true],
+    expect(find(items, 'Sound').type).toBe('checkbox');
+    expect(find(items, 'Sound').checked).toBe(false);
+    find(items, 'Sound').click({ checked: true });
+    expect(calls).toEqual([['sound', true]]);
+    expect(soundItem({}, {}).checked).toBe(true);
+  });
+
+  it('opens the Settings window', () => {
+    const open = vi.fn();
+    find(build({ mode: 'window' }, { openSettings: open }), 'Settings...').click();
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it('has a Help submenu: Check for updates..., Send error report..., Copy diagnostics, About', () => {
+    const items = build({ mode: 'window' });
+    expect(help(items).map((i) => i.label)).toEqual([
+      'Check for updates...',
+      'Send error report...',
+      'Copy diagnostics',
+      'About 2ndDesktop',
     ]);
   });
 
-  it('has "Tell me about updates" on unless it was switched off, and sends the new value to setSetting', () => {
-    expect(find(build({ mode: 'window' }), 'Tell me about updates').checked).toBe(true);
+  it('calls the handlers of Help', () => {
     const calls = [];
     const items = build(
-      { mode: 'window', updateCheck: false },
-      { setSetting: (key, value) => calls.push([key, value]) },
+      { mode: 'window' },
+      {
+        checkForUpdates: () => calls.push('check'),
+        sendErrorReport: () => calls.push('send'),
+        copyDiagnostics: () => calls.push('copy'),
+        about: () => calls.push('about'),
+      },
     );
-    expect(find(items, 'Tell me about updates').checked).toBe(false);
-    find(items, 'Tell me about updates').click({ checked: true });
-    expect(calls).toEqual([['updateCheck', true]]);
+    for (const item of help(items)) item.click();
+    expect(calls).toEqual(['check', 'send', 'copy', 'about']);
   });
 
-  it('has "Check for updates..." above About, and no notice while nothing newer is known', () => {
-    const check = vi.fn();
-    const items = build({ mode: 'window' }, { checkForUpdates: check });
-    find(items, 'Check for updates...').click();
-    expect(check).toHaveBeenCalledOnce();
-    const names = labels(items);
-    expect(names.indexOf('Check for updates...')).toBeLessThan(names.indexOf('About 2ndDesktop'));
-    expect(names.some((name) => /is available/.test(name))).toBe(false);
+  it('says Copied for a moment after Copy diagnostics', () => {
+    const names = help(build({ mode: 'window', copied: true })).map((i) => i.label);
+    expect(names).toContain('Copied');
+    expect(names).not.toContain('Copy diagnostics');
   });
 
-  it('has "Send error report..." that calls its handler', () => {
-    const send = vi.fn();
-    const items = build({ mode: 'window' }, { sendErrorReport: send });
-    find(items, 'Send error report...').click();
-    expect(send).toHaveBeenCalledOnce();
-  });
-
-  it('shows "Version x is available" only with a version, in words written here, and opens the download page', () => {
+  it('shows "Version x is available" only with a version, in words written here, after Help, and opens the download page', () => {
+    expect(labels(build({ mode: 'window' })).some((name) => /is available/.test(name))).toBe(false);
     const open = vi.fn();
     const items = build({ mode: 'window', updateVersion: '0.4.0' }, { openDownloadPage: open });
     find(items, 'Version 0.4.0 is available').click();
     expect(open).toHaveBeenCalledOnce();
     const names = labels(items);
-    expect(names.indexOf('Version 0.4.0 is available')).toBeLessThan(
-      names.indexOf('Copy diagnostics'),
-    );
+    expect(names.indexOf('Version 0.4.0 is available')).toBe(names.indexOf('Help') + 1);
     expect(names.indexOf('Version 0.4.0 is available')).toBeLessThan(names.indexOf('Quit'));
   });
+});
 
-  it('greys Launch at login in a development run (only an installed app registers itself)', () => {
-    const item = build({ mode: 'window', canLaunchAtLogin: false }).find((i) =>
-      i.label?.startsWith('Launch at login'),
-    );
-    expect(item.enabled).toBe(false);
-    expect(item.label).toContain('installed app only');
+describe('Always on top (the Window menu of the macOS menu bar, window mode only)', () => {
+  it('is a checkbox in window mode, with the stored value, and sends the new value to setSetting', () => {
+    const setSetting = vi.fn();
+    const [item] = alwaysOnTopItems({ mode: 'window', alwaysOnTop: true }, { setSetting });
+    expect([item.label, item.type, item.checked]).toEqual(['Always on top', 'checkbox', true]);
+    item.click({ checked: false });
+    expect(setSetting).toHaveBeenCalledWith('alwaysOnTop', false);
+    expect(alwaysOnTopItems({ mode: 'window' }, {})[0].checked).toBe(false);
   });
 
-  it('says Copied for a moment after Copy diagnostics', () => {
-    const names = labels(build({ mode: 'window', copied: true }));
-    expect(names).toContain('Copied');
-    expect(names).not.toContain('Copy diagnostics');
-  });
-
-  it('calls the handlers for Copy diagnostics and About', () => {
-    const calls = [];
-    const items = build(
-      { mode: 'window' },
-      { copyDiagnostics: () => calls.push('copy'), about: () => calls.push('about') },
-    );
-    find(items, 'Copy diagnostics').click();
-    find(items, 'About 2ndDesktop').click();
-    expect(calls).toEqual(['copy', 'about']);
+  it('is not there in desktop mode, where there is no window to raise', () => {
+    expect(alwaysOnTopItems({ mode: 'desktop' }, {})).toEqual([]);
   });
 });
 
@@ -316,24 +292,43 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
     ]);
   });
 
-  it('gives the Window menu Minimize and Close (Cmd+M and Cmd+W come from the roles)', () => {
-    expect(menu(app(), 'Window').map((i) => i.role)).toEqual(['minimize', 'close']);
+  it('gives the Window menu Minimize and Close (Cmd+M and Cmd+W come from the roles), and in window mode Always on top', () => {
+    const window = menu(app(), 'Window');
+    expect(window.map((i) => i.role ?? i.label ?? i.type)).toEqual([
+      'minimize',
+      'close',
+      'separator',
+      'Always on top',
+    ]);
+    expect(find(window, 'Always on top').type).toBe('checkbox');
+    // The desktop has no window to raise: nothing there, and no separator left over.
+    expect(menu(app({ mode: 'desktop' }), 'Window').map((i) => i.role)).toEqual([
+      'minimize',
+      'close',
+    ]);
   });
 
-  it('puts the mode switch and the shared settings in the scene menu, with About only once', () => {
+  it('sends Always on top from the Window menu to setSetting', () => {
+    const setSetting = vi.fn();
+    const window = menu(app({ mode: 'window' }, { setSetting }), 'Window');
+    find(window, 'Always on top').click({ checked: true });
+    expect(setSetting).toHaveBeenCalledWith('alwaysOnTop', true);
+  });
+
+  it('puts the mode switch, Sound and Help in the scene menu, with About only once (in the application menu)', () => {
     const items = menu(app({ mode: 'window', sound: true }), 'Scene');
-    const names = labels(items);
-    expect(names).toEqual([
-      'Show on desktop',
-      'Always on top',
-      'Launch at login',
-      'Sound',
-      'Tell me about updates',
-      'Copy diagnostics',
+    expect(labels(items)).toEqual(['Show on desktop', 'Sound', 'Help']);
+    expect(find(items, 'Help').submenu.map((i) => i.label)).toEqual([
       'Check for updates...',
       'Send error report...',
+      'Copy diagnostics',
     ]);
     expect(labels(menu(app({ mode: 'desktop' }), 'Scene'))[0]).toBe('Show in a window');
+    // No preference but Sound in the menu bar's scene menu; Always on top is in the Window menu.
+    const all = labels(items);
+    for (const gone of ['Always on top', 'Launch at login', 'Tell me about updates']) {
+      expect(all).not.toContain(gone);
+    }
   });
 
   it('calls the handlers', () => {
@@ -348,7 +343,7 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
     );
     find(menu(template, '2ndDesktop'), 'About 2ndDesktop').click();
     find(menu(template, 'Scene'), 'Show on desktop').click();
-    find(menu(template, 'Scene'), 'Copy diagnostics').click();
+    find(find(menu(template, 'Scene'), 'Help').submenu, 'Copy diagnostics').click();
     expect(calls).toEqual(['about', 'desktop', 'copy']);
   });
 
@@ -463,46 +458,5 @@ describe('the Scenes submenu (work package 7.4)', () => {
     expect(names.indexOf('Scenes')).toBeLessThan(names.indexOf('Show on desktop'));
     const bar = buildAppMenuTemplate(settings, { setMode: vi.fn() });
     expect(labels(bar.find((m) => m.label === 'Scene').submenu)[0]).toBe('Scenes');
-  });
-});
-
-describe('the submenu "When the desktop is covered" (work package 7.5)', () => {
-  const desktop = { mode: 'desktop' };
-
-  it('is only there in desktop mode, the only mode with a cover check', () => {
-    expect(whenCoveredItems({ mode: 'window' }, {})).toEqual([]);
-    expect(labels(tray(base, { mode: 'window' }, null, handlers()))).not.toContain(
-      'When the desktop is covered',
-    );
-    expect(labels(tray(base, desktop, null, handlers()))).toContain('When the desktop is covered');
-  });
-
-  it('has the three words as radio items, with "Always pause" checked when nothing is stored', () => {
-    for (const whenCovered of [undefined, 'sometimes']) {
-      const [item] = whenCoveredItems({ ...desktop, whenCovered }, {});
-      expect(item.label).toBe('When the desktop is covered');
-      expect(item.submenu.map((i) => [i.label, i.type, i.checked])).toEqual([
-        ['Always pause', 'radio', true],
-        ['Pause on battery only', 'radio', false],
-        ['Never pause', 'radio', false],
-      ]);
-    }
-  });
-
-  it('checks the stored word, and sends the chosen word to the handler', () => {
-    const setWhenCovered = vi.fn();
-    const [item] = whenCoveredItems({ ...desktop, whenCovered: 'never' }, { setWhenCovered });
-    expect(item.submenu.map((i) => i.checked)).toEqual([false, false, true]);
-    item.submenu[1].click();
-    expect(setWhenCovered).toHaveBeenCalledWith('auto');
-  });
-
-  it('sits after Sound in the tray menu and in the scene menu of the macOS menu bar', () => {
-    const names = labels(tray(base, desktop, null, handlers()));
-    expect(names.indexOf('When the desktop is covered')).toBe(names.indexOf('Sound') + 1);
-    const bar = buildAppMenuTemplate(desktop, { setMode: vi.fn() });
-    const scene = labels(bar.find((m) => m.label === 'Scene').submenu);
-    expect(scene).toContain('When the desktop is covered');
-    expect(scene.indexOf('When the desktop is covered')).toBe(scene.indexOf('Sound') + 1);
   });
 });

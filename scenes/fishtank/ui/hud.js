@@ -11,7 +11,7 @@ const MARKUP = `
   <div id="toast" role="status"></div>
   <div id="hint" role="note">
     Click food to collect it, then click the water to feed. Find the fish icon in your tray
-    (menu bar) to move the tank onto your desktop. Turn on Launch at login to keep it there.
+    (menu bar) to move the tank onto your desktop. Turn on Launch at login in Settings (the tray menu) to keep it there.
   </div>
 `;
 

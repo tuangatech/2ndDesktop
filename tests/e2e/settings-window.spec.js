@@ -46,17 +46,14 @@ test('a change in the window applies at once, is saved, and shows in the tray', 
     await page.getByLabel('Always on top').check();
     await expect.poll(() => savedSettings(run).alwaysOnTop).toBe(true);
 
+    // Sound stays in the tray and shows the change; Always on top is in the window only (V6d: the Window menu of the macOS
+    // menu bar has it too, and that menu is built on the Mac only).
     const items = await run.app.evaluate(async () =>
       (await globalThis.__desktop2Test.menuTemplate())
         .filter((item) => item.label === 'Sound' || item.label === 'Always on top')
         .map((item) => [item.label, item.checked]),
     );
-    expect(items).toEqual(
-      expect.arrayContaining([
-        ['Sound', false],
-        ['Always on top', true],
-      ]),
-    );
+    expect(items).toEqual([['Sound', false]]);
   } finally {
     await run.close();
   }
