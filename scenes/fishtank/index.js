@@ -35,6 +35,11 @@ export default async function create(host) {
   if (host.sound) scene.sound = host.sound;
   defineSounds(host.sound);
 
+  // The player's preferences from "This scene" in Settings (scene.json `options`, saved by the host, not in the tank's
+  // record). They change how the tank looks, never a game number. This is `host.settings.options`, not `host.options`
+  // (the measurement switches below). The host's tests build hosts without `settings`, so it may be missing.
+  scene.setBubbles(host.settings?.options?.bubbles);
+
   // Measurements only (DESKTOP2_SCENE_OPTIONS='{"fish":8}'): a tank of mixed species and stages that is never saved.
   const fishCount = host.options?.fish ?? 0;
   if (fishCount) {
@@ -108,6 +113,10 @@ export default async function create(host) {
     },
     menuItems: () => menuItems(scene.getSummary()),
     onMenu: (id) => actions[id]?.(),
+    // The player changed a choice in Settings (a value the host has checked); an id this scene does not know is ignored.
+    onOption: (id, value) => {
+      if (id === 'bubbles') scene.setBubbles(value);
+    },
     serialize: () => repository.getState(),
     dispose: () => scene.destroy(),
     // For tests and measurements (`window.__scene` with `?debug=1`): the tank's own objects.

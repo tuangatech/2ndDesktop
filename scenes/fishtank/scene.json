@@ -5,5 +5,19 @@
   "author": "Fish Tank",
   "license": { "code": "MIT", "art": "MIT" },
   "schema": 1,
-  "atlas": "fishtank"
+  "atlas": "fishtank",
+  "options": [
+    {
+      "id": "bubbles",
+      "type": "choice",
+      "label": "Bubbles",
+      "description": "Rising from the rocks and corals.",
+      "values": [
+        { "value": "normal", "label": "Normal" },
+        { "value": "fewer", "label": "Fewer" },
+        { "value": "off", "label": "Off" }
+      ],
+      "default": "normal"
+    }
+  ]
 }

@@ -276,11 +276,34 @@ test('the window cannot make the host keep a value that does not fit the manifes
 test('a scene with no options says so, and the section follows a scene switch', async () => {
   const ctx = await start();
   try {
-    await ctx.run.app.evaluate(() => globalThis.__desktop2Test.switchScene('fishtank'));
+    await ctx.run.app.evaluate(() => globalThis.__desktop2Test.switchScene('plain'));
     await expect(ctx.settings.getByText('This scene has no options.')).toBeVisible({
       timeout: 15_000,
     });
     await expect(ctx.settings.getByRole('button', { name: 'Reset to defaults' })).toHaveCount(0);
+  } finally {
+    await finish(ctx);
+  }
+});
+
+test('the fish tank has the Bubbles choice: it applies at once and "Reset to defaults" brings Normal back', async () => {
+  const ctx = await start({ activeScene: 'fishtank' });
+  try {
+    const { settings } = ctx;
+    const level = () => ctx.run.page.evaluate(() => window.__scene.scene.bubbles.level);
+    await expect(settings.getByText('This scene has no options.')).toHaveCount(0);
+    await expect(settings.getByText('Rising from the rocks and corals.')).toBeVisible();
+    await expect(key(ctx, 'opt-bubbles-normal')).toBeChecked();
+    expect(await level()).toBe(1);
+    await key(ctx, 'opt-bubbles-off').check();
+    await expect.poll(level).toBe(0);
+    await expect(marks(ctx)).toHaveCount(1);
+    expect(saved(ctx)).toEqual({ fishtank: { bubbles: 'off' } });
+    await settings.getByRole('button', { name: 'Reset to defaults' }).click();
+    await expect(marks(ctx)).toHaveCount(0);
+    await expect(key(ctx, 'opt-bubbles-normal')).toBeChecked();
+    await expect.poll(level).toBe(1);
+    expect(saved(ctx)).toBeUndefined();
   } finally {
     await finish(ctx);
   }
