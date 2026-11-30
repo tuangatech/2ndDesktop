@@ -118,8 +118,17 @@ test('a text that is typed is kept after a short pause, without leaving the box 
     const box = key(ctx, 'opt-greeting');
     await box.click();
     await box.pressSequentially('Good morning ', { delay: 20 });
-    await expect.poll(() => heard(ctx)).toEqual([['greeting', 'Good morning']]); // the host keeps it trimmed
-    expect(saved(ctx).empty.greeting).toBe('Good morning');
+    // The box sends after 400 ms without a key. A runner that stalls for longer in the middle of the typing makes the host
+    // hear a part of the word first ("Goo"), which is what it should do; so the test reads the last thing heard, and every
+    // earlier one must be a start of the text.
+    await expect
+      .poll(() => heard(ctx).then((all) => all.at(-1)))
+      .toEqual(['greeting', 'Good morning']); // the host keeps it trimmed
+    for (const [id, value] of await heard(ctx)) {
+      expect(id).toBe('greeting');
+      expect('Good morning'.startsWith(value)).toBe(true);
+    }
+    await expect.poll(() => saved(ctx).empty.greeting).toBe('Good morning');
     // The box was not drawn again under the typing: it still has the focus and the text as typed.
     await expect(box).toBeFocused();
     await expect(box).toHaveValue('Good morning ');
