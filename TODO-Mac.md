@@ -71,6 +71,10 @@ The test "records an error of the page" waited with `app.app.evaluate(() => true
 
 The season, the weather and the temperature can be pinned for the session: `host.world.preview` in the page (`set`, `clear`, `active`; a snapshot says `source: "preview"`), and the Try it group of the section "This scene" for a scene that declares `weather@1` (the farm house): a menu each and "Stop trying", one new bridge call (`setWorldPreview`), the main process holding the pin (`app/main/world-preview.js`, never saved). The farm house's tray items "Preview season" and "Preview weather" and `host.world.look` are gone; the scene dips into a change of the preview. Please check on the Mac: (1) `npm run verify` (the refit gate `scenes/farmhouse/tests/refit-gate.test.js` must give the same numbers; only the way it calls `slowAt` changed); (2) the real Settings window with the farm house, light and dark: the three menus by keyboard, Stop trying, the pin outliving the window and a scene switch; (3) the dip on the real farm house when a pin changes, and that nothing is pinned after a restart; (4) the main process's own copy of the rules (`world-preview.js`) against the page's (`app/page/world/preview.js`): is there a gap a hostile page could use? The second half (the dev kit's World panel with the place) is the next PR.
 
+### W-120: review PR 143 (`world-panel`): V6b second half, the dev kit's World panel with the place preview (stacked on PR 142)
+
+The dev kit (`npm run dev:scene -- farmhouse`) gets a World panel: Season (live, the four seasons, the twelve months), Weather, Temperature and Place (the default place, Reykjavik, London, Singapore, Sydney, Cape Town) and "clear the world", all through `host.world.preview`. The place is a new field that only a development window has: the page gives `createWorld` a `pinPlace` function when `DESKTOP2_DEV=1` in window mode, and it moves `host.place` (`source: "preview"`), so the season, the weather and the length of the day follow it; the clock is not moved. The Settings window's pins are now applied as a difference, so they do not wipe the kit's. The kit does not draw the manifest `options` (Settings does); said in the docs. **The base of PR 143 is the branch of PR 142 (stacked); 142 merges first.** Please check on the Mac: (1) `npm run verify`; (2) the panel in the real dev window of the farm house, light and dark: each menu by keyboard, Sydney in January is summer, "clear the world", and the panel following a change made in Settings "Try it"; (3) that nothing of the panel or `pinPlace` exists in a normal run or in desktop mode (`pinPlace` is `null` there; `set({ place })` throws); (4) a place that is far from the computer's time zone (Singapore, Sydney) and the sun: the day length follows the latitude and the clock does not move, as DEC-64 says.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -189,4 +193,4 @@ The season, the weather and the temperature can be pinned for the session: `host
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-119 (M ids are the Mac's).
+Highest ids used: W-120 (M ids are the Mac's).
