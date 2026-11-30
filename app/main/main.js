@@ -18,6 +18,7 @@ import path from 'node:path';
 import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
+import { createHostWindows } from './host-windows.js';
 import { devSwitchesAllowed, removeDevSwitches } from './dev-switches.js';
 import {
   buildText,
@@ -421,6 +422,25 @@ async function copyDiagnostics() {
   setTimeout(refreshAppMenu, 5100).unref();
 }
 
+// Every host window and host dialog (About, the box of "Check for updates...", later Settings and the error report)
+// opens and closes through this one helper (app/main/host-windows.js). On a Mac in desktop mode there is no Dock icon,
+// so a window opened from the tray does not take the keyboard unless the app is raised first, and closing it leaves no
+// app active: the app is hidden then, so that the program the player was in is the front one again. `app.hide()` hides
+// the scene's desktop window too, so it is shown again at once (without taking the focus), and the Dock icon the
+// raising may have brought back is put away again.
+const hostWindows = createHostWindows({
+  platform: process.platform,
+  mode: () => controller?.getMode(),
+  raiseApp: () => app.focus({ steal: true }),
+  giveBackFront: () => {
+    app.hide();
+    const scene = controller?.getWindow();
+    if (scene && !scene.isDestroyed()) scene.showInactive();
+    controller?.hideDock();
+  },
+  log,
+});
+
 // The update check (app/main/update-check.js, docs/platform/03 section 3.5): the one address is a constant there. The
 // variable below is for a run from source and the test build only (an installed release removes every DESKTOP2_ one).
 // The request goes through a session of its own (in memory, no cookies kept) that lets this one address through and
@@ -459,16 +479,18 @@ async function checkForUpdates() {
   try {
     const result = await updates.checkNow();
     const answer = answerFor(result, app.getVersion());
-    const { response } = await dialog.showMessageBox({
-      type: 'info',
-      title: PRODUCT_NAME,
-      message: answer.message,
-      detail: answer.detail,
-      buttons: answer.buttons,
-      defaultId: 0,
-      cancelId: answer.buttons.length - 1,
-      noLink: true,
-    });
+    const { response } = await hostWindows.dialog(() =>
+      dialog.showMessageBox({
+        type: 'info',
+        title: PRODUCT_NAME,
+        message: answer.message,
+        detail: answer.detail,
+        buttons: answer.buttons,
+        defaultId: 0,
+        cancelId: answer.buttons.length - 1,
+        noLink: true,
+      }),
+    );
     if (result.status === 'newer' && response === 0) openDownloadPage();
   } finally {
     checkingForUpdates = false;
@@ -478,15 +500,12 @@ async function checkForUpdates() {
 // Wide enough that no paragraph ends with a single word on a line of its own (at 520 the Mac font left "app." alone).
 const ABOUT_WIDTH = 560;
 
-// One About window at a time (a second request brings it forward). Its page is built by about.js.
-let aboutWindow = null;
-
+// One About window at a time (a second request brings it forward: `hostWindows.open`). Its page is built by about.js.
 function showAbout() {
-  if (aboutWindow && !aboutWindow.isDestroyed()) {
-    aboutWindow.show();
-    aboutWindow.focus();
-    return;
-  }
+  const { win, isNew } = hostWindows.open('about', makeAboutWindow, { escapeCloses: true });
+  if (!isNew) return;
+  const icon = nativeImage.createFromPath(appIconPath);
+  const dark = nativeTheme.shouldUseDarkColors;
   // For the player: what this is, the licenses, where the save is. How the menus work is in the first-launch hint.
   const paragraphs = [
     'Your desktop, alive, and quiet about it.',
@@ -499,9 +518,30 @@ function showAbout() {
       appData: app.getPath('appData'),
     })}`,
   ];
+  // The window is as high as the text: measured once the page is drawn, then shown.
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      const height = await win.webContents.executeJavaScript('document.body.scrollHeight');
+      if (!win.isDestroyed()) win.setContentSize(ABOUT_WIDTH, Math.ceil(height));
+    } catch {
+      // Keep the default height.
+    }
+    hostWindows.present(win);
+  });
+  const html = aboutHtml({
+    name: PRODUCT_NAME,
+    version: app.getVersion(),
+    iconUrl: icon.resize({ width: 128 }).toDataURL(),
+    paragraphs,
+    dark,
+  });
+  win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+}
+
+function makeAboutWindow() {
   const icon = nativeImage.createFromPath(appIconPath);
   const dark = nativeTheme.shouldUseDarkColors;
-  const win = new BrowserWindow({
+  return new BrowserWindow({
     width: ABOUT_WIDTH,
     height: 360,
     useContentSize: true,
@@ -517,31 +557,6 @@ function showAbout() {
     backgroundColor: dark ? '#1e1e1e' : '#ffffff',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
-  aboutWindow = win;
-  win.on('closed', () => {
-    aboutWindow = null;
-  });
-  win.webContents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && input.key === 'Escape') win.close();
-  });
-  // The window is as high as the text: measured once the page is drawn, then shown.
-  win.webContents.once('did-finish-load', async () => {
-    try {
-      const height = await win.webContents.executeJavaScript('document.body.scrollHeight');
-      if (!win.isDestroyed()) win.setContentSize(ABOUT_WIDTH, Math.ceil(height));
-    } catch {
-      // Keep the default height.
-    }
-    if (!win.isDestroyed()) win.show();
-  });
-  const html = aboutHtml({
-    name: PRODUCT_NAME,
-    version: app.getVersion(),
-    iconUrl: icon.resize({ width: 128 }).toDataURL(),
-    paragraphs,
-    dark,
-  });
-  win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
 }
 
 // The scene switch (docs/platform/01 section 4): the old page saves, main writes the records, the choice goes to
@@ -616,6 +631,7 @@ if (process.env.DESKTOP2_TEST === '1') {
     switchScene,
     setWhenCovered,
     menuTemplate: () => buildMenuTemplate(),
+    about: showAbout,
   };
 }
 

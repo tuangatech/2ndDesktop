@@ -192,9 +192,10 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
 }
 
 /**
- * The macOS menu bar: the application menu with About, Hide and Cmd+Q, a menu named after the scene with the mode
- * switch and the shared settings items, and a Window menu with Cmd+M and Cmd+W. It is only visible in window mode
- * (in desktop mode the Dock icon is hidden and the app is never the front app). Windows has no menu bar.
+ * The macOS menu bar: the application menu with About, Hide and Cmd+Q, the Edit menu (copy and paste in the text fields of
+ * host windows), a menu named after the scene with the mode
+ * switch and the shared settings items, and a Window menu with Cmd+M and Cmd+W. It is visible in window mode, and in desktop
+ * mode while a host window or box is open (the app is the front app then; otherwise the Dock icon is hidden and it never is). Windows has no menu bar.
  * Electron's default menu is not used, because it carries Reload and Developer Tools.
  * @param {Parameters<typeof settingsItems>[0] & {mode: 'desktop'|'window'}} settings
  * @param {Parameters<typeof settingsItems>[1] & {setMode: (mode: string) => void}} handlers
@@ -215,6 +216,9 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
         { role: 'quit', label: `Quit ${PRODUCT_NAME}` },
       ],
     },
+    // Without an Edit menu Cmd+C, Cmd+V, Cmd+X, Cmd+A and Cmd+Z do nothing in a text field of a host window (a typed
+    // city, "What happened?"). The menu bar is the app's while such a window is in front, in desktop mode too.
+    { role: 'editMenu' },
     {
       label: sceneName ?? 'Scene',
       submenu: [

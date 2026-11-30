@@ -603,6 +603,8 @@ export function createDesktopController({
     applyAlwaysOnTop,
     getMode: () => mode,
     getWindow: () => win,
+    /** Puts the Dock icon away again (macOS, desktop mode): the host-window helper asks after it hid the app. */
+    hideDock: () => hideDock(),
     isSwitching: () => switching,
     /**
      * Loads the page of the current window again, for a scene switch (docs/platform/01 section 4). The window, and on the

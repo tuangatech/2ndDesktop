@@ -272,13 +272,22 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
     buildAppMenuTemplate(settings, { setMode: vi.fn(), ...handlers }, options);
   const menu = (template, name) => template.find((m) => m.label === name).submenu;
 
-  it('has the application, scene and Window menus, and nothing else', () => {
-    expect(app().map((m) => m.label)).toEqual(['2ndDesktop', 'Scene', 'Window']);
-    expect(app(undefined, {}, { sceneName: 'Tank' }).map((m) => m.label)).toEqual([
+  it('has the application, Edit, scene and Window menus, and nothing else', () => {
+    // The Edit menu is a role (its items and Cmd+C, Cmd+V, Cmd+X, Cmd+A, Cmd+Z come from the system), so it has no label.
+    const names = (template) => template.map((m) => m.role ?? m.label);
+    expect(names(app())).toEqual(['2ndDesktop', 'editMenu', 'Scene', 'Window']);
+    expect(names(app(undefined, {}, { sceneName: 'Tank' }))).toEqual([
       '2ndDesktop',
+      'editMenu',
       'Tank',
       'Window',
     ]);
+  });
+
+  it('has the Edit menu in every mode, so paste works in a text field of a host window', () => {
+    for (const mode of ['window', 'desktop']) {
+      expect(app({ mode }).some((m) => m.role === 'editMenu')).toBe(true);
+    }
   });
 
   it('gives the application menu About, Hide and Quit (Cmd+Q comes from the quit role)', () => {
