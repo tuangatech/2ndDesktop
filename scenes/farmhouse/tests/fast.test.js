@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FAST_DAYS_PER_DAY, fastDate, fastElapsed, monthOf } from '../game/fast.js';
-import { seasonAt, worldFor } from './world-helpers.js';
-import { motionAt, slowAt } from '../game/view.js';
+import { seasonAt, slowAt, worldFor } from './world-helpers.js';
+import { motionAt } from '../game/view.js';
 import { createTime } from '../../../app/page/time.js';
 
 const HOUR = 3_600_000;

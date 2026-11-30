@@ -18,7 +18,13 @@ import path from 'node:path';
 import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
 import { errorReportHtml } from './error-report-page.js';
-import { applySetting, checkAnswer, sceneView, settingsView } from './settings-window.js';
+import {
+  applySetting,
+  checkAnswer,
+  sceneView,
+  settingsView,
+  worldView,
+} from './settings-window.js';
 import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindows } from './host-windows.js';
@@ -42,6 +48,7 @@ import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState } from './scene-options.js';
+import { createWorldPreviewState } from './world-preview.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -361,10 +368,23 @@ function pageSettings() {
   return {
     sound: readSettings().sound,
     options: sceneOptions.values(chosenScene(), { live: true }),
+    worldPreview: worldPreview.get(),
   };
 }
 function pushSettingsToPage() {
   controller?.getWindow()?.webContents.send('settings:changed', pageSettings());
+}
+
+// The season, weather and temperature a player pins in "Try it" (V6b): kept for the session, whatever scene runs, and given to
+// the page, which pins them on `host.world.preview`. Never saved.
+const worldPreview = createWorldPreviewState();
+function changeWorldPreview(patch) {
+  const result = patch === null ? worldPreview.clear() : worldPreview.change(patch);
+  if (result.ok && result.changed) {
+    pushSettingsToPage();
+    pushSettingsState();
+  }
+  return result.ok;
 }
 
 // A change of one option of the running scene, asked by the Settings window (V6, the section "This scene") or a test:
@@ -747,6 +767,9 @@ const dataFolderText = () =>
     home: os.homedir(),
     appData: app.getPath('appData'),
   });
+/** Whether a scene reads the world: it declares the `weather@1` data kind (DEC-94). */
+const readsWorld = (id) =>
+  Boolean(sceneList.find((item) => item.id === id)?.capabilities?.data?.includes?.('weather@1'));
 function settingsState() {
   const settings = readSettings();
   const scene = chosenScene();
@@ -756,6 +779,7 @@ function settingsState() {
       sceneOptions.describe(scene),
       sceneOptions.values(scene),
     ),
+    world: worldView(readsWorld(scene), worldPreview.get()),
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),
@@ -836,6 +860,13 @@ ipcMain.handle('settings-window:set', (event, key, value) => {
 ipcMain.handle('settings-window:scene-option', async (event, id, value) => {
   if (!fromSettings(event)) return null;
   if (typeof id === 'string') await changeSceneOption(id, value);
+  return settingsState();
+});
+// The "Try it" world group: a patch of the season, the weather and the temperature (a field set to null is let go), or null
+// to let go of all of it. `changeWorldPreview` checks it; what does not fit changes nothing.
+ipcMain.handle('settings-window:world', (event, patch) => {
+  if (!fromSettings(event)) return null;
+  changeWorldPreview(patch);
   return settingsState();
 });
 ipcMain.handle('settings-window:scene-reset', async (event) => {
@@ -944,6 +975,7 @@ if (process.env.DESKTOP2_TEST === '1') {
     setWhenCovered,
     changeSceneOption,
     resetSceneOptions,
+    changeWorldPreview,
     menuTemplate: () => buildMenuTemplate(),
     about: showAbout,
     errorReport: showErrorReport,
@@ -1106,6 +1138,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:get', (event) => ({
     sound: readSettings().sound,
     options: sceneOptions.values(sceneOf.get(event.sender) ?? chosenScene()),
+    worldPreview: worldPreview.get(),
   }));
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
   // carries an id, so a scene reaches only its own record.

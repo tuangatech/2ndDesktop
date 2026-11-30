@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
-import { motionAt, slowAt } from '../game/view.js';
-import { worldFor } from './world-helpers.js';
+import { motionAt } from '../game/view.js';
+import { slowAt, worldFor } from './world-helpers.js';
 
 const MIN = 60_000;
 const NY = 'America/New_York';

@@ -206,6 +206,7 @@ test('the page can ask for nothing but its own few things', async () => {
       'sendErrorReport',
       'set',
       'setSceneOption',
+      'setWorldPreview',
     ]);
     // A key that is not a setting of this window changes nothing and gets the state back.
     const before = savedSettings(run);

@@ -11,8 +11,9 @@
 
 import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
+import { checkPreview, previewDay } from './world/preview.js';
 import { seasonOf } from './world/season.js';
-import { lookOf, simulatedWeather, snowCoverAt } from './world/weather.js';
+import { previewedWeather, simulatedWeather, snowCoverAt } from './world/weather.js';
 
 const MIN = 60_000;
 const HOUR = 3_600_000;
@@ -23,11 +24,13 @@ const DAY = 86_400_000;
  * @property {number} ms  the moment
  * @property {{year: number, month: number, day: number, hour: number, minute: number, minuteOfDay: number,
  *             weekday: number, dayOfYear: number}} local  the computer's wall clock then (`host.time.parts`)
- * @property {{name: string, day: number, position: number, south: boolean}} season  `day` is the northern day, an exact integer
+ * @property {{name: string, day: number, position: number, south: boolean, dayOfYear: number}} season  `day` is the northern day,
+ *           an exact integer; `dayOfYear` is the calendar day the season was worked out for (the clock's, or a calendar of its
+ *           own's, or a preview's)
  * @property {object} daylight  `{phase, polar, nightness, sunrise, noon, sunset, dayLengthMinutes}`
  * @property {object} weather  the farm house's amounts (0 to 1: `cloud`, `precipitation`, `fog`, `wind`, `snowShare`,
  *           `temperature`, `storminess`), the units of `weather@1` (`precipMmH`, `windMs`, `windDeg`, `tempC`), the `kind`
- *           and the `source` (`live` or `simulated`; `preview` comes with the previews)
+ *           and the `source` (`live`, `simulated` or `preview`)
  * @property {number} snowCover  0 to 1
  * @property {{highC: number, lowC: number, kind: string}} today  the highest and lowest temperature of the computer's local
  *           day and the kind of weather at its noon: what people dress for
@@ -67,9 +70,12 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
   let lastNowMs = null;
   let lastNowRows = null;
   let lastNowPlace = null;
+  let lastNowPreview = null;
   let lastToday = null;
   let lastTodayKey = null;
   let lastTodayRows = null;
+  // What a player or the dev kit pins for the session (`preview`): a frozen object, new at every change, or null.
+  let pinned = null;
 
   /** The weather at `ms`: live where the table covers it and no calendar of its own is asked for, simulated elsewhere. */
   function weatherFor(ms, parts, when, latitude, season, rows, own) {
@@ -122,14 +128,23 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
    * @returns {Snapshot}
    */
   function at(ms, options = {}) {
-    const own = options.dayOfYear !== undefined;
     const parts = time.parts(ms);
     const latitude = place.get().latitude;
-    const dayOfYear = own ? options.dayOfYear : parts.dayOfYear;
+    // A previewed season beats a calendar of its own (the farm house's Fast mode), as the tray preview did.
+    const ownDay =
+      pinned?.season === undefined ? options.dayOfYear : previewDay(pinned.season, latitude);
+    const own = ownDay !== undefined;
+    const dayOfYear = own ? ownDay : parts.dayOfYear;
     const when = { dayIndex: dayIndexOf(parts), dayOfYear, minuteOfDay: parts.minuteOfDay };
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
-    const weather = weatherFor(ms, parts, when, latitude, season, rows, own);
+    let weather = weatherFor(ms, parts, when, latitude, season, rows, own);
+    let snowCover = snowCoverAt(seed, when, latitude);
+    if (pinned) {
+      weather = previewedWeather(weather, pinned, seed, when);
+      // A previewed snowfall also puts snow on the ground, so the picture shows it.
+      if (pinned.kind === 'snow') snowCover = Math.max(snowCover, 0.5);
+    }
     const snapshot = {
       ms,
       local: {
@@ -142,10 +157,10 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
         weekday: parts.weekday,
         dayOfYear: parts.dayOfYear,
       },
-      season,
+      season: { ...season, dayOfYear },
       daylight: daylightOf(ms, time.sun(ms), time.nightness(ms)),
       weather,
-      snowCover: snowCoverAt(seed, when, latitude),
+      snowCover,
     };
     // `today` takes a day of hours to work out (a time zone lookup for each), so it is made the first time a scene reads it:
     // the farm house never does, and a frame that asks for `now()` pays nothing for it.
@@ -158,21 +173,54 @@ export function createWorld({ clock, time, place, seed, table = () => null }) {
     return Object.freeze(snapshot);
   }
 
+  /**
+   * The session-only override behind the Settings "Try it" and the dev kit's World panel (section 10.2): the season (a name, a
+   * month or a day of the year), the weather (a kind) and the temperature. Not saved. A snapshot made under it says
+   * `source: "preview"`; `clear()` returns the live or simulated world.
+   */
+  const preview = {
+    /** Pins parts of the world; a field set to `null` is let go. A value that does not fit throws and changes nothing. */
+    set(patch) {
+      const checked = checkPreview(patch);
+      if (!checked.ok) throw new TypeError(checked.reason);
+      const next = { ...pinned };
+      for (const [key, value] of Object.entries(checked.patch)) {
+        if (value === null) delete next[key];
+        else next[key] = value;
+      }
+      if (JSON.stringify(next) === JSON.stringify(pinned ?? {})) return;
+      pinned = Object.keys(next).length > 0 ? deepFreeze(next) : null;
+    },
+    /** Lets go of every pin. */
+    clear() {
+      pinned = null;
+    },
+    /** What is pinned now (frozen; a new object at each change, so `===` tells a change), or null. */
+    get active() {
+      return pinned;
+    },
+  };
+
   return {
     at,
-    /** The amounts of a kind of weather, for a tray preview (to be replaced by `preview`, v0.3, V6b). */
-    look: lookOf,
+    preview,
     /** The snapshot of the clock's now, made once for each moment, table and place: a frame asks as often as it likes. */
     now() {
       const ms = clock.now();
       const rows = table();
       const { latitude, longitude } = place.get();
       const here = `${latitude}|${longitude}`;
-      if (lastNowMs !== ms || lastNowRows !== rows || lastNowPlace !== here) {
+      if (
+        lastNowMs !== ms ||
+        lastNowRows !== rows ||
+        lastNowPlace !== here ||
+        lastNowPreview !== pinned
+      ) {
         lastNow = at(ms);
         lastNowMs = ms;
         lastNowRows = rows;
         lastNowPlace = here;
+        lastNowPreview = pinned;
       }
       return lastNow;
     },

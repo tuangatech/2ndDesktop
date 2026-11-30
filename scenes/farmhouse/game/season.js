@@ -99,18 +99,3 @@ export function seasonLook(day) {
     winter: keyed(day, WINTER),
   };
 }
-
-/** The middle of each season on the northern curve (rule R2): 5 April, 15 July, 20 October, 15 January. */
-export const PREVIEW_DAY = Object.freeze({ spring: 95, summer: 196, autumn: 293, winter: 15 });
-
-/**
- * The day of the year a tray preview pins the scene to: the northern day, half a year later in the south, so the
- * preview "Autumn" is autumn at the place.
- * @param {string} name  spring, summer, autumn or winter
- * @param {number} latitude
- */
-export function previewDay(name, latitude) {
-  const day = PREVIEW_DAY[name];
-  if (day === undefined) throw new Error(`no season "${name}"`);
-  return latitude < 0 ? wrapDay(day + 182) : day;
-}

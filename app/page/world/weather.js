@@ -40,8 +40,8 @@ export const LOOK = Object.freeze({
 /** The kinds of weather, in the order of `LOOK`. */
 export const KINDS = Object.freeze(Object.keys(LOOK));
 /**
- * The amounts of one kind of weather, as a tray preview pins them (the farm house's "Clear", "Rain", "Snow" ...): the look of the
- * kind with no noise, and its storminess. Until `host.world.preview` (v0.3, V6b) takes this over.
+ * The amounts of one kind of weather, as a preview pins them ("Clear", "Rain", "Snow" ...): the look of the kind with no
+ * noise, and its storminess. `previewedWeather` makes the weather of a snapshot from it.
  * @param {string} kind  one of `KINDS`
  */
 export function lookOf(kind) {
@@ -302,6 +302,46 @@ export function simulatedWeather(seed, when, latitude = HOME_LATITUDE) {
     ...unitsOf(amounts, seed, when),
     storminess: storminess(amounts),
     source: 'simulated',
+  };
+}
+
+/**
+ * The weather a preview pins (docs/platform/01 section 10.2): the kind the player chose with its own look and no noise (or the
+ * weather the moment has, when only a temperature is pinned), at the temperature chosen or, failing that, the one the moment
+ * had; a snowfall with no temperature chosen is at most freezing. The units follow the amounts by the same table as a simulated
+ * sky. `source` says `preview`.
+ * @param {object} base  the weather the moment would have had (live or simulated)
+ * @param {{kind?: string, temperatureC?: number}} preview
+ * @param {number} seed
+ * @param {When} when
+ */
+export function previewedWeather(base, preview, seed, when) {
+  const pinned = preview.temperatureC;
+  if (!preview.kind) {
+    return {
+      ...base,
+      temperature: pinned ?? base.temperature,
+      tempC: pinned ?? base.tempC,
+      source: 'preview',
+    };
+  }
+  const look = lookOf(preview.kind);
+  const temperature =
+    pinned ?? (preview.kind === 'snow' ? Math.min(base.temperature, 0) : base.temperature);
+  const amounts = {
+    kind: look.kind,
+    cloud: look.cloud,
+    precipitation: look.precipitation,
+    fog: look.fog,
+    wind: look.wind,
+    snowShare: look.snowShare,
+    temperature,
+  };
+  return {
+    ...amounts,
+    ...unitsOf(amounts, seed, when),
+    storminess: look.storminess,
+    source: 'preview',
   };
 }
 

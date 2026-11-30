@@ -45,6 +45,7 @@ const SETTINGS_BRIDGE = [
   'sendErrorReport',
   'set',
   'setSceneOption',
+  'setWorldPreview',
 ];
 
 const root = path.join(import.meta.dirname, '..', '..');
