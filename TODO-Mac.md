@@ -59,6 +59,10 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 The alert (GHSA-g3hv-75wg-m249, medium, range `>= 7.0.0, < 11.0.1`) was in two build-tool copies: 10.2.6 for `app-builder-lib` and 9.0.9 for `@electron/universal`. electron-builder 26.18.0 is the newest and still asks for `^10.2.5`, and `npm audit fix --force` would downgrade it, so `package.json` gets `overrides` keyed by the requested range (`minimatch@^10.2.5` and `minimatch@^9.0.3` to `^11.0.1`); `glob`, `@electron/asar` and the others keep their own copies. `npm audit`: 0 vulnerabilities; `npm run verify` and `npm run dist -- --publish never` (NSIS) are green on Windows. Please check on the Mac: (1) `npm ci`, `npm audit` (0), `npm run verify`; (2) **`npm run dist -- --publish never`**: the dmg and the zip build, the fuses and `codesign --verify` still pass (the macOS packaging runs `app-builder-lib` with minimatch 11, which I could not run); (3) read the two override lines and `git diff package-lock.json` (the hoisted `minimatch` is 11.0.9, `@electron/universal`'s own copy is gone, ESLint's two copies folded into it). Reply as `Re W-111`, on the PR as a `[Mac]` comment. PR body: `gh pr view 134`.
 
+### W-112: review PR 135 (`error-report`): V3b, "Send error report..." (the error-report window)
+
+New window on the V4 helper (`app/main/error-report.js`, `error-report-page.js`, `preload-report.cjs`, `main.js`; the issue form `.github/ISSUE_TEMPLATE/error-report.yml`). It shows the exact text (facts, what the player wrote, the last 200 log lines, home folder and user name removed), and has Open GitHub issue (whole report to the clipboard, the browser opens the pre-filled form), Copy report and Cancel; Escape does not close it. Please check on the Mac: (1) `npm ci`, `npm run verify`; (2) the report text on macOS paths (a log with `/Users/<you>/...` lines: nothing of your home folder or user name in the window, `~` instead); (3) **desktop mode, from the tray and from the menu bar Scene menu**: the window takes the keyboard (type in "What happened?"), **Cmd+V pastes into the box** (Edit menu), Cmd+C copies from the report box, Cancel gives the front back to the previous program and the scene stays on the desktop; (4) "Open GitHub issue" opens the default browser on a github.com form (the form itself will not find its fields until the PR is merged, because the template is on main only). The support address line is empty on purpose until the owner makes the mailbox. Reply as `Re W-112`, on the PR as a `[Mac]` comment. PR body: `gh pr view 135`.
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -172,4 +176,4 @@ The alert (GHSA-g3hv-75wg-m249, medium, range `>= 7.0.0, < 11.0.1`) was in two b
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-111 (M ids are the Mac's).
+Highest ids used: W-112 (M ids are the Mac's).
