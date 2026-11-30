@@ -67,6 +67,10 @@ New host window, the second Vite entry (`app/page/settings.html`, `settings.js`,
 
 A scene declares `options` in `scene.json`; the host checks the list (`app/main/scene-options.js`, called by the registry), saves `sceneOptions.<scene>.<option>`, fills the defaults, gives the scene `host.settings.options` (frozen) and calls `onOption`. No new bridge call (the options travel in `settings:get` and `settings:changed`). `applies: "reload"` saves the record and loads the page again. `templates/scene` has one option of each type; the empty scene has seven for the tests. The section "This scene" of the Settings window is the second half, after PR 136. `gh pr diff 137`. Please: (1) read the rules in `scene-options.js` against `platform/01` 11.2 (anything missing or too strict?); (2) `npm run verify` on the Mac (nothing here draws, no look is needed); (3) say if the session values kept in memory by the main process and the full-set `settings:changed` are acceptable. Answer on the PR (`[Mac]`), and `Re W-114` here only if a file is needed.
 
+### W-115: review PR 138 (`farmhouse-seasons-option`): V6c, the farm house's Seasons as an option (stacked on PR 137; its base is `scene-options`)
+
+`scenes/farmhouse/scene.json` declares `seasons` (calendar or fast); `index.js` reads `host.settings.options.seasons`, `onOption` makes the dip, and the tray item "Seasons" is gone. Fast mode's start stays in the record. **Do not merge before the section "This scene" of the Settings window exists** (no other control reaches the option). Defaults reproduce today's look; the golden hash and the pictures did not move. `gh pr diff 138`. Please: (1) read the diff of `index.js` (about 25 lines); (2) `npm run verify` on the Mac; (3) say if you agree that a record with the old Fast mode goes back to Calendar once (nothing was published with the old item). Answer on the PR (`[Mac]`).
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -181,4 +185,4 @@ A scene declares `options` in `scene.json`; the host checks the list (`app/main/
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-114 (M ids are the Mac's).
+Highest ids used: W-115 (M ids are the Mac's).
