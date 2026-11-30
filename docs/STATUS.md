@@ -17,7 +17,7 @@ Kept current at every merge. A new session reads this right after `CLAUDE.md`.
 | `npm run test:e2e` | 38 tests pass |
 | `npm run lint`, `npm run format:check` | clean |
 | Golden hash (`scenes/fishtank/tests/golden.spec.js`) | state `ed0f26e9232cd6f0`, graph `5be771c4e5cb12a9` (the state hash moved on purpose in DEC-71: `784820e6e804d032` before PR 80, `7be7c96f8e2607bc` after it) |
-| `npm run shot -- base-window 1280x720 window 5` (SHA-256) | `2456E9FAADE866ED7C150A68E2831DD633E3BB9858DD528B171228F0600F35B1`; after the rename PR `B7FDD3D19C951F717BB447BF6A801E9812ECBD0B56E1CA452EEB3DA295E38251` (see below) |
+| `npm run shot -- base-window 1280x720 window 5` (SHA-256) | `2456E9FAADE866ED7C150A68E2831DD633E3BB9858DD528B171228F0600F35B1`; after the rename PR `B7FDD3D19C951F717BB447BF6A801E9812ECBD0B56E1CA452EEB3DA295E38251` (see below); **since PR 147 (2026-11-30, the hint strip now says "in Settings (open it from the tray menu)")** `9ECB344C44783565E95310659ADE9A71C38E34DD428C39526D1071D85E57F347` (two runs on `main` after PR 148; the Mac's window picture changed the same way, `c246a35b...` on `main`; the desktop picture is unchanged) |
 | `npm run shot -- base-desktop 1920x1080 desktop 5` (SHA-256) | `231D72E839A6560D8B4FB41EA6295B7A41D02BD00C82EAC4D83AD086F16BE2DC` |
 
 The pictures were taken twice on the Windows machine and the hashes were identical. They are valid for this machine only; the Mac records its own (`shasum -a 256`). Both pictures are written to `docs/screenshots/` (git-ignored).
