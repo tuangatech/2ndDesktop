@@ -67,7 +67,7 @@ export function whenCoveredItems(settings, handlers) {
 }
 
 /**
- * The settings items: Always on top (window mode only), Launch at login, Sound, When the desktop is covered
+ * The settings items: Settings... (the tray only), Always on top (window mode only), Launch at login, Sound, When the desktop is covered
  * (desktop mode only), Tell me about updates, the update notice (when a newer version is known), Copy diagnostics,
  * Check for updates..., Send error report..., About.
  * @param {{mode?: string, alwaysOnTop?: boolean, sound?: boolean, launchAtLogin?: boolean,
@@ -75,11 +75,14 @@ export function whenCoveredItems(settings, handlers) {
  *          updateVersion?: string|null}} settings
  * @param {{setSetting?: (key: string, value: boolean) => void, setWhenCovered?: (word: string) => void,
  *          copyDiagnostics?: () => void, about?: () => void, checkForUpdates?: () => void,
- *          sendErrorReport?: () => void, openDownloadPage?: () => void}} handlers
- * @param {{withAbout?: boolean}} [options]  the macOS menu bar has About in the application menu instead
+ *          sendErrorReport?: () => void, openSettings?: () => void, openDownloadPage?: () => void}} handlers
+ * @param {{withAbout?: boolean, withSettings?: boolean}} [options]  the macOS menu bar has About and Settings in the
+ *        application menu instead (Cmd+,), so it leaves both out here
  */
-export function settingsItems(settings, handlers, { withAbout = true } = {}) {
-  const items = [];
+export function settingsItems(settings, handlers, { withAbout = true, withSettings = true } = {}) {
+  const items = withSettings
+    ? [{ label: 'Settings...', click: () => handlers.openSettings?.() }]
+    : [];
   if (settings.mode !== 'desktop') {
     items.push({
       label: 'Always on top',
@@ -210,6 +213,12 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
       submenu: [
         { label: `About ${PRODUCT_NAME}`, click: () => handlers.about?.() },
         { type: 'separator' },
+        {
+          label: 'Settings...',
+          accelerator: 'CommandOrControl+,',
+          click: () => handlers.openSettings?.(),
+        },
+        { type: 'separator' },
         { role: 'hide', label: `Hide ${PRODUCT_NAME}` },
         { role: 'hideOthers' },
         { role: 'unhide' },
@@ -228,7 +237,7 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
           ? { label: 'Show in a window', click: () => handlers.setMode('window') }
           : { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
         { type: 'separator' },
-        ...settingsItems(settings, handlers, { withAbout: false }),
+        ...settingsItems(settings, handlers, { withAbout: false, withSettings: false }),
       ],
     },
     {

@@ -1,0 +1,113 @@
+// The Settings window (docs/platform/01 section 11.1, DEC-89, v0.3 V5): what the page is told and what it may change.
+// The page (app/page/settings.html) draws what `settingsView` returns and asks the main process for a change through
+// `applySetting`; a change applies at once, with no Apply button. Plain Node, so it is unit-tested; the Electron part
+// (the window, the bridge, the sender checks) is in main.js.
+//
+// Preferences stay in the tray too until the separate pull request that takes them out (11.1, "Order of work"), so the
+// window and the tray read the same state and a change in one is shown in the other.
+
+import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';
+import { answerFor } from './update-check.js';
+
+/** The on/off settings the window may change, and the only ones. */
+export const TOGGLES = Object.freeze(['alwaysOnTop', 'launchAtLogin', 'sound', 'updateCheck']);
+
+/** The sections of the window, in order. The scene, network and place, and scenes sections come with their versions. */
+export const SECTIONS = Object.freeze([
+  { id: 'general', title: 'General' },
+  { id: 'updates', title: 'Updates' },
+  { id: 'about', title: 'Privacy and About' },
+]);
+
+/**
+ * What leaves the computer in this build, in the words of the player (the table of docs/platform/02 section 11 and
+ * PRIVACY.md; a row is added with the version that makes the request, so the list never promises what is not there).
+ */
+export const LEAVES = Object.freeze([
+  {
+    what: 'A request for the newest version number',
+    to: 'this project’s download page (GitHub Pages)',
+    when: 'once a day and on "Check now"; "Tell me about updates" turns the daily one off. Only the version number is read',
+  },
+  {
+    what: 'An error report',
+    to: 'GitHub (a public issue) or the project’s mailbox',
+    when: 'only when you press a button in "Send error report..." and then send it yourself; the window shows the text first',
+  },
+]);
+
+export const LEAVES_NOTE =
+  'Nothing else: no account, no telemetry, no analytics, no crash upload. Every server you reach sees your IP address, like any web server.';
+
+/** Credits of what is in this build (an entry is added with the version that uses the thing). */
+export const CREDITS = Object.freeze([
+  'The font is Nunito (SIL Open Font License).',
+  'The art is original, drawn with an AI tool, and the sounds are made for this app.',
+  '2ndDesktop is open source (MIT license).',
+]);
+
+/**
+ * @param {object} input
+ * @param {'desktop'|'window'|undefined} input.mode
+ * @param {boolean} input.alwaysOnTop
+ * @param {boolean} input.launchAtLogin  read from the system now, never from a stored copy
+ * @param {boolean} input.canLaunchAtLogin
+ * @param {boolean} input.sound
+ * @param {boolean} input.updateCheck
+ * @param {string|undefined} input.whenCovered
+ * @param {string} input.version
+ * @param {string|null} input.updateVersion  a newer version the last check found
+ * @param {string} input.dataFolder  the folder with the saved progress, shown with `~` for the home folder
+ */
+export function settingsView(input) {
+  return {
+    sections: SECTIONS,
+    mode: input.mode === 'desktop' ? 'desktop' : 'window',
+    alwaysOnTop: Boolean(input.alwaysOnTop),
+    launchAtLogin: Boolean(input.launchAtLogin),
+    canLaunchAtLogin: input.canLaunchAtLogin !== false,
+    sound: input.sound !== false,
+    updateCheck: input.updateCheck !== false,
+    whenCovered: normalizeWhenCovered(input.whenCovered),
+    whenCoveredChoices: WHEN_COVERED.map((word) => ({ word, label: WHEN_COVERED_LABELS[word] })),
+    version: String(input.version),
+    updateVersion: input.updateVersion ?? null,
+    dataFolder: String(input.dataFolder ?? ''),
+    leaves: LEAVES,
+    leavesNote: LEAVES_NOTE,
+    credits: CREDITS,
+  };
+}
+
+/**
+ * One change asked by the page. Only a known toggle with a true or false, or a known word of "When the desktop is
+ * covered", is passed on; anything else is refused (the page is not trusted with more).
+ * @param {unknown} key
+ * @param {unknown} value
+ * @param {{setSetting: (key: string, value: boolean) => void, setWhenCovered: (word: string) => void}} handlers
+ * @returns {boolean} true when the change was passed on
+ */
+export function applySetting(key, value, handlers) {
+  if (typeof key !== 'string') return false;
+  if (TOGGLES.includes(key)) {
+    if (typeof value !== 'boolean') return false;
+    handlers.setSetting(key, value);
+    return true;
+  }
+  if (key === 'whenCovered') {
+    if (typeof value !== 'string' || !WHEN_COVERED.includes(value)) return false;
+    handlers.setWhenCovered(value);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * The answer of "Check now" for the page: a line, a second line, and whether the download page is offered.
+ * @param {{status: string, version?: string}} result  what `updates.checkNow()` returned
+ * @param {string} current
+ */
+export function checkAnswer(result, current) {
+  const { message, detail } = answerFor(result, current);
+  return { message, detail, offerDownload: result.status === 'newer' };
+}

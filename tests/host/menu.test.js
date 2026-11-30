@@ -49,6 +49,7 @@ describe('the tray template with the items of the tank', () => {
       'Feed a pellet',
       'Feed everyone',
       'Show in a window',
+      'Settings...',
       'Launch at login',
       'Sound',
       'When the desktop is covered',
@@ -298,10 +299,16 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
     }
   });
 
-  it('gives the application menu About, Hide and Quit (Cmd+Q comes from the quit role)', () => {
-    const items = menu(app(), '2ndDesktop');
+  it('gives the application menu About, Settings (Cmd+,), Hide and Quit (Cmd+Q comes from the quit role)', () => {
+    const open = vi.fn();
+    const items = menu(app({ mode: 'window' }, { openSettings: open }), '2ndDesktop');
+    const settings = items.find((i) => i.label === 'Settings...');
+    expect(settings.accelerator).toBe('CommandOrControl+,');
+    settings.click();
+    expect(open).toHaveBeenCalledOnce();
     expect(items.map((i) => i.role ?? i.label).filter(Boolean)).toEqual([
       'About 2ndDesktop',
+      'Settings...',
       'hide',
       'hideOthers',
       'unhide',

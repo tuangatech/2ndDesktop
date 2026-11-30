@@ -18,6 +18,7 @@ import path from 'node:path';
 import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
 import { errorReportHtml } from './error-report-page.js';
+import { applySetting, checkAnswer, settingsView } from './settings-window.js';
 import { normalizeWhenCovered, shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindows } from './host-windows.js';
@@ -336,6 +337,7 @@ function setSetting(key, value) {
   if (key === 'launchAtLogin') {
     if (canLaunchAtLogin())
       app.setLoginItemSettings({ openAtLogin: Boolean(value), args: LOGIN_ARGS });
+    pushSettingsState();
     return;
   }
   if (!settingsStore.set(key, value)) return;
@@ -672,6 +674,128 @@ ipcMain.on('report:cancel', (event) => {
   if (fromReport(event) && !reportWindow.isDestroyed()) reportWindow.close();
 });
 
+// The Settings window (docs/platform/01 section 11.1, app/main/settings-window.js, v0.3 V5): a host page (the second
+// Vite entry, `settings.html`) with a bridge of its own. It opens on demand and is destroyed when it closes. A change
+// applies at once; the tray and the macOS menu show the same state, and the window is told when they change it.
+const SETTINGS_WIDTH = 700;
+const SETTINGS_HEIGHT = 480;
+let settingsWindow = null;
+const fromSettings = (event) =>
+  Boolean(settingsWindow) &&
+  !settingsWindow.isDestroyed() &&
+  event.sender === settingsWindow.webContents;
+
+const dataFolderText = () =>
+  displayPath(path.join(userData, 'records'), {
+    platform: process.platform,
+    home: os.homedir(),
+    appData: app.getPath('appData'),
+  });
+function settingsState() {
+  const settings = readSettings();
+  return settingsView({
+    mode: controller?.getMode(),
+    alwaysOnTop: settings.alwaysOnTop,
+    launchAtLogin: launchAtLogin(),
+    canLaunchAtLogin: canLaunchAtLogin(),
+    sound: settings.sound,
+    updateCheck: settings.updateCheck,
+    whenCovered: settings.whenCovered,
+    version: app.getVersion(),
+    updateVersion: updates.available(),
+    dataFolder: dataFolderText(),
+  });
+}
+/** Tells an open Settings window that something changed outside it (the tray, the system, the mode). */
+function pushSettingsState() {
+  if (!settingsWindow || settingsWindow.isDestroyed()) return;
+  settingsWindow.webContents.send('settings-window:changed', settingsState());
+}
+
+async function showSettings() {
+  const { win, isNew } = hostWindows.open('settings', makeSettingsWindow, { escapeCloses: true });
+  if (!isNew) return;
+  settingsWindow = win;
+  win.once('closed', () => {
+    if (settingsWindow === win) settingsWindow = null;
+  });
+  // The system's login item can be changed outside the app: the state is read again when the window gets the focus.
+  win.on('focus', pushSettingsState);
+  win.webContents.once('did-finish-load', () => hostWindows.present(win));
+  const theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+  try {
+    if (devUrl) await win.loadURL(new URL(`settings.html?theme=${theme}`, devUrl).href);
+    else
+      await win.loadFile(path.join(root, 'dist', 'renderer', 'settings.html'), {
+        query: { theme },
+      });
+  } catch (error) {
+    log(`settings window: the page did not load (${error?.message ?? error})`);
+    if (!win.isDestroyed()) win.close();
+  }
+}
+
+function makeSettingsWindow() {
+  const dark = nativeTheme.shouldUseDarkColors;
+  const win = new BrowserWindow({
+    width: SETTINGS_WIDTH,
+    height: SETTINGS_HEIGHT,
+    useContentSize: true,
+    show: false,
+    title: 'Settings',
+    icon: nativeImage.createFromPath(appIconPath),
+    // As a Mac settings window: one size, no minimize button.
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
+    backgroundColor: dark ? '#1e1e1e' : '#ffffff',
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      preload: path.join(import.meta.dirname, 'preload-settings.cjs'),
+    },
+  });
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  return win;
+}
+
+ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settingsState() : null));
+ipcMain.handle('settings-window:set', (event, key, value) => {
+  if (!fromSettings(event)) return null;
+  applySetting(key, value, { setSetting, setWhenCovered });
+  return settingsState();
+});
+// One "Check now" at a time: a second request while one is out gets the answer of the first (the page draws its button
+// disabled too, but the main process does not rely on that).
+let settingsCheck = null;
+ipcMain.handle('settings-window:check', async (event) => {
+  if (!fromSettings(event)) return null;
+  settingsCheck ??= updates.checkNow().finally(() => {
+    settingsCheck = null;
+  });
+  const result = await settingsCheck;
+  pushSettingsState();
+  return checkAnswer(result, app.getVersion());
+});
+ipcMain.on('settings-window:download', (event) => {
+  if (fromSettings(event)) openDownloadPage();
+});
+ipcMain.handle('settings-window:diagnostics', async (event) => {
+  if (!fromSettings(event)) return false;
+  await copyDiagnostics();
+  return true;
+});
+ipcMain.on('settings-window:report', (event) => {
+  if (fromSettings(event)) showErrorReport();
+});
+ipcMain.on('settings-window:close', (event) => {
+  if (fromSettings(event)) settingsWindow.close();
+});
+
 // The scene switch (docs/platform/01 section 4): the old page saves, main writes the records, the choice goes to
 // settings.json, and the page loads again. The tray and the macOS menu call `switchScene`.
 function askPageToSave() {
@@ -746,6 +870,7 @@ if (process.env.DESKTOP2_TEST === '1') {
     menuTemplate: () => buildMenuTemplate(),
     about: showAbout,
     errorReport: showErrorReport,
+    settings: showSettings,
     openedUrls: () => [...openedForTest],
   };
 }
@@ -771,6 +896,7 @@ const menuHandlers = () => ({
   about: showAbout,
   checkForUpdates: () => void checkForUpdates(),
   sendErrorReport: showErrorReport,
+  openSettings: () => void showSettings(),
   openDownloadPage,
   switchScene: (id) => void switchScene(id),
 });
@@ -791,6 +917,7 @@ async function buildMenuTemplate() {
 // carries Reload and Developer Tools. The macOS menu is built again when something it shows changes (a setting, the
 // mode, the window gaining focus, which also catches Launch at login being changed in System Settings).
 function refreshAppMenu() {
+  pushSettingsState(); // an open Settings window follows what the tray and the system change
   if (process.platform !== 'darwin' || !app.isReady()) return;
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
