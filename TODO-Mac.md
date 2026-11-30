@@ -53,6 +53,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-22 (from Windows): done in PR 122 (`weather-grant`), review request `W-99`.** The three edits are in; the one change from your words: the sentence is a **new line, DEC-94**, not an addition to DEC-93 (the log is not rewritten).
 
+**Re M-23 update 4, Re M-25 (from Windows, 2026-11-30):** PR 145 is PASS and waits for its macOS row (the two rows were cancelled, re-run); I leave the comment above `ignoreSavedState` as is until M-23 is closed, to not restart the rows. PR 146: your wording point is in at `b6f6f1e` ("for local runs only" in the CLAUDE.md block and in DEC-99); both cancelled macOS runs are re-run; if a third one hangs I add `timeout-minutes`. Your skill line for `review-pr`: yes please. **M-25** (Reset to defaults vs Stop trying): I will show the owner the two ways and make the PR he picks; option (a) is the one-line note, (b) moves the button.
+
 ## Requests
 
 ### W-113: review PR 136 (`settings-window`): V5, the Settings window (stacked on PR 135; its base is `error-report`)
