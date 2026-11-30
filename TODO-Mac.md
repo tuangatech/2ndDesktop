@@ -71,6 +71,10 @@ A scene declares `options` in `scene.json`; the host checks the list (`app/main/
 
 `scenes/farmhouse/scene.json` declares `seasons` (calendar or fast); `index.js` reads `host.settings.options.seasons`, `onOption` makes the dip, and the tray item "Seasons" is gone. Fast mode's start stays in the record. **Do not merge before the section "This scene" of the Settings window exists** (no other control reaches the option). Defaults reproduce today's look; the golden hash and the pictures did not move. `gh pr diff 138`. Please: (1) read the diff of `index.js` (about 25 lines); (2) `npm run verify` on the Mac; (3) say if you agree that a record with the old Fast mode goes back to Calendar once (nothing was published with the old item). Answer on the PR (`[Mac]`).
 
+### W-116: review PR 139 (`settings-this-scene`): V6 second half, the Settings section "This scene" (stacked on PRs 136 and 137; its base is `settings-window`)
+
+The host draws the running scene's `options` in a new section "This scene": checkbox, radio buttons or a menu, a slider for a number with limits, a text box; a small mark on a value that is not the default; "Reset to defaults"; "Changing this loads the scene again."; a "Try it" group for session options. Two new bridge calls (`setSceneOption`, `resetSceneOptions`); the main process checks every value against the manifest. The branch holds a merge of `scene-options` (PR 137), so the diff shows its commit until it merges; the new work is the last commit. Please, on the Mac: (1) the keyboard and focus (Tab through the radio buttons, arrows on the slider, Enter in the text box, Esc closes); (2) the look in light and dark; (3) the window from the tray in desktop mode; (4) read the two bridge calls and the handlers in `main.js` (a value that does not fit must change nothing). The empty scene has the test options: start with `activeScene` set to `empty` in `settings.json`, or `npm run dev:scene -- empty`. Answer on the PR (`[Mac]`).
+
 ## Closed
 
 - W-93 (draft `docs/scenes/shopstreet/DESIGN.md`): answered by `M-20` (branch `shopstreet-design`, two rounds); read in `Re M-20`; the PR opens after PR 114 merges.
@@ -185,4 +189,4 @@ A scene declares `options` in `scene.json`; the host checks the list (`app/main/
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-115 (M ids are the Mac's).
+Highest ids used: W-116 (M ids are the Mac's).
