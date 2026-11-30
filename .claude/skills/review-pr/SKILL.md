@@ -1,15 +1,25 @@
 ---
 name: review-pr
-description: Review a pull request of this repository as a senior engineer and post the result as a PR comment with a clear status, what was checked, must-fix, should-fix, optional and questions. Use when asked to review a PR or to check new PRs.
+description: Review pull requests of this repository as a senior engineer and post each result as a PR comment with a clear status, what was checked, must-fix, should-fix, optional and questions. Use when asked in plain words to review a PR, the latest or new PRs, or to check open PRs, new commits on a PR already reviewed, or the other session's replies. Finds the PRs itself; no number needed.
 ---
 
 # review-pr
 
-Review one PR (`/review-pr <number>`; with no number, every open PR that has no review of yours yet or has a new head commit since it). You read and report; you never merge, never open PRs, never push to the PR's branch.
+Plain words are enough: "review PR 134", "pls review the latest PRs", "check new PRs", "any new commits on the PRs you reviewed?". With a number, review that PR. Without one, find the work yourself (below) and review every PR that needs it. You read and report; you never merge, never open PRs, never push to the PR's branch.
+
+## Which PRs need a review
+
+`gh pr list --state open --json number,title,headRefOid,author`, then for each PR read your own earlier reviews (the comments that start with your session tag, `[Mac]` or `[Win]`; `gh pr view <n> --json comments`). A PR needs work when:
+
+- **New:** it has no review of yours. Review it in full.
+- **Updated:** its head commit is not the one your last review names (the review's first line has the short sha), or the author replied after your last review. Run a second look: diff the new head against the one you reviewed (`git diff <old>..<new>`), confirm each earlier point against the new head, then check what is new.
+- **Unchanged:** nothing new since your review. Skip it and say so in one line.
+
+Skip PRs opened by your own session. If nothing needs a review, answer in one line and stop. Say which PRs you will review before you start, then handle them one by one.
 
 ## Steps
 
-1. `git pull --rebase` on `main`, then `gh pr view <n>` (body, files, comments) and `gh pr checks <n> | awk -F'\t' '{print $1,$2}'`. **Read the status column before you say anything about CI**; "pending" is not green.
+1. `git pull --rebase` on `main` (the notes in `TODO-<session>.md` may add review requests; PR comments are where reviews live), then `gh pr view <n>` (body, files, comments) and `gh pr checks <n> | awk -F'\t' '{print $1,$2}'`. **Read the status column before you say anything about CI**; "pending" is not green.
 2. Check out the head detached (`git fetch origin <branch> && git checkout --detach origin/<branch>`). Run `npm run verify -- --quick`; run the full `npm run verify` when app code, tests or the build changed. If a test fails, run it alone and on `origin/main` before blaming the PR.
 3. Read the whole diff (`git diff origin/main...HEAD`), not only the summary. Read the files around it when a change relies on them.
 4. Prove claims you can: run the code in a throwaway script (outside the repo, in the scratchpad), turn a fix off and see its test fail, build with `npm run dist -- --publish never` when packaging changes. Remove what you built (`release/`) and any app you started.
