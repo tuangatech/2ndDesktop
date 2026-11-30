@@ -22,6 +22,7 @@ import {
   applySetting,
   checkAnswer,
   sceneView,
+  settingsHeight,
   settingsView,
   worldView,
 } from './settings-window.js';
@@ -825,7 +826,7 @@ function makeSettingsWindow() {
   const dark = nativeTheme.shouldUseDarkColors;
   const win = new BrowserWindow({
     width: SETTINGS_WIDTH,
-    height: SETTINGS_HEIGHT,
+    height: settingsHeight(SETTINGS_HEIGHT, screen.getPrimaryDisplay().workAreaSize.height),
     useContentSize: true,
     show: false,
     title: 'Settings',

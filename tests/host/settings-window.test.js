@@ -7,6 +7,7 @@ import {
   applySetting,
   checkAnswer,
   sceneView,
+  settingsHeight,
   settingsView,
   worldView,
 } from '../../app/main/settings-window.js';
@@ -198,5 +199,23 @@ describe('the "Try it" world group', () => {
     expect(settingsView(input).world.available).toBe(false);
     const world = worldView(true, { kind: 'fog' });
     expect(settingsView({ ...input, world }).world).toEqual(world);
+  });
+});
+
+describe('settingsHeight', () => {
+  it('keeps the wanted height on a tall display', () => {
+    expect(settingsHeight(620, 1040)).toBe(620);
+    expect(settingsHeight(620, 680)).toBe(620);
+  });
+
+  it('is shorter than a short work area, with room for the title bar', () => {
+    expect(settingsHeight(620, 614)).toBe(554);
+    expect(settingsHeight(620, 600)).toBe(540);
+  });
+
+  it('never goes below 320, and ignores a work area it cannot read', () => {
+    expect(settingsHeight(620, 300)).toBe(320);
+    expect(settingsHeight(620, NaN)).toBe(620);
+    expect(settingsHeight(620, 0)).toBe(620);
   });
 });

@@ -309,7 +309,7 @@ function scene() {
     return nodes;
   }
   for (const option of options.filter((item) => !item.session)) nodes.push(optionControl(option));
-  // "Reset to defaults" is above "Try it": it returns the scene's options, and the world pins are ended by "Stop trying".
+  // "Reset to defaults" is above "Try it": it returns the scene's options (the session options of "Try it" too), and the world pins are ended by "Stop trying".
   if (options.length > 0) {
     const reset = el('button', {
       class: 'action',
