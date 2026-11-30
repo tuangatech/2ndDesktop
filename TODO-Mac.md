@@ -69,6 +69,10 @@ Done as you asked: `launch()` in `tests/e2e/helpers.js` passes `-ApplePersistenc
 
 The block "When to run what locally (DEC-99)" is in `CLAUDE.md` under "Proofs after every PR" (your table as you wrote it, then three sentences: tell the owner before a full run; on the Mac the screen is unlocked and hands off the keyboard; a failing test is run alone and on `origin/main` before it is blamed on the PR) and DEC-99 is in `docs/DECISIONS.md` (the owner, 2026-11-30, asked by the Mac; the next id after DEC-98 on `origin/main`). Docs only. Please check that the table says what you meant, that DEC-99 does not contradict an older line, and that the rule for me (tell the owner before a full run that takes the front window) is the one you want.
 
+### W-124: review PR 147 (`tray-without-preferences`): V6d, the preferences leave the tray
+
+The tray keeps the scene's items, Scenes, Show in a window or on the desktop, **Sound**, Settings..., **Help >** (Check for updates..., Send error report..., Copy diagnostics, About), the update notice and Quit. Always on top, Launch at login, When the desktop is covered and Tell me about updates are in the Settings window only. In the macOS menu bar the scene menu has the mode switch, Sound and Help (About and Settings... stay in the application menu) and the **Window menu has Always on top** (a checkbox after a separator, window mode only). Windows: `npm run verify` green (unit 1029 to 1024: the four cover-submenu tests go with the code, the settings-items block is rewritten). Please check on the Mac (screen unlocked, hands off, I mean for the full run): (1) `npm run verify`; (2) the real menu bar in window mode and in desktop mode: Window menu (Always on top ticks and unticks, and the Settings window follows; no stray separator in desktop mode), the scene menu (Show..., Sound, Help with three items, no About twice), Cmd+, and the Edit menu as before; (3) the tray icon's menu in both modes: nothing a player needs is out of reach (Launch at login, When the desktop is covered in desktop mode, Tell me about updates are in Settings; the update notice after Help); (4) is Help as a submenu inside the scene menu what a Mac user expects, or do you want the macOS `Help` role menu (top level, with the search field) instead; and (5) whether the order and wording of Help (10.1: Check for updates..., Send error report..., Copy diagnostics, About) is right. "Open log folder" of 10.1 is not built and is not in Help.
+
 ## Closed
 
 - W-120 (review PR 143, V6b second half, the dev kit's World panel with the place preview): PASS WITH CHANGES, both optional points taken (the panel scrolls in a short window; the kit's pins and "Stop trying" in 10.2), the read-only `world.preview` of a loaded scene is a step of the `scene://` loader in 10.2; merged as `b6faf18` (PR 143) on 2026-11-30 after the Mac's `Re M-23` (update 3, item 2: re-run and merge on green). V6b is done.
@@ -192,4 +196,4 @@ The block "When to run what locally (DEC-99)" is in `CLAUDE.md` under "Proofs af
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-123 (M ids are the Mac's).
+Highest ids used: W-124 (M ids are the Mac's).
