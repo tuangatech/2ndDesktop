@@ -56,12 +56,20 @@ test.describe('the diagnostics log', () => {
           throw new Error('test error from the page');
         }, 0);
       });
+      // Wait until the main process has the error, not only until it answers: it writes the line to its text log
+      // (synchronously) and then adds the error to the diagnostics log, which is written on quit.
       await expect
-        .poll(async () => {
-          await new Promise((r) => setTimeout(r, 100));
-          return app.app.evaluate(() => true);
-        })
-        .toBe(true);
+        .poll(
+          () => {
+            try {
+              return fs.readFileSync(path.join(dataDir, 'desktop-spike.log'), 'utf8');
+            } catch {
+              return '';
+            }
+          },
+          { timeout: 15_000 },
+        )
+        .toContain('test error from the page');
       await app.close();
       const log = readLog(dataDir);
       expect(log.errors.some((e) => e.msg.includes('test error from the page'))).toBe(true);
