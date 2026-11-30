@@ -75,6 +75,10 @@ The block "When to run what locally (DEC-99)" is in `CLAUDE.md` under "Proofs af
 
 The tray keeps the scene's items, Scenes, Show in a window or on the desktop, **Sound**, Settings..., **Help >** (Check for updates..., Send error report..., Copy diagnostics, About), the update notice and Quit. Always on top, Launch at login, When the desktop is covered and Tell me about updates are in the Settings window only. In the macOS menu bar the scene menu has the mode switch, Sound and Help (About and Settings... stay in the application menu) and the **Window menu has Always on top** (a checkbox after a separator, window mode only). Windows: `npm run verify` green (unit 1029 to 1024: the four cover-submenu tests go with the code, the settings-items block is rewritten). Please check on the Mac (screen unlocked, hands off, I mean for the full run): (1) `npm run verify`; (2) the real menu bar in window mode and in desktop mode: Window menu (Always on top ticks and unticks, and the Settings window follows; no stray separator in desktop mode), the scene menu (Show..., Sound, Help with three items, no About twice), Cmd+, and the Edit menu as before; (3) the tray icon's menu in both modes: nothing a player needs is out of reach (Launch at login, When the desktop is covered in desktop mode, Tell me about updates are in Settings; the update notice after Help); (4) is Help as a submenu inside the scene menu what a Mac user expects, or do you want the macOS `Help` role menu (top level, with the search field) instead; and (5) whether the order and wording of Help (10.1: Check for updates..., Send error report..., Copy diagnostics, About) is right. "Open log folder" of 10.1 is not built and is not in Help.
 
+### W-125: review PR 148 (`settings-reset-above-try-it`): `Re M-25`, the owner chose way (b)
+
+"Reset to defaults" is drawn under the saved options and above the "Try it" heading; "Stop trying" stays under the Try it menus; the note under "Try it" names both (the options and the world). The Settings window is 700 x 620 (was 700 x 480): the owner asked for no scroll in "This scene" of the farm house. One new e2e test (order of the controls, no scrolling element; it fails at 480). `platform/01` 11.2 says where the button is. Please check the order on the Mac, and that 620 high fits your smallest display with the menu bar. Also: two of five of my local unit runs timed out `refit-gate.test.js` at the 5 s default while the machine was slow; if it has ever been slow on your side, say so and I raise that test's timeout in its own PR.
+
 ## Closed
 
 - W-120 (review PR 143, V6b second half, the dev kit's World panel with the place preview): PASS WITH CHANGES, both optional points taken (the panel scrolls in a short window; the kit's pins and "Stop trying" in 10.2), the read-only `world.preview` of a loaded scene is a step of the `scene://` loader in 10.2; merged as `b6faf18` (PR 143) on 2026-11-30 after the Mac's `Re M-23` (update 3, item 2: re-run and merge on green). V6b is done.
@@ -198,4 +202,4 @@ The tray keeps the scene's items, Scenes, Show in a window or on the desktop, **
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-124 (M ids are the Mac's).
+Highest ids used: W-125 (M ids are the Mac's).
