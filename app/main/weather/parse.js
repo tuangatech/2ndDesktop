@@ -99,6 +99,9 @@ export function parseForecast(answer, asked) {
     const reason = checkColumn(name, hourly[name], time.length, range);
     if (reason) return refuse(reason);
   }
+  // A WMO code is a whole number (the table of `wmo.js` and the cache both rely on it).
+  if (hourly.weather_code.some((code) => code !== null && !Number.isInteger(code)))
+    return refuse('a weather code is not a whole number');
   const rows = [];
   const log = [];
   for (let i = 0; i < time.length; i++) {

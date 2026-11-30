@@ -60,14 +60,22 @@ function validLogRow(row) {
   );
 }
 
-/** A copy of a list of valid rows, one for each hour, oldest first, of at most `max` rows; else null (the whole list is dropped). */
-function checkedList(list, valid, max) {
+const ROW_FIELDS = ['ms', 'kind', 'cloud', 'precipMmH', 'windMs', 'windDeg', 'tempC'];
+const LOG_FIELDS = ['ms', 'tempC', 'code', 'precipMmH'];
+
+/**
+ * A copy of a list of valid rows, one for each hour, oldest first, of at most `max` rows, holding only the `fields` that are
+ * known (nothing else that was in the file goes on); else null (the whole list is dropped). `step` is the gap that must be
+ * between two rows: the hour for the table (parse.js insists on it), none for the log (a long sleep leaves gaps in it).
+ */
+function checkedList(list, valid, max, fields, step = null) {
   if (!Array.isArray(list) || list.length > max) return null;
   for (let i = 0; i < list.length; i++) {
     if (!valid(list[i])) return null;
     if (i > 0 && list[i].ms <= list[i - 1].ms) return null;
+    if (step !== null && i > 0 && list[i].ms - list[i - 1].ms !== step) return null;
   }
-  return list.map((row) => ({ ...row }));
+  return list.map((row) => Object.fromEntries(fields.map((name) => [name, row[name]])));
 }
 
 const roundedPlace = (place) =>
@@ -83,7 +91,10 @@ const roundedPlace = (place) =>
 export function samePlace(a, b) {
   const x = roundedPlace(a);
   const y = roundedPlace(b);
-  return Boolean(x && y) && x.latitude === y.latitude && x.longitude === y.longitude;
+  if (!x || !y || x.latitude !== y.latitude) return false;
+  // 180 and -180 are one meridian, as in `parseForecast`.
+  const gap = Math.abs(x.longitude - y.longitude);
+  return Math.min(gap, 360 - gap) < 0.05;
 }
 
 /**
@@ -98,12 +109,12 @@ export function normalizeCache(data) {
   );
   const place = roundedPlace(data.place);
   if (!place) return state; // without its place a table and a log mean nothing
-  const rows = checkedList(data.rows, validRow, MAX_ROWS);
+  const rows = checkedList(data.rows, validRow, MAX_ROWS, ROW_FIELDS, HOUR);
   if (rows && rows.length > 0 && Number.isFinite(data.fetchedAt) && data.fetchedAt > 0) {
     state.fetchedAt = data.fetchedAt;
     state.rows = rows;
   }
-  const log = checkedList(data.log, validLogRow, LOG_MAX);
+  const log = checkedList(data.log, validLogRow, LOG_MAX, LOG_FIELDS);
   if (log) state.log = log;
   if (state.fetchedAt !== null || state.log.length > 0) state.place = place;
   return state;

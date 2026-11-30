@@ -265,6 +265,7 @@ describe('parseForecast: broken answers are refused whole, with a reason', () =>
       ['wind_direction_10m', 361],
       ['weather_code', 1000],
       ['weather_code', Infinity],
+      ['weather_code', 3.5], // a code is a whole number
     ]) {
       const broken = sample();
       broken.hourly[name][1] = value;

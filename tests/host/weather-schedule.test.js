@@ -150,6 +150,17 @@ describe('when the next request is due', () => {
     expect(decide(near, T0, on)).toEqual({ action: 'wait', at: T0 + 62 * MIN });
   });
 
+  it('an error and a clock set back do not lock the connector out for a day either', () => {
+    // Eight errors in a row put `retryAt` at the longest wait; the clock then goes back one day: that wait is still 60 minutes.
+    let failed = initialState(0);
+    for (let i = 0; i < 8; i++) failed = afterFailure(failed, T0);
+    const back = T0 - 24 * 3600_000;
+    expect(decide(failed, back, on)).toEqual({ action: 'wait', at: back + MAX_BACKOFF_MS });
+    // The same after an answer from the future and an error: no answer yet and a late `retryAt` are capped alike.
+    const later = afterFailure(afterSuccess(initialState(0), T0), T0 + 3600_000);
+    expect(decide(later, back, on).at).toBeLessThanOrEqual(back + MAX_BACKOFF_MS);
+  });
+
   it('does not change the state it is given', () => {
     const state = afterSuccess(initialState(MIN), T0);
     const copy = structuredClone(state);

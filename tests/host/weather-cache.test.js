@@ -114,6 +114,15 @@ describe('the place', () => {
     expect(samePlace({ latitude: 'x', longitude: 1 }, reykjavik)).toBe(false);
   });
 
+  it('is the same across the date line (180 and -180 are one meridian, as in parseForecast)', () => {
+    expect(samePlace({ latitude: 0, longitude: 179.96 }, { latitude: 0, longitude: -179.96 })).toBe(
+      true,
+    );
+    expect(samePlace({ latitude: 0, longitude: 179.9 }, { latitude: 0, longitude: -179.9 })).toBe(
+      false,
+    );
+  });
+
   it('keeps only the offset of a cache that is for another place', () => {
     const state = applyAnswer(emptyCache(77), reykjavik, answer96, NOW);
     expect(forPlace(state, reykjavik)).toBe(state);
@@ -235,6 +244,27 @@ describe('what is read from the disk is not trusted', () => {
     expect(normalizeCache(long).log).toEqual([]);
     for (const rows of ['rows', {}, 5, null])
       expect(normalizeCache({ ...good(), rows }).rows).toEqual([]);
+  });
+
+  it('refuses a table with a gap between two hours (the log may have gaps, the table may not)', () => {
+    const gappy = copy(good());
+    gappy.rows.splice(5, 1);
+    const state = normalizeCache(gappy);
+    expect(state.rows).toEqual([]);
+    expect(state.fetchedAt).toBeNull();
+    const sleepy = copy(good());
+    sleepy.log.splice(5, 1);
+    expect(normalizeCache(sleepy).log).toHaveLength(sleepy.log.length);
+  });
+
+  it('keeps no key that it does not know (a bad part is dropped, never repaired, and nothing extra goes on)', () => {
+    const extra = copy(good());
+    extra.rows[0].evil = 'x'.repeat(1000);
+    extra.log[0].extra = { deep: [1, 2, 3] };
+    const state = normalizeCache(extra);
+    expect(Object.keys(state.rows[0]).sort()).toEqual(Object.keys(good().rows[1]).sort());
+    expect(state.log[0]).not.toHaveProperty('extra');
+    expect(JSON.stringify(state)).not.toContain('evil');
   });
 
   it('takes holes (null values) as they are: the world simulates over them', () => {

@@ -87,9 +87,12 @@ const fromTheFuture = (state, now) =>
  * @returns {number} epoch milliseconds (a moment that is already past means "now")
  */
 export function nextDueAt(state, now) {
-  if (state.lastOkAt === null || fromTheFuture(state, now)) return state.retryAt ?? now;
+  // `retryAt` was made with the clock of that moment: if the clock was set back since, it can be a day away, so it never counts
+  // for more than the longest wait of one error from now.
+  const retryAt = state.retryAt === null ? null : Math.min(state.retryAt, now + MAX_BACKOFF_MS);
+  if (state.lastOkAt === null || fromTheFuture(state, now)) return retryAt ?? now;
   const due = state.lastOkAt + INTERVAL_MS - state.offsetMs;
-  return Math.max(due, state.retryAt ?? 0);
+  return Math.max(due, retryAt ?? 0);
 }
 
 /**
