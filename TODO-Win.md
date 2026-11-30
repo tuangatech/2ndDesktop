@@ -60,7 +60,6 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 
 ### E. Decisions waiting for the owner
 
-- **B-40** The Dependabot alert on `minimatch` (development scope, via `electron-builder`): leave open or dismiss.
 - **B-41** Squash and rebase merging are still enabled on the repository (BOOTSTRAP section 3 says they may stay off).
 - **B-42** A new tray icon (the owner called the current one weak on 2026-11-26; `assets/tray/`).
 - **B-43** A `docs/DECISIONS.md` line for "About is a window because a message box cannot lay out the version and the text" (PR 22), if wanted. **Windows: low value, skip unless asked.**
@@ -75,6 +74,7 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 
 (Move a line here with the PR number.)
 
+- B-40 (the Dependabot alert on `minimatch`): fixed, not dismissed: two scoped `overrides` in `package.json`, PR 134 (2026-11-29); the alert is closed.
 - B-10 (a killed or hung page): handled in 0.2, DEC-74, PR 92 (2026-11-28).
 - B-11 (the save race at a scene switch, no limit on the record channels): PR 88 and PR 89 (2026-11-28).
 - B-15 (the two carried-list lines of the 1.2 plan): PR 86 (2026-11-28).
