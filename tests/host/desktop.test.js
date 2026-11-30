@@ -333,6 +333,18 @@ describe('desktop mode controller', () => {
     expect(created[2].shown).toBe('show');
   });
 
+  it('shows every window of the tank without taking focus in a quiet run (tests on the owner’s own machine)', async () => {
+    const controller = makeController({ quiet: true });
+    await controller.start('window');
+    created[0].emit('ready-to-show');
+    expect(created[0].shown).toBe('showInactive');
+
+    await controller.setMode('desktop');
+    await controller.setMode('window');
+    created[2].emit('ready-to-show');
+    expect(created[2].shown).toBe('showInactive');
+  });
+
   describe('the safe start of the desktop mode', () => {
     it('says trying before the attach, and ok only after the renderer is ready and 10 stable seconds', async () => {
       const states = [];
