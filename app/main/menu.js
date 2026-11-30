@@ -76,11 +76,13 @@ export function whenCoveredItems(settings, handlers) {
  * @param {{setSetting?: (key: string, value: boolean) => void, setWhenCovered?: (word: string) => void,
  *          copyDiagnostics?: () => void, about?: () => void, checkForUpdates?: () => void,
  *          sendErrorReport?: () => void, openSettings?: () => void, openDownloadPage?: () => void}} handlers
- * @param {{withAbout?: boolean}} [options]  the macOS menu bar has About in the application menu instead
+ * @param {{withAbout?: boolean, withSettings?: boolean}} [options]  the macOS menu bar has About and Settings in the
+ *        application menu instead (Cmd+,), so it leaves both out here
  */
-export function settingsItems(settings, handlers, { withAbout = true } = {}) {
-  // The tray opens the Settings window; the macOS menu bar has it in the application menu (Cmd+,) instead.
-  const items = withAbout ? [{ label: 'Settings...', click: () => handlers.openSettings?.() }] : [];
+export function settingsItems(settings, handlers, { withAbout = true, withSettings = true } = {}) {
+  const items = withSettings
+    ? [{ label: 'Settings...', click: () => handlers.openSettings?.() }]
+    : [];
   if (settings.mode !== 'desktop') {
     items.push({
       label: 'Always on top',
@@ -235,7 +237,7 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
           ? { label: 'Show in a window', click: () => handlers.setMode('window') }
           : { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
         { type: 'separator' },
-        ...settingsItems(settings, handlers, { withAbout: false }),
+        ...settingsItems(settings, handlers, { withAbout: false, withSettings: false }),
       ],
     },
     {

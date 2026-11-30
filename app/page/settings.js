@@ -14,7 +14,7 @@ const content = document.getElementById('content');
 let state = null;
 let section = 'general';
 // What the last "Check now" and "Copy diagnostics" said; shown in their section until the window closes.
-const notes = { check: '', checkOffer: false, diagnostics: '' };
+const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' };
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -86,16 +86,28 @@ function updates() {
     nodes.push(el('p', { text: `Version ${state.updateVersion} is available.` }));
     nodes.push(download());
   }
-  const check = el('button', { class: 'action', type: 'button', text: 'Check now' });
+  // The section is drawn again on every change, so "disabled while it checks" is kept in `notes` and drawn from there
+  // (a button disabled by hand would be thrown away with the old section and a double click would send two checks).
+  const check = el('button', {
+    class: 'action',
+    type: 'button',
+    text: 'Check now',
+    disabled: notes.checking,
+  });
   check.dataset.key = 'check';
   check.addEventListener('click', async () => {
-    check.disabled = true;
+    if (notes.checking) return;
+    notes.checking = true;
     notes.check = 'Checking...';
     notes.checkOffer = false;
     render();
-    const answer = await api.checkNow();
-    notes.check = `${answer.message} ${answer.detail}`;
-    notes.checkOffer = answer.offerDownload;
+    try {
+      const answer = await api.checkNow();
+      notes.check = `${answer.message} ${answer.detail}`;
+      notes.checkOffer = answer.offerDownload;
+    } finally {
+      notes.checking = false;
+    }
     render();
   });
   nodes.push(check);

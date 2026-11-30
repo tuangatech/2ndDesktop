@@ -769,9 +769,15 @@ ipcMain.handle('settings-window:set', (event, key, value) => {
   applySetting(key, value, { setSetting, setWhenCovered });
   return settingsState();
 });
+// One "Check now" at a time: a second request while one is out gets the answer of the first (the page draws its button
+// disabled too, but the main process does not rely on that).
+let settingsCheck = null;
 ipcMain.handle('settings-window:check', async (event) => {
   if (!fromSettings(event)) return null;
-  const result = await updates.checkNow();
+  settingsCheck ??= updates.checkNow().finally(() => {
+    settingsCheck = null;
+  });
+  const result = await settingsCheck;
   pushSettingsState();
   return checkAnswer(result, app.getVersion());
 });
