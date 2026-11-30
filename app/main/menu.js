@@ -69,13 +69,13 @@ export function whenCoveredItems(settings, handlers) {
 /**
  * The settings items: Always on top (window mode only), Launch at login, Sound, When the desktop is covered
  * (desktop mode only), Tell me about updates, the update notice (when a newer version is known), Copy diagnostics,
- * Check for updates..., About.
+ * Check for updates..., Send error report..., About.
  * @param {{mode?: string, alwaysOnTop?: boolean, sound?: boolean, launchAtLogin?: boolean,
  *          canLaunchAtLogin?: boolean, copied?: boolean, whenCovered?: string, updateCheck?: boolean,
  *          updateVersion?: string|null}} settings
  * @param {{setSetting?: (key: string, value: boolean) => void, setWhenCovered?: (word: string) => void,
  *          copyDiagnostics?: () => void, about?: () => void, checkForUpdates?: () => void,
- *          openDownloadPage?: () => void}} handlers
+ *          sendErrorReport?: () => void, openDownloadPage?: () => void}} handlers
  * @param {{withAbout?: boolean}} [options]  the macOS menu bar has About in the application menu instead
  */
 export function settingsItems(settings, handlers, { withAbout = true } = {}) {
@@ -130,6 +130,7 @@ export function settingsItems(settings, handlers, { withAbout = true } = {}) {
       click: () => handlers.copyDiagnostics?.(),
     },
     { label: 'Check for updates...', click: () => handlers.checkForUpdates?.() },
+    { label: 'Send error report...', click: () => handlers.sendErrorReport?.() },
   );
   if (withAbout) items.push({ label: `About ${PRODUCT_NAME}`, click: () => handlers.about?.() });
   return items;

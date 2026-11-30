@@ -28,14 +28,24 @@ const BRIDGE = [
   'windowMinimize',
 ];
 
+// The error report window has a bridge of its own (preload-report.cjs): five calls, and no scene page ever gets it.
+const REPORT_BRIDGE = ['build', 'cancel', 'copy', 'copyAddress', 'openIssue'];
+
 const root = path.join(import.meta.dirname, '..', '..');
 const preload = fs.readFileSync(path.join(root, 'app', 'main', 'preload.cjs'), 'utf8');
+const reportPreload = fs.readFileSync(path.join(root, 'app', 'main', 'preload-report.cjs'), 'utf8');
 const main = fs.readFileSync(path.join(root, 'app', 'main', 'main.js'), 'utf8');
 const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]);
 
 describe('the bridge between the page and the main process', () => {
   it('exposes exactly the functions of the list, and nothing else', () => {
     expect(all(preload, /^ {2}(\w+):/gm).sort()).toEqual(BRIDGE);
+  });
+
+  it('gives the error report window exactly its five calls, under a name of its own', () => {
+    expect(all(reportPreload, /^ {2}(\w+):/gm).sort()).toEqual(REPORT_BRIDGE);
+    expect(reportPreload).toContain("exposeInMainWorld('desktop2Report'");
+    expect(reportPreload).not.toMatch(/^ {2}ipcRenderer:/m);
   });
 
   it('never hands the page ipcRenderer, and has no call that names a scene', () => {
@@ -45,7 +55,8 @@ describe('the bridge between the page and the main process', () => {
   });
 
   it('uses exactly the channels that the main process answers', () => {
-    const fromPage = [...new Set(all(preload, /ipcRenderer\.(?:send|invoke)\('([^']+)'/g))];
+    const channels = /ipcRenderer\.(?:send|invoke)\('([^']+)'/g;
+    const fromPage = [...new Set([...all(preload, channels), ...all(reportPreload, channels)])];
     const inMain = [...new Set(all(main, /ipcMain\.(?:on|handle)\(\s*'([^']+)'/g))];
     expect(inMain.sort()).toEqual(fromPage.sort());
   });

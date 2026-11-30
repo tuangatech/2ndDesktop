@@ -1,0 +1,43 @@
+name: Error report
+description: Made by "Send error report..." in the app (the app opens this form with the short facts filled in)
+title: 'Error report'
+labels: ['error-report']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone on the internet can read this issue. The report holds no file paths and no personal data (the app removes your home folder and user name), but read it before you post it.
+
+        A security problem does not go here: see [SECURITY.md](https://github.com/tuangatech/2ndDesktop/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Filled in by the app.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Filled in by the app.
+    validations:
+      required: true
+  - type: input
+    id: scene
+    attributes:
+      label: Scene
+      description: Filled in by the app.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: In your own words, as short as you like.
+  - type: textarea
+    id: log
+    attributes:
+      label: Report
+      description: The app put the whole report on your clipboard. Paste it here (Ctrl+V, or Cmd+V on a Mac).
+      render: text
+    validations:
+      required: true
