@@ -369,6 +369,8 @@ describe('the snow log', () => {
     expect(needsSeed(hours(980, 1001), now)).toBe(true); // 21 past hours: short
     expect(needsSeed(hours(940, 1001), now)).toBe(false); // 61 past hours up to now
     expect(needsSeed(hours(940, 960), now)).toBe(true); // the newest past hour is 40 hours old
+    expect(needsSeed(hours(900, 997), now)).toBe(true); // the newest past hour is 4 hours old: a hole
+    expect(needsSeed(hours(900, 999), now)).toBe(false); // 2 hours: the answer of the hour before is late
     expect(needsSeed(hours(900, 1000).concat(hours(1001, 1025)), now)).toBe(false); // the forecast hours do not count
   });
 

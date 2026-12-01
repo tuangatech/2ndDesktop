@@ -1,6 +1,6 @@
 // The snow log (docs/platform/02 section 11, DEC-91): a rolling hourly record of the temperature, the weather code and the
 // rain that the farm house builds its snow cover from (the last 8 days). The cache keeps it; each answer adds its hours; a new
-// install, or a cache that is a day old, asks for the past 72 hours once so live snow does not fall on bare ground. Pure.
+// install, or a cache that was asleep for more than 27 hours, asks for the past 72 hours once so live snow does not fall on bare ground. Pure.
 
 const HOUR = 3_600_000;
 /**
@@ -10,8 +10,13 @@ const HOUR = 3_600_000;
 export const LOG_MAX = 192;
 /** A log with fewer past hours than this is seeded again. */
 const SEED_BELOW_HOURS = 48;
-/** A log whose newest past hour is older than this is as good as short. */
-const STALE_AFTER = 24 * HOUR;
+/**
+ * A log whose newest past hour is older than this has a hole in it. It is the same limit as the hole of the snow cover
+ * (`MAX_HOLE_MS` in `app/page/world/snow.js`, a test holds them equal): the log keeps the 24 forecast hours of the last answer, so a
+ * sleep of more than 27 hours leaves a gap of more than 3 hours before the next answer, and only a seed (the past 72 hours, asked
+ * once) fills it. With a longer limit a weekend away lost the live snow for a day.
+ */
+export const STALE_AFTER = 3 * HOUR;
 
 /**
  * Adds the rows of an answer to the log: sorted by time, one row for each hour (a later answer replaces an earlier one for the
@@ -29,7 +34,7 @@ export function mergeLog(log, rows) {
 }
 
 /**
- * Whether the next request should ask for the past 72 hours too: no log, a log whose newest past hour is more than a day old,
+ * Whether the next request should ask for the past 72 hours too: no log, a log whose newest past hour is more than 3 hours old,
  * or fewer than 48 past hours in it.
  * @param {{ms: number}[]} log
  * @param {number} now  epoch milliseconds

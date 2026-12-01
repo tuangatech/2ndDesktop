@@ -121,18 +121,21 @@ async function boot() {
   });
   // The live hourly table (v0.3, V7c): main makes the request and hands over the rows, only to a scene that declares `weather@1`
   // and a coarse place; null means the simulated weather. A new array comes with each answer (`createWorld` knows a change by it).
-  const asTable = (rows) => (Array.isArray(rows) && rows.length > 0 ? rows : null);
+  const asList = (rows) => (Array.isArray(rows) && rows.length > 0 ? rows : null);
+  // Main gives `{ rows, log }` or null; a new array for each part whenever it changes, so `createWorld` knows a change by identity.
+  const asTable = (given) => ({ rows: asList(given?.rows), log: asList(given?.log) });
   let weatherRows = null;
+  let weatherLog = null;
   let weatherPushed = false;
   // The listener comes first, and a table that was pushed is newer than the answer to the question, so a table that arrives
   // between the two is never lost or overwritten.
-  api?.onWeatherTable?.((rows) => {
+  api?.onWeatherTable?.((given) => {
     weatherPushed = true;
-    weatherRows = asTable(rows);
+    ({ rows: weatherRows, log: weatherLog } = asTable(given));
   });
   try {
     const asked = asTable(await api?.getWeatherTable?.());
-    if (!weatherPushed) weatherRows = asked;
+    if (!weatherPushed) ({ rows: weatherRows, log: weatherLog } = asked);
   } catch {
     /* no table: the weather is simulated */
   }
@@ -143,6 +146,7 @@ async function boot() {
     place,
     seed: WORLD_SEED,
     table: () => weatherRows,
+    snowLog: () => weatherLog,
     pinPlace:
       dev && mode === 'window'
         ? (moved) => {
