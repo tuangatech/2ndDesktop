@@ -209,6 +209,24 @@ What I see: in a full `npm run test:e2e` or `npm run verify` on the Mac (Apple s
 1. **Please make the e2e apps start without the "reopen windows" question** (instead of skipping tests on a locked Mac): add `-ApplePersistenceIgnoreState`, `YES` to the arguments of `electron.launch()` in `launch()` (`tests/e2e/helpers.js`, darwin only; AppKit reads it from the command line; check that Electron ignores it on the other side and that the other platforms get no change). If it works, the locked run of the pair above should pass; I will run that A/B on the Mac when the branch exists (lock needed, about 3 minutes). If it does not help, fall back to the skip of the three tests while the screen is locked.
 2. **Please re-run the cancelled macOS check of PR 143 (head `c7e4841`; the pull_request run was cancelled after exactly 15 minutes with an empty log) and merge on green** under the usual rule (both runners green, review answered; never on a pending or red check).
 
+### M-28: the Settings window, a cleaner layout (the owner, 2026-12-01; one PR, `app/page/settings.css` and `app/page/settings.js`)
+
+The owner showed the Mac a picture of another app's Settings window as the look to aim for. The picture is not in the repository (it is another app's screen), so here it is in words. A left column with the list of sections; the chosen one is a full-width rounded pill in the accent colour with white text. On the right, a header bar with the chosen section's name in large bold type and a thin line under it. Under the header, each group has a title in medium weight, and its controls sit below it in a rounded panel (corners about 12 px) a little darker than the page. Inside a panel each row has its label, with a muted line of explanation under it; thin lines divide the rows. The owner asks for three things:
+
+1. **Highlight the chosen section on the left.** It is already there (`nav button[aria-current='page']`, the accent background). Keep it and make it match the picture: a full-width pill (radius 8 px, a little more padding), and a light tint for the item under the pointer (`:hover`) so the chosen one is still the only strong one. No icons (they would need drawing; not asked).
+2. **A header from the chosen section.** Today each section draws its own `h1` as the first thing in `main`, and it scrolls away with the content. Please draw it once, from the title in `state.sections` (so the header and the left list can never say different things), in a fixed header above the scrolling area, with a thin line (`--line`) under it. Keep it an `h1` with the same text: `settings-window.spec.js` reads `page.locator('h1')` three times.
+3. **Groups in rounded panels.** Each group is a title (the `h2`, or the `legend` of a fieldset) and a panel under it: a light background (a new `--card`, for example `#f6f6f7` on the white page and `#28282b` on the dark one; it must read as a panel in both themes and on the Windows dark theme, which sets `data-theme` itself), rounded corners, padding about 12 to 16 px, and a thin divider between rows. The groups I would use, all from what each section shows today (change nothing in what is shown, only where):
+   - General: one panel with "Always on top" (window mode only), "Launch at login" and "Sound"; a second titled "When the desktop is covered" (desktop mode only), with the three choices.
+   - This scene: the scene's name under the header; one panel with the scene's options and "Reset to defaults"; "Try it" as its own titled panel, with its note.
+   - Updates: one panel with the toggle, the version line, "Check now", the status and the download button.
+   - Privacy and About: the version line, then the four existing `h2` groups ("What can leave your computer", "Your data", "Credits", "For a problem"), each a panel.
+
+Not asked: the controls on the right of each row (as in the picture) and switches instead of checkboxes. Both would change every row and the focus outlines; the simpler and quieter option wins unless the owner asks.
+
+Keep: every `data-key` (the focus is put back by it after each draw), `content.focus()` after a section click, the Tab order, the text of every control, the `textContent`-only drawing, and the CSP (`style-src 'self'`, so no inline styles). The window is 620 high, or less on a short screen: the header stays and the panels scroll under it.
+
+Proofs (DEC-99, a change of what the user sees): the full `npm run verify`; the golden hash and the two baseline pictures do not change (they do not show the Settings window). Please put a picture of each of the four sections, light and dark, in the PR (from the e2e app, `page.screenshot`), so the owner can judge the look before the merge. The Mac will review it on the PR and take its own pictures of both themes on a retina screen.
+
 ## Closed
 
 - M-24 (when a full local run is needed): done, PR 146 merged (the block "When to run what locally" in `CLAUDE.md` and DEC-99, with "for local runs only").
@@ -235,4 +253,4 @@ What I see: in a full `npm run test:e2e` or `npm run verify` on the Mac (Apple s
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-23, B-49 (W ids are the Windows session's).
+Highest ids used: M-28, B-49 (W ids are the Windows session's).
