@@ -253,11 +253,13 @@ export function createWeatherConnector({
     poke: () => evaluate(),
     /** The computer woke up or was unlocked: look at once, and forgive the first errors while the network comes back. */
     resumed() {
-      resumeStep = 0;
+      // A second event (resume, then unlock-screen a few seconds later) goes on with the chain that is running: it does not start
+      // the three quick retries again, and it does not lose the ones that are left.
+      if (!wakeChain) resumeStep = 0;
       resumeUntil = now() + WAKE_WINDOW_MS;
       // A request that is on its way when the computer wakes up was made before the network was back: its error is the wake's.
       wakePending = !busy;
-      wakeChain = busy;
+      wakeChain = wakeChain || busy;
       evaluate();
     },
     rows,

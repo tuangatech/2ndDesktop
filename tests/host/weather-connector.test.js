@@ -314,6 +314,21 @@ describe('after a wake', () => {
     env.connector.stop();
   });
 
+  it('keeps the quick retries when a second wake event comes (resume, then unlock-screen a few seconds later)', async () => {
+    const env = setup({ replies: [status(500)] });
+    env.connector.start();
+    env.connector.resumed();
+    await advance(SEC);
+    env.connector.resumed(); // no request is on its way: the chain of the first event goes on
+    await advance(RESUME_RETRY_MS[0]);
+    expect(env.fetch).toHaveBeenCalledTimes(2);
+    expect(env.logs.at(-1)).toContain('retry 2 after the wake');
+    await advance(RESUME_RETRY_MS[1]);
+    expect(env.fetch).toHaveBeenCalledTimes(3);
+    expect(env.logs.at(-1)).toContain('retry 3 after the wake');
+    env.connector.stop();
+  });
+
   it('asks at once when the table is old, and not at all when it is fresh', async () => {
     const env = setup();
     env.connector.start();
