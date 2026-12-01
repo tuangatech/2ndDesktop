@@ -184,7 +184,7 @@ describe('what is read from the disk is not trusted', () => {
 
   it('drops an offset that is out of range or no number', () => {
     for (const offsetMs of [-1, 600_000, 1e12, NaN, '5', null]) {
-      expect(normalizeCache({ ...good(), offsetMs }).offsetMs).toBe(0);
+      expect(normalizeCache({ ...good(), offsetMs }).offsetMs).toBeNull(); // none picked yet, not 0
     }
   });
 

@@ -4,7 +4,7 @@
 // the table of another place is not used. Everything here is pure except `createWeatherCache`, which only wraps the safe JSON
 // files of `store.js` (atomic writes, a backup, a damaged file moved aside).
 //
-// The state: `{ offsetMs, fetchedAt, place, rows, log }`. `fetchedAt` is when the table arrived (epoch ms, null with no table),
+// The state: `{ offsetMs, fetchedAt, place, rows, log }`. `offsetMs` is null until the install has picked its offset (0 is a legal pick). `fetchedAt` is when the table arrived (epoch ms, null with no table),
 // `place` the rounded place it is for, `rows` the table (the rows of `parse.js`), `log` the snow log.
 
 import path from 'node:path';
@@ -22,7 +22,7 @@ const HOUR = 3_600_000;
 const EARLIEST_MS = 1_577_836_800_000;
 
 /** An empty cache: no table, no log, no place. */
-export const emptyCache = (offsetMs = 0) => ({
+export const emptyCache = (offsetMs = null) => ({
   offsetMs,
   fetchedAt: null,
   place: null,
@@ -105,7 +105,7 @@ export function samePlace(a, b) {
 export function normalizeCache(data) {
   if (!isObject(data) || Array.isArray(data) || data.version !== VERSION) return emptyCache();
   const state = emptyCache(
-    isNumberIn(data.offsetMs, [0, MAX_OFFSET_MS - 1]) ? Math.floor(data.offsetMs) : 0,
+    isNumberIn(data.offsetMs, [0, MAX_OFFSET_MS - 1]) ? Math.floor(data.offsetMs) : null,
   );
   const place = roundedPlace(data.place);
   if (!place) return state; // without its place a table and a log mean nothing

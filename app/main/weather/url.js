@@ -23,6 +23,27 @@ export const SEED_HOURS = 72;
 export const roundCoordinate = (value) => Math.round(value * 10) / 10;
 
 /**
+ * The one address the weather session may reach: the forecast of the provider (and, for a development or test run that points
+ * the connector at a stub server, the same path on that origin). Every other address is refused, so a redirect or a mistake
+ * cannot send the rounded place anywhere else.
+ * @param {string|null} [stubOrigin]  for example `http://127.0.0.1:5000`
+ * @returns {(url: string) => boolean}
+ */
+export function createForecastFilter(stubOrigin = null) {
+  return (url) => {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return false;
+    }
+    if (parsed.pathname !== '/v1/forecast' || parsed.username || parsed.password) return false;
+    if (parsed.protocol === 'https:' && parsed.host === FORECAST_HOST) return true;
+    return stubOrigin !== null && parsed.origin === new URL(stubOrigin).origin;
+  };
+}
+
+/**
  * The URL of one forecast request.
  * @param {{latitude: number, longitude: number}} place  as saved (already coarse, but rounded again here)
  * @param {{seed?: boolean}} [options]  `seed`: also ask for the past 72 hours, to seed the snow log
