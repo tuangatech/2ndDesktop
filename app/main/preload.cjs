@@ -47,6 +47,12 @@ contextBridge.exposeInMainWorld('desktop2', {
     ipcRenderer.on('scene:save-and-close', () => callback());
   },
   reportSaved: () => ipcRenderer.send('scene:saved'),
+  // The hourly table of the weather (rows, or null: the world is simulated). Only a page whose scene declares `weather@1` and
+  // `place: "coarse"` is given one (app/main/weather/grant.js); the page never asks the provider itself.
+  getWeatherTable: () => ipcRenderer.invoke('weather:table'),
+  onWeatherTable: (callback) => {
+    ipcRenderer.on('weather:table', (_event, rows) => callback(rows));
+  },
   onPause: (callback) => {
     ipcRenderer.on('scene:pause', (_event, paused) => callback(Boolean(paused)));
   },

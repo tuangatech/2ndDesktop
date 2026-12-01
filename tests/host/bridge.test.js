@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 const BRIDGE = [
   'getAppInfo',
   'getSettings',
+  'getWeatherTable',
   'keepRecordCopy',
   'loadRecord',
   'onAction',
@@ -15,6 +16,7 @@ const BRIDGE = [
   'onPointer',
   'onSaveAndClose',
   'onSettingsChanged',
+  'onWeatherTable',
   'openMenu',
   'reportActivity',
   'reportError',

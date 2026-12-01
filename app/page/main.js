@@ -119,13 +119,30 @@ async function boot() {
     latitude: () => place.get().latitude,
     longitude: () => place.get().longitude,
   });
-  // The season, the weather and the time of day as one snapshot, the same for every scene (docs/platform/01 section 10.2). There is
-  // no table of live weather until the connector (v0.3, V7), so the weather is the simulated one.
+  // The live hourly table (v0.3, V7c): main makes the request and hands over the rows, only to a scene that declares `weather@1`
+  // and a coarse place; null means the simulated weather. A new array comes with each answer (`createWorld` knows a change by it).
+  const asTable = (rows) => (Array.isArray(rows) && rows.length > 0 ? rows : null);
+  let weatherRows = null;
+  let weatherPushed = false;
+  // The listener comes first, and a table that was pushed is newer than the answer to the question, so a table that arrives
+  // between the two is never lost or overwritten.
+  api?.onWeatherTable?.((rows) => {
+    weatherPushed = true;
+    weatherRows = asTable(rows);
+  });
+  try {
+    const asked = asTable(await api?.getWeatherTable?.());
+    if (!weatherPushed) weatherRows = asked;
+  } catch {
+    /* no table: the weather is simulated */
+  }
+  // The season, the weather and the time of day as one snapshot, the same for every scene (docs/platform/01 section 10.2).
   const world = createWorld({
     clock,
     time,
     place,
     seed: WORLD_SEED,
+    table: () => weatherRows,
     pinPlace:
       dev && mode === 'window'
         ? (moved) => {

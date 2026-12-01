@@ -7,6 +7,7 @@ import {
   ipcMain,
   nativeImage,
   nativeTheme,
+  net,
   powerMonitor,
   screen,
   session,
@@ -50,6 +51,11 @@ import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState } from './scene-options.js';
 import { createWorldPreviewState } from './world-preview.js';
+import { createWeatherCache } from './weather/cache.js';
+import { createWeatherConnector } from './weather/connector.js';
+import { createForecastFilter } from './weather/url.js';
+import { DEFAULT_PLACE } from './weather/default-place.js';
+import { hasWeatherGrant } from './weather/grant.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -779,6 +785,69 @@ const dataFolderText = () =>
 /** Whether a scene reads the world: it declares the `weather@1` data kind (DEC-94). */
 const readsWorld = (id) =>
   Boolean(sceneList.find((item) => item.id === id)?.capabilities?.data?.includes?.('weather@1'));
+
+// The weather connector (v0.3, V7c; docs/platform/02 section 11). It asks the provider only while the active scene declares
+// `weather@1` and a coarse place in its manifest, the player allowed it and there is a place. The player's consent, the typed city
+// and the setting come with the dialog (V8): until then nobody has allowed anything, so a real run asks for nothing. A development
+// or test run can point it at a stub server with DESKTOP2_WEATHER_URL (an installed release removes that variable, dev-switches.js),
+// which counts as the consent for that run and uses the default place.
+const weatherStub = process.env.DESKTOP2_WEATHER_URL || null;
+const manifestOf = (id) => sceneList.find((item) => item.id === id);
+// Its own session (in memory; a request sends and keeps no cookies), as for the update check: the page's filter refuses every address on the network,
+// and this session lets the forecast of the provider through and nothing else. The user agent is the same for every player.
+let weatherSession = null;
+function weatherFetch(url, init) {
+  if (!weatherSession) {
+    weatherSession = session.fromPartition('weather');
+    weatherSession.setUserAgent(`${PRODUCT_NAME}/${app.getVersion()}`, 'en-US');
+    const allowed = createForecastFilter(weatherStub);
+    weatherSession.webRequest.onBeforeRequest((details, callback) =>
+      callback({ cancel: !allowed(details.url) }),
+    );
+  }
+  // No cookies sent or kept, no redirect followed, nothing cached: the same rules as the update check.
+  return weatherSession.fetch(url, {
+    ...init,
+    redirect: 'error',
+    cache: 'no-store',
+    credentials: 'omit',
+  });
+}
+/** The table of the weather for the page of the window: the rows of a live table, or null (simulated, or no grant). */
+const weatherTableFor = (webContents) => {
+  const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
+  return hasWeatherGrant(manifestOf(id)) ? weather.rows() : null;
+};
+const weather = createWeatherConnector({
+  cache: createWeatherCache({
+    dir: userData,
+    onError: (error) => log(`weather cache: write failed (${error?.code ?? error?.name})`),
+  }),
+  // Electron's own fetch (of the session above): the system's proxy settings and trusted certificates (the Mac's `Re W-91`).
+  fetch: (url, init) =>
+    weatherFetch(
+      weatherStub ? url.replace(/^https:\/\/[^/]+/, weatherStub.replace(/\/$/, '')) : url,
+      init,
+    ),
+  isOnline: () => net.isOnline(),
+  getContext: () => ({
+    active: hasWeatherGrant(manifestOf(chosenScene())),
+    allowed: weatherStub !== null,
+    place: DEFAULT_PLACE,
+  }),
+  onChange: () => {
+    const win = controller?.getWindow();
+    if (win && !win.isDestroyed())
+      win.webContents.send('weather:table', weatherTableFor(win.webContents));
+  },
+  log,
+});
+/** Remembers the scene (settings.json); the connector looks again, since a scene that reads the weather may be the active one now. */
+const activateScene = (id) => {
+  const done = settingsStore.setActiveScene(id);
+  weather.poke();
+  return done;
+};
 function settingsState() {
   const settings = readSettings();
   const scene = chosenScene();
@@ -942,7 +1011,7 @@ const switcher = createSceneSwitcher({
   canChoose: (id) => listedScenes(sceneList, { dev: devScenes }).some((scene) => scene.id === id),
   askSave: askPageToSave,
   flush: () => records.flushAll(),
-  activate: (id) => settingsStore.setActiveScene(id),
+  activate: activateScene,
   reload: reloadPage,
   ready: () => Boolean(controller?.getWindow()) && !controller.isSwitching(),
   log,
@@ -955,7 +1024,7 @@ const testWatchMs =
 pageWatch = createPageWatch({
   recovery: pageRecovery,
   sceneId: chosenScene,
-  activate: (id) => settingsStore.setActiveScene(id),
+  activate: activateScene,
   reload: reloadPage,
   getWindow: () => controller?.getWindow() ?? null,
   kill: (contents) => {
@@ -1084,6 +1153,9 @@ app.whenReady().then(async () => {
 
   // Lock, sleep and suspend pause the tank; it catches up when it resumes.
   wirePowerPause(powerMonitor, controller.setPauseReason);
+  weather.start();
+  // After a wake or an unlock the network needs a few seconds: the connector forgives the first errors (V7b `RESUME_RETRY_MS`).
+  for (const event of ['resume', 'unlock-screen']) powerMonitor.on(event, () => weather.resumed());
   // After the computer wakes up or is unlocked a page may answer late: the watch leaves it alone for 30 seconds.
   for (const event of ['resume', 'unlock-screen']) {
     powerMonitor.on(event, () => pageWatch.grace(30_000));
@@ -1140,6 +1212,8 @@ app.whenReady().then(async () => {
   // The saved progress of a scene: the renderer sends the whole record on every change, main writes it
   // after one second of quiet, and `before-quit` writes whatever is still waiting.
   // The options in the answer are those of the scene the main process assigned to the page that asks.
+  // The hourly table of the weather for the page that asks: only a scene with the grant is given one.
+  ipcMain.handle('weather:table', (event) => weatherTableFor(event.sender));
   ipcMain.handle('settings:get', (event) => ({
     sound: readSettings().sound,
     options: sceneOptions.values(sceneOf.get(event.sender) ?? chosenScene()),
@@ -1277,6 +1351,7 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   log('quitting');
   pageWatch?.stop();
+  weather.stop();
   usage.stop();
   usage.flush();
   // A normal quit during the first 10 seconds on the desktop is not a failed attempt.
