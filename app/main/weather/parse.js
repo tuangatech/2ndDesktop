@@ -22,7 +22,8 @@ export const MAX_BYTES = 64 * 1024;
 /** No table starts before this unix time (2020-01-01): a number that small is a mistake, not a forecast. */
 const EARLIEST_S = 1_577_836_800;
 
-const VARIABLES = {
+/** The range of each variable of the answer; the cache checks its own rows against the same numbers. */
+export const VARIABLES = {
   temperature_2m: [-90, 60],
   weather_code: [0, 999],
   cloud_cover: [0, 100],
@@ -98,6 +99,9 @@ export function parseForecast(answer, asked) {
     const reason = checkColumn(name, hourly[name], time.length, range);
     if (reason) return refuse(reason);
   }
+  // A WMO code is a whole number (the table of `wmo.js` and the cache both rely on it).
+  if (hourly.weather_code.some((code) => code !== null && !Number.isInteger(code)))
+    return refuse('a weather code is not a whole number');
   const rows = [];
   const log = [];
   for (let i = 0; i < time.length; i++) {
