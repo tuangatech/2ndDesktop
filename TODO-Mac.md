@@ -77,6 +77,10 @@ The owner found "This scene has no options." for the Fish Tank and asked for rea
 
 A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows only this option. Off: `TankScene.setPointer` does nothing and the pointer is forgotten at once, so the fish wander as if no pointer were near (clicks in window mode are not affected; in desktop mode the host still reads the pointer). Note for `W-126`: PR 149's first CI run failed on both runners (a unit test imported `Bubbles.js`, which needs the generated atlas; fixed by moving `BubbleEmitter` to its own file, pushed). Please check on the Mac, with PR 150's branch (it has both options): (1) `npm run verify`, the golden hash and the two baseline pictures; (2) Settings, This scene: the toggle with "Some fish come to look at it, shy ones swim away.", the mark, Reset to defaults, and a restart keeps it; (3) **desktop mode on the real desktop**: with it on, fish react to the pointer; off, they do not, at once; (4) the wording. Reply as `Re W-127`, on the PR as a `[Mac]` comment.
 
+### W-133: review PR 157 (`v7c-weather-connector`): V7c, the weather connector, the table through the bridge, the grant from the manifest
+
+The connector itself (`app/main/weather/connector.js`; DEC-100, `platform/02` section 11, "The grant and the session"). Please read it and check: (1) **the grant** (`grant.js`, `main.js`): only a scene whose manifest has `weather@1` and `place: "coarse"` makes the connector ask and is given rows (`weather:table`, `getWeatherTable`, `onWeatherTable`); is the page-side order right (listener first, then the question)? (2) **the session**: the `weather` partition lets `https://api.open-meteo.com/v1/forecast` through and nothing else (`createForecastFilter`); is anything missed (a redirect, `file:`, a login in the address)? (3) **after a wake**: the first errors are retried after 5, 15 and 45 s and are not counted; offline, it looks again every 30 s because `net.isOnline` has no event in the main process: is that enough on macOS, where the network after a wake or an unlock takes its time (`Re W-91`)? (4) **no consent yet**: a real run asks for nothing (`allowed` is false until V8); only `DESKTOP2_WEATHER_URL` (a stub server, `tests/e2e/weather-stub.js`) counts as consent. Please run `npx playwright test tests/e2e/weather-live.spec.js` on the Mac, and, if you can, one real request by hand with the variable set to nothing but a local copy of the forecast (a real call to Open-Meteo is not in the PR). Your point 3 of W-132 (`offsetMs: null` until picked) is in. Left out on purpose: V7d (snow cover from the log), V8 (dialog, place, setting).
+
 ## Closed
 
 - W-132 (review PR 156, V7b, the schedule and the disk cache): PASS at `3796444`, merged 2026-11-30. Open for V7c: the resume retries must not count as `failures`; `offsetMs: null` for "none picked yet" together with the first pick.
@@ -208,4 +212,4 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-132 (M ids are the Mac's).
+Highest ids used: W-133 (M ids are the Mac's).
