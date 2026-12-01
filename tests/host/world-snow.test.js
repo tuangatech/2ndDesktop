@@ -8,6 +8,7 @@ import {
   liveSnowCover,
 } from '../../app/page/world/snow.js';
 import { snowCoverAt } from '../../app/page/world/weather.js';
+import { STALE_AFTER, mergeLog, needsSeed } from '../../app/main/weather/log.js';
 
 // The snow cover from the hourly log of the weather connector (v0.3, V7d): the simulation's rule for real hours.
 const HOUR = 3_600_000;
@@ -125,6 +126,40 @@ describe('liveSnowCover', () => {
     for (const minute of [1, 17, 59]) {
       expect(liveSnowCover(rows, T0 + minute * 60_000, options())).toBe(a);
     }
+  });
+});
+
+describe('a sleep and the seed (the log the connector keeps)', () => {
+  const answerAt = (now, past, future = 24) =>
+    Array.from({ length: past + future }, (_, i) => ({
+      ms: now - (past - 1 - i) * HOUR - 0,
+      code: 71,
+      tempC: -4,
+      precipMmH: 1,
+    }));
+  const reduce = (rows) =>
+    rows.map((r) => ({ ms: r.ms, kind: 'snow', tempC: r.tempC, precipMmH: r.precipMmH }));
+
+  it('uses one limit for "a hole" in the snow cover and for "seed the log again"', () => {
+    expect(STALE_AFTER).toBe(MAX_HOLE_MS);
+  });
+
+  it('after a sleep of 28 to 48 hours the next answer is seeded and the cover is live again; without the seed it would not be', () => {
+    // A first answer (the seed of a new install: 72 past hours and 24 ahead), then a sleep, then the next hourly answer.
+    const first = answerAt(T0, 72);
+    for (const sleep of [20, 26, 28, 30, 40, 47]) {
+      const wake = T0 + sleep * HOUR;
+      let log = mergeLog([], first);
+      const seeded = needsSeed(log, wake);
+      // The answer of the wake carries the past 72 hours when it was asked for, else the current hour and the 24 ahead.
+      const next = seeded ? answerAt(wake, 72) : answerAt(wake, 1);
+      log = mergeLog(log, next);
+      expect(seeded, `${sleep} h`).toBe(sleep > 27);
+      expect(liveSnowCover(reduce(log), wake, options(0.2)), `${sleep} h`).not.toBeNull();
+    }
+    // The cure is needed: the same 30 hour sleep with no seed leaves a hole, and the cover falls back to the simulated one.
+    const unseeded = mergeLog(mergeLog([], first), answerAt(T0 + 30 * HOUR, 1));
+    expect(liveSnowCover(reduce(unseeded), T0 + 30 * HOUR, options(0.2))).toBeNull();
   });
 });
 
