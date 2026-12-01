@@ -27,6 +27,7 @@ const world = ({ run }) =>
       kind: s.weather.kind,
       tempC: s.weather.tempC,
       highC: s.today.highC,
+      snowCover: s.snowCover,
     };
   });
 
@@ -35,6 +36,8 @@ test('the farm house is given the live table: source live, the kind and the temp
   const ctx = await start('farmhouse', stub);
   try {
     await expect.poll(() => world(ctx)).toMatchObject({ source: 'live', kind: 'snow', tempC: -4 });
+    // The log the stub seeded holds three days of snow, so the ground is covered (V7d); the simulated December of Atlanta is bare.
+    expect((await world(ctx)).snowCover).toBeGreaterThan(0.9);
     // One request, for the rounded default place, with the seed of the log (a new install has none).
     expect(stub.requests).toHaveLength(1);
     const query = stub.requests[0].searchParams;

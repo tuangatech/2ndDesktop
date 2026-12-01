@@ -8,6 +8,7 @@ import {
   readCapped,
 } from '../../app/main/weather/connector.js';
 import { MAX_BYTES } from '../../app/main/weather/parse.js';
+import { kindOfCode } from '../../app/main/weather/wmo.js';
 import { RESUME_RETRY_MS } from '../../app/main/weather/schedule.js';
 
 // The connector of the weather (v0.3, V7c) with a fake provider and fake timers: no test touches the network.
@@ -43,7 +44,7 @@ function setup({
   cache = memoryCache(),
 } = {}) {
   const ctx = { active: true, allowed: true, place: reykjavik, ...context };
-  const env = { online: true, ctx, cache, urls: [], logs: [], changes: [] };
+  const env = { online: true, ctx, cache, urls: [], logs: [], changes: [], logChanges: [] };
   let call = 0;
   const fetch = vi.fn((url, { signal }) => {
     env.urls.push(url);
@@ -56,7 +57,10 @@ function setup({
     fetch,
     isOnline: () => env.online,
     getContext: () => ctx,
-    onChange: (rows) => env.changes.push(rows),
+    onChange: (rows, log) => {
+      env.changes.push(rows);
+      env.logChanges.push(log);
+    },
     now: () => Date.now(),
     random: () => 0.5, // an offset of 5 minutes
     log: (message) => env.logs.push(message),
@@ -140,6 +144,40 @@ describe('the first request', () => {
     // A table that is only 20 minutes old: no request at the start.
     expect(second.fetch).not.toHaveBeenCalled();
     second.connector.stop();
+  });
+});
+
+describe('the log of the snow', () => {
+  it('is given to the world as hours with a kind, for this place only, and the same array until it changes', async () => {
+    const env = setup();
+    env.connector.start();
+    expect(env.connector.snowLog()).toBeNull();
+    await advance(0);
+    const log = env.connector.snowLog();
+    expect(log).toHaveLength(24);
+    expect(Object.keys(log[0]).sort()).toEqual(['kind', 'ms', 'precipMmH', 'tempC']);
+    expect(log.map((row) => row.kind)).toEqual(
+      JSON.parse(fixture).hourly.weather_code.map((code) => kindOfCode(code)),
+    );
+    expect(env.connector.snowLog()).toBe(log);
+    // The place is told with the log to the world: both change together.
+    expect(env.changes.at(-1)).toBe(env.connector.rows());
+    expect(env.logChanges.at(-1)).toBe(log);
+    env.ctx.place = oslo;
+    expect(env.connector.snowLog()).toBeNull();
+    env.connector.stop();
+  });
+
+  it('is a new array with each answer, which the world is told', async () => {
+    const env = setup();
+    env.connector.start();
+    await advance(0);
+    const first = env.connector.snowLog();
+    await advance(56 * MIN);
+    expect(env.fetch).toHaveBeenCalledTimes(2);
+    expect(env.connector.snowLog()).not.toBe(first);
+    expect(env.logChanges.at(-1)).toBe(env.connector.snowLog());
+    env.connector.stop();
   });
 });
 

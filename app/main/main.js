@@ -813,10 +813,13 @@ function weatherFetch(url, init) {
     credentials: 'omit',
   });
 }
-/** The table of the weather for the page of the window: the rows of a live table, or null (simulated, or no grant). */
+/** What the page of the window is given: `{ rows, log }` (the live table and the log of the snow), or null (simulated, or no grant). */
 const weatherTableFor = (webContents) => {
   const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
-  return hasWeatherGrant(manifestOf(id)) ? weather.rows() : null;
+  if (!hasWeatherGrant(manifestOf(id))) return null;
+  const rows = weather.rows();
+  const log = weather.snowLog();
+  return rows || log ? { rows, log } : null;
 };
 const weather = createWeatherConnector({
   cache: createWeatherCache({

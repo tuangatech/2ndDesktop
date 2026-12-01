@@ -13,6 +13,7 @@ import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
 import { checkPreview, previewDay, previewPlace } from './world/preview.js';
 import { seasonOf } from './world/season.js';
+import { liveSnowCover } from './world/snow.js';
 import { previewedWeather, simulatedWeather, snowCoverAt } from './world/weather.js';
 
 const MIN = 60_000;
@@ -66,11 +67,26 @@ function deepFreeze(value) {
  *        which holds the place; without it `preview.set({ place })` throws. The dev kit's panel is its only user
  * @param {() => object[]|null} [options.table]  the live hourly table now (see `world/live.js`), or null: simulated. The
  *        connector gives a NEW array whenever the rows change: `now()` knows a change by the identity of the array
+ * @param {() => object[]|null} [options.snowLog]  the hourly log the snow cover is built from (see `world/snow.js`), or null: the
+ *        simulated cover. A NEW array whenever it changes, like `table`
  */
-export function createWorld({ clock, time, place, seed, table = () => null, pinPlace = null }) {
+export function createWorld({
+  clock,
+  time,
+  place,
+  seed,
+  table = () => null,
+  snowLog = () => null,
+  pinPlace = null,
+}) {
   let lastNow = null;
   let lastNowMs = null;
   let lastNowRows = null;
+  let lastNowLog = null;
+  // The live snow cover is worked out again only when a new hour of the log has passed (it walks up to a week of rows).
+  let lastSnow = null;
+  let lastSnowKey = null;
+  let lastSnowLog = null;
   let lastNowPlace = null;
   let lastNowPreview = null;
   let lastToday = null;
@@ -83,6 +99,31 @@ export function createWorld({ clock, time, place, seed, table = () => null, pinP
   function weatherFor(ms, parts, when, latitude, season, rows, own) {
     const summer = season.name === 'summer';
     return (!own && liveWeatherAt(rows, ms, summer)) || simulatedWeather(seed, when, latitude);
+  }
+
+  /** The simulated snow cover at a moment (the start of a stretch of the log, and the fallback). */
+  function simulatedCover(ms, latitude) {
+    const p = time.parts(ms);
+    return snowCoverAt(
+      seed,
+      { dayIndex: dayIndexOf(p), dayOfYear: p.dayOfYear, minuteOfDay: p.minuteOfDay },
+      latitude,
+    );
+  }
+
+  /** The snow cover from the log at `ms`, or null when the log cannot say (the caller uses the simulated cover). */
+  function liveCover(ms, latitude, log) {
+    if (!log) return null;
+    // One hour of the clock gives one answer, so the walk is made once an hour (a frame asks as often as it likes).
+    const key = `${Math.floor(ms / HOUR)}|${latitude}`;
+    if (lastSnowLog === log && lastSnowKey === key) return lastSnow;
+    lastSnow = liveSnowCover(log, ms, {
+      seedCover: (at) => simulatedCover(at, latitude),
+      summerAt: (at) => seasonOf(time.parts(at).dayOfYear, latitude).name === 'summer',
+    });
+    lastSnowKey = key;
+    lastSnowLog = log;
+    return lastSnow;
   }
 
   /** The highest and lowest temperature of the local day of `parts`, and the kind at its noon. */
@@ -141,7 +182,9 @@ export function createWorld({ clock, time, place, seed, table = () => null, pinP
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
     let weather = weatherFor(ms, parts, when, latitude, season, rows, own);
-    let snowCover = snowCoverAt(seed, when, latitude);
+    // A calendar of its own (Fast mode) keeps the simulated cover, as it keeps the simulated weather.
+    let snowCover =
+      (own ? null : liveCover(ms, latitude, snowLog())) ?? snowCoverAt(seed, when, latitude);
     if (pinned) {
       weather = previewedWeather(weather, pinned, seed, when);
       // A previewed snowfall also puts snow on the ground, so the picture shows it.
@@ -213,17 +256,20 @@ export function createWorld({ clock, time, place, seed, table = () => null, pinP
     now() {
       const ms = clock.now();
       const rows = table();
+      const log = snowLog();
       const { latitude, longitude } = place.get();
       const here = `${latitude}|${longitude}`;
       if (
         lastNowMs !== ms ||
         lastNowRows !== rows ||
+        lastNowLog !== log ||
         lastNowPlace !== here ||
         lastNowPreview !== pinned
       ) {
         lastNow = at(ms);
         lastNowMs = ms;
         lastNowRows = rows;
+        lastNowLog = log;
         lastNowPlace = here;
         lastNowPreview = pinned;
       }

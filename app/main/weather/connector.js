@@ -11,7 +11,8 @@
 //   - an error backs off (1, 2, 4 ... 32 minutes, then the hour), and a `Retry-After` can only lengthen it;
 //   - after a wake or an unlock the network needs a few seconds, so the first errors there are retried after 5, 15 and 45 seconds and
 //     are not counted as errors of the schedule (`RESUME_RETRY_MS`);
-//   - what the world sees is the table of the cache while it is live and for this place (`rows()`), a new array at each answer.
+//   - what the world sees is the table of the cache while it is live and for this place (`rows()`), and the log the snow cover is
+//     built from (`snowLog()`), each a new array at each answer.
 // It never logs the place, the URL or the answer: a reason, and nothing else.
 
 import { applyAnswer, forPlace, liveRows, samePlace } from './cache.js';
@@ -28,6 +29,7 @@ import {
   pickOffset,
 } from './schedule.js';
 import { forecastUrl } from './url.js';
+import { kindOfCode } from './wmo.js';
 
 /** A request that has not finished in this time is given up (DEC-88). */
 export const TIMEOUT_MS = 10_000;
@@ -78,7 +80,8 @@ export async function readCapped(response, maxBytes = MAX_BYTES) {
  * @param {(url: string, init: {signal: AbortSignal}) => Promise<Response>} deps.fetch  Electron's `net.fetch` (a fake one in tests)
  * @param {() => boolean} deps.isOnline  `net.isOnline`
  * @param {() => Context} deps.getContext
- * @param {(rows: object[]|null) => void} [deps.onChange]  the table the world sees changed (a new array, or null: simulated)
+ * @param {(rows: object[]|null, snowLog: object[]|null) => void} [deps.onChange]  what the world sees changed: the table and the
+ *        log of the snow (a new array each, or null: simulated)
  * @param {() => number} [deps.now]
  * @param {() => number} [deps.random]  one number in [0, 1), for the offset of the install, drawn once
  * @param {(place: object, options: {seed: boolean}) => string} [deps.buildUrl]
@@ -109,6 +112,9 @@ export function createWeatherConnector({
   let wakePending = false;
   let wakeChain = false;
   let shown;
+  let shownLog;
+  let reducedFrom = null;
+  let reduced = null;
 
   const usable = (context) => Boolean(context.active && context.allowed && context.place);
 
@@ -121,6 +127,7 @@ export function createWeatherConnector({
     }
     sched = { ...initialState(state.offsetMs), lastOkAt: state.fetchedAt };
     shown = undefined;
+    shownLog = undefined;
     evaluate();
   }
 
@@ -138,11 +145,32 @@ export function createWeatherConnector({
     return place && state ? liveRows(state, place, now()) : null;
   }
 
+  /**
+   * The hourly log for the snow cover of the world (V7d): `{ms, kind, tempC, precipMmH}` for each hour, the kind from the WMO code,
+   * for this place, or null. A new array whenever the stored log changes. The world reads only the rows up to its clock.
+   */
+  function snowLog() {
+    const { place } = getContext();
+    if (!place || !state || state.log.length === 0 || !samePlace(state.place, place)) return null;
+    if (reducedFrom !== state.log) {
+      reducedFrom = state.log;
+      reduced = state.log.map((row) => ({
+        ms: row.ms,
+        kind: kindOfCode(row.code),
+        tempC: row.tempC,
+        precipMmH: row.precipMmH,
+      }));
+    }
+    return reduced;
+  }
+
   function emitIfChanged() {
     const next = rows();
-    if (next === shown) return;
+    const log = snowLog();
+    if (next === shown && log === shownLog) return;
     shown = next;
-    onChange(next);
+    shownLog = log;
+    onChange(next, log);
   }
 
   function look(at) {
@@ -261,8 +289,7 @@ export function createWeatherConnector({
       evaluate();
     },
     rows,
-    /** The hourly log of the snow (V7d). */
-    log: () => state?.log ?? [],
+    snowLog,
   };
 }
 
