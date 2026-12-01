@@ -31,6 +31,8 @@ import { forecastUrl } from './url.js';
 
 /** A request that has not finished in this time is given up (DEC-88). */
 export const TIMEOUT_MS = 10_000;
+/** How long after a wake the first errors are forgiven: the three quick retries (65 s) and some margin. */
+const WAKE_WINDOW_MS = 2 * 60_000;
 /** While a request is due but the system says there is no network, the connector looks again this often (Electron has no event for it in main). */
 export const OFFLINE_CHECK_MS = 30_000;
 
@@ -99,8 +101,13 @@ export function createWeatherConnector({
   let busy = false;
   let stopped = false;
   let abort = null;
-  // How many of the quick retries after a wake were used (null: not in a wake).
-  let resumeStep = null;
+  // The quick retries after a wake: how many were used, and until when the wake counts (a deadline, so a wake that finds nothing
+  // due does not forgive an error of the next hour).
+  let resumeStep = 0;
+  let resumeUntil = 0;
+  // A wake was reported and nothing has been decided yet; and the request that now runs (or its quick retry) is the wake's own.
+  let wakePending = false;
+  let wakeChain = false;
   let shown;
 
   const usable = (context) => Boolean(context.active && context.allowed && context.place);
@@ -150,7 +157,6 @@ export function createWeatherConnector({
     if (!place || !state.place || samePlace(state.place, place)) return;
     state = forPlace(state, place);
     sched = { ...sched, lastOkAt: null, failures: 0, retryAt: null };
-    resumeStep = null;
   }
 
   function evaluate() {
@@ -164,12 +170,17 @@ export function createWeatherConnector({
     const usableNow = usable(context);
     const next = decide(sched, now(), { active: usableNow, online: isOnline() });
     if (next.action === 'fetch') {
+      // Only a request that the wake itself made is forgiven; an error of an ordinary hour counts, whenever the computer slept.
+      if (wakePending) wakeChain = true;
+      wakePending = false;
       void request(context.place);
+    } else if (next.at !== null) {
+      wakePending = false; // nothing was due at the wake
+      look(next.at);
+    } else if (usableNow) {
+      look(now() + OFFLINE_CHECK_MS); // due, but no network: the wake stays pending, and the next look may be the wake's request
     } else {
-      // A wait for a quick retry after a wake keeps the wake; any other wait ends it.
-      if (sched.retryAt === null) resumeStep = null;
-      if (next.at !== null) look(next.at);
-      else if (usableNow) look(now() + OFFLINE_CHECK_MS); // due, but no network: look again soon
+      wakePending = false;
     }
   }
 
@@ -198,7 +209,7 @@ export function createWeatherConnector({
           state = applyAnswer(state, place, parsed, now());
           cache.save(state);
           sched = afterSuccess(sched, now());
-          resumeStep = null;
+          wakeChain = false;
         }
       }
     } catch (error) {
@@ -214,7 +225,13 @@ export function createWeatherConnector({
   }
 
   function fail({ reason, retryAfterMs }) {
-    if (resumeStep !== null && resumeStep < RESUME_RETRY_MS.length) {
+    // A `Retry-After` is the provider's own word and only lengthens the wait, so it never counts as the network coming back.
+    const waking =
+      wakeChain &&
+      now() < resumeUntil &&
+      resumeStep < RESUME_RETRY_MS.length &&
+      retryAfterMs == null;
+    if (waking) {
       // Just after a wake: the network is not back yet. Not an error of the schedule; the same request again, a little later.
       log(`weather: ${reason} (retry ${resumeStep + 1} after the wake)`);
       const wait = RESUME_RETRY_MS[resumeStep++];
@@ -222,7 +239,7 @@ export function createWeatherConnector({
       sched = { ...sched, retryAt: at };
       return;
     }
-    resumeStep = null;
+    wakeChain = false;
     sched = afterFailure(sched, now(), { retryAfterMs });
     log(
       `weather: ${reason} (error ${sched.failures}, next try in ${Math.round((sched.retryAt - now()) / 60_000)} min)`,
@@ -237,6 +254,10 @@ export function createWeatherConnector({
     /** The computer woke up or was unlocked: look at once, and forgive the first errors while the network comes back. */
     resumed() {
       resumeStep = 0;
+      resumeUntil = now() + WAKE_WINDOW_MS;
+      // A request that is on its way when the computer wakes up was made before the network was back: its error is the wake's.
+      wakePending = !busy;
+      wakeChain = busy;
       evaluate();
     },
     rows,

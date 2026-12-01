@@ -32,16 +32,21 @@ export function forecastAnswer(query, { code = 71, temperature = -4 } = {}) {
  * @returns {Promise<{url: string, requests: URL[], answer: {status: number, code: number, temperature: number}, close: () => Promise<void>}>}
  */
 export async function startWeatherStub() {
-  const stub = { requests: [], answer: { status: 200, code: 71, temperature: -4 } };
+  const stub = { requests: [], cookies: [], answer: { status: 200, code: 71, temperature: -4 } };
   const server = http.createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     stub.requests.push(url);
+    stub.cookies.push(request.headers.cookie ?? null);
     if (url.pathname !== '/v1/forecast' || stub.answer.status !== 200) {
       response.writeHead(url.pathname === '/v1/forecast' ? stub.answer.status : 404);
       response.end();
       return;
     }
-    response.writeHead(200, { 'content-type': 'application/json' });
+    // A provider that sets a cookie: the app must neither keep it nor send it back (docs/platform/02 section 2).
+    response.writeHead(200, {
+      'content-type': 'application/json',
+      'set-cookie': 'sid=abc; Path=/',
+    });
     response.end(JSON.stringify(forecastAnswer(url.searchParams, stub.answer)));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

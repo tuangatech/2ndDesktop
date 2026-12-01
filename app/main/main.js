@@ -793,7 +793,7 @@ const readsWorld = (id) =>
 // which counts as the consent for that run and uses the default place.
 const weatherStub = process.env.DESKTOP2_WEATHER_URL || null;
 const manifestOf = (id) => sceneList.find((item) => item.id === id);
-// Its own session (in memory, no cookies kept), as for the update check: the page's filter refuses every address on the network,
+// Its own session (in memory; a request sends and keeps no cookies), as for the update check: the page's filter refuses every address on the network,
 // and this session lets the forecast of the provider through and nothing else. The user agent is the same for every player.
 let weatherSession = null;
 function weatherFetch(url, init) {
@@ -805,7 +805,13 @@ function weatherFetch(url, init) {
       callback({ cancel: !allowed(details.url) }),
     );
   }
-  return weatherSession.fetch(url, init);
+  // No cookies sent or kept, no redirect followed, nothing cached: the same rules as the update check.
+  return weatherSession.fetch(url, {
+    ...init,
+    redirect: 'error',
+    cache: 'no-store',
+    credentials: 'omit',
+  });
 }
 /** The table of the weather for the page of the window: the rows of a live table, or null (simulated, or no grant). */
 const weatherTableFor = (webContents) => {

@@ -86,6 +86,49 @@ test('without the player’s consent (no stub, no setting) the farm house stays 
   }
 });
 
+test('the weather session keeps no cookie and sends none, whatever the provider sets', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start('farmhouse', stub);
+  try {
+    await expect.poll(() => world(ctx).then((w) => w.source)).toBe('live');
+    expect(stub.cookies).toEqual([null]);
+    const kept = await ctx.run.app.evaluate(({ session }) =>
+      session.fromPartition('weather').cookies.get({}),
+    );
+    expect(kept).toEqual([]);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
+test('a scene switch moves the table with the scene: the farm house is live, the fish tank has none, the provider is asked once', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start('fishtank', stub);
+  const switchTo = async (id) => {
+    await ctx.run.app.evaluate(
+      (_electron, wanted) => globalThis.__desktop2Test.switchScene(wanted),
+      id,
+    );
+    await ctx.run.page.waitForFunction(() => window.__ready === true);
+  };
+  const table = () => ctx.run.page.evaluate(() => window.desktop2.getWeatherTable());
+  try {
+    expect(await table()).toBeNull();
+    await switchTo('farmhouse');
+    await expect.poll(() => world(ctx).then((w) => w.source)).toBe('live');
+    await switchTo('fishtank');
+    expect(await table()).toBeNull();
+    await switchTo('farmhouse');
+    // Still the one answer, and live from the first frame: the page is given the table when it starts.
+    expect((await world(ctx)).source).toBe('live');
+    expect(stub.requests).toHaveLength(1);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
 test('a provider that fails leaves the world simulated, and the app carries on', async () => {
   const stub = await startWeatherStub();
   stub.answer.status = 503;

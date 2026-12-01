@@ -285,6 +285,35 @@ describe('after a wake', () => {
     env.connector.stop();
   });
 
+  it('does not forgive a Retry-After: the provider asked for more time, so the wait is its', async () => {
+    const env = setup({ replies: [status(429, { 'retry-after': '600' }), ok] });
+    env.connector.start();
+    env.connector.resumed();
+    await advance(0);
+    await advance(RESUME_RETRY_MS[0]);
+    expect(env.fetch).toHaveBeenCalledTimes(1);
+    await advance(10 * MIN);
+    expect(env.fetch).toHaveBeenCalledTimes(2);
+    env.connector.stop();
+  });
+
+  it('forgives errors only for two minutes: a wake that found nothing due does not forgive the next hour', async () => {
+    const env = setup({ replies: [ok, status(500)] });
+    env.connector.start();
+    await advance(0);
+    // An hour on, the request is due and fails (an error that counts); the computer sleeps and wakes 10 s later.
+    await advance(55 * MIN + SEC);
+    expect(env.fetch).toHaveBeenCalledTimes(2);
+    await advance(10 * SEC);
+    env.connector.resumed();
+    // Nothing is due (the backoff has a minute to go). The wake window ends, and the next error counts as the second one.
+    await advance(50 * SEC);
+    expect(env.fetch).toHaveBeenCalledTimes(3);
+    expect(env.logs.at(-1)).toContain('error 2');
+    expect(env.logs.join(' ')).not.toContain('after the wake');
+    env.connector.stop();
+  });
+
   it('asks at once when the table is old, and not at all when it is fresh', async () => {
     const env = setup();
     env.connector.start();

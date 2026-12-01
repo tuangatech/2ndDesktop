@@ -30,6 +30,7 @@ export const roundCoordinate = (value) => Math.round(value * 10) / 10;
  * @returns {(url: string) => boolean}
  */
 export function createForecastFilter(stubOrigin = null) {
+  const stub = stubOrigin === null ? null : new URL(stubOrigin).origin; // once: a malformed one throws here, not at every request
   return (url) => {
     let parsed;
     try {
@@ -39,7 +40,7 @@ export function createForecastFilter(stubOrigin = null) {
     }
     if (parsed.pathname !== '/v1/forecast' || parsed.username || parsed.password) return false;
     if (parsed.protocol === 'https:' && parsed.host === FORECAST_HOST) return true;
-    return stubOrigin !== null && parsed.origin === new URL(stubOrigin).origin;
+    return stub !== null && parsed.origin === stub;
   };
 }
 

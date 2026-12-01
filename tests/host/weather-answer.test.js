@@ -405,6 +405,10 @@ describe('the one address the weather session may reach', () => {
       expect(allowed(url), url).toBe(false);
   });
 
+  it('refuses a stub address that is no address when the filter is made, not at every request', () => {
+    expect(() => createForecastFilter('not an address')).toThrow();
+  });
+
   it('lets a stub server of a development run through, on its path only', () => {
     const allowed = createForecastFilter('http://127.0.0.1:5000/');
     expect(allowed('http://127.0.0.1:5000/v1/forecast?latitude=1')).toBe(true);
