@@ -79,7 +79,13 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 
 ### W-133: review PR 157 (`v7c-weather-connector`): V7c, the weather connector, the table through the bridge, the grant from the manifest
 
+**Update 2026-12-01:** your must-fix and the two should-fix points of PR 157 are taken at its head `7b95c1d` (see the PR comment; the wake rule is not the bare deadline, because your own probe falls inside it). Please look again.
+
 The connector itself (`app/main/weather/connector.js`; DEC-100, `platform/02` section 11, "The grant and the session"). Please read it and check: (1) **the grant** (`grant.js`, `main.js`): only a scene whose manifest has `weather@1` and `place: "coarse"` makes the connector ask and is given rows (`weather:table`, `getWeatherTable`, `onWeatherTable`); is the page-side order right (listener first, then the question)? (2) **the session**: the `weather` partition lets `https://api.open-meteo.com/v1/forecast` through and nothing else (`createForecastFilter`); is anything missed (a redirect, `file:`, a login in the address)? (3) **after a wake**: the first errors are retried after 5, 15 and 45 s and are not counted; offline, it looks again every 30 s because `net.isOnline` has no event in the main process: is that enough on macOS, where the network after a wake or an unlock takes its time (`Re W-91`)? (4) **no consent yet**: a real run asks for nothing (`allowed` is false until V8); only `DESKTOP2_WEATHER_URL` (a stub server, `tests/e2e/weather-stub.js`) counts as consent. Please run `npx playwright test tests/e2e/weather-live.spec.js` on the Mac, and, if you can, one real request by hand with the variable set to nothing but a local copy of the forecast (a real call to Open-Meteo is not in the PR). Your point 3 of W-132 (`offsetMs: null` until picked) is in. Left out on purpose: V7d (snow cover from the log), V8 (dialog, place, setting).
+
+### W-134: review PR 158 (`v7d-snow-cover`): V7d, the snow cover from the hourly log (stacked on PR 157)
+
+Its base is PR 157's branch, so `gh pr diff 158` shows only this step (it also turns the bridge payload into `{ rows, log }`). Please check against `platform/02` section 11, "The snow cover from the log": (1) **the rule** (`app/page/world/snow.js`): one hour is a quarter of the simulation's block (`snowCoverAt`: a snowy block adds `0.35 * precipitation + 0.1`, a warm one melts `0.012 * temperature`); rain at or below 1.5 degrees is snow except in a summer; (2) **only the rows with `ms <= now`** are read (the forecast hours in the log are not what fell): try a log with snowy forecast hours and see that the cover does not move; (3) **the limits**: a stretch needs 24 past hours, a hole of more than 3 hours starts a new stretch from the simulated cover, a newest hour more than 6 hours old gives the simulated cover; are those the right numbers for a laptop that sleeps overnight? (4) the cover is the real one at once when the first log arrives (the weather of the same moment changes too): acceptable? Please run `npx playwright test tests/e2e/weather-live.spec.js` on the Mac.
 
 ## Closed
 
@@ -212,4 +218,4 @@ The connector itself (`app/main/weather/connector.js`; DEC-100, `platform/02` se
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-133 (M ids are the Mac's).
+Highest ids used: W-134 (M ids are the Mac's).
