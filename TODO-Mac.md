@@ -68,6 +68,7 @@ Needs a Mac look only for what Windows cannot show. `git fetch && git checkout -
 2. **The section:** the three choices and the switch are readable; under Allow the switch is on and greyed, under Never off and greyed (change the choice and back to Ask first, which is the default; Allow alone sends a request, so skip it).
 3. **Words:** do the lines next to the switch say what leaves (the place rounded, the IP address, up to 90 days at the provider)? They are the consent text until V8b's dialog.
 4. **Privacy and About:** the table has the weather row, the credits name Open-Meteo, and "Open open-meteo.com" opens the browser on that address.
+5. **The About window** (added after the review, head `bbac856`): it has a new paragraph about Open-Meteo. Is the whole window on screen, and does no paragraph end with a single word on a line of its own with the Mac font?
 Answer as `Re W-135` with PASS, FAIL or SKIPPED per point.
 
 ### W-113: review PR 136 (`settings-window`): V5, the Settings window (stacked on PR 135; its base is `error-report`)
