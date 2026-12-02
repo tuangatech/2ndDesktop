@@ -98,6 +98,15 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
       )
       .toContain('Live weather for Oslo, Westland, Testland');
 
+    // The note goes with the new yes, and does not come back when the player turns the weather off by hand.
+    const note = page.getByText(/Your yes was for the place before/);
+    await page.locator('[data-key="liveWeather"]').check();
+    await expect(note).toHaveCount(0);
+    await page.locator('[data-key="liveWeather"]').uncheck();
+    await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
+    await expect.poll(() => saved(ctx).consent?.weather).toBe(false);
+    await expect(note).toHaveCount(0);
+
     await page.locator('[data-key="city-default"]').click();
     await expect(page.getByText(/for Atlanta, GA \(the default\)/)).toBeVisible();
     expect(saved(ctx)).not.toHaveProperty('place');

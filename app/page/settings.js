@@ -422,7 +422,9 @@ function placeNodes(view) {
       text: `The weather and the season are for ${view.place}${view.placeSaved ? '' : ' (the default)'}.`,
     }),
   ];
-  if (city.askAgain && !view.liveWeather && view.liveWeatherLocked === null) {
+  // The note is about the choice just made: once live weather is on again it is done with, also if it is turned off later.
+  if (view.liveWeather) city.askAgain = false;
+  if (city.askAgain && view.liveWeatherLocked === null) {
     nodes.push(
       el('p', {
         class: 'status',
