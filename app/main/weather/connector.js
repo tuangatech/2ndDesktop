@@ -105,6 +105,8 @@ export function createWeatherConnector({
   let busy = false;
   let stopped = false;
   let abort = null;
+  // The request that now runs was given up because the player no longer allows it: nothing of it is kept or counted.
+  let dropped = false;
   // The quick retries after a wake: how many were used, and until when the wake counts (a deadline, so a wake that finds nothing
   // due does not forgive an error of the next hour).
   let resumeStep = 0;
@@ -195,11 +197,20 @@ export function createWeatherConnector({
     if (stopped || !state) return;
     clearTimeout(timer);
     timer = null;
-    if (busy) return;
+    if (busy) {
+      // "Never", or "Use live weather" turned off, while a request is on its way: give it up, and the world is simulated now.
+      if (!getContext().allowed) {
+        dropped = true;
+        abort?.abort();
+        emitIfChanged();
+      }
+      return;
+    }
     const context = getContext();
     followPlace(context.place);
     emitIfChanged();
     const usableNow = usable(context);
+    if (!usableNow) wakeChain = false; // a wake's quick retries do not wait for a scene or a yes that may come much later
     const next = decide(sched, now(), { active: usableNow, online: isOnline() });
     if (next.action === 'fetch') {
       // Only a request that the wake itself made is forgiven; an error of an ordinary hour counts, whenever the computer slept.
@@ -218,6 +229,7 @@ export function createWeatherConnector({
 
   async function request(place) {
     busy = true;
+    dropped = false;
     const controller = new AbortController();
     abort = controller;
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -236,8 +248,9 @@ export function createWeatherConnector({
         const text = await readCapped(response);
         const parsed = parseForecast(text, place);
         if (!parsed.ok) failure = { reason: parsed.reason };
-        else if (stopped || !samePlace(place, getContext().place)) failure = { drop: true };
-        else {
+        else if (stopped || dropped || !samePlace(place, getContext().place)) {
+          failure = { drop: true };
+        } else {
           state = applyAnswer(state, place, parsed, now());
           cache.save(state);
           sched = afterSuccess(sched, now());
@@ -252,7 +265,7 @@ export function createWeatherConnector({
       busy = false;
     }
     if (stopped) return;
-    if (failure && !failure.drop) fail(failure);
+    if (failure && !failure.drop && !dropped) fail(failure);
     evaluate();
   }
 

@@ -440,6 +440,78 @@ describe('the place', () => {
   });
 });
 
+describe('"Never" while a request is on its way', () => {
+  it('gives the request up, counts no error, and asks again at once when it is allowed again', async () => {
+    let signal;
+    const env = setup({
+      replies: [
+        (given) => {
+          signal = given;
+          return never(given);
+        },
+        ok,
+      ],
+    });
+    env.connector.start();
+    await advance(0);
+    env.ctx.allowed = false;
+    env.connector.poke();
+    expect(signal.aborted).toBe(true);
+    await advance(0);
+    expect(env.logs).toEqual([]); // not a timeout, not an error of the schedule
+    env.ctx.allowed = true;
+    env.connector.poke();
+    await advance(0);
+    expect(env.fetch).toHaveBeenCalledTimes(2);
+    expect(env.connector.rows()).toHaveLength(24);
+    env.connector.stop();
+  });
+
+  it('keeps nothing of an answer that arrives all the same', async () => {
+    let release;
+    const env = setup({
+      replies: [() => new Promise((resolve) => (release = () => resolve(ok())))],
+    });
+    env.connector.start();
+    await advance(0);
+    env.ctx.allowed = false;
+    env.connector.poke();
+    release();
+    await advance(0);
+    expect(env.cache.stored.rows).toHaveLength(0);
+    expect(env.cache.stored.fetchedAt).toBeNull();
+    env.connector.stop();
+  });
+
+  it('makes the world simulated at once, without waiting for the request to end', async () => {
+    const env = setup({ replies: [ok, never] });
+    env.connector.start();
+    await advance(0);
+    await advance(55 * MIN); // the hour minus the offset: the next request is on its way
+    expect(env.fetch).toHaveBeenCalledTimes(2);
+    env.ctx.allowed = false;
+    env.connector.poke();
+    expect(env.changes.at(-1)).toBeNull(); // in the same turn
+    env.connector.stop();
+  });
+
+  it('ends the quick retries of a wake when nothing is usable, so a later error counts', async () => {
+    const env = setup({ replies: [status(500)] });
+    env.connector.start();
+    env.connector.resumed();
+    await advance(0);
+    expect(env.logs.at(-1)).toContain('retry 1 after the wake');
+    env.ctx.active = false; // another scene
+    env.connector.poke();
+    env.ctx.active = true;
+    env.connector.poke();
+    await advance(RESUME_RETRY_MS[0]);
+    expect(env.fetch).toHaveBeenCalledTimes(2);
+    expect(env.logs.at(-1)).toContain('(error 1,');
+    env.connector.stop();
+  });
+});
+
 describe('stop', () => {
   it('gives up the request, writes the cache, and asks for nothing more', async () => {
     const env = setup({ replies: [never] });
