@@ -7,6 +7,27 @@ import { isSceneId } from './scene-id.js';
 
 const backupName = (file) => file.replace(/\.json$/, '.backup.json');
 
+// On Windows another program (an antivirus, the indexer) can hold a file for a moment, and the rename over it
+// then fails with one of these codes. Seen as EPERM, free again within 1 ms. The waits are short because the
+// call is synchronous in the main process: 63 ms asked for, about 0.1 s with Windows' coarse timer.
+const HELD_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const RENAME_WAITS_MS = [1, 2, 4, 8, 16, 32];
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** `fs.renameSync`, tried again for a moment while the file is held. Still one rename, so still atomic. */
+function renameWhenFree(from, to) {
+  for (const wait of RENAME_WAITS_MS) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (error) {
+      if (!HELD_CODES.has(error?.code)) throw error;
+      sleepSync(wait);
+    }
+  }
+  fs.renameSync(from, to); // the last try: its error is the caller's
+}
+
 /**
  * Writes `data` to `file` without ever leaving a half-written file: write `name.tmp`, flush it, copy the old
  * good file to `name.backup.json`, then rename the new file over the old one.
@@ -30,7 +51,7 @@ export function writeJsonAtomic(file, data) {
       // The old file is damaged: keep the previous backup.
     }
   }
-  fs.renameSync(tmp, file);
+  renameWhenFree(tmp, file);
 }
 
 function tryRead(file) {
