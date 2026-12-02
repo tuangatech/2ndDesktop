@@ -118,6 +118,27 @@ describe('the first request', () => {
     }
   });
 
+  it('shows nothing the player has not allowed: turning it off makes the world simulated at once, and no request is made', async () => {
+    const env = setup();
+    env.connector.start();
+    await advance(0);
+    expect(env.connector.rows()).toHaveLength(24);
+    expect(env.connector.snowLog()).not.toBeNull();
+    env.ctx.allowed = false;
+    env.connector.poke();
+    expect(env.connector.rows()).toBeNull();
+    expect(env.connector.snowLog()).toBeNull();
+    expect(env.changes.at(-1)).toBeNull();
+    expect(env.logChanges.at(-1)).toBeNull();
+    await advance(2 * 60 * MIN);
+    expect(env.fetch).toHaveBeenCalledTimes(1);
+    // Allowed again: the table of the cache is shown again while it is live, without a new request.
+    env.ctx.allowed = true;
+    env.connector.poke();
+    expect(env.connector.rows()).toHaveLength(24);
+    env.connector.stop();
+  });
+
   it('waits for the network, looking again every 30 seconds, and then asks', async () => {
     const env = setup();
     env.online = false;

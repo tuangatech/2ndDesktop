@@ -124,7 +124,7 @@ test('the sections: Updates checks now, Privacy and About lists what leaves and 
 
     await page.getByRole('button', { name: 'Privacy and About' }).click();
     await expect(page.locator('h1')).toHaveText('Privacy and About');
-    await expect(page.locator('tbody tr')).toHaveCount(2);
+    await expect(page.locator('tbody tr')).toHaveCount(3);
     await expect(page.locator('body')).toContainText('no telemetry');
     await page.getByRole('button', { name: 'Copy diagnostics' }).click();
     await expect(page.getByRole('status')).toHaveText('Copied to the clipboard.');
@@ -198,8 +198,10 @@ test('the page can ask for nothing but its own few things', async () => {
       'close',
       'copyDiagnostics',
       'getState',
+      'onSection',
       'onState',
       'openDownloadPage',
+      'openOpenMeteo',
       'resetSceneOptions',
       'sendErrorReport',
       'set',

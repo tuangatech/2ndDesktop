@@ -30,6 +30,7 @@ describe('the weather grant', () => {
 describe('the default place of the main process', () => {
   it('is the page’s default place, until the place is saved in the settings (V8)', () => {
     expect(DEFAULT_PLACE).toEqual({
+      name: PAGE_PLACE.name,
       latitude: PAGE_PLACE.latitude,
       longitude: PAGE_PLACE.longitude,
     });

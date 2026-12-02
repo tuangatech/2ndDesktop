@@ -5,6 +5,7 @@
 // notice) shared by the tray menu and the scene menu of the macOS menu bar.
 
 import { PRODUCT_NAME } from './product.js';
+import { weatherMenuItems } from './weather/allowance.js';
 
 const MAX_LABEL = 60;
 const MAX_ITEMS = 12;
@@ -137,7 +138,8 @@ export function sceneSwitchItems(settings, handlers) {
 
 /**
  * @param {ReturnType<typeof sanitizeSceneMenu>} sceneMenu  what the scene reported when the menu opened, or null
- * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof sceneSwitchItems>[0] & {mode: 'desktop'|'window'}} settings
+ * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof sceneSwitchItems>[0] & {mode: 'desktop'|'window',
+ *          weather?: {state: 'live'|'waiting'|'simulated'|'never', place: string}|null}} settings  `weather`: only for a scene that reads it
  * @param {string|null} note  a one-line note, for example the desktop fallback message
  * @param {Parameters<typeof settingsItems>[1] & Parameters<typeof sceneSwitchItems>[1] & {action: (id: string) => void,
  *          setMode: (mode: string) => void, quit: () => void}} handlers
@@ -151,6 +153,14 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
       item.id
         ? { label: item.label, click: () => handlers.action(item.id), enabled: item.enabled }
         : { label: item.label, enabled: false },
+    );
+  }
+  // A scene that reads the weather: what it shows (live or simulated), or the item that asks for the live weather (V8).
+  if (settings.weather) {
+    items.push(
+      ...weatherMenuItems(settings.weather.state, settings.weather.place, () =>
+        handlers.useLiveWeather?.(),
+      ),
     );
   }
   const switchItems = sceneSwitchItems(settings, handlers);

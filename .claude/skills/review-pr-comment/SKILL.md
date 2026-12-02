@@ -41,6 +41,7 @@ The reply is written for the reviewer and the owner reads it first. Every claim 
      - the point is taste with no behaviour behind it, and the fix costs more than it gives (say so, and leave the choice to the owner when the reviewer insists).
 
      Do not push back because the fix is large, boring or late, or because you wrote the code. A push-back names its evidence (`file:line`, the test, the DEC id, the output of your probe) and is polite and short; if you cannot name evidence, it is an **Ask**, not a push-back.
+
    - **Ask** when it needs the owner, or when a fix would exceed the PR (one concern per PR, about 400 lines, no move mixed with a rename, no feature before its version starts). A good point that does not belong in this PR becomes a follow-up item, and the reply says so.
    - A request for changing app code, deleting or publishing, that you agree with, is still a fix you make on the branch; releasing, tagging and merging stay with the owner.
 

@@ -8,15 +8,17 @@
 
 import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';
 import { answerFor } from './update-check.js';
+import { NETWORK_CHOICES } from './weather/allowance.js';
 import { PREVIEW_KINDS, PREVIEW_SEASONS, PREVIEW_TEMPERATURES } from './world-preview.js';
 
 /** The on/off settings the window may change, and the only ones. */
 export const TOGGLES = Object.freeze(['alwaysOnTop', 'launchAtLogin', 'sound', 'updateCheck']);
 
-/** The sections of the window, in order. The network and place, and scenes sections come with their versions. */
+/** The sections of the window, in order. The scenes section comes with its version. */
 export const SECTIONS = Object.freeze([
   { id: 'general', title: 'General' },
   { id: 'scene', title: 'This scene' },
+  { id: 'network', title: 'Network and place' },
   { id: 'updates', title: 'Updates' },
   { id: 'about', title: 'Privacy and About' },
 ]);
@@ -26,6 +28,11 @@ export const SECTIONS = Object.freeze([
  * PRIVACY.md; a row is added with the version that makes the request, so the list never promises what is not there).
  */
 export const LEAVES = Object.freeze([
+  {
+    what: 'Your place, rounded to about 11 km, to ask for the weather',
+    to: 'the weather provider (Open-Meteo)',
+    when: 'once an hour while a scene that shows the weather is on screen, and only if you said yes to live weather (Network and place). It also sees your IP address',
+  },
   {
     what: 'A request for the newest version number',
     to: 'this project’s download page (GitHub Pages)',
@@ -43,6 +50,7 @@ export const LEAVES_NOTE =
 
 /** Credits of what is in this build (an entry is added with the version that uses the thing). */
 export const CREDITS = Object.freeze([
+  'Weather data by Open-Meteo.com (CC BY 4.0), interpolated by 2ndDesktop.',
   'The font is Nunito (SIL Open Font License).',
   'The art is original, drawn with an AI tool, and the sounds are made for this app.',
   '2ndDesktop is open source (MIT license).',
@@ -62,6 +70,7 @@ export const CREDITS = Object.freeze([
  * @param {string} input.dataFolder  the folder with the saved progress, shown with `~` for the home folder
  * @param {{name: string, options: object[]}} [input.scene]  the running scene's name and its options (`sceneView`)
  * @param {object} [input.world]  the world preview of the "Try it" group (`worldView`)
+ * @param {object} [input.network]  the section "Network and place" (`networkView`, app/main/weather/allowance.js)
  */
 export function settingsView(input) {
   return {
@@ -79,6 +88,7 @@ export function settingsView(input) {
     dataFolder: String(input.dataFolder ?? ''),
     scene: input.scene ?? { name: '', options: [] },
     world: input.world ?? worldView(false, {}),
+    network: input.network ?? null,
     leaves: LEAVES,
     leavesNote: LEAVES_NOTE,
     credits: CREDITS,
@@ -136,15 +146,26 @@ export function settingsHeight(wanted, workAreaHeight) {
 }
 
 /**
- * One change asked by the page. Only a known toggle with a true or false, or a known word of "When the desktop is
- * covered", is passed on; anything else is refused (the page is not trusted with more).
+ * One change asked by the page. Only a known toggle with a true or false, a known word of "When the desktop is covered" or
+ * of the network setting, or the switch "Use live weather" with a true or false, is passed on; anything else is refused (the page is not trusted with more).
  * @param {unknown} key
  * @param {unknown} value
- * @param {{setSetting: (key: string, value: boolean) => void, setWhenCovered: (word: string) => void}} handlers
+ * @param {{setSetting: (key: string, value: boolean) => void, setWhenCovered: (word: string) => void,
+ *          setNetwork?: (word: string) => void, setWeatherConsent?: (value: boolean) => void}} handlers
  * @returns {boolean} true when the change was passed on
  */
 export function applySetting(key, value, handlers) {
   if (typeof key !== 'string') return false;
+  if (key === 'network') {
+    if (typeof value !== 'string' || !NETWORK_CHOICES.includes(value)) return false;
+    handlers.setNetwork?.(value);
+    return true;
+  }
+  if (key === 'liveWeather') {
+    if (typeof value !== 'boolean') return false;
+    handlers.setWeatherConsent?.(value);
+    return true;
+  }
   if (TOGGLES.includes(key)) {
     if (typeof value !== 'boolean') return false;
     handlers.setSetting(key, value);

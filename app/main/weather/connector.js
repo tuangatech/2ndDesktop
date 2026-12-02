@@ -11,8 +11,9 @@
 //   - an error backs off (1, 2, 4 ... 32 minutes, then the hour), and a `Retry-After` can only lengthen it;
 //   - after a wake or an unlock the network needs a few seconds, so the first errors there are retried after 5, 15 and 45 seconds and
 //     are not counted as errors of the schedule (`RESUME_RETRY_MS`);
-//   - what the world sees is the table of the cache while it is live and for this place (`rows()`), and the log the snow cover is
-//     built from (`snowLog()`), each a new array at each answer.
+//   - what the world sees is the table of the cache while it is live, for this place and allowed by the player (`rows()`), and the
+//     log the snow cover is built from (`snowLog()`), each a new array at each answer; the player turning the weather off, or the
+//     network setting going to Never, makes both null at the next look (`poke()`).
 // It never logs the place, the URL or the answer: a reason, and nothing else.
 
 import { applyAnswer, forPlace, liveRows, samePlace } from './cache.js';
@@ -141,8 +142,9 @@ export function createWeatherConnector({
 
   /** The table for the world now: the rows while they are live and for this place, else null (the weather is simulated). */
   function rows() {
-    const { place } = getContext();
-    return place && state ? liveRows(state, place, now()) : null;
+    const { place, allowed } = getContext();
+    // What the player has not allowed (or has switched off since) is not shown: the scene is simulated at once, whatever the cache holds.
+    return allowed && place && state ? liveRows(state, place, now()) : null;
   }
 
   /**
@@ -150,8 +152,10 @@ export function createWeatherConnector({
    * for this place, or null. A new array whenever the stored log changes. The world reads only the rows up to its clock.
    */
   function snowLog() {
-    const { place } = getContext();
-    if (!place || !state || state.log.length === 0 || !samePlace(state.place, place)) return null;
+    const { place, allowed } = getContext();
+    if (!allowed || !place || !state || state.log.length === 0 || !samePlace(state.place, place)) {
+      return null;
+    }
     if (reducedFrom !== state.log) {
       reducedFrom = state.log;
       reduced = state.log.map((row) => ({

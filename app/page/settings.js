@@ -14,7 +14,7 @@ const nav = document.getElementById('sections');
 const content = document.getElementById('content');
 
 let state = null;
-let section = 'general';
+let section = params.get('section') || 'general';
 // What the last "Check now" and "Copy diagnostics" said; shown in their section until the window closes.
 const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' };
 
@@ -341,6 +341,80 @@ function scene() {
   return nodes;
 }
 
+// ---- Network and place (docs/platform/02 section 5, DEC-88) ---------------------------------------------------------------
+// The network setting and the switch "Use live weather". What the weather provider gets is said here, next to the switch.
+function network() {
+  const view = state.network;
+  const nodes = [el('h1', { text: 'Network and place' })];
+  if (!view) return [...nodes, el('p', { text: 'Not available.' })];
+  const group = el('fieldset', { class: 'choices' }, el('legend', { text: 'Network' }));
+  const list = el('div', { class: 'choice-list' });
+  for (const { word, label, hint } of view.choices) {
+    const input = el('input', { type: 'radio', name: 'network', checked: view.network === word });
+    input.dataset.key = `network-${word}`;
+    input.addEventListener('change', async () => {
+      state = await api.set('network', word);
+      render();
+    });
+    list.append(
+      el(
+        'label',
+        { class: 'row' },
+        input,
+        el('span', {}, label, el('span', { class: 'muted hint', text: hint })),
+      ),
+    );
+  }
+  group.append(list);
+  nodes.push(group, el('h2', { text: 'Live weather' }));
+  const input = el('input', {
+    type: 'checkbox',
+    checked: view.liveWeather,
+    disabled: view.liveWeatherLocked !== null,
+  });
+  input.dataset.key = 'liveWeather';
+  input.addEventListener('change', async () => {
+    state = await api.set('liveWeather', input.checked);
+    render();
+  });
+  const why =
+    view.liveWeatherLocked === 'allow'
+      ? 'On, because the network setting is Allow.'
+      : view.liveWeatherLocked === 'never'
+        ? 'Off, because the network setting is Never.'
+        : '';
+  nodes.push(
+    el(
+      'label',
+      { class: 'row' },
+      input,
+      el(
+        'span',
+        {},
+        'Use live weather',
+        el('span', {
+          class: 'muted hint',
+          text: `Once an hour, while a scene that shows the weather is on screen, the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place} until you can type a city.${why ? ' ' + why : ''}`,
+        }),
+      ),
+    ),
+    el('p', {
+      class: 'status',
+      role: 'status',
+      text: STATE_TEXT[view.state],
+    }),
+  );
+  return nodes;
+}
+
+const STATE_TEXT = {
+  live: 'The scene shows live weather now.',
+  waiting:
+    'Live weather is on. No answer has come yet; the scene shows simulated weather until one does.',
+  simulated: 'The scene shows simulated weather.',
+  never: 'The scene shows simulated weather. Nothing is sent.',
+};
+
 function updates() {
   const nodes = [
     el('h1', { text: 'Updates' }),
@@ -383,6 +457,13 @@ function updates() {
     if (notes.checkOffer && !state.updateVersion) nodes.push(download());
   }
   return nodes;
+}
+
+function openMeteoLink() {
+  const link = el('button', { class: 'action', type: 'button', text: 'Open open-meteo.com' });
+  link.dataset.key = 'open-meteo';
+  link.addEventListener('click', () => api.openOpenMeteo());
+  return link;
 }
 
 function download() {
@@ -432,6 +513,7 @@ function about() {
     }),
     el('h2', { text: 'Credits' }),
     el('ul', {}, ...state.credits.map((line) => el('li', { text: line }))),
+    openMeteoLink(),
     el('h2', { text: 'For a problem' }),
     el('p', {
       class: 'muted',
@@ -445,7 +527,7 @@ function about() {
   ];
 }
 
-const DRAW = { general, scene, updates, about };
+const DRAW = { general, scene, network, updates, about };
 
 function render() {
   if (!state) return;
@@ -467,6 +549,10 @@ function render() {
   if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }
 
+api.onSection((id) => {
+  section = id;
+  render();
+});
 api.onState((next) => {
   state = next;
   // Do not draw over a text box that is being typed in: the typing would be lost.
