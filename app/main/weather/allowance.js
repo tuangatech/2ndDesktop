@@ -8,7 +8,7 @@
 // A development or test run that points the connector at a stub server (`DESKTOP2_WEATHER_URL`) counts as the consent for that run,
 // but not against Never: a test of "Never" must see no request.
 
-import { DEFAULT_PLACE } from './default-place.js';
+import { placeOf } from './default-place.js';
 
 export const NETWORK_CHOICES = Object.freeze(['ask', 'allow', 'never']);
 
@@ -76,7 +76,10 @@ export function networkView(settings, { stub = false, live, shows = true }) {
     liveWeather: network === 'allow' || (network === 'ask' && settings?.consent?.weather === true),
     liveWeatherLocked: network === 'ask' ? null : network,
     state,
-    place: DEFAULT_PLACE.name,
+    place: placeOf(settings).name,
+    placeSaved: Boolean(settings?.place),
+    // The city search sends what is typed to the provider, so it needs the same yes as the weather (`weatherAllowed`).
+    search: network === 'never' ? 'never' : weatherAllowed(settings, { stub }) ? 'on' : 'off',
   };
 }
 

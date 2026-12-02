@@ -17,6 +17,11 @@ let state = null;
 let section = params.get('section') || 'general';
 // What the last "Check now" and "Copy diagnostics" said; shown in their section until the window closes.
 const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' };
+// The city box: what is typed, what was found, and whether the last choice took the yes to live weather back.
+const city = { query: '', results: [], line: '', askAgain: false };
+const SEARCH_AFTER_MS = 300;
+let searchTimer = null;
+let searchNumber = 0;
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -394,7 +399,7 @@ function network() {
         'Use live weather',
         el('span', {
           class: 'muted hint',
-          text: `Once an hour, while the computer is awake and a scene that shows the weather is the selected one (also when it is covered or paused), the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place} until you can type a city.${why ? ' ' + why : ''}`,
+          text: `Once an hour, while the computer is awake and a scene that shows the weather is the selected one (also when it is covered or paused), the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.${why ? ' ' + why : ''}`,
         }),
       ),
     ),
@@ -403,8 +408,112 @@ function network() {
       role: 'status',
       text: STATE_TEXT[view.state],
     }),
+    ...placeNodes(view),
   );
   return nodes;
+}
+
+// The city: a search of three letters or more, 300 ms after the typing stops. Only the results and the line under the box are
+// drawn again while typing, so the box keeps its text and the keyboard.
+function placeNodes(view) {
+  const nodes = [
+    el('h2', { text: 'Place' }),
+    el('p', {
+      text: `The weather and the season are for ${view.place}${view.placeSaved ? '' : ' (the default)'}.`,
+    }),
+  ];
+  // The note is about the choice just made: once live weather is on again it is done with, also if it is turned off later.
+  if (view.liveWeather) city.askAgain = false;
+  if (city.askAgain && view.liveWeatherLocked === null) {
+    nodes.push(
+      el('p', {
+        class: 'status',
+        role: 'status',
+        text: 'Your yes was for the place before. Turn on “Use live weather” again to send the new one.',
+      }),
+    );
+  }
+  // The main process forgets what it found when the search is not allowed: the page does too.
+  if (view.search !== 'on') dropSearch();
+  if (view.search === 'on') {
+    const input = el('input', { type: 'search', maxLength: 60, value: city.query });
+    input.dataset.key = 'city';
+    input.dataset.typing = 'true';
+    input.setAttribute('aria-label', 'City');
+    input.placeholder = 'City';
+    const found = el('div', { class: 'city-results' });
+    const line = el('p', { class: 'muted', role: 'status' });
+    const draw = () => {
+      line.textContent = city.line;
+      found.replaceChildren(
+        ...city.results.map(({ id, name }) => {
+          const button = el('button', { class: 'action', type: 'button', text: name });
+          button.dataset.key = `city-result-${id}`;
+          button.addEventListener('click', () => changePlace(() => api.chooseCity(id)));
+          return button;
+        }),
+      );
+    };
+    input.addEventListener('input', () => {
+      city.query = input.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        const mine = ++searchNumber;
+        const answer = await api.searchCity(city.query);
+        if (mine !== searchNumber || !answer || answer.status === 'stale') return;
+        city.results = answer.results;
+        city.line =
+          answer.status === 'failed'
+            ? 'The search did not answer. Try again in a moment.'
+            : answer.status === 'ok' && answer.results.length === 0
+              ? 'No town of that name was found. Type the name in English.'
+              : '';
+        draw();
+      }, SEARCH_AFTER_MS);
+    });
+    draw();
+    nodes.push(
+      input,
+      el('p', {
+        class: 'muted',
+        text: 'Type the name in English, three letters or more. What you type is sent to Open-Meteo’s search, which uses place names from GeoNames.',
+      }),
+      line,
+      found,
+    );
+  } else {
+    nodes.push(
+      el('p', {
+        class: 'muted',
+        text:
+          view.search === 'never'
+            ? 'The city search is off, because the network setting is Never.'
+            : `Turn on “Use live weather” above to search for ${view.placeSaved ? 'another' : 'your'} city.`,
+      }),
+    );
+  }
+  if (view.placeSaved) {
+    const back = el('button', { class: 'action', type: 'button', text: 'Use the default place' });
+    back.dataset.key = 'city-default';
+    back.addEventListener('click', () => changePlace(() => api.useDefaultPlace()));
+    nodes.push(back);
+  }
+  return nodes;
+}
+
+/** Forgets the typed text and what was found; an answer still on its way is not shown. */
+function dropSearch() {
+  clearTimeout(searchTimer);
+  searchNumber += 1;
+  Object.assign(city, { query: '', results: [], line: '' });
+}
+
+async function changePlace(ask) {
+  const hadYes = state.network.liveWeather;
+  state = await ask();
+  dropSearch();
+  city.askAgain = hadYes && !state.network.liveWeather;
+  render();
 }
 
 const STATE_TEXT = {

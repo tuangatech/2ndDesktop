@@ -67,6 +67,21 @@ describe('the section "Network and place"', () => {
     expect(structuredClone(view)).toEqual(view);
   });
 
+  it('names the saved city, and lets the city box search only when the weather is allowed', () => {
+    const place = { name: 'Oslo, Norway', latitude: 59.9, longitude: 10.7 };
+    expect(networkView({ place }, { live: false })).toMatchObject({
+      place: 'Oslo, Norway',
+      placeSaved: true,
+      search: 'off',
+    });
+    expect(networkView({}, { live: false })).toMatchObject({ placeSaved: false, search: 'off' });
+    expect(networkView({ consent: { weather: true } }, { live: false }).search).toBe('on');
+    expect(networkView({ network: 'allow' }, { live: false }).search).toBe('on');
+    expect(
+      networkView({ network: 'never', consent: { weather: true } }, { live: false }).search,
+    ).toBe('never');
+  });
+
   it('says so when the selected scene does not show the weather, whatever the cache or the settings hold', () => {
     for (const settings of [{}, { consent: { weather: true } }, { network: 'never' }]) {
       expect(networkView(settings, { live: true, shows: false }).state).toBe('other');

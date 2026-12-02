@@ -59,6 +59,7 @@ describe('settingsView', () => {
   it('lists what leaves the computer in this build: the weather (rounded place, if allowed), the version, an error report', () => {
     expect(LEAVES.map((row) => row.what)).toEqual([
       'Your place, rounded to about 11 km, to ask for the weather',
+      'The letters you type in the city box',
       'A request for the newest version number',
       'An error report',
     ]);
@@ -66,8 +67,8 @@ describe('settingsView', () => {
     expect(LEAVES[0].when).toMatch(/selected one, also when it is covered/);
     expect(LEAVES[0].when).toMatch(/turned live weather on, or set the network to Allow/);
     expect(LEAVES[0].when).not.toMatch(/on screen/);
-    // The typed city and the city search (GeoNames) come with V8b.
-    expect(JSON.stringify(settingsView(input))).not.toMatch(/GeoNames/);
+    // The city search (V8b): what is typed is listed, and its data is credited.
+    expect(JSON.stringify(settingsView(input).credits)).toMatch(/GeoNames/);
   });
 
   it('carries the section "Network and place" when it is given, and none when it is not', () => {

@@ -162,7 +162,8 @@ th {
   margin-bottom: 4px;
 }
 .field select,
-.field input[type='text'] {
+.field input[type='text'],
+input[type='search'] {
   font: inherit;
   color: inherit;
   background: var(--bg);
@@ -170,6 +171,14 @@ th {
   border-radius: 5px;
   padding: 4px 8px;
   min-width: 220px;
+}
+input[type='search'] {
+  margin-top: 8px;
+}
+.city-results {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 .slider {
   display: flex;

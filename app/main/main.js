@@ -54,9 +54,10 @@ import { createSceneOptionState } from './scene-options.js';
 import { createWorldPreviewState } from './world-preview.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
-import { createForecastFilter } from './weather/url.js';
-import { DEFAULT_PLACE } from './weather/default-place.js';
-import { hasWeatherGrant } from './weather/grant.js';
+import { createWeatherFilter } from './weather/url.js';
+import { createCitySearch } from './weather/geocode.js';
+import { placeOf } from './weather/default-place.js';
+import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
 import { networkView, weatherAllowed, weatherState } from './weather/allowance.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
@@ -609,7 +610,7 @@ function showAbout() {
     'Your desktop, alive, and quiet about it.',
     '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no telemetry.',
     'Open source (MIT license). The font is Nunito (SIL Open Font License). The art is original, drawn with an AI tool, and the sounds are made for this app.',
-    'Weather data by Open-Meteo.com (open-meteo.com, CC BY 4.0), interpolated by 2ndDesktop. Only with live weather on: your place, rounded to about 11 km, is sent to Open-Meteo once an hour, and it sees your IP address.',
+    'Weather data by Open-Meteo.com (open-meteo.com, CC BY 4.0), interpolated by 2ndDesktop. Only with live weather on: your place, rounded to about 11 km, is sent to Open-Meteo once an hour, and it sees your IP address. The city search sends what you type to Open-Meteo; its place names are from GeoNames (geonames.org, CC BY 4.0).',
     'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. "Tell me about updates" in Settings turns it off.',
     `Your saved progress stays on this computer, in: ${displayPath(path.join(userData, 'records'), {
       platform: process.platform,
@@ -794,17 +795,17 @@ const readsWorld = (id) =>
 // `weather@1` and a coarse place in its manifest, the player allowed it (the network setting and "Use live weather", V8:
 // app/main/weather/allowance.js) and there is a place. A real run asks for nothing until the player has said yes. A development
 // or test run can point it at a stub server with DESKTOP2_WEATHER_URL (an installed release removes that variable, dev-switches.js),
-// which counts as the consent for that run (not against "Never") and uses the default place.
+// which counts as the consent for that run (not against "Never"). The place is the saved city, or the default one.
 const weatherStub = process.env.DESKTOP2_WEATHER_URL || null;
 const manifestOf = (id) => sceneList.find((item) => item.id === id);
 // Its own session (in memory; a request sends and keeps no cookies), as for the update check: the page's filter refuses every address on the network,
-// and this session lets the forecast of the provider through and nothing else. The user agent is the same for every player.
+// and this session lets the forecast and the city search of the provider through and nothing else. The user agent is the same for every player.
 let weatherSession = null;
 function weatherFetch(url, init) {
   if (!weatherSession) {
     weatherSession = session.fromPartition('weather');
     weatherSession.setUserAgent(`${PRODUCT_NAME}/${app.getVersion()}`, 'en-US');
-    const allowed = createForecastFilter(weatherStub);
+    const allowed = createWeatherFilter(weatherStub);
     weatherSession.webRequest.onBeforeRequest((details, callback) =>
       callback({ cancel: !allowed(details.url) }),
     );
@@ -817,6 +818,13 @@ function weatherFetch(url, init) {
     credentials: 'omit',
   });
 }
+// Electron's own fetch (of the session above): the system's proxy settings and trusted certificates (the Mac's `Re W-91`).
+const providerFetch = (url, init) =>
+  weatherFetch(
+    weatherStub ? url.replace(/^https:\/\/[^/]+/, weatherStub.replace(/\/$/, '')) : url,
+    init,
+  );
+const weatherIsAllowed = () => weatherAllowed(settingsStore.get(), { stub: weatherStub !== null });
 /** What the page of the window is given: `{ rows, log }` (the live table and the log of the snow), or null (simulated, or no grant). */
 const weatherTableFor = (webContents) => {
   const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
@@ -830,17 +838,12 @@ const weather = createWeatherConnector({
     dir: userData,
     onError: (error) => log(`weather cache: write failed (${error?.code ?? error?.name})`),
   }),
-  // Electron's own fetch (of the session above): the system's proxy settings and trusted certificates (the Mac's `Re W-91`).
-  fetch: (url, init) =>
-    weatherFetch(
-      weatherStub ? url.replace(/^https:\/\/[^/]+/, weatherStub.replace(/\/$/, '')) : url,
-      init,
-    ),
+  fetch: providerFetch,
   isOnline: () => net.isOnline(),
   getContext: () => ({
     active: hasWeatherGrant(manifestOf(chosenScene())),
-    allowed: weatherAllowed(settingsStore.get(), { stub: weatherStub !== null }),
-    place: DEFAULT_PLACE,
+    allowed: weatherIsAllowed(),
+    place: placeOf(settingsStore.get()),
   }),
   onChange: () => {
     const win = controller?.getWindow();
@@ -850,6 +853,23 @@ const weather = createWeatherConnector({
   },
   log,
 });
+// The city box of "Network and place": what is typed goes to the provider's search, only while the weather is allowed.
+const citySearch = createCitySearch({ fetch: providerFetch, allowed: weatherIsAllowed, log });
+/**
+ * The city the player chose (null: the default place). The store takes a yes to live weather back when the place moves. The
+ * connector looks again, and a scene that is told the place is loaded again, so everything it worked out starts from the new one.
+ */
+function choosePlace(place) {
+  const before = placeOf(settingsStore.get());
+  if (!settingsStore.setPlace(place)) return;
+  const after = placeOf(settingsStore.get());
+  log('place changed'); // never the name or the coordinates
+  citySearch.forget();
+  afterWeatherSettingChanged();
+  const moved = before.latitude !== after.latitude || before.longitude !== after.longitude;
+  const named = before.name !== after.name;
+  if ((moved || named) && hasPlaceGrant(manifestOf(chosenScene()))) void applyOptionChange(true);
+}
 /** Remembers the scene (settings.json); the connector looks again, since a scene that reads the weather may be the active one now. */
 const activateScene = (id) => {
   const done = settingsStore.setActiveScene(id);
@@ -875,6 +895,7 @@ function setWeatherConsent(value) {
   afterWeatherSettingChanged();
 }
 function afterWeatherSettingChanged() {
+  if (!weatherIsAllowed()) citySearch.forget(); // a search on its way is given up too
   weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
   refreshAppMenu();
 }
@@ -1008,6 +1029,22 @@ ipcMain.handle('settings-window:check', async (event) => {
 ipcMain.on('settings-window:download', (event) => {
   if (fromSettings(event)) openDownloadPage();
 });
+// The city box: a search, the choice of one of its results (by number: the page never writes a place of its own), and
+// going back to the default place.
+ipcMain.handle('settings-window:city-search', (event, typed) =>
+  fromSettings(event) ? citySearch.search(typed) : null,
+);
+ipcMain.handle('settings-window:city', (event, id) => {
+  if (!fromSettings(event)) return null;
+  const place = citySearch.pick(id);
+  if (place) choosePlace(place);
+  return settingsState();
+});
+ipcMain.handle('settings-window:city-default', (event) => {
+  if (!fromSettings(event)) return null;
+  choosePlace(null);
+  return settingsState();
+});
 // The credit link of the weather data (CC BY 4.0 asks for a link): one fixed address, never one the page names.
 ipcMain.on('settings-window:open-meteo', (event) => {
   if (fromSettings(event)) void openExternalUrl(OPEN_METEO_PAGE);
@@ -1116,7 +1153,7 @@ const menuSettings = () => ({
   updateVersion: updates.available(),
   // Only for a scene that reads the weather: what it shows now, or the item that asks for the live weather.
   weather: hasWeatherGrant(manifestOf(chosenScene()))
-    ? { state: weatherNow(), place: DEFAULT_PLACE.name }
+    ? { state: weatherNow(), place: placeOf(settingsStore.get()).name }
     : null,
 });
 const menuHandlers = () => ({
@@ -1263,11 +1300,16 @@ app.whenReady().then(async () => {
   // The options in the answer are those of the scene the main process assigned to the page that asks.
   // The hourly table of the weather for the page that asks: only a scene with the grant is given one.
   ipcMain.handle('weather:table', (event) => weatherTableFor(event.sender));
-  ipcMain.handle('settings:get', (event) => ({
-    sound: readSettings().sound,
-    options: sceneOptions.values(sceneOf.get(event.sender) ?? chosenScene()),
-    worldPreview: worldPreview.get(),
-  }));
+  ipcMain.handle('settings:get', (event) => {
+    const id = sceneOf.get(event.sender) ?? chosenScene();
+    return {
+      sound: readSettings().sound,
+      options: sceneOptions.values(id),
+      worldPreview: worldPreview.get(),
+      // The saved city, only for a scene that is granted the place; null means the default one.
+      place: hasPlaceGrant(manifestOf(id)) ? (settingsStore.get().place ?? null) : null,
+    };
+  });
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
   // carries an id, so a scene reaches only its own record.
   ipcMain.handle('record:load', (event, generation) => {

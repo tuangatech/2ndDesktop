@@ -15,3 +15,9 @@ export function hasWeatherGrant(manifest) {
     capabilities.place === 'coarse'
   );
 }
+
+/**
+ * Whether a scene is told the player's saved city: it declares `place: "coarse"`. Any other is given the default place.
+ * @param {{capabilities?: {place?: unknown}}|null|undefined} manifest
+ */
+export const hasPlaceGrant = (manifest) => manifest?.capabilities?.place === 'coarse';

@@ -28,6 +28,27 @@ export function forecastAnswer(query, { code = 71, temperature = -4 } = {}) {
   };
 }
 
+/** The city search's answer: two towns of the typed name and an airport. */
+export function searchAnswer(name) {
+  const place = (over) => ({
+    name,
+    latitude: 59.91273,
+    longitude: 10.74609,
+    feature_code: 'PPLC',
+    admin1: 'Eastland',
+    country: 'Testland',
+    population: 500000,
+    ...over,
+  });
+  return {
+    results: [
+      place({}),
+      place({ admin1: 'Westland', latitude: -33.86, longitude: 151.2, population: 900 }),
+      place({ name: `${name} Airport`, feature_code: 'AIRP' }),
+    ],
+  };
+}
+
 /**
  * @returns {Promise<{url: string, requests: URL[], answer: {status: number, code: number, temperature: number}, close: () => Promise<void>}>}
  */
@@ -37,6 +58,11 @@ export async function startWeatherStub() {
     const url = new URL(request.url ?? '/', 'http://localhost');
     stub.requests.push(url);
     stub.cookies.push(request.headers.cookie ?? null);
+    if (url.pathname === '/v1/search') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify(searchAnswer(url.searchParams.get('name'))));
+      return;
+    }
     if (url.pathname !== '/v1/forecast' || stub.answer.status !== 200) {
       response.writeHead(url.pathname === '/v1/forecast' ? stub.answer.status : 404);
       response.end();

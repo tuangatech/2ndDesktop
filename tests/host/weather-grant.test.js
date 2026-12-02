@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PLACE } from '../../app/main/weather/default-place.js';
-import { hasWeatherGrant } from '../../app/main/weather/grant.js';
+import { hasPlaceGrant, hasWeatherGrant } from '../../app/main/weather/grant.js';
 import { DEFAULT_PLACE as PAGE_PLACE } from '../../app/page/place.js';
 
 // Who may have the live weather (v0.3, V7c): the manifest decides, never the scene's code.
@@ -34,5 +34,14 @@ describe('the default place of the main process', () => {
       latitude: PAGE_PLACE.latitude,
       longitude: PAGE_PLACE.longitude,
     });
+  });
+});
+
+describe('the saved city', () => {
+  it('is told only to a scene that declares a coarse place', () => {
+    expect(hasPlaceGrant({ capabilities: { place: 'coarse' } })).toBe(true);
+    for (const manifest of [null, {}, { capabilities: {} }, { capabilities: { place: 'exact' } }]) {
+      expect(hasPlaceGrant(manifest)).toBe(false);
+    }
   });
 });

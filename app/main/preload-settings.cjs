@@ -16,6 +16,10 @@ contextBridge.exposeInMainWorld('desktop2Settings', {
   checkNow: () => ipcRenderer.invoke('settings-window:check'),
   openDownloadPage: () => ipcRenderer.send('settings-window:download'),
   openOpenMeteo: () => ipcRenderer.send('settings-window:open-meteo'),
+  // The city box: the main process searches, keeps the results, and saves the one whose number the page gives.
+  searchCity: (text) => ipcRenderer.invoke('settings-window:city-search', String(text)),
+  chooseCity: (id) => ipcRenderer.invoke('settings-window:city', Number(id)),
+  useDefaultPlace: () => ipcRenderer.invoke('settings-window:city-default'),
   copyDiagnostics: () => ipcRenderer.invoke('settings-window:diagnostics'),
   sendErrorReport: () => ipcRenderer.send('settings-window:report'),
   close: () => ipcRenderer.send('settings-window:close'),
