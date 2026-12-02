@@ -119,6 +119,23 @@ test('Never stops the live weather at once and sends nothing; Ask first brings t
   }
 });
 
+test('the open section says "live" when the first answer comes after the player allowed it', async () => {
+  const stub = await startWeatherStub();
+  // "Never" at the start: nothing was asked, so there is no cached table to show at once.
+  const ctx = await start('farmhouse', { stub, settings: { network: 'never' } });
+  try {
+    const page = await openSettings(ctx.run);
+    await page.locator('[data-key="section-network"]').click();
+    await page.locator('[data-key="network-ask"]').check();
+    // Nothing else is touched: the main process tells the window when the answer is in.
+    await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
+    expect(stub.requests).toHaveLength(1);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
 test('"Use live weather" is saved as the player’s answer, and Allow shows it on and locked', async () => {
   const stub = await startWeatherStub();
   const ctx = await start('farmhouse', { stub });

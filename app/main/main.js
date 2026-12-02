@@ -845,6 +845,7 @@ const weather = createWeatherConnector({
     const win = controller?.getWindow();
     if (win && !win.isDestroyed())
       win.webContents.send('weather:table', weatherTableFor(win.webContents));
+    pushSettingsState(); // an open "Network and place" says what the scene shows: the answer arrives after the click
   },
   log,
 });
