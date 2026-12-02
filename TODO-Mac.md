@@ -61,6 +61,15 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+### W-136: hand test of PR 160 (`v8b-city-search`): V8b, the city search (macOS only; the review is done on Windows). Do it after W-135
+
+`git fetch && git checkout --detach origin/v8b-city-search`, `npm ci`, `npm run build`. **Use the stub server, so nothing reaches Open-Meteo:** in one shell run `node -e "import('./tests/e2e/weather-stub.js').then(async m => console.log((await m.startWeatherStub()).url))"` (it prints an address and stays up), in a second shell `DESKTOP2_WEATHER_URL=<that address> npm start` with the farm house active. The stub answers any name with the same two made-up towns.
+1. **Typing in desktop mode** (the plan's own check): tray, "Settings...", "Network and place". Does the city box take the keyboard, and do all letters arrive (also with the macOS input menu on your usual layout, and an accented letter)? Do two towns appear under it after three letters?
+2. Choose a town: does the section name it, does the scene load again without the app taking the front, and does closing the window give the front back?
+3. **The look:** the section scrolls; is anything cut off or crowded with the Mac font, light and dark?
+4. "Use the default place" puts Atlanta back.
+Answer as `Re W-136` with PASS, FAIL or SKIPPED per point.
+
 ### W-135: hand test of PR 159 (`v8a-weather-consent`): V8a, the network setting and "Use live weather" (macOS only; the review is done on Windows)
 
 Needs a Mac look only for what Windows cannot show. `git fetch && git checkout --detach origin/v8a-weather-consent`, `npm ci`, `npm run build`, `npm start` with the farm house active (the weather stays simulated: no stub, nothing is asked of Open-Meteo). Please look at, and do not turn the weather on (a real request would go out; if you do, say so):
@@ -220,4 +229,4 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-135 (M ids are the Mac's).
+Highest ids used: W-136 (M ids are the Mac's).
