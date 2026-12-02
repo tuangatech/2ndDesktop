@@ -67,6 +67,12 @@ describe('the section "Network and place"', () => {
     expect(structuredClone(view)).toEqual(view);
   });
 
+  it('says so when the selected scene does not show the weather, whatever the cache or the settings hold', () => {
+    for (const settings of [{}, { consent: { weather: true } }, { network: 'never' }]) {
+      expect(networkView(settings, { live: true, shows: false }).state).toBe('other');
+    }
+  });
+
   it('promises no question that nothing asks: the way in under Ask first is the switch (the dialog is V8b)', () => {
     const [ask] = networkView({}, { live: false }).choices;
     expect(ask.hint).toMatch(/Use live weather/);

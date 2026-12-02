@@ -59,11 +59,12 @@ export function weatherState(settings, { stub = false, live }) {
 /**
  * The section "Network and place" of the Settings window (docs/platform/01 section 11.1).
  * @param {{network?: string, consent?: {weather?: boolean}}|null|undefined} settings
- * @param {{stub?: boolean, live: boolean}} state
+ * @param {{stub?: boolean, live: boolean, shows?: boolean}} state  `shows`: the scene selected now has the weather grant
  */
-export function networkView(settings, { stub = false, live }) {
+export function networkView(settings, { stub = false, live, shows = true }) {
   const network = networkOf(settings);
-  const state = weatherState(settings, { stub, live });
+  // A scene without the grant is given no table and nothing is asked for it, whatever the cache holds.
+  const state = shows ? weatherState(settings, { stub, live }) : 'other';
   return {
     network,
     choices: NETWORK_CHOICES.map((word) => ({

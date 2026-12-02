@@ -87,6 +87,9 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
   const tank = await start('fishtank');
   try {
     expect((await trayLabels(tank)).join('|')).not.toMatch(/weather/i);
+    const page = await openSettings(tank.run);
+    await page.locator('[data-key="section-network"]').click();
+    await expect(page.getByText(/does not show the weather/)).toBeVisible();
   } finally {
     await finish(tank);
   }

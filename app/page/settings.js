@@ -413,6 +413,7 @@ const STATE_TEXT = {
     'Live weather is on. No answer has come yet; the scene shows simulated weather until one does.',
   simulated: 'The scene shows simulated weather.',
   never: 'The scene shows simulated weather. Nothing is sent.',
+  other: 'The scene selected now does not show the weather, so nothing is asked for it.',
 };
 
 function updates() {

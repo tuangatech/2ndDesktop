@@ -891,6 +891,7 @@ function settingsState() {
     network: networkView(settingsStore.get(), {
       stub: weatherStub !== null,
       live: weather.rows() !== null,
+      shows: hasWeatherGrant(manifestOf(scene)),
     }),
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
@@ -1114,7 +1115,9 @@ const menuSettings = () => ({
   copied: Date.now() - copiedAt < 5000,
   updateVersion: updates.available(),
   // Only for a scene that reads the weather: what it shows now, or the item that asks for the live weather.
-  weather: readsWorld(chosenScene()) ? { state: weatherNow(), place: DEFAULT_PLACE.name } : null,
+  weather: hasWeatherGrant(manifestOf(chosenScene()))
+    ? { state: weatherNow(), place: DEFAULT_PLACE.name }
+    : null,
 });
 const menuHandlers = () => ({
   setMode: (mode) => controller.setMode(mode),
