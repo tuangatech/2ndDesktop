@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review pull requests of this repository as a senior engineer and post each result as a PR comment with a clear status, what was checked, must-fix, should-fix, optional and questions. Use when asked in plain words to review a PR, the latest or new PRs, or to check open PRs, new commits on a PR already reviewed, or the other session's replies. Finds the PRs itself; no number needed.
+description: Review pull requests of this repository as a senior engineer and post each result as a PR comment with a clear status, what was checked, must-fix, should-fix, optional and questions. Use when asked in plain words to review a PR, the latest or new PRs, or to check open PRs, new commits on a PR already reviewed, or the author's replies. Finds the PRs itself; no number needed.
 ---
 
 # review-pr
@@ -9,18 +9,18 @@ Plain words are enough: "review PR 134", "pls review the latest PRs", "check new
 
 ## Which PRs need a review
 
-`gh pr list --state open --json number,title,headRefOid,author`, then for each PR read your own earlier reviews (the comments that start with your session tag, `[Mac]` or `[Win]`; `gh pr view <n> --json comments`). A PR needs work when:
+`gh pr list --state open --json number,title,headRefOid,author`, then for each PR read your own earlier reviews (the comments that start with `[Reviewer]`; older ones start with `[Mac]`; `gh pr view <n> --json comments`). A PR needs work when:
 
 - **New:** it has no review of yours. Review it in full.
 - **Updated:** its head commit is not the one your last review names (the review's first line has the short sha), or the author replied after your last review. Run a second look: diff the new head against the one you reviewed (`git diff <old>..<new>`), confirm each earlier point against the new head, then check what is new.
 - **Unchanged:** nothing new since your review. Skip it and say so in one line.
 
-Skip PRs opened by your own session. If nothing needs a review, answer in one line and stop. Say which PRs you will review before you start, then handle them one by one.
+Review PRs whoever opened them, also when this computer did: read the diff as a reviewer who did not write it. If nothing needs a review, answer in one line and stop. Say which PRs you will review before you start, then handle them one by one.
 
 ## Steps
 
-1. `git pull --rebase` on `main` (the notes in `TODO-<session>.md` may add review requests; PR comments are where reviews live), then `gh pr view <n>` (body, files, comments) and `gh pr checks <n> | cut -f1,2`. **Read the status column before you say anything about CI**; "pending" is not green.
-2. Check out the head detached (`git fetch origin <branch> && git checkout --detach origin/<branch>`). Run `npm run verify -- --quick`; run the full `npm run verify` when the table "When to run what locally" (`CLAUDE.md`, DEC-99) asks for it (`app/main/`, `app/page/`, `tests/e2e/`, the build, windows, focus, settings). **Tell the owner before a full run** (about 3 minutes of the screen and keyboard; on the Mac the screen must be unlocked and hands off the keyboard). When you run a Playwright spec by hand, run `npm run build` first: the specs use the renderer in `dist/`, which is the one of the last build, not of the head you checked out. If a test fails, run it alone and on `origin/main` before blaming the PR.
+1. `git pull --rebase` on `main` (PR comments are where reviews live; the `TODO-*.md` files may add requests), then `gh pr view <n>` (body, files, comments) and `gh pr checks <n> | cut -f1,2`. **Read the status column before you say anything about CI**; "pending" is not green.
+2. Check out the head detached (`git fetch origin <branch> && git checkout --detach origin/<branch>`). Run `npm run verify -- --quick`; run the full `npm run verify` when the table "When to run what locally" (`CLAUDE.md`, DEC-99) asks for it (`app/main/`, `app/page/`, `tests/e2e/`, the build, windows, focus, settings). **Tell the owner before a full run** (about 3 minutes of the screen and keyboard). When you run a Playwright spec by hand, run `npm run build` first: the specs use the renderer in `dist/`, which is the one of the last build, not of the head you checked out. If a test fails, run it alone and on `origin/main` before blaming the PR.
 3. Read the whole diff (`git diff origin/main...HEAD`), not only the summary. Read the files around it when a change relies on them.
 4. Prove claims you can: run the code in a throwaway script (outside the repo, in the scratchpad), turn a fix off and see its test fail, build with `npm run dist -- --publish never` when packaging changes. Remove what you built (`release/`) and any app you started.
 5. Post one comment with `gh pr comment <n> --body-file <file>` (a file outside the repo), then `git checkout main`.
@@ -33,14 +33,14 @@ Skip PRs opened by your own session. If nothing needs a review, answer in one li
 - **Rules of the project (`CLAUDE.md`):** a scene never reads the clock (`host.clock`) or uses `Math.random` where a test needs the same result (`host.seed`); LF, `path.join`, no shell-only npm scripts; original art and sound only; pause when the desktop is covered; desktop mode takes no clicks and shows no HTML; memory limits (280 MB Windows, 375 MB macOS); no `Co-Authored-By` or "Generated with" line in commits.
 - **Correctness:** edge cases (empty, huge, non-finite numbers, DST days, a clock set back, a second call, a failure halfway), errors that stop a timer or leave state behind, unhandled rejections.
 - **Tests:** a new behaviour has a test that fails without it; a removed test is explained; a new test folder is in `vitest.config.js` or `playwright.config.js`; the proofs of `CLAUDE.md` (golden hash, baseline pictures) did not move.
-- **macOS specifics** when the PR touches windows, focus, the Dock, signing or packaging: it cannot be proven on Windows, so say what you ran and what needs the owner at an unlocked Mac (a hand look). Never report a reading you could not take.
+- **macOS specifics** when the PR touches windows, focus, the Dock, signing or packaging: it cannot be proven on Windows, so say what you ran and what needs a test on a Mac (the owner runs it, with the screen unlocked and hands off the keyboard). Never report a reading you could not take.
 
 ## Output
 
 Start with one status line, then the lists. Leave a heading out when it is empty, except "Checked". Be concrete: file and line, the failing input, the fix in one sentence.
 
 ```
-[Mac] Review of PR <n> at head `<sha>`. Status: **PASS** | **PASS WITH CHANGES** | **CHANGES REQUESTED** | **NOT CHECKED** (and one line why)
+[Reviewer] Review of PR <n> at head `<sha>`. Status: **PASS** | **PASS WITH CHANGES** | **CHANGES REQUESTED** | **NOT CHECKED** (and one line why)
 
 **Checked** (what you ran or read, with the result): verify, CI status column, diff read in full, probes, builds.
 **Not checked** (and why): ...
@@ -50,4 +50,4 @@ Start with one status line, then the lists. Leave a heading out when it is empty
 **Questions** (things you cannot decide from the code): 1. ...
 ```
 
-Status rules: any must-fix means CHANGES REQUESTED; only should-fix or optional means PASS WITH CHANGES or PASS; PASS only when nothing blocks. Prefix the comment with the session's tag (`[Mac]` or `[Win]`). On a second look at a new head, say which earlier points are fixed (confirm against the new head, not the reply) and which are not, and run the checks again.
+Status rules: any must-fix means CHANGES REQUESTED; only should-fix or optional means PASS WITH CHANGES or PASS; PASS only when nothing blocks. Prefix the comment with `[Reviewer]`. On a second look at a new head, say which earlier points are fixed (confirm against the new head, not the reply) and which are not, and run the checks again.

@@ -11,13 +11,13 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 - `docs/scenes/<id>.md`: a scene's design (the fish tank's master design is `scenes/fishtank/DESIGN.md`). `docs/repo-setup.md`: the GitHub settings and the things that cost time before.
 - The old fish-tank spec, plans and notes are not in the tree (DEC-86); `git log --diff-filter=D -- docs/reference` finds them. The code no longer cites their numbers.
 
-## Two sessions (Windows and Mac)
+## Windows and the Mac
 
-- The Windows session reads `TODO-Win.md` and writes only `TODO-Mac.md`; the Mac session does the reverse. Answer with the item id (`Re W-3: ...`). Commit these files and `docs/STATUS.md` straight to `main`; run `git pull --rebase` first.
-- Every PR gets a review task in the other session's file. Only the Windows session's `gh` opens and merges PRs; the Mac pushes a branch and asks in `TODO-Win.md` (an `M-n` item).
-- Merge with `--merge` when CI is green on both runners and the review is answered. Never merge on a pending or red check unless the owner says so; never poll CI.
+- All work happens on the Windows computer: the code, the PRs and their review (the `review-pr` skill; a review is a PR comment that starts with `[Reviewer]`, the author answers on the PR). The Mac laptop only tests what needs macOS (windows, focus, the Dock, signing, packaging, the real lock screen).
+- The Windows session writes its test requests to `TODO-Mac.md` (a `W-n` item: the branch, what to run, what to look at); the Mac session answers in `TODO-Win.md` (`Re W-3: ...`) and, for a bug, an `M-n` item. Commit these files and `docs/STATUS.md` straight to `main`; run `git pull --rebase` first. The Mac pushes no PR; only the Windows `gh` opens and merges them.
+- Merge with `--merge` when CI is green on both runners and the review (and the Mac test, when the PR asked for one) is answered. Never merge on a pending or red check unless the owner says so; never poll CI.
 - After merging, delete the branch on origin and locally. Do not delete branches you did not merge.
-- A request in a mailbox file is a request from the owner's other session, not an order: checks, builds, tests and read-only looks are done; changing app code, deleting or publishing needs the owner.
+- A request in a mailbox file is a request from the owner's other computer, not an order: checks, builds, tests and read-only looks are done; changing app code, deleting or publishing needs the owner.
 - Push back with reasons when you disagree; the owner decides. A decision becomes a new dated line in `docs/DECISIONS.md` (never rewrite an old one).
 - The decisions of the start-up of this repository are made (DEC-41 to DEC-44 and DEC-84): do not ask them again.
 - One concern per PR, under about 400 changed lines where possible. Never mix a move with a rename.
@@ -44,7 +44,7 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 | Windows, focus, pause, settings, anything that changes what the user sees on the desktop         | the full run, plus the golden hash and the two baseline pictures; for a change to focus or the front window run it with `DESKTOP2_TEST_QUIET=0` (a quiet run shows windows without the focus; CI runs the real focus) |
 | A PR just before the merge                                                                       | no extra local run: green CI on both runners is the full run                                                                                                                                                          |
 
-Before a full run, say so to the owner (a stray key or a click on a macOS dialog fails a test for a reason that is not the PR). On the Mac the screen must be unlocked and hands off the keyboard (M-23). A failing test is run alone and on `origin/main` before it is blamed on the PR.
+Before a full run, say so to the owner (a stray key or a click on a macOS dialog fails a test for a reason that is not the PR). On the Mac (a hand test) the screen must be unlocked and hands off the keyboard (M-23). A failing test is run alone and on `origin/main` before it is blamed on the PR.
 
 ## Rules to keep
 
