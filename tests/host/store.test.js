@@ -15,6 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -66,6 +67,43 @@ describe('writeJsonAtomic and readJson', () => {
     expect(result.movedTo).toBe(path.join(dir, 'a.corrupt-123.json'));
     expect(fs.readFileSync(result.movedTo, 'utf8')).toBe('garbage');
     expect(fs.existsSync(file)).toBe(false);
+  });
+});
+
+// On Windows another program can hold a file for a moment, and the rename over it fails.
+describe('writeJsonAtomic when the file is held', () => {
+  /** Makes the next `times` renames fail with `code`; the ones after that are real. */
+  const failRenames = (code, times) => {
+    const real = fs.renameSync;
+    let left = times;
+    return vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (left-- > 0) throw Object.assign(new Error(code), { code });
+      return real(from, to);
+    });
+  };
+
+  it.each(['EPERM', 'EACCES', 'EBUSY'])('tries the rename again after %s', (code) => {
+    const file = path.join(dir, 'a.json');
+    writeJsonAtomic(file, { v: 1 });
+    failRenames(code, 3);
+    writeJsonAtomic(file, { v: 2 });
+    expect(readJson(file)).toEqual({ status: 'ok', data: { v: 2 }, fromBackup: false });
+    expect(fs.existsSync(`${file}.tmp`)).toBe(false);
+  });
+
+  it('gives up after a few tries, throws, and leaves the old file as it was', () => {
+    const file = path.join(dir, 'a.json');
+    writeJsonAtomic(file, { v: 1 });
+    const rename = failRenames('EPERM', Infinity);
+    expect(() => writeJsonAtomic(file, { v: 2 })).toThrow('EPERM');
+    expect(rename).toHaveBeenCalledTimes(7);
+    expect(readJson(file)).toEqual({ status: 'ok', data: { v: 1 }, fromBackup: false });
+  });
+
+  it('does not try again after an error that waiting cannot cure', () => {
+    const rename = failRenames('ENOSPC', Infinity);
+    expect(() => writeJsonAtomic(path.join(dir, 'a.json'), { v: 1 })).toThrow('ENOSPC');
+    expect(rename).toHaveBeenCalledTimes(1);
   });
 });
 
