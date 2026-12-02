@@ -38,6 +38,7 @@ const REPORT_BRIDGE = ['build', 'cancel', 'copy', 'copyAddress', 'openIssue'];
 // against the manifest) or reset them, ask for a check, copy the diagnostics and open the report window.
 const SETTINGS_BRIDGE = [
   'checkNow',
+  'chooseCity',
   'close',
   'copyDiagnostics',
   'getState',
@@ -46,10 +47,12 @@ const SETTINGS_BRIDGE = [
   'openDownloadPage',
   'openOpenMeteo',
   'resetSceneOptions',
+  'searchCity',
   'sendErrorReport',
   'set',
   'setSceneOption',
   'setWorldPreview',
+  'useDefaultPlace',
 ];
 
 const root = path.join(import.meta.dirname, '..', '..');

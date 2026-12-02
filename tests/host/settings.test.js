@@ -286,3 +286,62 @@ describe('createSettingsStore', () => {
     expect(createSettingsStore({ file }).get()).toEqual(DEFAULTS);
   });
 });
+
+describe('the saved place', () => {
+  const OSLO = { name: 'Oslo, Norway', latitude: 59.91273, longitude: 10.74609 };
+
+  function store(settings) {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'place-')), 'settings.json');
+    if (settings) fs.writeFileSync(file, JSON.stringify(settings));
+    return { file, saved: () => JSON.parse(fs.readFileSync(file, 'utf8')) };
+  }
+
+  it('is kept rounded to 0.1 degree, and dropped when it is no place', () => {
+    expect(normalizeSettings({ place: OSLO }).place).toEqual({
+      name: 'Oslo, Norway',
+      latitude: 59.9,
+      longitude: 10.7,
+    });
+    for (const place of [
+      'Oslo',
+      null,
+      { name: '', latitude: 1, longitude: 1 },
+      { name: 'x', latitude: 91, longitude: 1 },
+      { name: 'x', latitude: 1, longitude: '1' },
+    ]) {
+      expect(normalizeSettings({ place })).not.toHaveProperty('place');
+    }
+  });
+
+  it('takes the yes to live weather back when the coordinates change, in the same write; a no stays', () => {
+    const { file, saved } = store({ consent: { weather: true } });
+    const settings = createSettingsStore({ file });
+    expect(settings.setPlace(OSLO)).toBe(true);
+    expect(saved().place.latitude).toBe(59.9);
+    expect(saved()).not.toHaveProperty('consent');
+
+    settings.setWeatherConsent(true);
+    expect(settings.setPlace({ ...OSLO, name: 'Oslo sentrum' })).toBe(true); // the same coordinates
+    expect(saved().consent).toEqual({ weather: true });
+
+    expect(settings.setPlace(null)).toBe(true); // back to the default place: another place again
+    expect(saved()).not.toHaveProperty('place');
+    expect(saved()).not.toHaveProperty('consent');
+
+    settings.setWeatherConsent(false);
+    settings.setPlace(OSLO);
+    expect(saved().consent).toEqual({ weather: false });
+  });
+
+  it('keeps the yes when the chosen city is where the default is, and refuses what is no place', () => {
+    const { file, saved } = store({ consent: { weather: true } });
+    const settings = createSettingsStore({ file });
+    expect(
+      settings.setPlace({ name: 'Atlanta, Georgia', latitude: 33.749, longitude: -84.388 }),
+    ).toBe(true);
+    expect(saved().consent).toEqual({ weather: true });
+    expect(settings.setPlace({ name: 'x' })).toBe(false);
+    expect(settings.setPlace(undefined)).toBe(false);
+    expect(saved().place.name).toBe('Atlanta, Georgia');
+  });
+});

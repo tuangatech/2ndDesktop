@@ -3,6 +3,13 @@
 // by the connector with Electron's `net.fetch` (a later step of V7).
 
 export const FORECAST_HOST = 'api.open-meteo.com';
+export const GEOCODING_HOST = 'geocoding-api.open-meteo.com';
+
+/** The only addresses the weather session may reach (plan v0.3, decision 5): the forecast and the city search. */
+const ALLOWED = Object.freeze([
+  Object.freeze({ host: FORECAST_HOST, path: '/v1/forecast' }),
+  Object.freeze({ host: GEOCODING_HOST, path: '/v1/search' }),
+]);
 
 /** The six hourly variables, in the order of the request. No `current`, no `daily`, no `timezone` (DEC-91). */
 export const HOURLY = Object.freeze([
@@ -23,13 +30,13 @@ export const SEED_HOURS = 72;
 export const roundCoordinate = (value) => Math.round(value * 10) / 10;
 
 /**
- * The one address the weather session may reach: the forecast of the provider (and, for a development or test run that points
- * the connector at a stub server, the same path on that origin). Every other address is refused, so a redirect or a mistake
- * cannot send the rounded place anywhere else.
+ * The addresses the weather session may reach: the forecast and the city search of the provider (and, for a development or test
+ * run that points the connector at a stub server, the same paths on that origin). Every other address is refused, so a redirect
+ * or a mistake cannot send the rounded place or the typed letters anywhere else.
  * @param {string|null} [stubOrigin]  for example `http://127.0.0.1:5000`
  * @returns {(url: string) => boolean}
  */
-export function createForecastFilter(stubOrigin = null) {
+export function createWeatherFilter(stubOrigin = null) {
   const stub = stubOrigin === null ? null : new URL(stubOrigin).origin; // once: a malformed one throws here, not at every request
   return (url) => {
     let parsed;
@@ -38,8 +45,10 @@ export function createForecastFilter(stubOrigin = null) {
     } catch {
       return false;
     }
-    if (parsed.pathname !== '/v1/forecast' || parsed.username || parsed.password) return false;
-    if (parsed.protocol === 'https:' && parsed.host === FORECAST_HOST) return true;
+    if (parsed.username || parsed.password) return false;
+    const known = ALLOWED.filter(({ path }) => path === parsed.pathname);
+    if (known.length === 0) return false;
+    if (parsed.protocol === 'https:' && known.some(({ host }) => parsed.host === host)) return true;
     return stub !== null && parsed.origin === stub;
   };
 }

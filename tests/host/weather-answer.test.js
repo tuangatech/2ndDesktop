@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createForecastFilter, forecastUrl, roundCoordinate } from '../../app/main/weather/url.js';
+import { createWeatherFilter, forecastUrl, roundCoordinate } from '../../app/main/weather/url.js';
 import { kindOfCode, knownCode } from '../../app/main/weather/wmo.js';
 import { MAX_BYTES, MAX_ROWS, parseForecast } from '../../app/main/weather/parse.js';
 import { LOG_MAX, mergeLog, needsSeed } from '../../app/main/weather/log.js';
@@ -382,21 +382,25 @@ describe('the snow log', () => {
   });
 });
 
-describe('the one address the weather session may reach', () => {
+describe('the addresses the weather session may reach', () => {
   const place = { latitude: 64.1, longitude: -21.9 };
 
-  it('is the forecast of the provider, and what forecastUrl builds', () => {
-    const allowed = createForecastFilter();
+  it('are the forecast of the provider, as forecastUrl builds it, and its city search', () => {
+    const allowed = createWeatherFilter();
+    expect(allowed('https://geocoding-api.open-meteo.com/v1/search?name=oslo')).toBe(true);
     expect(allowed(forecastUrl(place))).toBe(true);
     expect(allowed(forecastUrl(place, { seed: true }))).toBe(true);
   });
 
   it('refuses every other address, host, scheme, path and address with a login', () => {
-    const allowed = createForecastFilter();
+    const allowed = createWeatherFilter();
     for (const url of [
       'http://api.open-meteo.com/v1/forecast?latitude=1&longitude=1',
       'https://api.open-meteo.com/v1/archive?latitude=1&longitude=1',
-      'https://geocoding-api.open-meteo.com/v1/search?name=oslo',
+      'https://geocoding-api.open-meteo.com/v1/forecast',
+      'https://api.open-meteo.com/v1/search?name=oslo',
+      'https://geocoding-api.open-meteo.com/v1/get?id=1',
+      'http://geocoding-api.open-meteo.com/v1/search?name=oslo',
       'https://api.open-meteo.com.example.com/v1/forecast',
       'https://user:pass@api.open-meteo.com/v1/forecast',
       'https://example.com/v1/forecast',
@@ -408,11 +412,11 @@ describe('the one address the weather session may reach', () => {
   });
 
   it('refuses a stub address that is no address when the filter is made, not at every request', () => {
-    expect(() => createForecastFilter('not an address')).toThrow();
+    expect(() => createWeatherFilter('not an address')).toThrow();
   });
 
   it('lets a stub server of a development run through, on its path only', () => {
-    const allowed = createForecastFilter('http://127.0.0.1:5000/');
+    const allowed = createWeatherFilter('http://127.0.0.1:5000/');
     expect(allowed('http://127.0.0.1:5000/v1/forecast?latitude=1')).toBe(true);
     expect(allowed('http://127.0.0.1:5000/other')).toBe(false);
     expect(allowed('http://127.0.0.1:5001/v1/forecast')).toBe(false);

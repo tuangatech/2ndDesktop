@@ -34,6 +34,11 @@ export const LEAVES = Object.freeze([
     when: 'once an hour while the computer is awake and a scene that shows the weather is the selected one, also when it is covered; only if you turned live weather on, or set the network to Allow (Network and place). It also sees your IP address',
   },
   {
+    what: 'The letters you type in the city box',
+    to: 'the weather provider’s city search (Open-Meteo)',
+    when: 'while you type in the city box (Network and place), only if you turned live weather on or set the network to Allow',
+  },
+  {
     what: 'A request for the newest version number',
     to: 'this project’s download page (GitHub Pages)',
     when: 'once a day and on "Check now"; "Tell me about updates" turns the daily one off. Only the version number is read',
@@ -51,6 +56,7 @@ export const LEAVES_NOTE =
 /** Credits of what is in this build (an entry is added with the version that uses the thing). */
 export const CREDITS = Object.freeze([
   'Weather data by Open-Meteo.com (CC BY 4.0), interpolated by 2ndDesktop.',
+  'Location data based on GeoNames (CC BY 4.0), through the city search of Open-Meteo.',
   'The font is Nunito (SIL Open Font License).',
   'The art is original, drawn with an AI tool, and the sounds are made for this app.',
   '2ndDesktop is open source (MIT license).',

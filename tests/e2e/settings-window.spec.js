@@ -124,7 +124,7 @@ test('the sections: Updates checks now, Privacy and About lists what leaves and 
 
     await page.getByRole('button', { name: 'Privacy and About' }).click();
     await expect(page.locator('h1')).toHaveText('Privacy and About');
-    await expect(page.locator('tbody tr')).toHaveCount(3);
+    await expect(page.locator('tbody tr')).toHaveCount(4);
     await expect(page.locator('body')).toContainText('no telemetry');
     await page.getByRole('button', { name: 'Copy diagnostics' }).click();
     await expect(page.getByRole('status')).toHaveText('Copied to the clipboard.');
@@ -195,6 +195,7 @@ test('the page can ask for nothing but its own few things', async () => {
     expect(await page.evaluate(() => typeof window.desktop2)).toBe('undefined');
     expect(await page.evaluate(() => Object.keys(window.desktop2Settings).sort())).toEqual([
       'checkNow',
+      'chooseCity',
       'close',
       'copyDiagnostics',
       'getState',
@@ -203,10 +204,12 @@ test('the page can ask for nothing but its own few things', async () => {
       'openDownloadPage',
       'openOpenMeteo',
       'resetSceneOptions',
+      'searchCity',
       'sendErrorReport',
       'set',
       'setSceneOption',
       'setWorldPreview',
+      'useDefaultPlace',
     ]);
     // A key that is not a setting of this window changes nothing and gets the state back.
     const before = savedSettings(run);

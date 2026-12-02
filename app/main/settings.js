@@ -8,6 +8,7 @@ import { isSceneId } from './scene-id.js';
 import { OPTION_ID_PATTERN } from './scene-options.js';
 import { readJson, writeJsonAtomic } from './store.js';
 import { NETWORK_CHOICES } from './weather/allowance.js';
+import { normalizePlace, placeOf } from './weather/default-place.js';
 
 // The settings that are one of a few known words: the display mode and the desktop attempt, and
 // "When the desktop is covered" (a missing value means the default, `always`; see cover-policy.js).
@@ -44,6 +45,10 @@ export function normalizeSettings(raw) {
   // `consent` holds the player's answers to the questions of the host (v0.3: `weather`, true or false; missing: not asked yet).
   if (typeof data.consent?.weather === 'boolean') out.consent = { weather: data.consent.weather };
   else delete out.consent;
+  // The city the player chose (V8b), rounded; without one the default place is used.
+  const place = normalizePlace(data.place);
+  if (place) out.place = place;
+  else delete out.place;
   const windowBounds = normalizeWindowBounds(data.window);
   if (windowBounds) out.window = windowBounds;
   else delete out.window;
@@ -154,6 +159,24 @@ export function createSettingsStore({ file }) {
       const current = cache ?? load();
       if (current.consent?.weather === value) return true;
       return save({ ...current, consent: { ...current.consent, weather: value } });
+    },
+    /**
+     * The city the player chose, or null for the default place. A yes to "Use live weather" covers one place: when the
+     * coordinates change it is withdrawn in the same write, so the new place is never sent on the old yes. A no stays.
+     * Returns false for anything that is not a place, or when the file cannot be written.
+     */
+    setPlace(raw) {
+      const place = raw === null ? null : normalizePlace(raw);
+      if (raw !== null && !place) return false;
+      const current = cache ?? load();
+      const before = placeOf(current);
+      const after = placeOf({ place });
+      const next = { ...current };
+      if (place) next.place = place;
+      else delete next.place;
+      const moved = before.latitude !== after.latitude || before.longitude !== after.longitude;
+      if (moved && next.consent?.weather === true) delete next.consent;
+      return save(next);
     },
     /** Remembers the window rectangle (x, y, width, height). Returns false for anything that is not a rectangle. */
     setWindow(bounds) {
