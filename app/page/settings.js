@@ -394,7 +394,7 @@ function network() {
         'Use live weather',
         el('span', {
           class: 'muted hint',
-          text: `Once an hour, while a scene that shows the weather is on screen, the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place} until you can type a city.${why ? ' ' + why : ''}`,
+          text: `Once an hour, while the computer is awake and a scene that shows the weather is the selected one (also when it is covered or paused), the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place} until you can type a city.${why ? ' ' + why : ''}`,
         }),
       ),
     ),

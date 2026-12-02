@@ -67,6 +67,12 @@ describe('the section "Network and place"', () => {
     expect(structuredClone(view)).toEqual(view);
   });
 
+  it('promises no question that nothing asks: the way in under Ask first is the switch (the dialog is V8b)', () => {
+    const [ask] = networkView({}, { live: false }).choices;
+    expect(ask.hint).toMatch(/Use live weather/);
+    expect(ask.hint).not.toMatch(/asks once/);
+  });
+
   it('locks the switch under Allow (on) and Never (off)', () => {
     expect(networkView({ network: 'allow' }, { live: false })).toMatchObject({
       liveWeather: true,

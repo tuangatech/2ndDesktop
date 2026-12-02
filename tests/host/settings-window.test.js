@@ -62,7 +62,10 @@ describe('settingsView', () => {
       'A request for the newest version number',
       'An error report',
     ]);
-    expect(LEAVES[0].when).toMatch(/only if you said yes/);
+    // The consent words: asked while the scene is the selected one (covered too), by the switch or by Allow.
+    expect(LEAVES[0].when).toMatch(/selected one, also when it is covered/);
+    expect(LEAVES[0].when).toMatch(/turned live weather on, or set the network to Allow/);
+    expect(LEAVES[0].when).not.toMatch(/on screen/);
     // The typed city and the city search (GeoNames) come with V8b.
     expect(JSON.stringify(settingsView(input))).not.toMatch(/GeoNames/);
   });

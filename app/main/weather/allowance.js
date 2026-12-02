@@ -20,7 +20,7 @@ export const NETWORK_LABELS = Object.freeze({
 });
 
 const NETWORK_HINTS = Object.freeze({
-  ask: 'A scene that needs the network asks once. Nothing is sent before you say yes.',
+  ask: 'Nothing is sent until you turn on “Use live weather” below.',
   allow: 'The scenes that come with the app use the weather without asking.',
   never:
     'Nothing is sent by any scene. The weather is simulated. “Tell me about updates” is a separate setting.',

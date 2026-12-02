@@ -67,6 +67,9 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
     // The words of what leaves the computer are next to the switch.
     await expect(page.getByText(/rounded to about 11 km/).first()).toBeVisible();
     await expect(page.getByText(/sees your IP address/).first()).toBeVisible();
+    await expect(
+      page.getByText(/selected one \(also when it is covered or paused\)/),
+    ).toBeVisible();
     // The window is already open at another section: the item brings it to this one, and makes no second window.
     await page.locator('[data-key="section-general"]').click();
     await expect(page.locator('h1')).toHaveText('General');
