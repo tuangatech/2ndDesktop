@@ -95,6 +95,21 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
   }
 });
 
+test('the credit button of Privacy and About opens open-meteo.com, and no other address', async () => {
+  const ctx = await start('farmhouse');
+  try {
+    const page = await openSettings(ctx.run);
+    await page.locator('[data-key="section-about"]').click();
+    await page.locator('[data-key="open-meteo"]').click();
+    // A test run records the address and opens nothing.
+    await expect
+      .poll(() => ctx.run.app.evaluate(() => globalThis.__desktop2Test.openedUrls()))
+      .toEqual(['https://open-meteo.com/']);
+  } finally {
+    await finish(ctx);
+  }
+});
+
 test('Never stops the live weather at once and sends nothing; Ask first brings the cached table back without a new request', async () => {
   const stub = await startWeatherStub();
   const ctx = await start('farmhouse', { stub });
