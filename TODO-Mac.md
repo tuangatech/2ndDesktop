@@ -61,6 +61,15 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+### W-135: hand test of PR 159 (`v8a-weather-consent`): V8a, the network setting and "Use live weather" (macOS only; the review is done on Windows)
+
+Needs a Mac look only for what Windows cannot show. `git fetch && git checkout --detach origin/v8a-weather-consent`, `npm ci`, `npm run build`, `npm start` with the farm house active (the weather stays simulated: no stub, nothing is asked of Open-Meteo). Please look at, and do not turn the weather on (a real request would go out; if you do, say so):
+1. **Desktop mode:** the tray has the line "Use live weather..." for the farm house and not for the fish tank. Choose it: does the Settings window open on "Network and place", take the keyboard, and does closing it give the front back? With the window already open at General, does the item bring it to "Network and place" and not open a second window?
+2. **The section:** the three choices and the switch are readable; under Allow the switch is on and greyed, under Never off and greyed (change the choice and back to Ask first, which is the default; Allow alone sends a request, so skip it).
+3. **Words:** do the lines next to the switch say what leaves (the place rounded, the IP address, up to 90 days at the provider)? They are the consent text until V8b's dialog.
+4. **Privacy and About:** the table has the weather row, the credits name Open-Meteo, and "Open open-meteo.com" opens the browser on that address.
+Answer as `Re W-135` with PASS, FAIL or SKIPPED per point.
+
 ### W-113: review PR 136 (`settings-window`): V5, the Settings window (stacked on PR 135; its base is `error-report`)
 
 New host window, the second Vite entry (`app/page/settings.html`, `settings.js`, `settings.css`), `app/main/settings-window.js`, `preload-settings.cjs`, the wiring in `main.js`; "Settings..." in the tray and in the application menu (Cmd+,). Sections: General (Always on top, Launch at login, Sound, When the desktop is covered), Updates (Tell me about updates, Check now), Privacy and About. `gh pr diff 136` shows only V5 (the base is the V3b branch). Please check on the Mac: (1) `npm ci`, `npm run verify`; (2) **read the bridge**: `preload-settings.cjs` (eight names) and the handlers in `main.js` (each checks the sender) and `applySetting`: can the page change anything but four toggles and the three words of When covered? (3) **desktop mode, from the tray and with Cmd+,**: the window takes the keyboard, Tab goes through the controls in order, Esc and Cmd+W close it, closing gives the front back and the scene stays on the desktop, a second Cmd+, focuses the one window; (4) **Launch at login** shows the real state of the system when the window gets the focus (turn it off in System Settings and come back); an installed build only, a run from source shows it disabled; (5) the look in light and dark; (6) **memory with the window open and closed on the Mac** (the gate of the plan; the Windows numbers are in `platform/05` 6.3: about +25 to 40 MB open, nothing after closing), by the method of `scripts/measure-switch.mjs`. The things left out on purpose are in the PR body (Reduce motion, the weather credits). Reply as `Re W-113`, on the PR as a `[Mac]` comment.
@@ -210,4 +219,4 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-134 (M ids are the Mac's).
+Highest ids used: W-135 (M ids are the Mac's).
