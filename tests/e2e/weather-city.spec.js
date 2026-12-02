@@ -116,3 +116,21 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     await stub.close();
   }
 });
+
+test('towns that were found are gone after "Never", with the main process’s copy of them', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start({ stub });
+  try {
+    const page = await openSection(ctx);
+    await page.locator('[data-key="city"]').pressSequentially('Oslo');
+    await expect(page.locator('.city-results button').first()).toBeVisible();
+    await page.locator('[data-key="network-never"]').check();
+    await expect(page.locator('[data-key="city"]')).toHaveCount(0);
+    await page.locator('[data-key="network-ask"]').check();
+    await expect(page.locator('[data-key="city"]')).toHaveValue('');
+    await expect(page.locator('.city-results button')).toHaveCount(0);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});

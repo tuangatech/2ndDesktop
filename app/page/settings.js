@@ -433,6 +433,8 @@ function placeNodes(view) {
       }),
     );
   }
+  // The main process forgets what it found when the search is not allowed: the page does too.
+  if (view.search !== 'on') dropSearch();
   if (view.search === 'on') {
     const input = el('input', { type: 'search', maxLength: 60, value: city.query });
     input.dataset.key = 'city';
@@ -499,12 +501,17 @@ function placeNodes(view) {
   return nodes;
 }
 
-async function changePlace(ask) {
-  const hadYes = state.network.liveWeather;
+/** Forgets the typed text and what was found; an answer still on its way is not shown. */
+function dropSearch() {
   clearTimeout(searchTimer);
   searchNumber += 1;
-  state = await ask();
   Object.assign(city, { query: '', results: [], line: '' });
+}
+
+async function changePlace(ask) {
+  const hadYes = state.network.liveWeather;
+  state = await ask();
+  dropSearch();
   city.askAgain = hadYes && !state.network.liveWeather;
   render();
 }
