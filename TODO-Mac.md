@@ -61,7 +61,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-### W-136: hand test of PR 160 (`v8b-city-search`): V8b, the city search (macOS only; the review is done on Windows). Do it after W-135
+### W-136: hand test of PR 160 (`v8b-city-search`): V8b, the city search (macOS only; the review is done on Windows). Do it after W-135, **when V8 is complete (the owner, 2026-12-02)**
 
 `git fetch && git checkout --detach origin/v8b-city-search`, `npm ci`, `npm run build`. **Use the stub server, so nothing reaches Open-Meteo:** in one shell run `node -e "import('./tests/e2e/weather-stub.js').then(async m => console.log((await m.startWeatherStub()).url))"` (it prints an address and stays up), in a second shell `DESKTOP2_WEATHER_URL=<that address> npm start` with the farm house active. The stub answers any name with the same two made-up towns.
 1. **Typing in desktop mode** (the plan's own check): tray, "Settings...", "Network and place". Does the city box take the keyboard, and do all letters arrive (also with the macOS input menu on your usual layout, and an accented letter)? Do two towns appear under it after three letters?
@@ -71,6 +71,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 Answer as `Re W-136` with PASS, FAIL or SKIPPED per point.
 
 ### W-135: hand test of PR 159 (`v8a-weather-consent`): V8a, the network setting and "Use live weather" (macOS only; the review is done on Windows)
+
+**Merged on 2026-12-02 without waiting for this look (the owner): run it after V8 is complete, on `main`** (the branch below is deleted; use `git checkout --detach origin/main`).
 
 Needs a Mac look only for what Windows cannot show. `git fetch && git checkout --detach origin/v8a-weather-consent`, `npm ci`, `npm run build`, `npm start` with the farm house active (the weather stays simulated: no stub, nothing is asked of Open-Meteo). Please look at, and do not turn the weather on (a real request would go out; if you do, say so):
 1. **Desktop mode:** the tray has the line "Use live weather..." for the farm house and not for the fish tank. Choose it: does the Settings window open on "Network and place", take the keyboard, and does closing it give the front back? With the window already open at General, does the item bring it to "Network and place" and not open a second window?
