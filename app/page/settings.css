@@ -6,6 +6,9 @@
   --muted: #5d5d66;
   --line: #d6d6dc;
   --accent: #2d6cdf;
+  --card: #f6f6f7;
+  --button: #ffffff;
+  --hover: #e4e4e9;
 }
 /* The window sets the colours itself (data-theme) because on Windows the page's prefers-color-scheme stays light under
    a dark system theme (the same reason as the About window). */
@@ -17,6 +20,9 @@
   --muted: #a8a8b0;
   --line: #3d3d42;
   --accent: #6aa0ff;
+  --card: #28282b;
+  --button: #333338;
+  --hover: #34343a;
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -55,10 +61,14 @@ nav button {
   color: inherit;
   background: none;
   border: 0;
-  border-radius: 6px;
-  padding: 7px 10px;
+  border-radius: 8px;
+  padding: 8px 12px;
   cursor: pointer;
 }
+nav button:hover {
+  background: var(--hover);
+}
+/* After the hover rule, so the chosen section stays the only strong one under the pointer too. */
 nav button[aria-current='page'] {
   background: var(--accent);
   color: #fff;
@@ -66,17 +76,32 @@ nav button[aria-current='page'] {
 main {
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
-  padding: 18px 24px 24px;
-  outline: none;
+  display: flex;
+  flex-direction: column;
+}
+/* The header stays; only the content under it scrolls. */
+header {
+  flex: none;
+  padding: 14px 24px 11px;
+  border-bottom: 1px solid var(--line);
 }
 h1 {
-  margin: 0 0 12px;
-  font-size: 18px;
-  font-weight: 600;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 700;
 }
-h2 {
-  margin: 20px 0 6px;
+#content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 24px 20px;
+  outline: none;
+}
+h2,
+legend {
+  margin: 0;
+  padding: 0;
   font-size: 13.5px;
   font-weight: 600;
 }
@@ -101,6 +126,7 @@ p {
   display: block;
 }
 .choices {
+  min-width: 0;
   margin: 6px 0 0;
   padding: 0;
   border: 0;
@@ -113,19 +139,15 @@ p {
   flex-wrap: wrap;
   gap: 0 18px;
 }
-.choices legend {
-  padding: 0;
-  font-weight: 600;
-}
 button.action {
   font: inherit;
   color: inherit;
   padding: 5px 14px;
   border-radius: 5px;
   border: 1px solid var(--line);
-  background: var(--side);
+  background: var(--button);
   cursor: pointer;
-  margin: 10px 8px 0 0;
+  margin: 8px 8px 0 0;
 }
 button.action:focus-visible,
 nav button:focus-visible,
@@ -149,6 +171,11 @@ td {
   padding: 6px 8px 6px 0;
   border-bottom: 1px solid var(--line);
   font-size: 12.5px;
+}
+/* Under the last row of the table comes the line between the rows of the panel. */
+tbody tr:last-child td {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 th {
   font-weight: 600;
@@ -205,4 +232,27 @@ select:focus-visible {
 ul {
   margin: 6px 0 0;
   padding-left: 18px;
+}
+.group {
+  margin: 14px 0 0;
+}
+.panel {
+  margin: 6px 0 0;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--card);
+}
+.item {
+  padding: 9px 0;
+}
+.item + .item {
+  border-top: 1px solid var(--line);
+}
+/* The space above a row is the row's padding. These stay last: they undo the top margin of every control above. */
+.item > :first-child,
+#content > :first-child {
+  margin-top: 0;
+}
+.actions button.action {
+  margin-top: 0;
 }

@@ -174,6 +174,24 @@ test('"Check now" is one request at a time, however often it is pressed', async 
   }
 });
 
+test('the header stays while the section scrolls under it, also from the keyboard', async () => {
+  const run = await launch();
+  try {
+    const page = await openSettings(run);
+    await page.getByRole('button', { name: 'Privacy and About' }).click();
+    await expect(page.locator('h1')).toHaveText('Privacy and About');
+    const content = page.locator('#content');
+    await expect(content).toBeFocused();
+    const top = () => page.locator('h1').evaluate((node) => node.getBoundingClientRect().top);
+    const before = await top();
+    await page.keyboard.press('End');
+    await expect.poll(() => content.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    expect(await top()).toBe(before);
+  } finally {
+    await run.close();
+  }
+});
+
 test('the Settings page may open no connection: its policy says connect-src none', async () => {
   const run = await launch();
   try {

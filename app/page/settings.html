@@ -12,7 +12,10 @@
   </head>
   <body>
     <nav id="sections" aria-label="Sections"></nav>
-    <main id="content" tabindex="-1"></main>
+    <main>
+      <header><h1 id="heading"></h1></header>
+      <div id="content" tabindex="-1" role="region" aria-labelledby="heading"></div>
+    </main>
     <script type="module" src="./settings.js"></script>
   </body>
 </html>
