@@ -655,7 +655,7 @@ export default async function create(host) {
           ? ` (Fast: ${monthOf(slow.when.dayOfYear)})`
           : '';
       return {
-        line: `${season}${fastNote}, ${slow.weather.kind}, ${Math.round(slow.weather.temperature)} °C (${host.world.now().weather.source} weather)`,
+        line: `${season}${fastNote}, ${slow.weather.kind}, ${Math.round(slow.weather.temperature)} °C (${slow.weather.source} weather)`,
         diagnostics: `farmhouse, ${slow.season.name}, ${slow.weather.kind}, ${state.seasonMode}, opened ${state.opened}`,
       };
     },
