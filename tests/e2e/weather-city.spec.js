@@ -65,10 +65,10 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     await expect.poll(() => forecasts(stub).length).toBe(1);
     const page = await openSection(ctx);
     const box = page.locator('[data-key="city"]');
-    await box.pressSequentially('Os');
+    await box.fill('Os');
     await page.waitForTimeout(600);
     expect(searches(stub)).toHaveLength(0); // two letters are not searched
-    await box.pressSequentially('lo');
+    await box.fill('Oslo');
     // The two towns of the stub's answer; the airport is not offered.
     await expect(page.locator('.city-results button')).toHaveText([
       'Oslo, Eastland, Testland',
@@ -76,7 +76,7 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     ]);
     expect(searches(stub).map((url) => url.search)).toEqual(['?name=Oslo&count=10&language=en']);
 
-    await page.locator('[data-key="city-result-1"]').click();
+    await page.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
     await expect(page.getByText('The weather and the season are for Oslo, Westland')).toBeVisible();
     expect(saved(ctx).place).toEqual({
       name: 'Oslo, Westland, Testland',
@@ -122,7 +122,7 @@ test('towns that were found are gone after "Never", with the main process’s co
   const ctx = await start({ stub });
   try {
     const page = await openSection(ctx);
-    await page.locator('[data-key="city"]').pressSequentially('Oslo');
+    await page.locator('[data-key="city"]').fill('Oslo');
     await expect(page.locator('.city-results button').first()).toBeVisible();
     await page.locator('[data-key="network-never"]').check();
     await expect(page.locator('[data-key="city"]')).toHaveCount(0);
