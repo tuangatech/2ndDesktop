@@ -20,6 +20,9 @@ test('About opens one window, a second request brings it forward, and Escape clo
     const about = await opened;
     await about.waitForLoadState('domcontentloaded');
     await expect(about.locator('h1')).toHaveText('2ndDesktop');
+    // The credit of the weather data (CC BY 4.0) and what live weather sends are said here too (docs/platform/02 section 11).
+    await expect(about.locator('body')).toContainText('Weather data by Open-Meteo.com');
+    await expect(about.locator('body')).toContainText('rounded to about 11 km');
     await expect
       .poll(() =>
         run.app.evaluate(({ BrowserWindow }) =>
