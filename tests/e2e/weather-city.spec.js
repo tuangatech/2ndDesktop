@@ -51,6 +51,11 @@ test('there is no city box before the player turns live weather on, and none und
     const page = await openSection(never);
     await expect(page.getByText(/city search is off/)).toBeVisible();
     await expect(page.locator('[data-key="city"]')).toHaveCount(0);
+    // The main process refuses too, whatever a page asks: the box being hidden is not what keeps the letters here.
+    expect(await page.evaluate(() => window.desktop2Settings.searchCity('Oslo'))).toEqual({
+      status: 'off',
+      results: [],
+    });
     expect(stub.requests).toHaveLength(0);
   } finally {
     await finish(never);
@@ -132,5 +137,21 @@ test('towns that were found are gone after "Never", with the main process’s co
   } finally {
     await finish(ctx);
     await stub.close();
+  }
+});
+
+test('the saved city is told only to a scene that is granted the place', async () => {
+  const place = { name: 'Oslo, Norway', latitude: 59.9, longitude: 10.7 };
+  for (const [activeScene, source] of [
+    ['farmhouse', 'player'],
+    ['fishtank', 'default'], // no `place` in its manifest
+  ]) {
+    const ctx = await start({ settings: { activeScene, place } });
+    try {
+      await expect.poll(async () => (await scenePlace(ctx))?.source).toBe(source);
+      expect((await scenePlace(ctx)).name).toBe(source === 'player' ? place.name : 'Atlanta, GA');
+    } finally {
+      await finish(ctx);
+    }
   }
 });
