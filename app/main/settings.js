@@ -7,10 +7,16 @@ import { normalizeWindowBounds } from './placement.js';
 import { isSceneId } from './scene-id.js';
 import { OPTION_ID_PATTERN } from './scene-options.js';
 import { readJson, writeJsonAtomic } from './store.js';
+import { NETWORK_CHOICES } from './weather/allowance.js';
 
 // The settings that are one of a few known words: the display mode and the desktop attempt, and
 // "When the desktop is covered" (a missing value means the default, `always`; see cover-policy.js).
-const CHOICES = Object.freeze({ ...DISPLAY_CHOICES, whenCovered: WHEN_COVERED });
+// `network` is the network setting (DEC-88; a missing value means the default, `ask`).
+const CHOICES = Object.freeze({
+  ...DISPLAY_CHOICES,
+  whenCovered: WHEN_COVERED,
+  network: NETWORK_CHOICES,
+});
 
 // `updateCheck` is "Tell me about updates" (docs/platform/03 section 3.5): on until the player turns it off.
 export const DEFAULTS = Object.freeze({ alwaysOnTop: false, sound: true, updateCheck: true });
@@ -35,6 +41,9 @@ export function normalizeSettings(raw) {
   const sceneOptions = normalizeSceneOptions(data.sceneOptions);
   if (sceneOptions) out.sceneOptions = sceneOptions;
   else delete out.sceneOptions;
+  // `consent` holds the player's answers to the questions of the host (v0.3: `weather`, true or false; missing: not asked yet).
+  if (typeof data.consent?.weather === 'boolean') out.consent = { weather: data.consent.weather };
+  else delete out.consent;
   const windowBounds = normalizeWindowBounds(data.window);
   if (windowBounds) out.window = windowBounds;
   else delete out.window;
@@ -135,6 +144,16 @@ export function createSettingsStore({ file }) {
       if (Object.keys(rest).length > 0) next.sceneOptions = rest;
       else delete next.sceneOptions;
       return save(next);
+    },
+    /**
+     * The player's answer to "Use live weather" (`consent.weather`). Returns false for anything that is not a boolean, or when the
+     * file cannot be written.
+     */
+    setWeatherConsent(value) {
+      if (typeof value !== 'boolean') return false;
+      const current = cache ?? load();
+      if (current.consent?.weather === value) return true;
+      return save({ ...current, consent: { ...current.consent, weather: value } });
     },
     /** Remembers the window rectangle (x, y, width, height). Returns false for anything that is not a rectangle. */
     setWindow(bounds) {

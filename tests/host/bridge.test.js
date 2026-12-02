@@ -34,15 +34,17 @@ const BRIDGE = [
 const REPORT_BRIDGE = ['build', 'cancel', 'copy', 'copyAddress', 'openIssue'];
 
 // The Settings window has a bridge of its own too (preload-settings.cjs): it can change only what `applySetting`
-// lets through (four toggles and one choice), change one option of the running scene (the main process checks the value
+// lets through (four toggles, "When the desktop is covered", the network setting and the switch "Use live weather"), change one option of the running scene (the main process checks the value
 // against the manifest) or reset them, ask for a check, copy the diagnostics and open the report window.
 const SETTINGS_BRIDGE = [
   'checkNow',
   'close',
   'copyDiagnostics',
   'getState',
+  'onSection',
   'onState',
   'openDownloadPage',
+  'openOpenMeteo',
   'resetSceneOptions',
   'sendErrorReport',
   'set',

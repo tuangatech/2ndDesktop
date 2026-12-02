@@ -655,7 +655,7 @@ export default async function create(host) {
           ? ` (Fast: ${monthOf(slow.when.dayOfYear)})`
           : '';
       return {
-        line: `${season}${fastNote}, ${slow.weather.kind}, ${Math.round(slow.weather.temperature)} °C (simulated weather)`,
+        line: `${season}${fastNote}, ${slow.weather.kind}, ${Math.round(slow.weather.temperature)} °C (${slow.weather.source} weather)`,
         diagnostics: `farmhouse, ${slow.season.name}, ${slow.weather.kind}, ${state.seasonMode}, opened ${state.opened}`,
       };
     },
@@ -670,7 +670,7 @@ export default async function create(host) {
             : 'Scatter hay (the animals are in the barn)',
         enabled: hayReady(),
       },
-      { label: 'Weather: simulated' },
+      // The weather line and "Use live weather..." are the host's items (V8): the host knows the player's answer.
     ],
     onMenu(id) {
       if (id === 'hay' && hayReady()) hayStartedAt = now();

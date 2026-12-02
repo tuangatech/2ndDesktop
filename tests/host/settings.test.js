@@ -130,6 +130,53 @@ describe('createSettingsStore', () => {
     expect(createSettingsStore({ file }).get().whenCovered).toBe('always');
   });
 
+  it('remembers the network setting as one of its three words, and has none stored at first', () => {
+    const store = createSettingsStore({ file });
+    expect(store.get().network).toBeUndefined(); // a missing value means the default, `ask`
+    for (const word of ['allow', 'never', 'ask']) {
+      expect(store.setChoices({ network: word })).toBe(true);
+      expect(createSettingsStore({ file }).get().network).toBe(word);
+    }
+    expect(store.setChoices({ network: 'always' })).toBe(false);
+    expect(createSettingsStore({ file }).get().network).toBe('ask');
+  });
+
+  it('remembers the answer to "Use live weather", and only a true or a false', () => {
+    const store = createSettingsStore({ file });
+    expect(store.get().consent).toBeUndefined(); // not asked yet
+    expect(store.setWeatherConsent(true)).toBe(true);
+    expect(createSettingsStore({ file }).get().consent).toEqual({ weather: true });
+    expect(store.setWeatherConsent(false)).toBe(true);
+    expect(createSettingsStore({ file }).get().consent).toEqual({ weather: false });
+    for (const bad of ['yes', 1, null, undefined]) expect(store.setWeatherConsent(bad)).toBe(false);
+    expect(createSettingsStore({ file }).get().consent).toEqual({ weather: false });
+  });
+
+  it('does not write the file again for an answer that is already saved', () => {
+    const store = createSettingsStore({ file });
+    store.setWeatherConsent(true);
+    fs.rmSync(file);
+    expect(store.setWeatherConsent(true)).toBe(true);
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it('keeps from a hand-edited file only a consent that is a real answer, and the network word it knows', () => {
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        network: 'sometimes',
+        consent: { weather: 'yes', other: true },
+        sound: false,
+      }),
+    );
+    const read = createSettingsStore({ file }).get();
+    expect(read.network).toBeUndefined();
+    expect(read.consent).toBeUndefined();
+    expect(read.sound).toBe(false);
+    fs.writeFileSync(file, JSON.stringify({ consent: { weather: false, other: true } }));
+    expect(createSettingsStore({ file }).get().consent).toEqual({ weather: false });
+  });
+
   it('drops an unknown word for it found in the file, and keeps the other keys', () => {
     fs.writeFileSync(file, JSON.stringify({ whenCovered: 'sometimes', sound: false }));
     const read = createSettingsStore({ file }).get();

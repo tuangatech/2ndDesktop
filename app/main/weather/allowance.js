@@ -1,0 +1,99 @@
+// Whether the player has allowed live weather, and what the tray and the Settings window say about it (v0.3, V8; DEC-88,
+// docs/platform/02 section 5). Pure: the settings go in, a word comes out.
+//
+// The network setting has three choices, `ask` by default:
+//   - Ask first: nothing is requested until the player has said yes to "Use live weather" (`consent.weather`);
+//   - Allow: the bundled scenes use what they declare without asking;
+//   - Never: nothing is requested, whatever else is set.
+// A development or test run that points the connector at a stub server (`DESKTOP2_WEATHER_URL`) counts as the consent for that run,
+// but not against Never: a test of "Never" must see no request.
+
+import { DEFAULT_PLACE } from './default-place.js';
+
+export const NETWORK_CHOICES = Object.freeze(['ask', 'allow', 'never']);
+
+/** The words of the Settings window for the three choices. */
+export const NETWORK_LABELS = Object.freeze({
+  ask: 'Ask first',
+  allow: 'Allow',
+  never: 'Never',
+});
+
+const NETWORK_HINTS = Object.freeze({
+  ask: 'Nothing is sent until you turn on “Use live weather” below.',
+  allow: 'The scenes that come with the app use the weather without asking.',
+  never:
+    'Nothing is sent by any scene. The weather is simulated. “Tell me about updates” is a separate setting.',
+});
+
+/** @param {{network?: string}|null|undefined} settings */
+export const networkOf = (settings) =>
+  NETWORK_CHOICES.includes(settings?.network) ? settings.network : 'ask';
+
+/**
+ * Whether a request for the weather may be made now (the player's side of it; the scene's grant is checked by `grant.js`).
+ * @param {{network?: string, consent?: {weather?: boolean}}|null|undefined} settings
+ * @param {{stub?: boolean}} [options]  the connector points at a stub server: a development or test run
+ * @returns {boolean}
+ */
+export function weatherAllowed(settings, { stub = false } = {}) {
+  const network = networkOf(settings);
+  if (network === 'never') return false;
+  if (network === 'allow' || stub) return true;
+  return settings?.consent?.weather === true;
+}
+
+/**
+ * What the tray says about the weather of a scene that reads it.
+ * @param {{network?: string, consent?: {weather?: boolean}}|null|undefined} settings
+ * @param {{stub?: boolean, live: boolean}} state  `live`: the world shows a table from the provider now
+ * @returns {'live'|'waiting'|'simulated'|'never'}
+ *   live: a table is shown; waiting: allowed, no answer yet (or it failed); simulated: not allowed, the player may ask for it; never
+ */
+export function weatherState(settings, { stub = false, live }) {
+  if (networkOf(settings) === 'never') return 'never';
+  if (!weatherAllowed(settings, { stub })) return 'simulated';
+  return live ? 'live' : 'waiting';
+}
+
+/**
+ * The section "Network and place" of the Settings window (docs/platform/01 section 11.1).
+ * @param {{network?: string, consent?: {weather?: boolean}}|null|undefined} settings
+ * @param {{stub?: boolean, live: boolean, shows?: boolean}} state  `shows`: the scene selected now has the weather grant
+ */
+export function networkView(settings, { stub = false, live, shows = true }) {
+  const network = networkOf(settings);
+  // A scene without the grant is given no table and nothing is asked for it, whatever the cache holds.
+  const state = shows ? weatherState(settings, { stub, live }) : 'other';
+  return {
+    network,
+    choices: NETWORK_CHOICES.map((word) => ({
+      word,
+      label: NETWORK_LABELS[word],
+      hint: NETWORK_HINTS[word],
+    })),
+    // The switch "Use live weather": the player's own yes under Ask first; implied by Allow; off under Never.
+    liveWeather: network === 'allow' || (network === 'ask' && settings?.consent?.weather === true),
+    liveWeatherLocked: network === 'ask' ? null : network,
+    state,
+    place: DEFAULT_PLACE.name,
+  };
+}
+
+/**
+ * The lines of the tray for a scene that reads the weather: one disabled line saying what the scene shows, or the one item that
+ * asks for the live weather.
+ * @param {'live'|'waiting'|'simulated'|'never'} state
+ * @param {string} placeName
+ * @param {() => void} [onAsk]  chosen "Use live weather..."
+ */
+export function weatherMenuItems(state, placeName, onAsk) {
+  if (state === 'simulated') return [{ label: 'Use live weather...', click: () => onAsk?.() }];
+  const label =
+    state === 'live'
+      ? `Live weather for ${placeName}`
+      : state === 'waiting'
+        ? 'Live weather is on, no answer yet'
+        : 'Simulated weather (the network is set to Never)';
+  return [{ label: label.slice(0, 60), enabled: false }];
+}

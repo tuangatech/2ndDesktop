@@ -20,6 +20,7 @@ import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
 import { errorReportHtml } from './error-report-page.js';
 import {
+  SECTIONS as SETTINGS_SECTIONS,
   applySetting,
   checkAnswer,
   sceneView,
@@ -56,6 +57,7 @@ import { createWeatherConnector } from './weather/connector.js';
 import { createForecastFilter } from './weather/url.js';
 import { DEFAULT_PLACE } from './weather/default-place.js';
 import { hasWeatherGrant } from './weather/grant.js';
+import { networkView, weatherAllowed, weatherState } from './weather/allowance.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -565,6 +567,7 @@ const updates = createUpdateChecker({
   firstDelayMs: Number(process.env.DESKTOP2_UPDATE_DELAY_MS) || undefined,
 });
 const openDownloadPage = () => void shell.openExternal(DOWNLOAD_PAGE);
+const OPEN_METEO_PAGE = 'https://open-meteo.com/';
 
 // "Check for updates...": a check now, and the answer in a message box (a newer version offers the download page).
 let checkingForUpdates = false;
@@ -606,6 +609,7 @@ function showAbout() {
     'Your desktop, alive, and quiet about it.',
     '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no telemetry.',
     'Open source (MIT license). The font is Nunito (SIL Open Font License). The art is original, drawn with an AI tool, and the sounds are made for this app.',
+    'Weather data by Open-Meteo.com (open-meteo.com, CC BY 4.0), interpolated by 2ndDesktop. Only with live weather on: your place, rounded to about 11 km, is sent to Open-Meteo once an hour, and it sees your IP address.',
     'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. "Tell me about updates" in Settings turns it off.',
     `Your saved progress stays on this computer, in: ${displayPath(path.join(userData, 'records'), {
       platform: process.platform,
@@ -787,10 +791,10 @@ const readsWorld = (id) =>
   Boolean(sceneList.find((item) => item.id === id)?.capabilities?.data?.includes?.('weather@1'));
 
 // The weather connector (v0.3, V7c; docs/platform/02 section 11). It asks the provider only while the active scene declares
-// `weather@1` and a coarse place in its manifest, the player allowed it and there is a place. The player's consent, the typed city
-// and the setting come with the dialog (V8): until then nobody has allowed anything, so a real run asks for nothing. A development
+// `weather@1` and a coarse place in its manifest, the player allowed it (the network setting and "Use live weather", V8:
+// app/main/weather/allowance.js) and there is a place. A real run asks for nothing until the player has said yes. A development
 // or test run can point it at a stub server with DESKTOP2_WEATHER_URL (an installed release removes that variable, dev-switches.js),
-// which counts as the consent for that run and uses the default place.
+// which counts as the consent for that run (not against "Never") and uses the default place.
 const weatherStub = process.env.DESKTOP2_WEATHER_URL || null;
 const manifestOf = (id) => sceneList.find((item) => item.id === id);
 // Its own session (in memory; a request sends and keeps no cookies), as for the update check: the page's filter refuses every address on the network,
@@ -835,13 +839,14 @@ const weather = createWeatherConnector({
   isOnline: () => net.isOnline(),
   getContext: () => ({
     active: hasWeatherGrant(manifestOf(chosenScene())),
-    allowed: weatherStub !== null,
+    allowed: weatherAllowed(settingsStore.get(), { stub: weatherStub !== null }),
     place: DEFAULT_PLACE,
   }),
   onChange: () => {
     const win = controller?.getWindow();
     if (win && !win.isDestroyed())
       win.webContents.send('weather:table', weatherTableFor(win.webContents));
+    pushSettingsState(); // an open "Network and place" says what the scene shows: the answer arrives after the click
   },
   log,
 });
@@ -851,6 +856,28 @@ const activateScene = (id) => {
   weather.poke();
   return done;
 };
+/** What a scene that reads the weather shows: live (a table from the provider), waiting for one, simulated, or off by "Never". */
+const weatherNow = () =>
+  weatherState(settingsStore.get(), {
+    stub: weatherStub !== null,
+    live: weather.rows() !== null,
+  });
+/** The network setting changed in the Settings window: saved, the connector looks again, the tray and the window follow. */
+function setNetwork(word) {
+  if (!settingsStore.setChoices({ network: word })) return;
+  log(`network setting: ${word}`);
+  afterWeatherSettingChanged();
+}
+/** "Use live weather" turned on or off (the player's yes or no). */
+function setWeatherConsent(value) {
+  if (!settingsStore.setWeatherConsent(value)) return;
+  log(`live weather: ${value ? 'allowed' : 'not allowed'}`);
+  afterWeatherSettingChanged();
+}
+function afterWeatherSettingChanged() {
+  weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
+  refreshAppMenu();
+}
 function settingsState() {
   const settings = readSettings();
   const scene = chosenScene();
@@ -861,6 +888,11 @@ function settingsState() {
       sceneOptions.values(scene),
     ),
     world: worldView(readsWorld(scene), worldPreview.get()),
+    network: networkView(settingsStore.get(), {
+      stub: weatherStub !== null,
+      live: weather.rows() !== null,
+      shows: hasWeatherGrant(manifestOf(scene)),
+    }),
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),
@@ -879,9 +911,13 @@ function pushSettingsState() {
   settingsWindow.webContents.send('settings-window:changed', settingsState());
 }
 
-async function showSettings() {
+async function showSettings(sectionId = null) {
+  const section = SETTINGS_SECTIONS.some(({ id }) => id === sectionId) ? sectionId : null;
   const { win, isNew } = hostWindows.open('settings', makeSettingsWindow, { escapeCloses: true });
-  if (!isNew) return;
+  if (!isNew) {
+    if (section) win.webContents.send('settings-window:section', section);
+    return;
+  }
   settingsWindow = win;
   win.once('closed', () => {
     if (settingsWindow === win) settingsWindow = null;
@@ -890,12 +926,13 @@ async function showSettings() {
   win.on('focus', pushSettingsState);
   win.webContents.once('did-finish-load', () => hostWindows.present(win));
   const theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+  const query = section ? { theme, section } : { theme };
   try {
-    if (devUrl) await win.loadURL(new URL(`settings.html?theme=${theme}`, devUrl).href);
-    else
-      await win.loadFile(path.join(root, 'dist', 'renderer', 'settings.html'), {
-        query: { theme },
-      });
+    if (devUrl) {
+      const url = new URL('settings.html', devUrl);
+      for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+      await win.loadURL(url.href);
+    } else await win.loadFile(path.join(root, 'dist', 'renderer', 'settings.html'), { query });
   } catch (error) {
     log(`settings window: the page did not load (${error?.message ?? error})`);
     if (!win.isDestroyed()) win.close();
@@ -933,7 +970,7 @@ function makeSettingsWindow() {
 ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settingsState() : null));
 ipcMain.handle('settings-window:set', (event, key, value) => {
   if (!fromSettings(event)) return null;
-  applySetting(key, value, { setSetting, setWhenCovered });
+  applySetting(key, value, { setSetting, setWhenCovered, setNetwork, setWeatherConsent });
   return settingsState();
 });
 // One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest
@@ -970,6 +1007,10 @@ ipcMain.handle('settings-window:check', async (event) => {
 });
 ipcMain.on('settings-window:download', (event) => {
   if (fromSettings(event)) openDownloadPage();
+});
+// The credit link of the weather data (CC BY 4.0 asks for a link): one fixed address, never one the page names.
+ipcMain.on('settings-window:open-meteo', (event) => {
+  if (fromSettings(event)) void openExternalUrl(OPEN_METEO_PAGE);
 });
 ipcMain.handle('settings-window:diagnostics', async (event) => {
   if (!fromSettings(event)) return false;
@@ -1073,6 +1114,10 @@ const menuSettings = () => ({
   sound: readSettings().sound,
   copied: Date.now() - copiedAt < 5000,
   updateVersion: updates.available(),
+  // Only for a scene that reads the weather: what it shows now, or the item that asks for the live weather.
+  weather: hasWeatherGrant(manifestOf(chosenScene()))
+    ? { state: weatherNow(), place: DEFAULT_PLACE.name }
+    : null,
 });
 const menuHandlers = () => ({
   setMode: (mode) => controller.setMode(mode),
@@ -1082,6 +1127,7 @@ const menuHandlers = () => ({
   checkForUpdates: () => void checkForUpdates(),
   sendErrorReport: showErrorReport,
   openSettings: () => void showSettings(),
+  useLiveWeather: () => void showSettings('network'),
   openDownloadPage,
   switchScene: (id) => void switchScene(id),
 });

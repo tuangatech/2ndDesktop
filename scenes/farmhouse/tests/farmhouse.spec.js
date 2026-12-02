@@ -69,9 +69,10 @@ test.describe('the farm house scene', () => {
         'layer-grade',
       ]);
       // The previews of the season and the weather are the host's now ("Try it" in Settings), not tray items.
-      expect(info.menu.map((item) => item.id)).toEqual(['hay', undefined]);
+      expect(info.menu.map((item) => item.id)).toEqual(['hay']);
       expect(info.menu[0]).toEqual({ id: 'hay', label: 'Scatter hay', enabled: true });
-      expect(info.status.line).toMatch(/\(simulated weather\)$/);
+      // The line names where the weather comes from (the host's `host.world`): the test pins a time and a weather, so it is a preview.
+      expect(info.status.line).toMatch(/\((simulated|preview) weather\)$/);
       expect(['spring', 'summer', 'autumn', 'winter']).toContain(info.season);
       expect(info.animals).toBe(7);
       // The pictures are drawn once: sky, far ridge, drive, truck, mid ridge, hill, lawn, house, barn, field, fence (11) and eight trees.
@@ -328,7 +329,7 @@ test.describe('the farm house scene', () => {
       const season = await pin({ season: 'spring' });
       expect(season.peak).toBeGreaterThan(0.95); // a dip, as a change of the setting
       expect(season.status).toMatch(/^Spring/);
-      expect(season.labels).toHaveLength(2); // no tray item for it
+      expect(season.labels).toHaveLength(1); // no tray item for it (the weather lines are the host's)
       const kind = await pin({ season: 'spring', kind: 'clear' });
       expect(kind.status).toMatch(/^Spring, clear/);
       const calendar = await setSeasons('calendar');

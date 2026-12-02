@@ -15,10 +15,15 @@ contextBridge.exposeInMainWorld('desktop2Settings', {
   setWorldPreview: (patch) => ipcRenderer.invoke('settings-window:world', patch),
   checkNow: () => ipcRenderer.invoke('settings-window:check'),
   openDownloadPage: () => ipcRenderer.send('settings-window:download'),
+  openOpenMeteo: () => ipcRenderer.send('settings-window:open-meteo'),
   copyDiagnostics: () => ipcRenderer.invoke('settings-window:diagnostics'),
   sendErrorReport: () => ipcRenderer.send('settings-window:report'),
   close: () => ipcRenderer.send('settings-window:close'),
   // The state again, when something changed outside the window (the tray, the system's login item, a new mode).
+  // A section to show now (the tray item "Use live weather..." while the window is already open).
+  onSection: (callback) => {
+    ipcRenderer.on('settings-window:section', (_event, id) => callback(String(id)));
+  },
   onState: (callback) => {
     ipcRenderer.on('settings-window:changed', (_event, state) => callback(state));
   },

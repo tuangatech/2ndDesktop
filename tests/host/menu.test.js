@@ -460,3 +460,37 @@ describe('the Scenes submenu (work package 7.4)', () => {
     expect(labels(bar.find((m) => m.label === 'Scene').submenu)[0]).toBe('Scenes');
   });
 });
+
+describe('the weather lines of the tray (V8)', () => {
+  const settings = { mode: 'window', scenes: [], sound: true };
+  const withWeather = (state) =>
+    tray(base, { ...settings, weather: { state, place: 'Atlanta, GA' } }, null, handlers());
+
+  it('has none for a scene that does not read the weather (the fish tank)', () => {
+    const items = labels(tray(base, settings, null, handlers()));
+    expect(items.join('|')).not.toMatch(/weather/i);
+  });
+
+  it('offers "Use live weather..." while it is simulated, which calls the host back', () => {
+    const h = { ...handlers(), useLiveWeather: vi.fn() };
+    const items = tray(base, { ...settings, weather: { state: 'simulated', place: 'x' } }, null, h);
+    find(items, 'Use live weather...').click();
+    expect(h.useLiveWeather).toHaveBeenCalledTimes(1);
+  });
+
+  it('says what is shown once it is allowed, and offers no button to ask again', () => {
+    expect(find(withWeather('live'), 'Live weather for Atlanta, GA')).toMatchObject({
+      enabled: false,
+    });
+    expect(find(withWeather('live'), 'Use live weather...')).toBeUndefined();
+    expect(labels(withWeather('waiting')).join('|')).toMatch(/Live weather is on, no answer yet/);
+    expect(labels(withWeather('never')).join('|')).toMatch(/Simulated weather/);
+    expect(find(withWeather('never'), 'Use live weather...')).toBeUndefined();
+  });
+
+  it('sits with the scene lines, before the scene switch and the mode item', () => {
+    const items = labels(withWeather('simulated'));
+    expect(items.indexOf('Use live weather...')).toBeLessThan(items.indexOf('Show on desktop'));
+    expect(items.indexOf('Use live weather...')).toBeGreaterThan(0);
+  });
+});

@@ -66,6 +66,26 @@ test('the farm house is given the live table: source live, the kind and the temp
   }
 });
 
+test('the farm house line names the source of what it shows: Fast mode is simulated, even with a live table', async () => {
+  const stub = await startWeatherStub();
+  const dir = makeDataDir();
+  fs.writeFileSync(
+    path.join(dir, 'settings.json'),
+    JSON.stringify({ activeScene: 'farmhouse', sceneOptions: { farmhouse: { seasons: 'fast' } } }),
+  );
+  const ctx = { run: await launch({ dataDir: dir, env: { DESKTOP2_WEATHER_URL: stub.url } }), dir };
+  const line = () => ctx.run.page.evaluate(() => window.__scene.fishtank.status().line);
+  try {
+    // The table is there (the clock's own moment is live), and Fast mode still draws a calendar of its own: simulated.
+    await expect.poll(() => world(ctx).then((w) => w.source)).toBe('live');
+    await ctx.run.page.waitForTimeout(1500); // longer than the second between two refreshes of the slow view
+    expect(await line()).toMatch(/\(Fast: .*\(simulated weather\)$/);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
 test('a scene without the grant is given no table and nothing is asked of the provider', async () => {
   const stub = await startWeatherStub();
   const ctx = await start('fishtank', stub);

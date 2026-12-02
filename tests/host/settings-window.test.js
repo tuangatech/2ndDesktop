@@ -56,12 +56,24 @@ describe('settingsView', () => {
     expect(view.alwaysOnTop).toBe(false);
   });
 
-  it('lists only what leaves the computer in this build, and nothing about weather yet', () => {
+  it('lists what leaves the computer in this build: the weather (rounded place, if allowed), the version, an error report', () => {
     expect(LEAVES.map((row) => row.what)).toEqual([
+      'Your place, rounded to about 11 km, to ask for the weather',
       'A request for the newest version number',
       'An error report',
     ]);
-    expect(JSON.stringify(settingsView(input))).not.toMatch(/Open-Meteo|GeoNames/);
+    // The consent words: asked while the scene is the selected one (covered too), by the switch or by Allow.
+    expect(LEAVES[0].when).toMatch(/selected one, also when it is covered/);
+    expect(LEAVES[0].when).toMatch(/turned live weather on, or set the network to Allow/);
+    expect(LEAVES[0].when).not.toMatch(/on screen/);
+    // The typed city and the city search (GeoNames) come with V8b.
+    expect(JSON.stringify(settingsView(input))).not.toMatch(/GeoNames/);
+  });
+
+  it('carries the section "Network and place" when it is given, and none when it is not', () => {
+    expect(settingsView(input).network).toBeNull();
+    const network = { network: 'ask', state: 'simulated' };
+    expect(settingsView({ ...input, network }).network).toEqual(network);
   });
 });
 
@@ -117,6 +129,46 @@ describe('applySetting', () => {
   });
 });
 
+describe('applySetting: the network setting and "Use live weather"', () => {
+  const handlers = () => ({
+    setSetting: vi.fn(),
+    setWhenCovered: vi.fn(),
+    setNetwork: vi.fn(),
+    setWeatherConsent: vi.fn(),
+  });
+
+  it('passes a known word of the network setting and nothing else', () => {
+    for (const word of ['ask', 'allow', 'never']) {
+      const h = handlers();
+      expect(applySetting('network', word, h)).toBe(true);
+      expect(h.setNetwork).toHaveBeenCalledWith(word);
+    }
+    for (const bad of ['always', '', 1, null, undefined, {}, ['allow']]) {
+      const h = handlers();
+      expect(applySetting('network', bad, h)).toBe(false);
+      expect(h.setNetwork).not.toHaveBeenCalled();
+    }
+  });
+
+  it('passes the switch only as a true or a false', () => {
+    for (const value of [true, false]) {
+      const h = handlers();
+      expect(applySetting('liveWeather', value, h)).toBe(true);
+      expect(h.setWeatherConsent).toHaveBeenCalledWith(value);
+    }
+    for (const bad of ['true', 1, null, undefined]) {
+      const h = handlers();
+      expect(applySetting('liveWeather', bad, h)).toBe(false);
+      expect(h.setWeatherConsent).not.toHaveBeenCalled();
+    }
+  });
+
+  it('is not a way to set a toggle by another name', () => {
+    expect(TOGGLES).not.toContain('liveWeather');
+    expect(TOGGLES).not.toContain('network');
+  });
+});
+
 describe('checkAnswer', () => {
   it('offers the download page only for a newer version', () => {
     expect(checkAnswer({ status: 'newer', version: '0.4.0' }, '0.3.0')).toMatchObject({
@@ -146,7 +198,13 @@ describe('the section "This scene"', () => {
   ]);
 
   it('is the second section, after General', () => {
-    expect(SECTIONS.map((section) => section.id)).toEqual(['general', 'scene', 'updates', 'about']);
+    expect(SECTIONS.map((section) => section.id)).toEqual([
+      'general',
+      'scene',
+      'network',
+      'updates',
+      'about',
+    ]);
     expect(SECTIONS[1].title).toBe('This scene');
   });
 
