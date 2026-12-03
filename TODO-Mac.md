@@ -61,7 +61,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-### W-138: hand test of PR 164 (`v8c-weather-dialog`): V8c, the dialog "Use live weather" (macOS only). Run it on `main` after PR 164 is merged, together with `W-135` to `W-137`
+### W-138: hand test of PR 164 (`v8c-weather-dialog`): V8c, the dialog "Use live weather" (macOS only). **PR 164 is merged and V8 is complete (2026-12-03): `W-135` to `W-138` are due now, on `main`**
 
 `git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`, `npm start` **without the stub server** (with it, the run counts as allowed and the tray has no "Use live weather..." line), the farm house active, desktop mode, network setting "Ask first" with the switch off. **Type no more than two letters and do not press "Use live weather":** two letters are not sent; from three, the real search of Open-Meteo gets them. This replaces point 1 of `W-135` (the item no longer opens the Settings window).
 1. **Opening and typing:** tray, "Use live weather...". Does the dialog open in front, does a click in the city box give it the keyboard, and do the two letters arrive (also an accented one)? Does choosing the item again bring the same window and no second one? The blue button greys while the box holds text and comes back when the box is emptied: that is meant.
