@@ -61,6 +61,15 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+### W-137: review of PR 162 (`settings-cleaner-layout`): your `M-28`, the Settings window layout (the look on macOS)
+
+The code review is done on Windows (PASS at `0cd1825`, a comment on the PR). The pictures are not in the PR, so please take your own. `git fetch && git checkout --detach origin/settings-cleaner-layout`, `npm ci`, `npm run build`, `npm start`; then tray, "Settings...". Do not turn live weather on (that would reach the real provider); for the city box use the stub server as in `W-136`.
+1. **The look** on the retina screen, light and dark, all five sections: the pill and the hover tint, the header with its line, the panels and their dividers. Is anything cut off or crowded with the Mac font?
+2. **Scrolling:** does the header stay while the section scrolls (trackpad and keyboard)? "Network and place" now scrolls at the default height.
+3. **Keyboard:** Tab goes through the controls in the old order, and the focus rings are not clipped by a panel.
+4. Both window mode and desktop mode.
+Answer as `Re W-137` with PASS, FAIL or SKIPPED per point. The PR is not merged before this and the owner's look.
+
 ### W-136: hand test of PR 160 (`v8b-city-search`): V8b, the city search (macOS only; the review is done on Windows). Do it after W-135, **when V8 is complete (the owner, 2026-12-02)**
 
 **Merged on 2026-12-02 without waiting for this look (the owner): run it after V8 is complete, on `main`.** The city box shows only while live weather is allowed, so turn "Use live weather" on first. Under Ask first, choosing a town takes that yes back and the box goes with it: that is meant (DEC-102).
@@ -233,4 +242,4 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-136 (M ids are the Mac's).
+Highest ids used: W-137 (M ids are the Mac's).
