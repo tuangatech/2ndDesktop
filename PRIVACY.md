@@ -27,7 +27,7 @@ Downloading the app is a download from GitHub, under [GitHub's privacy statement
 
 ## How long, and how to delete
 
-The project keeps nothing about you, so there is nothing to delete on its side. A report you post as a public issue stays on GitHub until you delete it there. The weather service's retention is its own: see its [terms](https://open-meteo.com/en/terms).
+The project keeps nothing about you, so there is nothing to delete on its side. A report you post as a public issue stays on GitHub until you delete it there. The weather service's retention is its own: its server logs may hold the position sent and your IP address, and it says they are deleted after 90 days (see its [terms](https://open-meteo.com/en/terms)).
 
 ## Credits
 
