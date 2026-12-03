@@ -24,7 +24,7 @@ contextBridge.exposeInMainWorld('desktop2Settings', {
   sendErrorReport: () => ipcRenderer.send('settings-window:report'),
   close: () => ipcRenderer.send('settings-window:close'),
   // The state again, when something changed outside the window (the tray, the system's login item, a new mode).
-  // A section to show now (the tray item "Use live weather..." while the window is already open).
+  // A section to show now, while the window is already open.
   onSection: (callback) => {
     ipcRenderer.on('settings-window:section', (_event, id) => callback(String(id)));
   },

@@ -20,7 +20,7 @@ export const NETWORK_LABELS = Object.freeze({
 });
 
 const NETWORK_HINTS = Object.freeze({
-  ask: 'Nothing is sent until you turn on “Use live weather” below.',
+  ask: 'The weather is not asked for until you say yes. A city typed in the “Use live weather” dialog is sent as you type.',
   allow: 'The scenes that come with the app use the weather without asking.',
   never:
     'Nothing is sent by any scene. The weather is simulated. “Tell me about updates” is a separate setting.',
@@ -78,7 +78,8 @@ export function networkView(settings, { stub = false, live, shows = true }) {
     state,
     place: placeOf(settings).name,
     placeSaved: Boolean(settings?.place),
-    // The city search sends what is typed to the provider, so it needs the same yes as the weather (`weatherAllowed`).
+    // The city box of this section sends what is typed to the provider, so it needs the same yes as the weather
+    // (`weatherAllowed`). The dialog "Use live weather" has its own rule (ask.js, DEC-103).
     search: network === 'never' ? 'never' : weatherAllowed(settings, { stub }) ? 'on' : 'off',
   };
 }

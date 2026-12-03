@@ -22,9 +22,14 @@ export default defineConfig({
     outDir: '../../dist/renderer',
     emptyOutDir: true,
     target: 'esnext',
-    // Two pages: the scene (index.html) and the Settings window (settings.html, docs/platform/01 section 11.1).
+    // Three pages: the scene (index.html), the Settings window (settings.html, docs/platform/01 section 11.1) and the
+    // dialog "Use live weather" (live-weather.html), which shares the styles of Settings.
     rollupOptions: {
-      input: { main: join(root, 'index.html'), settings: join(root, 'settings.html') },
+      input: {
+        main: join(root, 'index.html'),
+        settings: join(root, 'settings.html'),
+        liveWeather: join(root, 'live-weather.html'),
+      },
     },
   },
   server: { port: 5173, strictPort: true, fs: { allow: [project] } },
