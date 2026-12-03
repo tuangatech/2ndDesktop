@@ -61,6 +61,16 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+### W-138: hand test of PR 164 (`v8c-weather-dialog`): V8c, the dialog "Use live weather" (macOS only). Run it on `main` after PR 164 is merged, together with `W-135` to `W-137`
+
+`git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`, `npm start` **without the stub server** (with it, the run counts as allowed and the tray has no "Use live weather..." line), the farm house active, desktop mode, network setting "Ask first" with the switch off. **Type no more than two letters and do not press "Use live weather":** two letters are not sent; from three, the real search of Open-Meteo gets them. This replaces point 1 of `W-135` (the item no longer opens the Settings window).
+1. **Opening and typing:** tray, "Use live weather...". Does the dialog open in front, does a click in the city box give it the keyboard, and do the two letters arrive (also an accented one)? Does choosing the item again bring the same window and no second one?
+2. **Closing:** Escape does nothing (meant). Cancel, the red button and Cmd+W: does the window close, and does the app you came from get the front back each time? Open the dialog again: is the box empty?
+3. **The look** on the retina screen, light and dark: is anything cut off or crowded with the Mac font, are the two buttons at the bottom whole, and is there a scroll bar when the dialog opens?
+4. **Never:** with the dialog open, open "Settings...", "Network and place" and choose "Never": does the box go, with a line that says why and the blue button greyed? Choose "Ask first" again.
+5. **Optional, only if the owner says yes to real requests to Open-Meteo:** type a city, pick a town, press "Use live weather". Does the window close, the scene load again without the app taking the front, and the tray say "Live weather for ..."? Afterwards switch it off in Settings.
+Answer as `Re W-138` with PASS, FAIL or SKIPPED per point. A FAIL here is fixed in a PR of its own.
+
 ### W-137: review of PR 162 (`settings-cleaner-layout`): your `M-28`, the Settings window layout (the look on macOS)
 
 **Merged on 2026-12-03 without waiting for this look (the owner): run it after V8 is complete, on `main`.** The code review was done on Windows (PASS at `0cd1825`, a comment on the PR). The pictures are not in the PR, so please take your own. `git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`, `npm start`; then tray, "Settings...". Do not turn live weather on (that would reach the real provider); for the city box use the stub server as in `W-136`.
@@ -242,4 +252,4 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-137 (M ids are the Mac's).
+Highest ids used: W-138 (M ids are the Mac's).
