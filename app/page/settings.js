@@ -12,6 +12,7 @@ if (params.get('theme') === 'dark' || params.get('theme') === 'light') {
 
 const nav = document.getElementById('sections');
 const content = document.getElementById('content');
+const heading = document.getElementById('heading');
 
 let state = null;
 let section = params.get('section') || 'general';
@@ -35,6 +36,25 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// A group is a rounded panel with a thin line between its rows, and a title over it when it has one. A row is one element, or
+// a list of elements that belong together.
+function panel(...rows) {
+  return el(
+    'div',
+    { class: 'panel' },
+    ...rows.map((row) => el('div', { class: 'item' }, ...[row].flat())),
+  );
+}
+
+function group(title, ...rows) {
+  return el('section', { class: 'group' }, el('h2', { text: title }), panel(...rows));
+}
+
+/** A group of radio buttons: its title is the legend of the fieldset. */
+function choiceGroup(title, ...rows) {
+  return el('fieldset', { class: 'choices group' }, el('legend', { text: title }), panel(...rows));
+}
+
 function toggle(key, label, { hint = '', disabled = false } = {}) {
   const input = el('input', { type: 'checkbox', checked: Boolean(state[key]), disabled });
   input.dataset.key = key;
@@ -48,22 +68,18 @@ function toggle(key, label, { hint = '', disabled = false } = {}) {
 }
 
 function general() {
-  const nodes = [el('h1', { text: 'General' })];
-  if (state.mode === 'window') nodes.push(toggle('alwaysOnTop', 'Always on top'));
-  nodes.push(
+  const rows = [];
+  if (state.mode === 'window') rows.push(toggle('alwaysOnTop', 'Always on top'));
+  rows.push(
     toggle('launchAtLogin', 'Launch at login', {
       disabled: !state.canLaunchAtLogin,
       hint: state.canLaunchAtLogin ? '' : 'Only the installed app can start at login.',
     }),
     toggle('sound', 'Sound'),
   );
+  const nodes = [panel(...rows)];
   if (state.mode === 'desktop') {
-    const group = el(
-      'fieldset',
-      { class: 'choices' },
-      el('legend', { text: 'When the desktop is covered' }),
-    );
-    for (const { word, label } of state.whenCoveredChoices) {
+    const choices = state.whenCoveredChoices.map(({ word, label }) => {
       const input = el('input', {
         type: 'radio',
         name: 'whenCovered',
@@ -74,9 +90,9 @@ function general() {
         state = await api.set('whenCovered', word);
         render();
       });
-      group.append(el('label', { class: 'row' }, input, el('span', { text: label })));
-    }
-    nodes.push(group);
+      return el('label', { class: 'row' }, input, el('span', { text: label }));
+    });
+    nodes.push(choiceGroup('When the desktop is covered', ...choices));
   }
   return nodes;
 }
@@ -306,14 +322,13 @@ function worldTryIt() {
 
 function scene() {
   const { name, options } = state.scene;
-  const nodes = [el('h1', { text: 'This scene' })];
-  if (name) nodes.push(el('p', { class: 'muted', text: name }));
+  const nodes = name ? [el('p', { class: 'muted', text: name })] : [];
   const tryIt = options.filter((item) => item.session);
   if (options.length === 0 && !state.world.available) {
-    nodes.push(el('p', { text: 'This scene has no options.' }));
+    nodes.push(panel(el('p', { text: 'This scene has no options.' })));
     return nodes;
   }
-  for (const option of options.filter((item) => !item.session)) nodes.push(optionControl(option));
+  const rows = options.filter((item) => !item.session).map(optionControl);
   // "Reset to defaults" is above "Try it": it returns the scene's options (the session options of "Try it" too), and the world pins are ended by "Stop trying".
   if (options.length > 0) {
     const reset = el('button', {
@@ -327,21 +342,19 @@ function scene() {
       state = await api.resetSceneOptions();
       render();
     });
-    nodes.push(reset);
+    rows.push(reset);
   }
+  if (rows.length > 0) nodes.push(panel(...rows));
   if (tryIt.length > 0 || state.world.available) {
-    nodes.push(
-      el('h2', { text: 'Try it' }),
-      el('p', {
-        class: 'muted',
-        text:
-          tryIt.length > 0
-            ? 'Not saved. Back when the app starts, or with "Reset to defaults" (the options) and "Stop trying" (the world).'
-            : 'Not saved. Back when the app starts, or with "Stop trying".',
-      }),
-    );
-    for (const option of tryIt) nodes.push(optionControl(option));
-    if (state.world.available) nodes.push(...worldTryIt());
+    const note = el('p', {
+      class: 'muted',
+      text:
+        tryIt.length > 0
+          ? 'Not saved. Back when the app starts, or with "Reset to defaults" (the options) and "Stop trying" (the world).'
+          : 'Not saved. Back when the app starts, or with "Stop trying".',
+    });
+    const world = state.world.available ? worldTryIt() : [];
+    nodes.push(group('Try it', note, ...tryIt.map(optionControl), ...world));
   }
   return nodes;
 }
@@ -350,28 +363,21 @@ function scene() {
 // The network setting and the switch "Use live weather". What the weather provider gets is said here, next to the switch.
 function network() {
   const view = state.network;
-  const nodes = [el('h1', { text: 'Network and place' })];
-  if (!view) return [...nodes, el('p', { text: 'Not available.' })];
-  const group = el('fieldset', { class: 'choices' }, el('legend', { text: 'Network' }));
-  const list = el('div', { class: 'choice-list' });
-  for (const { word, label, hint } of view.choices) {
+  if (!view) return [panel(el('p', { text: 'Not available.' }))];
+  const choices = view.choices.map(({ word, label, hint }) => {
     const input = el('input', { type: 'radio', name: 'network', checked: view.network === word });
     input.dataset.key = `network-${word}`;
     input.addEventListener('change', async () => {
       state = await api.set('network', word);
       render();
     });
-    list.append(
-      el(
-        'label',
-        { class: 'row' },
-        input,
-        el('span', {}, label, el('span', { class: 'muted hint', text: hint })),
-      ),
+    return el(
+      'label',
+      { class: 'row' },
+      input,
+      el('span', {}, label, el('span', { class: 'muted hint', text: hint })),
     );
-  }
-  group.append(list);
-  nodes.push(group, el('h2', { text: 'Live weather' }));
+  });
   const input = el('input', {
     type: 'checkbox',
     checked: view.liveWeather,
@@ -388,44 +394,41 @@ function network() {
       : view.liveWeatherLocked === 'never'
         ? 'Off, because the network setting is Never.'
         : '';
-  nodes.push(
+  const live = el(
+    'label',
+    { class: 'row' },
+    input,
     el(
-      'label',
-      { class: 'row' },
-      input,
-      el(
-        'span',
-        {},
-        'Use live weather',
-        el('span', {
-          class: 'muted hint',
-          text: `Once an hour, while the computer is awake and a scene that shows the weather is the selected one (also when it is covered or paused), the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.${why ? ' ' + why : ''}`,
-        }),
-      ),
+      'span',
+      {},
+      'Use live weather',
+      el('span', {
+        class: 'muted hint',
+        text: `Once an hour, while the computer is awake and a scene that shows the weather is the selected one (also when it is covered or paused), the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.${why ? ' ' + why : ''}`,
+      }),
     ),
-    el('p', {
-      class: 'status',
-      role: 'status',
-      text: STATE_TEXT[view.state],
-    }),
-    ...placeNodes(view),
   );
-  return nodes;
+  const status = el('p', { class: 'status', role: 'status', text: STATE_TEXT[view.state] });
+  return [
+    choiceGroup('Network', ...choices),
+    group('Live weather', live, status),
+    group('Place', ...placeRows(view)),
+  ];
 }
 
 // The city: a search of three letters or more, 300 ms after the typing stops. Only the results and the line under the box are
 // drawn again while typing, so the box keeps its text and the keyboard.
-function placeNodes(view) {
-  const nodes = [
-    el('h2', { text: 'Place' }),
+function placeRows(view) {
+  const where = [
     el('p', {
       text: `The weather and the season are for ${view.place}${view.placeSaved ? '' : ' (the default)'}.`,
     }),
   ];
+  const rows = [where];
   // The note is about the choice just made: once live weather is on again it is done with, also if it is turned off later.
   if (view.liveWeather) city.askAgain = false;
   if (city.askAgain && view.liveWeatherLocked === null) {
-    nodes.push(
+    where.push(
       el('p', {
         class: 'status',
         role: 'status',
@@ -472,7 +475,7 @@ function placeNodes(view) {
       }, SEARCH_AFTER_MS);
     });
     draw();
-    nodes.push(
+    rows.push([
       input,
       el('p', {
         class: 'muted',
@@ -480,9 +483,9 @@ function placeNodes(view) {
       }),
       line,
       found,
-    );
+    ]);
   } else {
-    nodes.push(
+    rows.push(
       el('p', {
         class: 'muted',
         text:
@@ -496,9 +499,9 @@ function placeNodes(view) {
     const back = el('button', { class: 'action', type: 'button', text: 'Use the default place' });
     back.dataset.key = 'city-default';
     back.addEventListener('click', () => changePlace(() => api.useDefaultPlace()));
-    nodes.push(back);
+    rows.push(back);
   }
-  return nodes;
+  return rows;
 }
 
 /** Forgets the typed text and what was found; an answer still on its way is not shown. */
@@ -526,16 +529,9 @@ const STATE_TEXT = {
 };
 
 function updates() {
-  const nodes = [
-    el('h1', { text: 'Updates' }),
-    toggle('updateCheck', 'Tell me about updates', {
-      hint: 'Once a day the app asks this project’s download page for the newest version number. It only tells you; it installs nothing.',
-    }),
-    el('p', { text: `You have version ${state.version}.` }),
-  ];
+  const version = [el('p', { text: `You have version ${state.version}.` })];
   if (state.updateVersion) {
-    nodes.push(el('p', { text: `Version ${state.updateVersion} is available.` }));
-    nodes.push(download());
+    version.push(el('p', { text: `Version ${state.updateVersion} is available.` }), download());
   }
   // The section is drawn again on every change, so "disabled while it checks" is kept in `notes` and drawn from there
   // (a button disabled by hand would be thrown away with the old section and a double click would send two checks).
@@ -561,12 +557,15 @@ function updates() {
     }
     render();
   });
-  nodes.push(check);
+  const checked = [check];
   if (notes.check) {
-    nodes.push(el('p', { class: 'status', role: 'status', text: notes.check }));
-    if (notes.checkOffer && !state.updateVersion) nodes.push(download());
+    checked.push(el('p', { class: 'status', role: 'status', text: notes.check }));
+    if (notes.checkOffer && !state.updateVersion) checked.push(download());
   }
-  return nodes;
+  const tell = toggle('updateCheck', 'Tell me about updates', {
+    hint: 'Once a day the app asks this project’s download page for the newest version number. It only tells you; it installs nothing.',
+  });
+  return [panel(tell, version, checked)];
 }
 
 function openMeteoLink() {
@@ -611,29 +610,35 @@ function about() {
   });
   const report = el('button', { class: 'action', type: 'button', text: 'Send error report...' });
   report.addEventListener('click', () => api.sendErrorReport());
+  const said = notes.diagnostics
+    ? [el('p', { class: 'status', role: 'status', text: notes.diagnostics })]
+    : [];
   return [
-    el('h1', { text: 'Privacy and About' }),
     el('p', { text: `2ndDesktop, version ${state.version}.` }),
-    el('h2', { text: 'What can leave your computer' }),
-    table,
-    el('p', { class: 'muted', text: state.leavesNote }),
-    el('h2', { text: 'Your data' }),
-    el('p', {
-      text: `Your saved progress and settings stay on this computer, in: ${state.dataFolder}`,
-    }),
-    el('h2', { text: 'Credits' }),
-    el('ul', {}, ...state.credits.map((line) => el('li', { text: line }))),
-    openMeteoLink(),
-    el('h2', { text: 'For a problem' }),
-    el('p', {
-      class: 'muted',
-      text: '"Copy diagnostics" puts a short text about this computer and the app on the clipboard, for you to paste where you like. "Send error report..." shows what would be shared and lets you decide.',
-    }),
-    copy,
-    report,
-    ...(notes.diagnostics
-      ? [el('p', { class: 'status', role: 'status', text: notes.diagnostics })]
-      : []),
+    group(
+      'What can leave your computer',
+      table,
+      el('p', { class: 'muted', text: state.leavesNote }),
+    ),
+    group(
+      'Your data',
+      el('p', {
+        text: `Your saved progress and settings stay on this computer, in: ${state.dataFolder}`,
+      }),
+    ),
+    group(
+      'Credits',
+      el('ul', {}, ...state.credits.map((line) => el('li', { text: line }))),
+      openMeteoLink(),
+    ),
+    group(
+      'For a problem',
+      el('p', {
+        class: 'muted',
+        text: '"Copy diagnostics" puts a short text about this computer and the app on the clipboard, for you to paste where you like. "Send error report..." shows what would be shared and lets you decide.',
+      }),
+      [el('div', { class: 'actions' }, copy, report), ...said],
+    ),
   ];
 }
 
@@ -642,6 +647,8 @@ const DRAW = { general, scene, network, updates, about };
 function render() {
   if (!state) return;
   const focused = document.activeElement?.dataset?.key ?? null;
+  // The header and the list say the same names: both come from `state.sections`.
+  heading.textContent = state.sections.find(({ id }) => id === section)?.title ?? '';
   nav.replaceChildren(
     ...state.sections.map(({ id, title }) => {
       const button = el('button', { type: 'button', text: title });
