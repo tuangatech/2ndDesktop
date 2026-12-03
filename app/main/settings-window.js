@@ -36,7 +36,7 @@ export const LEAVES = Object.freeze([
   {
     what: 'The letters you type in the city box',
     to: 'the weather provider’s city search (Open-Meteo)',
-    when: 'while you type in the city box (Network and place), only if you turned live weather on or set the network to Allow',
+    when: 'while you type: in the dialog "Use live weather", also before you say yes there; in Network and place only if you turned live weather on or set the network to Allow. Never when the network is set to Never',
   },
   {
     what: 'A request for the newest version number',

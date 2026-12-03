@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none'; connect-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Use live weather</title>
+    <link rel="stylesheet" href="./settings.css" />
+  </head>
+  <body>
+    <main>
+      <header><h1>Use live weather</h1></header>
+      <div id="content">
+        <p>Show the real weather of your city in the scene, instead of a simulated one.</p>
+        <section class="group">
+          <h2>What is sent</h2>
+          <div class="panel">
+            <div class="item">
+              <p>
+                Once an hour, while the computer is awake and a scene that shows the weather is the
+                selected one (also when it is covered or paused), the app asks Open-Meteo for the
+                weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo
+                also sees your IP address, and may keep both for up to 90 days.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section class="group">
+          <h2>Your city</h2>
+          <div class="panel">
+            <div class="item">
+              <p id="place" role="status"></p>
+            </div>
+            <div class="item" id="searching">
+              <p class="muted" id="typed-note">
+                What you type here is sent to Open-Meteo’s search as you type, three letters or
+                more, also if you then press Cancel. Type the name in English. The search uses place
+                names from GeoNames.
+              </p>
+              <input
+                type="search"
+                id="city"
+                maxlength="60"
+                placeholder="City"
+                aria-label="City"
+                aria-describedby="typed-note"
+              />
+              <p class="muted" id="line" role="status"></p>
+              <div class="city-results" id="results"></div>
+            </div>
+            <div class="item" id="never" hidden>
+              <p>
+                The network setting is Never, so nothing can be sent. It is changed in Settings,
+                under “Network and place”.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <p class="status" id="problem" role="status"></p>
+        <button class="action" type="button" id="cancel">Cancel</button>
+        <button class="action primary" type="button" id="allow">Use live weather</button>
+      </footer>
+    </main>
+    <script type="module" src="./live-weather.js"></script>
+  </body>
+</html>
