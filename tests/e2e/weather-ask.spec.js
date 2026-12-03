@@ -74,8 +74,15 @@ test('a town picked in the dialog is saved with the yes, only when the button is
   const ctx = await start({ stub });
   try {
     const page = await openDialog(ctx);
+    // The button waits while the box holds text that was not picked, also too little to be searched.
+    await page.locator('#city').fill('Os');
+    await expect(page.locator('#allow')).toBeDisabled();
+    await page.locator('#city').fill('');
+    await expect(page.locator('#allow')).toBeEnabled();
     await page.locator('#city').fill('Oslo');
+    await expect(page.locator('#allow')).toBeDisabled();
     await page.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
+    await expect(page.locator('#allow')).toBeEnabled();
     expect(searches(stub)).toHaveLength(1);
     await expect(page.locator('#place')).toHaveText(/for Oslo, Westland, Testland\.$/);
     await expect(page.locator('#city')).toHaveValue('');

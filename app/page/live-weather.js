@@ -13,6 +13,12 @@ const results = byId('results');
 const line = byId('line');
 let searchTimer = null;
 let searchNumber = 0;
+let never = false;
+
+/** The yes waits while the box holds text, so it is not given for another town than the one the player is looking for. */
+function updateAllow() {
+  byId('allow').disabled = never || input.value.trim() !== '';
+}
 
 /** Forgets what was typed and found; an answer still on its way is not shown. */
 function dropSearch() {
@@ -21,6 +27,7 @@ function dropSearch() {
   input.value = '';
   line.textContent = '';
   results.replaceChildren();
+  updateAllow();
 }
 
 function draw(state) {
@@ -29,8 +36,9 @@ function draw(state) {
     `Weather for ${state.place}${state.isDefault ? ' (the default)' : ''}.`;
   byId('searching').hidden = state.never;
   byId('never').hidden = !state.never;
-  byId('allow').disabled = state.never;
-  if (state.never) dropSearch();
+  never = state.never;
+  updateAllow();
+  if (never) dropSearch();
 }
 
 function showResults(found) {
@@ -52,6 +60,7 @@ function showResults(found) {
 }
 
 input.addEventListener('input', () => {
+  updateAllow();
   clearTimeout(searchTimer);
   searchTimer = setTimeout(async () => {
     const mine = ++searchNumber;
