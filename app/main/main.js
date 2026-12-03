@@ -1023,7 +1023,7 @@ async function showLiveWeather() {
     makePageWindow({
       title: 'Use live weather',
       width: 480,
-      height: 600,
+      height: 500,
       preload: 'preload-live-weather.cjs',
     }),
   );

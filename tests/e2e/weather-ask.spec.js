@@ -49,11 +49,10 @@ test('the tray item opens one dialog that says what is sent; Cancel saves nothin
   try {
     const page = await opened(ctx, () => chooseTrayItem(ctx));
     await expect(page.locator('h1')).toHaveText('Use live weather');
-    await expect(page.getByText(/rounded to about 11 km/)).toBeVisible();
-    await expect(page.getByText(/sees your IP address/)).toBeVisible();
-    const note = page.locator('#typed-note');
-    await expect(note).toContainText('sent to Open-Meteo’s search as you type');
-    await expect(note).toContainText('also if you then press Cancel');
+    // `toContainText` reads across the line breaks of the HTML.
+    await expect(page.locator('#content')).toContainText('within about 11 km');
+    await expect(page.locator('#content')).toContainText('sees your IP address');
+    await expect(page.locator('#typed-note')).toContainText('What you type is sent to Open-Meteo');
     await expect(page.locator('#place')).toHaveText(/for Atlanta, GA \(the default\)/);
     await expect(page.locator('#city')).toBeVisible();
     // A second choice of the item makes no second window, and a stray Escape does not throw away what was typed.

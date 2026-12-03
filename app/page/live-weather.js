@@ -26,7 +26,7 @@ function dropSearch() {
 function draw(state) {
   if (!state) return;
   byId('place').textContent =
-    `The weather and the season will be for ${state.place}${state.isDefault ? ' (the default)' : ''}.`;
+    `Weather for ${state.place}${state.isDefault ? ' (the default)' : ''}.`;
   byId('searching').hidden = state.never;
   byId('never').hidden = !state.never;
   byId('allow').disabled = state.never;
