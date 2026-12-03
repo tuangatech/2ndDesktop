@@ -3,6 +3,7 @@
 // Apply button. Everything is drawn with textContent (no HTML from outside is ever parsed).
 
 import { fitsInRow } from './choiceLayout.js';
+import { cityLine, SEARCH_AFTER_MS } from './citySearch.js';
 
 const api = window.desktop2Settings;
 const params = new URLSearchParams(location.search);
@@ -20,7 +21,6 @@ let section = params.get('section') || 'general';
 const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' };
 // The city box: what is typed, what was found, and whether the last choice took the yes to live weather back.
 const city = { query: '', results: [], line: '', askAgain: false };
-const SEARCH_AFTER_MS = 300;
 let searchTimer = null;
 let searchNumber = 0;
 
@@ -465,12 +465,7 @@ function placeRows(view) {
         const answer = await api.searchCity(city.query);
         if (mine !== searchNumber || !answer || answer.status === 'stale') return;
         city.results = answer.results;
-        city.line =
-          answer.status === 'failed'
-            ? 'The search did not answer. Try again in a moment.'
-            : answer.status === 'ok' && answer.results.length === 0
-              ? 'No town of that name was found. Type the name in English.'
-              : '';
+        city.line = cityLine(answer);
         draw();
       }, SEARCH_AFTER_MS);
     });
@@ -672,6 +667,8 @@ api.onSection((id) => {
 });
 api.onState((next) => {
   state = next;
+  // A yes given outside this section (the dialog) ends the note about the old one.
+  if (next.network?.liveWeather) city.askAgain = false;
   // Do not draw over a text box that is being typed in: the typing would be lost.
   if (document.activeElement?.dataset?.typing) return;
   render();

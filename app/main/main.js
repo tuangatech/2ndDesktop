@@ -55,6 +55,7 @@ import { createWorldPreviewState } from './world-preview.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
 import { createWeatherFilter } from './weather/url.js';
+import { createAskDialog } from './weather/ask.js';
 import { createCitySearch } from './weather/geocode.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
@@ -861,7 +862,7 @@ const citySearch = createCitySearch({ fetch: providerFetch, allowed: weatherIsAl
  */
 function choosePlace(place) {
   const before = placeOf(settingsStore.get());
-  if (!settingsStore.setPlace(place)) return;
+  if (!settingsStore.setPlace(place)) return false;
   const after = placeOf(settingsStore.get());
   log('place changed'); // never the name or the coordinates
   citySearch.forget();
@@ -869,7 +870,16 @@ function choosePlace(place) {
   const moved = before.latitude !== after.latitude || before.longitude !== after.longitude;
   const named = before.name !== after.name;
   if ((moved || named) && hasPlaceGrant(manifestOf(chosenScene()))) void applyOptionChange(true);
+  return true;
 }
+// The dialog behind "Use live weather...": the city and the yes together, with a search of its own that may send before the yes.
+const askDialog = createAskDialog({
+  fetch: providerFetch,
+  settings: () => settingsStore.get(),
+  choosePlace,
+  allowWeather: () => setWeatherConsent(true),
+  log,
+});
 /** Remembers the scene (settings.json); the connector looks again, since a scene that reads the weather may be the active one now. */
 const activateScene = (id) => {
   const done = settingsStore.setActiveScene(id);
@@ -890,14 +900,19 @@ function setNetwork(word) {
 }
 /** "Use live weather" turned on or off (the player's yes or no). */
 function setWeatherConsent(value) {
-  if (!settingsStore.setWeatherConsent(value)) return;
+  if (!settingsStore.setWeatherConsent(value)) return false;
   log(`live weather: ${value ? 'allowed' : 'not allowed'}`);
   afterWeatherSettingChanged();
+  return true;
 }
 function afterWeatherSettingChanged() {
   if (!weatherIsAllowed()) citySearch.forget(); // a search on its way is given up too
   weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
   refreshAppMenu();
+  askDialog.changed();
+  if (liveWeatherWindow && !liveWeatherWindow.isDestroyed()) {
+    liveWeatherWindow.webContents.send('live-weather:changed', askDialog.view());
+  }
 }
 function settingsState() {
   const settings = readSettings();
@@ -945,29 +960,34 @@ async function showSettings(sectionId = null) {
   });
   // The system's login item can be changed outside the app: the state is read again when the window gets the focus.
   win.on('focus', pushSettingsState);
+  await loadHostPage(win, 'settings.html', section ? { section } : {}, 'settings window');
+}
+
+/** Loads one of the built host pages with the theme, and presents it once it is there; a page that does not load closes. */
+async function loadHostPage(win, file, extra, label) {
   win.webContents.once('did-finish-load', () => hostWindows.present(win));
-  const theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
-  const query = section ? { theme, section } : { theme };
+  const query = { theme: nativeTheme.shouldUseDarkColors ? 'dark' : 'light', ...extra };
   try {
     if (devUrl) {
-      const url = new URL('settings.html', devUrl);
+      const url = new URL(file, devUrl);
       for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
       await win.loadURL(url.href);
-    } else await win.loadFile(path.join(root, 'dist', 'renderer', 'settings.html'), { query });
+    } else await win.loadFile(path.join(root, 'dist', 'renderer', file), { query });
   } catch (error) {
-    log(`settings window: the page did not load (${error?.message ?? error})`);
+    log(`${label}: the page did not load (${error?.message ?? error})`);
     if (!win.isDestroyed()) win.close();
   }
 }
 
-function makeSettingsWindow() {
+/** A host window of one size for a built page with its own bridge: sandboxed, and it may go nowhere else. */
+function makePageWindow({ title, width, height, preload }) {
   const dark = nativeTheme.shouldUseDarkColors;
   const win = new BrowserWindow({
-    width: SETTINGS_WIDTH,
-    height: settingsHeight(SETTINGS_HEIGHT, screen.getPrimaryDisplay().workAreaSize.height),
+    width,
+    height: settingsHeight(height, screen.getPrimaryDisplay().workAreaSize.height),
     useContentSize: true,
     show: false,
-    title: 'Settings',
+    title,
     icon: nativeImage.createFromPath(appIconPath),
     // As a Mac settings window: one size, no minimize button.
     resizable: false,
@@ -981,12 +1001,61 @@ function makeSettingsWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       spellcheck: false,
-      preload: path.join(import.meta.dirname, 'preload-settings.cjs'),
+      preload: path.join(import.meta.dirname, preload),
     },
   });
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   return win;
 }
+
+const makeSettingsWindow = () =>
+  makePageWindow({
+    title: 'Settings',
+    width: SETTINGS_WIDTH,
+    height: SETTINGS_HEIGHT,
+    preload: 'preload-settings.cjs',
+  });
+
+// The dialog "Use live weather" (V8c). Escape does not close it: it has a text box. Cmd+W and Cancel do.
+let liveWeatherWindow = null;
+async function showLiveWeather() {
+  const { win, isNew } = hostWindows.open('live-weather', () =>
+    makePageWindow({
+      title: 'Use live weather',
+      width: 480,
+      height: 500,
+      preload: 'preload-live-weather.cjs',
+    }),
+  );
+  if (!isNew) return;
+  liveWeatherWindow = win;
+  win.once('closed', () => {
+    if (liveWeatherWindow !== win) return;
+    liveWeatherWindow = null;
+    askDialog.close();
+  });
+  await loadHostPage(win, 'live-weather.html', {}, 'live weather window');
+}
+const fromLiveWeather = (event) =>
+  Boolean(liveWeatherWindow) &&
+  !liveWeatherWindow.isDestroyed() &&
+  event.sender === liveWeatherWindow.webContents;
+ipcMain.handle('live-weather:state', (event) => (fromLiveWeather(event) ? askDialog.view() : null));
+ipcMain.handle('live-weather:search', (event, typed) =>
+  fromLiveWeather(event) ? askDialog.search(typed) : null,
+);
+ipcMain.handle('live-weather:choose', (event, id) =>
+  fromLiveWeather(event) ? askDialog.choose(id) : null,
+);
+ipcMain.handle('live-weather:allow', (event) => {
+  if (!fromLiveWeather(event) || !askDialog.allow()) return false;
+  pushSettingsState(); // an open Settings window shows the new place and the yes
+  liveWeatherWindow.close();
+  return true;
+});
+ipcMain.on('live-weather:close', (event) => {
+  if (fromLiveWeather(event)) liveWeatherWindow.close();
+});
 
 ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settingsState() : null));
 ipcMain.handle('settings-window:set', (event, key, value) => {
@@ -1139,6 +1208,7 @@ if (process.env.DESKTOP2_TEST === '1') {
     about: showAbout,
     errorReport: showErrorReport,
     settings: showSettings,
+    liveWeather: showLiveWeather,
     openedUrls: () => [...openedForTest],
   };
 }
@@ -1164,7 +1234,7 @@ const menuHandlers = () => ({
   checkForUpdates: () => void checkForUpdates(),
   sendErrorReport: showErrorReport,
   openSettings: () => void showSettings(),
-  useLiveWeather: () => void showSettings('network'),
+  useLiveWeather: () => void showLiveWeather(),
   openDownloadPage,
   switchScene: (id) => void switchScene(id),
 });

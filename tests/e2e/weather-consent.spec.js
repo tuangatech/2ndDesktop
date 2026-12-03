@@ -45,21 +45,16 @@ const settingsWindows = (run) =>
       BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Settings').length,
   );
 
-test('the farm house offers "Use live weather...", the fish tank does not, and the item opens the section', async () => {
+test('the farm house offers "Use live weather...", the fish tank does not, and the section says what is sent', async () => {
   const farm = await start('farmhouse');
   try {
     expect(await source(farm)).toBe('simulated');
     const labels = await trayLabels(farm);
     expect(labels).toContain('Use live weather...');
     expect(labels).not.toContain('Weather: simulated'); // the scene's own placeholder is gone: the host says it
-    // Chosen with no window open: the Settings window opens on "Network and place".
-    const opened = farm.run.app.waitForEvent('window');
-    await farm.run.app.evaluate(async () => {
-      const items = await globalThis.__desktop2Test.menuTemplate();
-      items.find((item) => item.label === 'Use live weather...').click();
-    });
-    const page = await opened;
-    await page.waitForLoadState('domcontentloaded');
+    // The item opens a dialog of its own (weather-ask.spec.js); here the section of the Settings window.
+    const page = await openSettings(farm.run);
+    await page.locator('[data-key="section-network"]').click();
     await expect(page.locator('h1')).toHaveText('Network and place');
     await expect(page.locator('[data-key="network-ask"]')).toBeChecked();
     await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
@@ -70,13 +65,10 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
     await expect(
       page.getByText(/selected one \(also when it is covered or paused\)/),
     ).toBeVisible();
-    // The window is already open at another section: the item brings it to this one, and makes no second window.
+    // The window is already open: asking for it again at another section makes no second window.
     await page.locator('[data-key="section-general"]').click();
     await expect(page.locator('h1')).toHaveText('General');
-    await farm.run.app.evaluate(async () => {
-      const items = await globalThis.__desktop2Test.menuTemplate();
-      items.find((item) => item.label === 'Use live weather...').click();
-    });
+    await farm.run.app.evaluate(() => globalThis.__desktop2Test.settings('network'));
     await expect(page.locator('h1')).toHaveText('Network and place');
     expect(await settingsWindows(farm.run)).toBe(1);
     // Nothing was asked of a real provider: no stub, no yes.
