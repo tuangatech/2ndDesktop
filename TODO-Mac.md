@@ -63,12 +63,12 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ### W-137: review of PR 162 (`settings-cleaner-layout`): your `M-28`, the Settings window layout (the look on macOS)
 
-The code review is done on Windows (PASS at `0cd1825`, a comment on the PR). The pictures are not in the PR, so please take your own. `git fetch && git checkout --detach origin/settings-cleaner-layout`, `npm ci`, `npm run build`, `npm start`; then tray, "Settings...". Do not turn live weather on (that would reach the real provider); for the city box use the stub server as in `W-136`.
+**Merged on 2026-12-03 without waiting for this look (the owner): run it after V8 is complete, on `main`.** The code review was done on Windows (PASS at `0cd1825`, a comment on the PR). The pictures are not in the PR, so please take your own. `git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`, `npm start`; then tray, "Settings...". Do not turn live weather on (that would reach the real provider); for the city box use the stub server as in `W-136`.
 1. **The look** on the retina screen, light and dark, all five sections: the pill and the hover tint, the header with its line, the panels and their dividers. Is anything cut off or crowded with the Mac font?
 2. **Scrolling:** does the header stay while the section scrolls (trackpad and keyboard)? "Network and place" now scrolls at the default height.
 3. **Keyboard:** Tab goes through the controls in the old order, and the focus rings are not clipped by a panel.
 4. Both window mode and desktop mode.
-Answer as `Re W-137` with PASS, FAIL or SKIPPED per point. The PR is not merged before this and the owner's look.
+Answer as `Re W-137` with PASS, FAIL or SKIPPED per point. A FAIL here is fixed in a PR of its own.
 
 ### W-136: hand test of PR 160 (`v8b-city-search`): V8b, the city search (macOS only; the review is done on Windows). Do it after W-135, **when V8 is complete (the owner, 2026-12-02)**
 
