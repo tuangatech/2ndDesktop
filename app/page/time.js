@@ -186,6 +186,33 @@ export function nightnessAt(epochMs, sun) {
   return 1 - smooth((epochMs - (sun.sunrise - 40 * MINUTE)) / (60 * MINUTE));
 }
 
+/** How near local midnight a sunset or a sunrise comes before the day of the sun turns elsewhere (`sunAround`). */
+const NEAR_MIDNIGHT = 50 * MINUTE;
+
+/**
+ * The sun of a moment: the one of its local day, except in a night whose sunset or sunrise is near local midnight or past it
+ * (a northern summer, the more so with the late noon of a city's own zone, DEC-105). The day of the sun then turns half way
+ * between that sunset and that sunrise, so nothing worked out from the sun steps at midnight.
+ * @param {number} ms
+ * @param {number} midnight  the local midnight that began the day of `ms`
+ * @param {(at: number) => ReturnType<typeof sunTimes>} sunOf  the sun of the local day of a moment
+ */
+function sunAround(ms, midnight, sunOf) {
+  const today = sunOf(ms);
+  // Nearly everywhere both are hours from midnight: nothing else is worked out.
+  const far = 2 * NEAR_MIDNIGHT;
+  if (today.polar || (today.sunrise - midnight > far && midnight + DAY - today.sunset > far)) {
+    return today;
+  }
+  const beforeNoon = ms < today.noon;
+  const other = sunOf(today.noon + (beforeNoon ? -DAY : DAY));
+  const [evening, morning] = beforeNoon ? [other, today] : [today, other];
+  if (evening.polar || morning.polar) return today;
+  const turn = beforeNoon ? midnight : midnight + DAY;
+  if (turn - evening.sunset > NEAR_MIDNIGHT && morning.sunrise - turn > NEAR_MIDNIGHT) return today;
+  return ms < (evening.sunset + morning.sunrise) / 2 ? evening : morning;
+}
+
 /** Whether `Intl` knows a zone of this name. */
 function knownZone(name) {
   if (typeof name !== 'string' || name === '') return false;
@@ -231,15 +258,25 @@ export function createTime({
       own: fixed !== null && isOwnPlace(),
     };
   };
+  const sunOf = (ms) => sunTimes(ms, latitude(), offsets(ms), longitude());
+  const sun = (ms) => {
+    const zoneNow = offsets(ms);
+    const midnight = ms - localParts(ms, zoneNow.offsetMinutes).minuteOfDay * MINUTE;
+    return sunAround(ms, midnight, (at) =>
+      at === ms ? sunTimes(ms, latitude(), zoneNow, longitude()) : sunOf(at),
+    );
+  };
   return {
     /** The IANA name of the clock's zone. */
     zone: () => currentZone(clock.now()),
     /** The date and time on the wall of the clock's zone, of `ms` or now. */
     parts: (ms = clock.now()) => localParts(ms, offsets(ms).offsetMinutes),
-    /** Sunrise, noon and sunset of the day of `ms` or today (epoch ms), for the place's latitude. */
-    sun: (ms = clock.now()) => sunTimes(ms, latitude(), offsets(ms), longitude()),
+    /**
+     * Sunrise, noon and sunset of the day of `ms` or today (epoch ms), for the place's latitude; in a night with a sunset or
+     * sunrise near midnight, of the day whose half of the night `ms` is in (`sunAround`).
+     */
+    sun: (ms = clock.now()) => sun(ms),
     /** 0 (day) to 1 (night), smooth around sunrise and sunset. */
-    nightness: (ms = clock.now()) =>
-      nightnessAt(ms, sunTimes(ms, latitude(), offsets(ms), longitude())),
+    nightness: (ms = clock.now()) => nightnessAt(ms, sun(ms)),
   };
 }

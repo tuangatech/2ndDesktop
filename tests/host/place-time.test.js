@@ -145,3 +145,58 @@ describe('the time said next to a city', () => {
     expect(timeThere(undefined, EVENING, NY)).toBe('');
   });
 });
+
+// A summer sunset in the north can come near midnight or after it, the more so with the late noon of a city's own zone.
+describe('a northern summer night', () => {
+  const cities = [
+    // [name, zone, latitude, longitude, the zone is the place's own]
+    ['Reykjavik', 'Atlantic/Reykjavik', 64.1, -21.9, true],
+    ['Akureyri', 'Atlantic/Reykjavik', 65.7, -18.1, true],
+    ['Nome', 'America/Nome', 64.5, -165.4, true],
+    // The computer's own clock, as before DEC-105.
+    ['Fairbanks', 'America/Anchorage', 64.8, -147.7, false],
+  ];
+  const north = ([, zone, latitude, longitude, own]) =>
+    createTime({
+      clock: { now: () => 0 },
+      placeZone: zone,
+      isOwnPlace: () => own,
+      latitude: () => latitude,
+      longitude: () => longitude,
+    });
+  /** The local midnight near `ms`. */
+  const midnightOf = (time, ms) => ms - time.parts(ms).minuteOfDay * 60_000;
+
+  it('does not step at midnight on any night of the year', () => {
+    for (const city of cities) {
+      const time = north(city);
+      for (let day = 0; day < 365; day++) {
+        const midnight = midnightOf(time, Date.UTC(2027, 0, 1, 12) + day * 86_400_000);
+        const step = Math.abs(time.nightness(midnight) - time.nightness(midnight - 60_000));
+        expect(step, `${city[0]}, day ${day}`).toBeLessThan(0.05);
+      }
+    }
+  });
+
+  it('gets dark and light again without a step anywhere in the night', () => {
+    for (const city of cities) {
+      const time = north(city);
+      for (const [month, day] of [
+        [5, 20],
+        [6, 11],
+        [6, 24],
+      ]) {
+        const from = midnightOf(time, Date.UTC(2027, month - 1, day, 12)) + 18 * 3_600_000;
+        let last = time.nightness(from);
+        for (let ms = from + 120_000; ms <= from + 14 * 3_600_000; ms += 120_000) {
+          const now = time.nightness(ms);
+          expect(
+            Math.abs(now - last),
+            `${city[0]} ${month}-${day}, ${time.parts(ms).hour} h`,
+          ).toBeLessThan(0.06);
+          last = now;
+        }
+      }
+    }
+  });
+});
