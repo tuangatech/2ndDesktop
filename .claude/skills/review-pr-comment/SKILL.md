@@ -47,7 +47,7 @@ The reply is written for the reviewer and the owner reads it first. Every claim 
 
 4. **Fix.**
    - On the PR's branch, one commit for each concern with a message that names the point; commit with explicit paths; no `Co-Authored-By` or "Generated with" line.
-   - Every fix has a test that fails without it, or says why none can. Run `npm run verify -- --quick`, and the full `npm run verify` when `CLAUDE.md` (DEC-99) asks for it (`app/main/`, `app/page/`, `tests/e2e/`, the build, windows, focus); tell the owner before a full run. After a build change, `npm run build` before a Playwright spec by hand.
+   - Every fix has a test that fails without it, or says why none can. Run `npm run verify -- --quick`, and the full `npm run verify` when `CLAUDE.md` (DEC-99) asks for it (`app/main/`, `app/page/`, `tests/e2e/`, the build, windows, focus; not for wording or style alone, DEC-104); tell the owner before a full run. After a build change, `npm run build` before a Playwright spec by hand.
    - A fix that moves the golden hash or a baseline picture is a stop: find what moved, do not widen the step.
    - Push with a plain `git push` (no force; if the branch has moved, merge, do not rewrite). Docs that the fix makes wrong (STATUS, the plan, the DEC text) are fixed in the same push.
 
