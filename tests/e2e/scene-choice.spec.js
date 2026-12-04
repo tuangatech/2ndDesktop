@@ -29,7 +29,8 @@ test.describe('the main process chooses the scene', () => {
     }
   });
 
-  for (const wanted of ['nope', '../fishtank', 42, null]) {
+  // The other bad values (a path, a number, null) are one test each of `scenes.test.js` and `settings.test.js`: a launch each is not needed.
+  for (const wanted of ['nope']) {
     test(`an unknown scene in settings.json (${JSON.stringify(wanted)}) starts the tank`, async () => {
       const dir = withSettings({ activeScene: wanted });
       try {

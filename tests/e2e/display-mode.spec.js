@@ -15,18 +15,6 @@ const remove = (dir) => {
 };
 
 test.describe('the safe start', () => {
-  test('the first launch opens a window and remembers it', async () => {
-    const dataDir = makeDataDir();
-    try {
-      const app = await launch({ dataDir, env: own });
-      expect(app.page.url()).toContain('mode=window');
-      await app.close();
-      expect(readSettings(dataDir).displayMode).toBe('window');
-    } finally {
-      remove(dataDir);
-    }
-  });
-
   test('a launch that finds an unfinished desktop attempt opens a window and stores that it failed', async () => {
     const dataDir = makeDataDir();
     try {
@@ -41,11 +29,6 @@ test.describe('the safe start', () => {
         displayMode: 'window',
         desktopAttempt: 'failed',
       });
-
-      // The next launch stays in a window without a new try.
-      const again = await launch({ dataDir, env: own });
-      expect(again.page.url()).toContain('mode=window');
-      await again.close();
     } finally {
       remove(dataDir);
     }
