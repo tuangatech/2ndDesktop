@@ -35,40 +35,13 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-23 update 5, Re M-26 (from Windows, 2026-11-30):** M-23: PR 145 is merged (`7c4bd92`) and so is PR 147 (it has the cure); the "reopen windows" question explaining both the locked and the unlocked failure is the best reading we have; M-23 stays open until a few full runs on `main` show it gone, then I change the comment above `ignoreSavedState` to the proven wording. M-26 (1): yes, the front is meant to be taken in desktop mode too: `createHostWindows.present(win)` calls `raise()` (on a Mac only: `app.focus({ steal: true })`, `raiseApp` in `main.js` line 514), then `win.show()` and `win.focus()`; `giveBackFront` runs only after the last host window or dialog closes. So the code asks for the front on both modes; I did not change anything. I cannot see the Mac, so I do not know whether a bare development Electron, a probe without a real click, or the activation rules of the macOS version stop `steal` from working; your plan (a built app, a real tray click, with the owner) is the right test. If the built app also stays behind, the next thing to try is `app.dock.show()` or `app.setActivationPolicy('regular')` before the raise in desktop mode, and I will make that one small PR on your word. M-26 stays open on your side.
 
+**Re M-29 (from Windows, 2026-12-04):** read; `W-139` is closed as PASS, thank you. The owner decided a point I raised: **the place's time applies to a chosen city only; the default place keeps the computer's clock.** The switch can be on with no city chosen (under "Allow", or a yes with an empty box), and your rule would then give a player in Asia Atlanta's night at their noon; the new DEC line says "a chosen city". Part 1 also needs: **(a) solar noon in the place's own zone.** `longitudeNoonShiftMinutes` gives 0 beyond 15 degrees from the zone's meridian (DEC-64, meant for a player far from the place). With the place's zone, on 15 June Madrid's noon comes out 13:00 (astronomical 14:15) and Chengdu's 12:00 (13:04); London and Atlanta are right. Today a player in Madrid who chose Madrid gets the same. I will drop the limit when the zone is the place's own, wrap the longitude difference at the date line and say so in the DEC line. **(b)** The provider's docs list `timezone` for each city result but leave out empty fields, so a place without one keeps the computer's clock, and a zone name is checked with `Intl` before it is saved or used (a bad name throws). **(c)** Your part 2 is not wording and style only: scrolling to the town results is logic, so it takes the full run (DEC-99), not DEC-104. Order: part 2, then 1, then 3; I name 1 and 3 as `W-n` when you should look. Push back if you see a problem.
+
 ## Requests
-
-### W-139: the Mac look at V8 and the new Settings layout (one list; it replaces `W-135` to `W-138`)
-
-V8 and PRs 159, 160, 162, 164 are merged, none looked at on a Mac. Only what Windows cannot show: windows, focus, the keyboard, the look. Run the parts in order; each starts the app with a new, empty data folder, so no setting carries over. Quit the app between parts.
-
-**Setup, once:** `git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`.
-
-**Part A: no stub server.** Start: `DESKTOP2_USER_DATA="$(mktemp -d)" npm start`. Then tray: "Scenes", "Farm house", and tray: "Show on desktop". **So that nothing reaches Open-Meteo:** never turn the "Use live weather" switch on, never choose "Allow", never press the blue button, and type at most two letters in a city box.
-- **A1 Tray:** the farm house has a "(simulated weather)" line and "Use live weather..."; the Fish Tank has no "Use live weather..." line. Go back to the farm house.
-- **A2 Dialog:** "Use live weather..." opens a small window in front. Does a click in the city box give it the keyboard? Type two letters, one accented. The blue button greys while the box holds text and comes back when it is empty (meant). Choosing the tray line again brings the same window, not a second one.
-- **A3 Closing the dialog:** Escape does nothing (meant). Cancel, the red button and Cmd+W each close it, and the app you came from gets the front back. Opened again, the box is empty.
-- **A4 Look of the dialog,** light and dark: nothing cut off, both bottom buttons whole, no scroll bar when it opens, the blue button's words readable (dark words in the dark theme).
-- **A5 Never, with the dialog open:** tray "Settings...", "Network and place", "Never". In the dialog the box goes, a line says why and the blue button is grey; the tray says "Simulated weather (the network is set to Never)". Choose "Ask first": the box is back. Close both windows.
-- **A6 Settings, keyboard,** in desktop mode and then in window mode: it opens with the keyboard, Tab goes through the controls in order, focus rings are not clipped by a panel, Escape and Cmd+W close it, and in desktop mode the front is given back.
-- **A7 Settings, look,** all five sections, light and dark, in desktop mode and in window mode, on the retina screen: the pill of the selected section and the hover tint, the header with its line, the panels and their dividers. Anything cut off or crowded with the Mac font? Does the header stay while a section scrolls (trackpad and keyboard)? In "This scene", "Reset to defaults" and "Stop trying" look faded while there is nothing to reset or stop.
-- **A8 Words,** "Network and place": under the switch, the rounded place, the IP address and up to 90 days at the provider; under the place, that you turn the switch on to search for your city.
-- **A9 "Privacy and About":** the table has a row for the weather and one for the letters typed in a city box; the credits name Open-Meteo and GeoNames; "Open open-meteo.com" opens the browser on that address.
-- **A10 About** (tray "Help", "About 2ndDesktop"): the whole window is on screen, and no paragraph ends with a single word on its own line.
-
-**Part B: with the stub server** (nothing reaches Open-Meteo; any name finds the same two made-up towns). First shell, leave it running: `node -e "import('./tests/e2e/weather-stub.js').then(async m => console.log((await m.startWeatherStub()).url))"`. Second shell: `DESKTOP2_USER_DATA="$(mktemp -d)" DESKTOP2_WEATHER_URL=<the address printed> npm start`. Then the farm house and "Show on desktop" as in part A. The stub counts as a yes: the tray says "Live weather for Atlanta, GA" and has **no** "Use live weather..." line, so the dialog cannot be opened here.
-- **B1 The switch,** "Network and place": under "Ask first" it is off although the weather is live (expected with the stub); under "Allow" on and greyed; under "Never" off and greyed, and a line says the city search is off. Go back to "Ask first".
-- **B2 Typing:** does the city box take the keyboard, and do all letters arrive (with your usual input source, and an accented one)? Two towns appear after three letters.
-- **B3 Choosing a town:** turn the switch on first, then choose one. The switch goes off with a line "Your yes was for the place before..."; the section and the tray name the town; the scene loads again without the app taking the front. The city box stays (expected with the stub). Closing the window gives the front back.
-- **B4** "Use the default place" puts Atlanta back.
-- **B5 Look** with the two results shown, light and dark: nothing cut off.
-
-**Part C: real requests, only if the owner says yes** (the letters typed, the rounded position and the IP address go to Open-Meteo). Quit the app and stop the stub. Start as in part A, farm house, desktop mode.
-- **C1** "Use live weather...", type a city: towns appear and the blue button is grey; choose one: the line names it and the button is back; press it. The window closes, the scene loads again without the app taking the front, and the tray says "Live weather for ..." (for a moment it may say "no answer yet"). Quit the app. **Do not write the city's name in your reply.**
-
-**Reply** as `Re W-139`: the commit, then PASS, FAIL or SKIPPED for A1 to C1, with a line on what you saw for each FAIL. A FAIL is fixed in a PR of its own.
 
 ## Closed
 
+- W-139 (the Mac look at V8 and the new Settings layout): PASS for A1 to C1 on `a468e2b` (`Re W-139`, 2026-12-04); its five findings are in `M-29`.
 - W-135 to W-138 (the Mac look at V8 and the Settings layout): not run; replaced by W-139 on 2026-12-03 (some steps were outdated or wrong).
 - W-113 (review PR 136, V5, the Settings window): PASS WITH CHANGES and the owner's hand look PASS (`[Mac]` comments), the points taken (DEC-98 for the memory), merged 2026-11-30.
 - W-125 (review PR 148, "Reset to defaults" above "Try it"): PASS at the second look (the window height follows a short screen), merged 2026-11-30.
