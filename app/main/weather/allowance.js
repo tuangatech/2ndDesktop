@@ -59,8 +59,9 @@ export function clockZone(settings, { stub = false, granted }) {
 /** Whose time "Network and place" says the scenes show for a chosen city; null for the default place. */
 function placeTime(settings, stub) {
   if (!settings?.place) return null;
-  if (!placeOf(settings).zone) return 'unknown';
-  return weatherAllowed(settings, { stub }) ? 'city' : 'computer';
+  // Without the yes there is no city box either, so a missing zone is not worth a word.
+  if (!weatherAllowed(settings, { stub })) return 'computer';
+  return placeOf(settings).zone ? 'city' : 'unknown';
 }
 
 /**

@@ -51,7 +51,11 @@ describe('which zone a scene follows', () => {
     const view = (settings) => networkView(settings, { live: false }).placeTime;
     expect(view(saved())).toBe('city');
     expect(view({ place: LONDON })).toBe('computer');
-    expect(view({ place: { name: 'London', latitude: 51.5, longitude: -0.1 } })).toBe('unknown');
+    const old = { name: 'London', latitude: 51.5, longitude: -0.1 };
+    expect(view(saved({ place: old }))).toBe('unknown');
+    // No yes, no city box: nothing to choose it again in.
+    expect(view({ place: old })).toBe('computer');
+    expect(view(saved({ place: old, network: 'never' }))).toBe('computer');
     expect(view({ network: 'allow' })).toBeNull(); // the default place says "(the default)"
   });
 });
