@@ -192,6 +192,10 @@ test('the tray feeds the hungriest fish first, so a fish that swims deep is not 
         })),
       );
       const fish = [...scene.fishes.values()];
+      // "Waited longest" is a comparison of milliseconds (a meal and a hatching in the same millisecond tie, and the first fish
+      // of the list wins the tie): wait for the next millisecond, so the first meal is later than the three hatchings.
+      const hatched = window.__scene.host.clock.now();
+      for (let i = 0; i < 1e7 && window.__scene.host.clock.now() === hatched; i++);
       // One fish right under the surface, the others deep down: a random drop would mostly feed the first.
       fish[0].placeAt(scene.layout.width / 2, scene.layout.swim.y);
       fish[1].placeAt(scene.layout.width * 0.2, scene.layout.sandTop);
