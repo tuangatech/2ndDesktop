@@ -110,7 +110,7 @@ async function boot() {
   // in `onOption(id, value)`.
   const optionsNow = { ...(settingsAtStart.options ?? {}) };
   // The real time of the computer, the place of the weather and the season, and what covers the scene (docs/platform/01
-  // section 10). The place never moves the clock: the time of day is the computer's own (time.js).
+  // section 10). The time of day is the computer's, or the chosen city's while live weather is on (DEC-105, time.js).
   // The dev kit's World panel can move the place for the session (`host.world.preview`); nobody else does.
   let placePinned = null;
   // The city the player saved, if the scene is granted the place; a change of it loads the page again.
@@ -120,6 +120,8 @@ async function boot() {
   const place = createPlace(() => placePinned ?? savedPlace);
   const time = createTime({
     clock,
+    placeZone: settingsAtStart.clockZone,
+    isOwnPlace: () => placePinned === null,
     latitude: () => place.get().latitude,
     longitude: () => place.get().longitude,
   });

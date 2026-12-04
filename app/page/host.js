@@ -17,13 +17,13 @@
  *           defines its sounds when it is created (`define`, a name of lowercase letters, digits and dashes and a recipe
  *           for the engine's voices, app/page/SoundPlayer.js), then plays them by name. At most 16 names.
  * @property {{now: () => number}} clock  epoch milliseconds; the dev panel can move it. The only source of time.
- * @property {ReturnType<typeof import('./time.js').createTime>} time  the real time of the player's computer in its own time
- *           zone (`parts()`: date and time; `sun()`: sunrise, noon and sunset; `nightness()`: 0 day to 1 night). Pure functions
+ * @property {ReturnType<typeof import('./time.js').createTime>} time  the real time, in the computer's zone or a chosen city's
+ *           (DEC-105; `parts()`: date and time; `sun()`: sunrise, noon and sunset; `nightness()`: 0 day to 1 night). Pure functions
  *           of `clock`: with the manual clock they follow it. Never read the clock any other way (docs/platform/01 section 10)
  * @property {ReturnType<typeof import('./world.js').createWorld>} world  the season, the weather, the time of day and the snow
  *           cover at a moment as one frozen snapshot, the same for every scene (`at(ms)`, `now()`; docs/platform/01 section 10.2)
  * @property {ReturnType<typeof import('./place.js').createPlace>} place  `get()`: `{name, latitude, longitude, source}`, rounded
- *           to 0.1 degree; "Atlanta, GA" until the player types a city (0.3). The place never moves the clock
+ *           to 0.1 degree; "Atlanta, GA" until the player types a city (0.3). While live weather is on, a chosen city's zone is the clock's (DEC-105)
  * @property {ReturnType<typeof import('./safeArea.js').createSafeArea>} safeArea  `get()`: the insets of the taskbar, menu
  *           bar and Dock and the strip where desktop icons sit, in the scene's CSS pixels (all zero in a window); read it
  *           again when the screen changes

@@ -33,7 +33,7 @@ const fade = (sinceMs) => smooth(sinceMs / FADE_MS);
 /**
  * How lit each window is, 0 to 1.
  * @param {number} ms  the moment (epoch ms)
- * @param {{minuteOfDay: number}} parts  the computer's wall clock at that moment (`host.time.parts()`)
+ * @param {{minuteOfDay: number}} parts  the scene's wall clock at that moment (`host.time.parts()`)
  * @param {{sunrise: number|null, sunset: number|null, polar: 'day'|'night'|null}} sun  of the day of `ms`
  * @param {{kind: string, fog: number}} weather  a storm or thick fog lights the windows by day too
  * @param {number} seed
@@ -84,7 +84,7 @@ const SMOKE_SECONDS = 120;
  * The smoke amount, 0 to 1: light smoke from hh:00:00 to hh:02:00 at every full hour of the computer's clock, fading in
  * over about 10 seconds and out over about 20, only in the cool part of the year.
  * @param {number} ms
- * @param {{minute: number, second: number}} parts  the computer's wall clock at `ms`
+ * @param {{minute: number, second: number}} parts  the scene's wall clock at `ms`
  * @param {number} temperature  degrees C at the place (live, or simulated)
  */
 export function smokeAmount(ms, parts, temperature) {

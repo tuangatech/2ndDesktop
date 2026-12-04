@@ -38,12 +38,19 @@ export function searchAnswer(name) {
     admin1: 'Eastland',
     country: 'Testland',
     population: 500000,
+    timezone: 'Europe/Oslo',
     ...over,
   });
   return {
     results: [
       place({}),
-      place({ admin1: 'Westland', latitude: -33.86, longitude: 151.2, population: 900 }),
+      place({
+        admin1: 'Westland',
+        latitude: -33.86,
+        longitude: 151.2,
+        population: 900,
+        timezone: 'Australia/Sydney',
+      }),
       place({ name: `${name} Airport`, feature_code: 'AIRP' }),
     ],
   };

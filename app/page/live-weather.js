@@ -1,7 +1,7 @@
 // The page of the dialog "Use live weather" (v0.3 V8c). It draws what the main process says and asks through
 // `window.desktop2LiveWeather` (app/main/preload-live-weather.cjs). Only textContent: no HTML from outside is parsed.
 
-import { cityLine, SEARCH_AFTER_MS } from './citySearch.js';
+import { cityLine, SEARCH_AFTER_MS, timeThere } from './citySearch.js';
 
 const api = window.desktop2LiveWeather;
 const theme = new URLSearchParams(location.search).get('theme');
@@ -35,9 +35,9 @@ function draw(state) {
   const place = document.createElement('strong');
   place.textContent = state.place;
   byId('place').replaceChildren(
-    'Weather for ',
+    state.zone ? 'Weather and time for ' : 'Weather for ',
     place,
-    `${state.isDefault ? ' (the default)' : ''}.`,
+    `${state.isDefault ? ' (the default)' : timeThere(state.zone, Date.now())}.`,
   );
   byId('searching').hidden = state.never;
   byId('never').hidden = !state.never;

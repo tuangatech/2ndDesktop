@@ -44,6 +44,26 @@ export function weatherAllowed(settings, { stub = false } = {}) {
 }
 
 /**
+ * The time zone the clock of a scene follows (DEC-105): the chosen city's own while live weather is on, for a scene with the
+ * weather grant. Null means the computer's clock: live weather off, the default place, a place saved without a zone, or no
+ * grant. The setting decides, not whether an answer has come, so an outage never moves the clock.
+ * @param {object} settings
+ * @param {{stub?: boolean, granted: boolean}} options
+ * @returns {string|null}
+ */
+export function clockZone(settings, { stub = false, granted }) {
+  if (!granted || !weatherAllowed(settings, { stub })) return null;
+  return placeOf(settings).zone ?? null;
+}
+
+/** Whose time "Network and place" says the scenes show for a chosen city; null for the default place. */
+function placeTime(settings, stub) {
+  if (!settings?.place) return null;
+  if (!placeOf(settings).zone) return 'unknown';
+  return weatherAllowed(settings, { stub }) ? 'city' : 'computer';
+}
+
+/**
  * What the tray says about the weather of a scene that reads it.
  * @param {{network?: string, consent?: {weather?: boolean}}|null|undefined} settings
  * @param {{stub?: boolean, live: boolean}} state  `live`: the world shows a table from the provider now
@@ -78,6 +98,7 @@ export function networkView(settings, { stub = false, live, shows = true }) {
     state,
     place: placeOf(settings).name,
     placeSaved: Boolean(settings?.place),
+    placeTime: placeTime(settings, stub),
     // The city box of this section sends what is typed to the provider, so it needs the same yes as the weather
     // (`weatherAllowed`). The dialog "Use live weather" has its own rule (ask.js, DEC-103).
     search: network === 'never' ? 'never' : weatherAllowed(settings, { stub }) ? 'on' : 'off',

@@ -20,7 +20,7 @@ export const dayIndexOf = (parts) =>
 /**
  * @param {object} input
  * @param {number} input.ms  the moment (epoch ms)
- * @param {object} input.parts  the computer's wall clock then (`host.time.parts(ms)`)
+ * @param {object} input.parts  the scene's wall clock then (`host.time.parts(ms)`)
  * @param {object} input.sun  `host.time.sun(ms)`
  * @param {number} input.nightness  `host.time.nightness(ms)`
  * @param {number} input.latitude  of the place

@@ -24,7 +24,7 @@ const DAY = 86_400_000;
  * @typedef {object} Snapshot
  * @property {number} ms  the moment
  * @property {{year: number, month: number, day: number, hour: number, minute: number, minuteOfDay: number,
- *             weekday: number, dayOfYear: number}} local  the computer's wall clock then (`host.time.parts`)
+ *             weekday: number, dayOfYear: number}} local  the wall clock then (`host.time.parts`)
  * @property {{name: string, day: number, position: number, south: boolean, dayOfYear: number}} season  `day` is the northern day,
  *           an exact integer; `dayOfYear` is the calendar day the season was worked out for (the clock's, or a calendar of its
  *           own's, or a preview's)
@@ -33,7 +33,7 @@ const DAY = 86_400_000;
  *           `temperature`, `storminess`), the units of `weather@1` (`precipMmH`, `windMs`, `windDeg`, `tempC`), the `kind`
  *           and the `source` (`live`, `simulated` or `preview`)
  * @property {number} snowCover  0 to 1
- * @property {{highC: number, lowC: number, kind: string}} today  the highest and lowest temperature of the computer's local
+ * @property {{highC: number, lowC: number, kind: string}} today  the highest and lowest temperature of the local
  *           day and the kind of weather at its noon: what people dress for
  */
 
