@@ -255,3 +255,23 @@ describe('host.time', () => {
     expect(north.sun().dayLengthMinutes).toBeGreaterThan(south.sun().dayLengthMinutes);
   });
 });
+
+describe('the cost of asking a zone', () => {
+  it('makes one formatter for a zone, however often it is asked', () => {
+    const Real = Intl.DateTimeFormat;
+    let made = 0;
+    Intl.DateTimeFormat = class extends Real {
+      constructor(...args) {
+        super(...args);
+        made++;
+      }
+    };
+    try {
+      // A zone no other test of this file asks for.
+      for (let hour = 0; hour < 100; hour++) zoneOffsetMinutes('Pacific/Fiji', hour * 60 * MIN);
+    } finally {
+      Intl.DateTimeFormat = Real;
+    }
+    expect(made).toBe(1);
+  });
+});

@@ -10,6 +10,7 @@ import {
   truckAt,
   windowLights,
 } from '../game/clockRules.js';
+import { timeOfDay } from '../game/sky.js';
 
 const MIN = 60_000;
 const SEC = 1000;
@@ -268,5 +269,44 @@ describe('R5 the truck', () => {
     for (let ms = sun.sunset + 10 * MIN; ms < sun.sunset + 12 * 60 * MIN; ms += 10 * SEC) {
       expect(truckAt(ms, allowed).phase).toBe('parked');
     }
+  });
+});
+
+// The sunset of a northern summer can be after midnight: the evening goes on, and the next day begins in the middle of the night.
+describe('the windows and the sky through a northern summer night', () => {
+  const nights = [
+    // [name, latitude, longitude, month, day of the evening]
+    ['Reykjavik', 64.1, -21.9, 6, 23],
+    ['Akureyri', 65.7, -18.1, 6, 10],
+    ['Akureyri', 65.7, -18.1, 7, 5],
+  ];
+
+  it.each(nights)('%s (%f, %f), %i-%i', (name, latitude, longitude, month, day) => {
+    let now = Date.UTC(2027, month - 1, day, 18);
+    const time = createTime({
+      clock: { now: () => now },
+      placeZone: 'Atlantic/Reykjavik',
+      latitude: () => latitude,
+      longitude: () => longitude,
+    });
+    let golden = null;
+    let lit = false;
+    let switches = 0;
+    let upstairs = 0;
+    for (const end = now + 14 * 60 * MIN; now <= end; now += MIN) {
+      const lights = windowLights(now, time.parts(), time.sun(), CLEAR, 7);
+      const tod = timeOfDay(now, time.sun(), time.nightness());
+      if (golden !== null) expect(Math.abs(tod.golden - golden)).toBeLessThan(0.1);
+      golden = tod.golden;
+      if (lights.door > 0.5 !== lit) switches++;
+      lit = lights.door > 0.5;
+      upstairs = Math.max(
+        upstairs,
+        ...WINDOWS.filter((id) => id !== 'door').map((id) => lights[id]),
+      );
+    }
+    // The door lamp comes on once and goes out once; the windows, dark since 22:00 to 23:30, do not light up again.
+    expect(switches).toBeLessThanOrEqual(2);
+    expect(upstairs).toBe(0);
   });
 });

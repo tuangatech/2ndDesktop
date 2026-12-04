@@ -423,9 +423,11 @@ function placeRows(view) {
     el(
       'p',
       {},
-      'The weather and the season are for ',
+      view.placeTime === 'city'
+        ? 'The weather, the season and the time are for '
+        : 'The weather and the season are for ',
       el('strong', { text: view.place }),
-      `${view.placeSaved ? '' : ' (the default)'}.`,
+      view.placeSaved ? (PLACE_TIME_END[view.placeTime] ?? '.') : ' (the default).',
     ),
   ];
   const rows = [where];
@@ -504,6 +506,12 @@ function placeRows(view) {
   }
   return rows;
 }
+
+/** How the sentence about a chosen city ends when its time is not the one shown (DEC-105). */
+const PLACE_TIME_END = {
+  computer: '; the time of day is this computer’s.',
+  unknown: '; the time of day is this computer’s. Choose the city again to use its time.',
+};
 
 /** Forgets the typed text and what was found; an answer still on its way is not shown. */
 function dropSearch() {

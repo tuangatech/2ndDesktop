@@ -1,9 +1,13 @@
-// `host.time` (docs/platform/01 sections 8.3 and 10): the real time of the player's computer, in the computer's own time
-// zone, and what follows from it: the date, sunrise and sunset, and how dark it is. Pure (the clock and the zone are
+// `host.time` (docs/platform/01 sections 8.3 and 10): the real time, in the computer's own time zone or in a chosen city's
+// (below), and what follows from it: the date, sunrise and sunset, and how dark it is. Pure (the clock and the zone are
 // passed in), so it is unit-tested; the page builds it in main.js. A scene reads time only through this and
 // `host.clock` (ESLint refuses `Date` in a scene).
 //
-// The place never moves the clock (docs/scenes/farmhouse.md section 4): solar noon comes from the computer's time zone,
+// DEC-105: while "Use live weather" is on and the player has chosen a city, the main process gives the page that city's
+// time zone, and the wall clock, the date and the sun are the city's. Solar noon then follows the city's longitude however
+// far it is from the zone's meridian. Everything below is the other case, the computer's clock:
+//
+// The place never moves the computer's clock (docs/scenes/farmhouse.md section 4): solar noon comes from its time zone,
 // taken at its STANDARD offset (the smaller of the January and July offsets, so noon is not an hour late all summer in a
 // zone with daylight saving), and only the length of the day comes from the latitude of the place and the date. A player
 // in another zone than the place sees their own noon and a day as long as the place's. The clock the player sees is the
@@ -20,24 +24,36 @@ const RAD = Math.PI / 180;
 /** The sun's centre is 0.833 degrees below the horizon at sunrise and sunset (refraction and the disc). */
 const HORIZON = 90.833 * RAD;
 
+/** One formatter for each zone: making one costs far more than using it, and `host.time` asks several times an answer. */
+const wallFormats = new Map();
+function wallFormat(zone) {
+  let format = wallFormats.get(zone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    });
+    wallFormats.set(zone, format);
+  }
+  return format;
+}
+
 /**
  * The offset of a zone from UTC at a moment, in minutes (east is positive), read with Intl.
  * @param {string} zone  an IANA name such as "America/New_York"
  * @param {number} epochMs
  */
 export function zoneOffsetMinutes(zone, epochMs) {
-  const format = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  });
   const part = {};
-  for (const { type, value } of format.formatToParts(epochMs)) part[type] = Number(value);
+  for (const { type, value } of wallFormat(zone).formatToParts(epochMs)) {
+    part[type] = Number(value);
+  }
   const asUtc = Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second);
   return Math.round((asUtc - Math.floor(epochMs / 1000) * 1000) / MINUTE);
 }
@@ -60,14 +76,17 @@ export const REGION_DEGREES = 15;
 /**
  * Minutes by which solar noon is later than on the meridian of the zone, for a place at `longitude` (degrees, east
  * positive): 4 minutes per degree the place lies west of the meridian. Zero without a longitude or when the place is
- * more than `REGION_DEGREES` from the meridian (the player is elsewhere, DEC-64).
+ * more than `REGION_DEGREES` from the meridian (the player is elsewhere, DEC-64). With `own` (the zone is the place's own,
+ * DEC-105) there is no limit, and the difference is taken the short way round the date line.
  * @param {number|null|undefined} longitude
  * @param {number} standardOffsetMinutes  the zone's standard offset from UTC, minutes
+ * @param {boolean} [own]  the zone is the place's own
  */
-export function longitudeNoonShiftMinutes(longitude, standardOffsetMinutes) {
+export function longitudeNoonShiftMinutes(longitude, standardOffsetMinutes, own = false) {
   if (longitude === null || longitude === undefined || !Number.isFinite(longitude)) return 0;
   const meridian = standardOffsetMinutes / 4; // degrees: 15 degrees per hour
   const west = meridian - longitude;
+  if (own) return (((((west + 180) % 360) + 360) % 360) - 180) * 4;
   return Math.abs(west) <= REGION_DEGREES ? west * 4 : 0;
 }
 
@@ -127,7 +146,8 @@ export function sunPosition(dayOfYearValue, hour = 12) {
  * Sunrise, solar noon and sunset of the local day that contains `epochMs`.
  * @param {number} epochMs
  * @param {number} latitude  degrees, north positive (the place)
- * @param {{offsetMinutes: number, standardOffsetMinutes: number}} zone  the computer's zone now, and at standard time
+ * @param {{offsetMinutes: number, standardOffsetMinutes: number, own?: boolean}} zone  the clock's zone now and at standard
+ *        time; `own`: it is the place's own zone
  * @param {number|null} [longitude]  degrees, east positive (the place); moves solar noon when the place is in the region (DEC-64)
  * @returns {{noon: number, sunrise: number|null, sunset: number|null, dayLengthMinutes: number,
  *            polar: 'day'|'night'|null}}  epoch ms; sunrise and sunset are null in polar day or night
@@ -142,7 +162,7 @@ export function sunTimes(epochMs, latitude, zone, longitude = null) {
     720 -
     equationOfTime +
     (zone.offsetMinutes - zone.standardOffsetMinutes) +
-    longitudeNoonShiftMinutes(longitude, zone.standardOffsetMinutes);
+    longitudeNoonShiftMinutes(longitude, zone.standardOffsetMinutes, zone.own);
   const noon = midnight + noonMinute * MINUTE;
   const lat = Math.max(-89.9, Math.min(89.9, latitude)) * RAD;
   const cosHour =
@@ -178,21 +198,64 @@ export function nightnessAt(epochMs, sun) {
   return 1 - smooth((epochMs - (sun.sunrise - 40 * MINUTE)) / (60 * MINUTE));
 }
 
+/** How near local midnight a sunset or a sunrise comes before the day of the sun turns elsewhere (`sunAround`). */
+const NEAR_MIDNIGHT = 50 * MINUTE;
+
+/**
+ * The sun of a moment: the one of its local day, except in a night whose sunset or sunrise is near local midnight or past it
+ * (a northern summer, the more so with the late noon of a city's own zone, DEC-105). The day of the sun then turns half way
+ * between that sunset and that sunrise, so nothing worked out from the sun steps at midnight.
+ * @param {number} ms
+ * @param {number} midnight  the local midnight that began the day of `ms`
+ * @param {(at: number) => ReturnType<typeof sunTimes>} sunOf  the sun of the local day of a moment
+ */
+function sunAround(ms, midnight, sunOf) {
+  const today = sunOf(ms);
+  // Nearly everywhere both are hours from midnight: nothing else is worked out.
+  const far = 2 * NEAR_MIDNIGHT;
+  if (today.polar || (today.sunrise - midnight > far && midnight + DAY - today.sunset > far)) {
+    return today;
+  }
+  const beforeNoon = ms < today.noon;
+  const other = sunOf(today.noon + (beforeNoon ? -DAY : DAY));
+  const [evening, morning] = beforeNoon ? [other, today] : [today, other];
+  if (evening.polar || morning.polar) return today;
+  const turn = beforeNoon ? midnight : midnight + DAY;
+  if (turn - evening.sunset > NEAR_MIDNIGHT && morning.sunrise - turn > NEAR_MIDNIGHT) return today;
+  return ms < (evening.sunset + morning.sunrise) / 2 ? evening : morning;
+}
+
+/** Whether `Intl` knows a zone of this name. */
+function knownZone(name) {
+  if (typeof name !== 'string' || name === '') return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Builds `host.time`.
  * @param {{clock: {now: () => number}, readZone?: () => string, latitude: () => number, longitude?: () => number}} options
  *        `readZone` gives the computer's IANA zone (Intl by default); it is read again at most once a minute of clock
- *        time, so a laptop that travels changes zone without a restart
+ *        time, so a laptop that travels changes zone without a restart. `placeZone` is the chosen city's own zone while the
+ *        clock follows it (DEC-105), else null; `isOwnPlace` says whether the place is still that city (the dev kit can move it)
  */
 export function createTime({
   clock,
   readZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  placeZone = null,
+  isOwnPlace = () => true,
   latitude,
   longitude = () => null,
 }) {
+  const fixed = knownZone(placeZone) ? placeZone : null;
   let zone = null;
   let readAt = -Infinity;
   const currentZone = (ms) => {
+    if (fixed) return fixed;
     if (zone === null || Math.abs(ms - readAt) >= MINUTE) {
       zone = readZone();
       readAt = ms;
@@ -204,17 +267,28 @@ export function createTime({
     return {
       offsetMinutes: zoneOffsetMinutes(name, ms),
       standardOffsetMinutes: standardOffsetMinutes(name, ms),
+      own: fixed !== null && isOwnPlace(),
     };
   };
+  const sunOf = (ms) => sunTimes(ms, latitude(), offsets(ms), longitude());
+  const sun = (ms) => {
+    const zoneNow = offsets(ms);
+    const midnight = ms - localParts(ms, zoneNow.offsetMinutes).minuteOfDay * MINUTE;
+    return sunAround(ms, midnight, (at) =>
+      at === ms ? sunTimes(ms, latitude(), zoneNow, longitude()) : sunOf(at),
+    );
+  };
   return {
-    /** The IANA name of the computer's zone. */
+    /** The IANA name of the clock's zone. */
     zone: () => currentZone(clock.now()),
-    /** The date and time on the player's wall (the computer's zone), of `ms` or now. */
+    /** The date and time on the wall of the clock's zone, of `ms` or now. */
     parts: (ms = clock.now()) => localParts(ms, offsets(ms).offsetMinutes),
-    /** Sunrise, noon and sunset of the day of `ms` or today (epoch ms), for the place's latitude. */
-    sun: (ms = clock.now()) => sunTimes(ms, latitude(), offsets(ms), longitude()),
+    /**
+     * Sunrise, noon and sunset of the day of `ms` or today (epoch ms), for the place's latitude; in a night with a sunset or
+     * sunrise near midnight, of the day whose half of the night `ms` is in (`sunAround`).
+     */
+    sun: (ms = clock.now()) => sun(ms),
     /** 0 (day) to 1 (night), smooth around sunrise and sunset. */
-    nightness: (ms = clock.now()) =>
-      nightnessAt(ms, sunTimes(ms, latitude(), offsets(ms), longitude())),
+    nightness: (ms = clock.now()) => nightnessAt(ms, sun(ms)),
   };
 }

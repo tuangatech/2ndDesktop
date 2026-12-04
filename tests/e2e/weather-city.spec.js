@@ -24,6 +24,10 @@ const saved = ({ dir }) => JSON.parse(fs.readFileSync(path.join(dir, 'settings.j
 // The scene's page is loaded again when the place changes: ask until it answers.
 const scenePlace = ({ run }) =>
   run.page.evaluate(() => window.__scene?.host.place.get()).catch(() => null);
+const sceneZone = ({ run }) =>
+  run.page.evaluate(() => window.__scene?.host.time.zone()).catch(() => null);
+const computerZone = ({ run }) =>
+  run.page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
 async function openSection({ run }) {
   const opened = run.app.waitForEvent('window');
   await run.app.evaluate(() => globalThis.__desktop2Test.settings('network'));
@@ -87,12 +91,15 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     expect(searches(stub).map((url) => url.search)).toEqual(['?name=Oslo&count=10&language=en']);
 
     await page.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
-    await expect(page.getByText('The weather and the season are for Oslo, Westland')).toBeVisible();
+    await expect(
+      page.getByText('The weather, the season and the time are for Oslo, Westland'),
+    ).toBeVisible();
     await expect(page.locator('#content strong')).toHaveText('Oslo, Westland, Testland');
     expect(saved(ctx).place).toEqual({
       name: 'Oslo, Westland, Testland',
       latitude: -33.9,
       longitude: 151.2,
+      zone: 'Australia/Sydney',
     });
     expect(saved(ctx)).not.toHaveProperty('consent');
     await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
@@ -108,6 +115,9 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
         ),
       )
       .toContain('Live weather for Oslo, Westland, Testland');
+
+    // The scene's clock is the city's own while live weather is on (the stub counts as the yes).
+    await expect.poll(() => sceneZone(ctx)).toBe('Australia/Sydney');
 
     // The note goes with the new yes, and does not come back when the player turns the weather off by hand.
     const note = page.getByText(/Your yes was for the place before/);
@@ -159,5 +169,36 @@ test('the saved city is told only to a scene that is granted the place', async (
     } finally {
       await finish(ctx);
     }
+  }
+});
+
+test("the clock is the chosen city's while the weather is allowed, and the computer's otherwise", async () => {
+  // A zone no test computer is in, so that the two can be told apart.
+  const zone = 'Pacific/Chatham';
+  const place = { name: 'Waitangi, Chatham Islands', latitude: -44, longitude: -176.6, zone };
+  const stub = await startWeatherStub();
+  const ctx = await start({ stub, settings: { place } });
+  try {
+    await expect.poll(() => sceneZone(ctx)).toBe(zone);
+    const computer = await computerZone(ctx);
+    const page = await openSection(ctx);
+    await expect(page.getByText(/the season and the time are for Waitangi/)).toBeVisible();
+    // Never: the scene is loaded again with the computer's clock, and the section says whose time it is.
+    await page.locator('[data-key="network-never"]').check();
+    await expect.poll(() => sceneZone(ctx)).toBe(computer);
+    await expect(page.getByText(/the time of day is this computer’s\./)).toBeVisible();
+    await page.locator('[data-key="network-ask"]').check();
+    await expect.poll(() => sceneZone(ctx)).toBe(zone);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+  // Without a yes nothing moves the clock.
+  const quiet = await start({ settings: { place } });
+  try {
+    await expect.poll(async () => (await scenePlace(quiet))?.source).toBe('player');
+    expect(await sceneZone(quiet)).toBe(await computerZone(quiet));
+  } finally {
+    await finish(quiet);
   }
 });

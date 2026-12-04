@@ -16,13 +16,13 @@ const GOLDEN_BEFORE_DUSK = 60;
 /**
  * The phase of the day at a moment.
  * @param {number} ms
- * @param {{sunrise: number|null, sunset: number|null, polar: 'day'|'night'|null}} sun  of the day of `ms`
+ * @param {{sunrise: number|null, sunset: number|null, polar: 'day'|'night'|null}} sun  `host.time.sun(ms)`
  * @returns {'night'|'dawn'|'golden'|'day'|'dusk'}
  *          dawn runs from 40 minutes before sunrise to 30 after it, then an hour of warm light (`golden`); the evening is
  *          an hour of `golden`, then dusk from 30 minutes before sunset to 40 after it (the same edges as the smooth
  *          `nightness` of `host.time`, which is 1 outside them); polar day is `day` and polar night is `night`.
- *          `sun` is the sun of the day of `ms`: where a sunset is after about 23:20 (a northern summer above about 55 degrees)
- *          the dusk would run past midnight, and the next day's sun says `night` at 00:10; that is accepted
+ *          `sun` is `host.time.sun(ms)`: where a dusk runs past midnight (a northern summer), it is still that evening's sun
+ *          until half way to sunrise, so the phase does not step at midnight
  */
 export function phaseAt(ms, sun) {
   if (sun.polar === 'day') return 'day';

@@ -1,4 +1,4 @@
-// The rules of the farm house that follow the computer's clock (docs/scenes/farmhouse.md section 4.1): window lights
+// The rules of the farm house that follow the scene's clock (docs/scenes/farmhouse.md section 4.1): window lights
 // (R3), chimney smoke (R4) and the truck (R5). Pure, no Pixi, no clock: every function takes the moment and what it
 // needs (the sun, the weather) and gives the state at that moment. Nothing here is a timer, so after a pause of any
 // length the scene is right at once (R1).
@@ -7,6 +7,7 @@ import { smooth, unit } from './hash.js';
 
 const MIN = 60_000;
 const SEC = 1000;
+const DAY = 86_400_000;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // R3: window lights
@@ -24,7 +25,7 @@ const FLOOR = {
 /** Each window comes on within this long after sunset, and fades over `FADE_MS`. */
 const COME_ON_WITHIN = 20 * MIN;
 const FADE_MS = 30 * SEC;
-/** Upstairs goes out between 22:00 and 22:30 of the computer's clock, downstairs between 23:00 and 23:30. */
+/** Upstairs goes out between 22:00 and 22:30 of the scene's clock, downstairs between 23:00 and 23:30. */
 const OUT_AT = { up: 22 * 60, down: 23 * 60 };
 const OUT_WITHIN = 30;
 
@@ -33,8 +34,9 @@ const fade = (sinceMs) => smooth(sinceMs / FADE_MS);
 /**
  * How lit each window is, 0 to 1.
  * @param {number} ms  the moment (epoch ms)
- * @param {{minuteOfDay: number}} parts  the computer's wall clock at that moment (`host.time.parts()`)
- * @param {{sunrise: number|null, sunset: number|null, polar: 'day'|'night'|null}} sun  of the day of `ms`
+ * @param {{minuteOfDay: number}} parts  the scene's wall clock at that moment (`host.time.parts()`)
+ * @param {{sunrise: number|null, noon?: number, sunset: number|null, polar: 'day'|'night'|null}} sun
+ *        `host.time.sun(ms)`
  * @param {{kind: string, fog: number}} weather  a storm or thick fog lights the windows by day too
  * @param {number} seed
  * @returns {Record<string, number>}
@@ -42,7 +44,10 @@ const fade = (sinceMs) => smooth(sinceMs / FADE_MS);
 export function windowLights(ms, parts, sun, weather, seed = 0) {
   // Both amounts cross-fade between the blocks of weather, so the windows light up over the half hour, never at once.
   const gloom = Math.max(weather.storminess, smooth((weather.fog - 0.7) / 0.3));
-  const midnight = ms - parts.minuteOfDay * MIN;
+  let midnight = ms - parts.minuteOfDay * MIN;
+  // In a northern summer the sun can be of the day before or after (`host.time.sun`): the evening is that day's.
+  if (sun.noon < midnight) midnight -= DAY;
+  else if (sun.noon > midnight + DAY) midnight += DAY;
   const lights = {};
   for (const [index, id] of WINDOWS.entries()) {
     const floor = FLOOR[id];
@@ -81,10 +86,10 @@ const SMOKE_FADE_OUT = 20;
 const SMOKE_SECONDS = 120;
 
 /**
- * The smoke amount, 0 to 1: light smoke from hh:00:00 to hh:02:00 at every full hour of the computer's clock, fading in
+ * The smoke amount, 0 to 1: light smoke from hh:00:00 to hh:02:00 at every full hour of the scene's clock, fading in
  * over about 10 seconds and out over about 20, only in the cool part of the year.
  * @param {number} ms
- * @param {{minute: number, second: number}} parts  the computer's wall clock at `ms`
+ * @param {{minute: number, second: number}} parts  the scene's wall clock at `ms`
  * @param {number} temperature  degrees C at the place (live, or simulated)
  */
 export function smokeAmount(ms, parts, temperature) {

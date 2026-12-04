@@ -59,7 +59,7 @@ import { createAskDialog } from './weather/ask.js';
 import { createCitySearch } from './weather/geocode.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
-import { networkView, weatherAllowed, weatherState } from './weather/allowance.js';
+import { clockZone, networkView, weatherAllowed, weatherState } from './weather/allowance.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -826,6 +826,13 @@ const providerFetch = (url, init) =>
     init,
   );
 const weatherIsAllowed = () => weatherAllowed(settingsStore.get(), { stub: weatherStub !== null });
+const clockZoneFor = (id) =>
+  clockZone(settingsStore.get(), {
+    stub: weatherStub !== null,
+    granted: hasWeatherGrant(manifestOf(id)),
+  });
+// The zone the page was last given (DEC-105): when a setting changes it, the page is loaded again.
+let zoneOfPage = null;
 /** What the page of the window is given: `{ rows, log }` (the live table and the log of the snow), or null (simulated, or no grant). */
 const weatherTableFor = (webContents) => {
   const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
@@ -908,6 +915,7 @@ function setWeatherConsent(value) {
 function afterWeatherSettingChanged() {
   if (!weatherIsAllowed()) citySearch.forget(); // a search on its way is given up too
   weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
+  if (clockZoneFor(chosenScene()) !== zoneOfPage) void applyOptionChange(true);
   refreshAppMenu();
   askDialog.changed();
   if (liveWeatherWindow && !liveWeatherWindow.isDestroyed()) {
@@ -1372,12 +1380,15 @@ app.whenReady().then(async () => {
   ipcMain.handle('weather:table', (event) => weatherTableFor(event.sender));
   ipcMain.handle('settings:get', (event) => {
     const id = sceneOf.get(event.sender) ?? chosenScene();
+    zoneOfPage = clockZoneFor(id);
     return {
       sound: readSettings().sound,
       options: sceneOptions.values(id),
       worldPreview: worldPreview.get(),
       // The saved city, only for a scene that is granted the place; null means the default one.
       place: hasPlaceGrant(manifestOf(id)) ? (settingsStore.get().place ?? null) : null,
+      // The city's own time zone while the scene's clock follows it, else null (the computer's clock).
+      clockZone: zoneOfPage,
     };
   });
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call

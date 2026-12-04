@@ -21,11 +21,15 @@ export function createAskDialog({ fetch, settings, choosePlace, allowWeather, lo
   // The town picked in the dialog, as the main process found it: a later search does not take it away.
   let chosen = null;
 
-  const view = () => ({
-    never: !maySend(),
-    place: (chosen ?? placeOf(settings())).name,
-    isDefault: !chosen && !settings().place,
-  });
+  const view = () => {
+    const place = chosen ?? placeOf(settings());
+    return {
+      never: !maySend(),
+      place: place.name,
+      isDefault: !chosen && !settings().place,
+      ...(place.zone && { zone: place.zone }),
+    };
+  };
 
   return {
     view,

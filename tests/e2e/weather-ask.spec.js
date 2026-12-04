@@ -89,7 +89,10 @@ test('a town picked in the dialog is saved with the yes, only when the button is
     await page.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
     await expect(page.locator('#allow')).toBeEnabled();
     expect(searches(stub)).toHaveLength(1);
-    await expect(page.locator('#place')).toHaveText(/for Oslo, Westland, Testland\.$/);
+    // The town has its own zone, so the dialog says the time is the town's too, and what time it is there.
+    await expect(page.locator('#place')).toHaveText(
+      /^Weather and time for Oslo, Westland, Testland( \(.+ there\))?\.$/,
+    );
     await expect(page.locator('#place strong')).toHaveText('Oslo, Westland, Testland');
     await expect(page.locator('#city')).toHaveValue('');
     expect(saved(ctx).consent).toBeUndefined();
@@ -152,7 +155,7 @@ test('an open Settings window shows the yes of the dialog and drops the note abo
     await expect(note).toBeVisible();
 
     const page = await openDialog(ctx);
-    await expect(page.locator('#place')).toHaveText(/for Oslo, Westland, Testland\.$/);
+    await expect(page.locator('#place')).toHaveText(/for Oslo, Westland, Testland( \(|\.)/);
     await page.locator('#allow').click();
     await expect(settings.locator('[data-key="liveWeather"]')).toBeChecked();
     await expect(note).toHaveCount(0);

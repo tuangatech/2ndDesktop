@@ -3,6 +3,7 @@
 // anything else sees them. What was typed and what came back are never logged. Plain Node: the fetch is given by the caller.
 
 import { readCapped, TIMEOUT_MS } from './connector.js';
+import { normalizeZone } from './default-place.js';
 import { GEOCODING_HOST, roundCoordinate } from './url.js';
 
 /** The search starts here: one letter finds nothing at the provider, two only an exact name. */
@@ -32,7 +33,8 @@ const coordinate = (value, limit) => Number.isFinite(value) && Math.abs(value) <
  * The towns and cities of an answer, at most five. The provider's order is kept, but places of the same name are ranked by
  * their population ("Springfield").
  * @param {string} answer  the body of the response
- * @returns {{id: number, name: string, latitude: number, longitude: number}[]}  `name`: city, region, country
+ * @returns {{id: number, name: string, latitude: number, longitude: number, zone?: string}[]}  `name`: city, region,
+ *          country; `zone`: the city's own time zone, when the answer has a usable one
  * @throws {Error} when the answer is not what the provider sends
  */
 export function parseSearch(answer) {
@@ -55,14 +57,19 @@ export function parseSearch(answer) {
         .slice(0, MAX_NAME),
       latitude: roundCoordinate(item.latitude),
       longitude: roundCoordinate(item.longitude),
+      zone: normalizeZone(item.timezone),
     });
   }
   const order = new Map();
   for (const { city } of found) if (!order.has(city)) order.set(city, order.size);
   found.sort((a, b) => order.get(a.city) - order.get(b.city) || b.population - a.population);
-  return found
-    .slice(0, SHOWN)
-    .map(({ name, latitude, longitude }, id) => ({ id, name, latitude, longitude }));
+  return found.slice(0, SHOWN).map(({ name, latitude, longitude, zone }, id) => ({
+    id,
+    name,
+    latitude,
+    longitude,
+    ...(zone && { zone }),
+  }));
 }
 
 /**
@@ -126,9 +133,9 @@ export function createCitySearch({ fetch, allowed, log = () => {} }) {
     /** The place of a result of the last search, or null. */
     pick(id) {
       const found = results.find((item) => item.id === id);
-      return found
-        ? { name: found.name, latitude: found.latitude, longitude: found.longitude }
-        : null;
+      if (!found) return null;
+      const { name, latitude, longitude, zone } = found;
+      return { name, latitude, longitude, ...(zone && { zone }) };
     },
     forget,
   };
