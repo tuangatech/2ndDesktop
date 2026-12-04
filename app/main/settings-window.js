@@ -31,7 +31,7 @@ export const LEAVES = Object.freeze([
   {
     what: 'Your place, rounded to about 11 km, to ask for the weather',
     to: 'the weather provider (Open-Meteo)',
-    when: 'once an hour while the computer is awake and a scene that shows the weather is the selected one, also when it is covered; only if you turned live weather on, or set the network to Allow (Network and place). It also sees your IP address',
+    when: 'once an hour while the computer is awake and a scene that shows the weather is the selected one, also when it is covered or paused; only if you turned live weather on, or set the network to Allow (Network and place). It also sees your IP address',
   },
   {
     what: 'The letters you type in the city box',

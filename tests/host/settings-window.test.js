@@ -64,7 +64,7 @@ describe('settingsView', () => {
       'An error report',
     ]);
     // The consent words: asked while the scene is the selected one (covered too), by the switch or by Allow.
-    expect(LEAVES[0].when).toMatch(/selected one, also when it is covered/);
+    expect(LEAVES[0].when).toMatch(/selected one, also when it is covered or paused/);
     expect(LEAVES[0].when).toMatch(/turned live weather on, or set the network to Allow/);
     expect(LEAVES[0].when).not.toMatch(/on screen/);
     // The city search (V8b): what is typed is listed, and its data is credited.
