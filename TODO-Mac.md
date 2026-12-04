@@ -61,47 +61,35 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-### W-138: hand test of PR 164 (`v8c-weather-dialog`): V8c, the dialog "Use live weather" (macOS only). **PR 164 is merged and V8 is complete (2026-12-03): `W-135` to `W-138` are due now, on `main`**
+### W-139: the Mac look at V8 and the new Settings layout (one list; it replaces `W-135` to `W-138`)
 
-`git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`, `npm start` **without the stub server** (with it, the run counts as allowed and the tray has no "Use live weather..." line), the farm house active, desktop mode, network setting "Ask first" with the switch off. **Type no more than two letters and do not press "Use live weather":** two letters are not sent; from three, the real search of Open-Meteo gets them. This replaces point 1 of `W-135` (the item no longer opens the Settings window).
-1. **Opening and typing:** tray, "Use live weather...". Does the dialog open in front, does a click in the city box give it the keyboard, and do the two letters arrive (also an accented one)? Does choosing the item again bring the same window and no second one? The blue button greys while the box holds text and comes back when the box is emptied: that is meant.
-2. **Closing:** Escape does nothing (meant). Cancel, the red button and Cmd+W: does the window close, and does the app you came from get the front back each time? Open the dialog again: is the box empty?
-3. **The look** on the retina screen, light and dark: is anything cut off or crowded with the Mac font, are the two buttons at the bottom whole, and is there a scroll bar when the dialog opens?
-4. **Never:** with the dialog open, open "Settings...", "Network and place" and choose "Never": does the box go, with a line that says why and the blue button greyed? Choose "Ask first" again.
-5. **Optional, only if the owner says yes to real requests to Open-Meteo:** type a city, pick a town, press "Use live weather". Does the window close, the scene load again without the app taking the front, and the tray say "Live weather for ..."? Afterwards switch it off in Settings.
-Answer as `Re W-138` with PASS, FAIL or SKIPPED per point. A FAIL here is fixed in a PR of its own.
+V8 and PRs 159, 160, 162, 164 are merged, none looked at on a Mac. Only what Windows cannot show: windows, focus, the keyboard, the look. Run the parts in order; each starts the app with a new, empty data folder, so no setting carries over. Quit the app between parts.
 
-### W-137: review of PR 162 (`settings-cleaner-layout`): your `M-28`, the Settings window layout (the look on macOS)
+**Setup, once:** `git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`.
 
-**Merged on 2026-12-03 without waiting for this look (the owner): run it after V8 is complete, on `main`.** The code review was done on Windows (PASS at `0cd1825`, a comment on the PR). The pictures are not in the PR, so please take your own. `git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`, `npm start`; then tray, "Settings...". Do not turn live weather on (that would reach the real provider); for the city box use the stub server as in `W-136`.
-1. **The look** on the retina screen, light and dark, all five sections: the pill and the hover tint, the header with its line, the panels and their dividers. Is anything cut off or crowded with the Mac font?
-2. **Scrolling:** does the header stay while the section scrolls (trackpad and keyboard)? "Network and place" now scrolls at the default height.
-3. **Keyboard:** Tab goes through the controls in the old order, and the focus rings are not clipped by a panel.
-4. Both window mode and desktop mode.
-Answer as `Re W-137` with PASS, FAIL or SKIPPED per point. A FAIL here is fixed in a PR of its own.
+**Part A: no stub server.** Start: `DESKTOP2_USER_DATA="$(mktemp -d)" npm start`. Then tray: "Scenes", "Farm house", and tray: "Show on desktop". **So that nothing reaches Open-Meteo:** never turn the "Use live weather" switch on, never choose "Allow", never press the blue button, and type at most two letters in a city box.
+- **A1 Tray:** the farm house has a "(simulated weather)" line and "Use live weather..."; the Fish Tank has no "Use live weather..." line. Go back to the farm house.
+- **A2 Dialog:** "Use live weather..." opens a small window in front. Does a click in the city box give it the keyboard? Type two letters, one accented. The blue button greys while the box holds text and comes back when it is empty (meant). Choosing the tray line again brings the same window, not a second one.
+- **A3 Closing the dialog:** Escape does nothing (meant). Cancel, the red button and Cmd+W each close it, and the app you came from gets the front back. Opened again, the box is empty.
+- **A4 Look of the dialog,** light and dark: nothing cut off, both bottom buttons whole, no scroll bar when it opens, the blue button's words readable (dark words in the dark theme).
+- **A5 Never, with the dialog open:** tray "Settings...", "Network and place", "Never". In the dialog the box goes, a line says why and the blue button is grey; the tray says "Simulated weather (the network is set to Never)". Choose "Ask first": the box is back. Close both windows.
+- **A6 Settings, keyboard,** in desktop mode and then in window mode: it opens with the keyboard, Tab goes through the controls in order, focus rings are not clipped by a panel, Escape and Cmd+W close it, and in desktop mode the front is given back.
+- **A7 Settings, look,** all five sections, light and dark: anything cut off or crowded with the Mac font? Does the header stay while a section scrolls (trackpad and keyboard)? In "This scene", "Reset to defaults" and "Stop trying" look faded while there is nothing to reset or stop.
+- **A8 Words,** "Network and place": under the switch, the rounded place, the IP address and up to 90 days at the provider; under the place, that you turn the switch on to search for your city.
+- **A9 "Privacy and About":** the table has a row for the weather and one for the letters typed in a city box; the credits name Open-Meteo and GeoNames; "Open open-meteo.com" opens the browser on that address.
+- **A10 About** (tray "Help", "About 2ndDesktop"): the whole window is on screen, and no paragraph ends with a single word on its own line.
 
-### W-136: hand test of PR 160 (`v8b-city-search`): V8b, the city search (macOS only; the review is done on Windows). Do it after W-135, **when V8 is complete (the owner, 2026-12-02)**
+**Part B: with the stub server** (nothing reaches Open-Meteo; any name finds the same two made-up towns). First shell, leave it running: `node -e "import('./tests/e2e/weather-stub.js').then(async m => console.log((await m.startWeatherStub()).url))"`. Second shell: `DESKTOP2_USER_DATA="$(mktemp -d)" DESKTOP2_WEATHER_URL=<the address printed> npm start`. Then the farm house and "Show on desktop" as in part A. The stub counts as a yes: the tray says "Live weather for Atlanta, GA" and has **no** "Use live weather..." line, so the dialog cannot be opened here.
+- **B1 The switch,** "Network and place": under "Ask first" it is off although the weather is live (expected with the stub); under "Allow" on and greyed; under "Never" off and greyed, and a line says the city search is off. Go back to "Ask first".
+- **B2 Typing:** does the city box take the keyboard, and do all letters arrive (with your usual input source, and an accented one)? Two towns appear after three letters.
+- **B3 Choosing a town:** turn the switch on first, then choose one. The switch goes off with a line "Your yes was for the place before..."; the section and the tray name the town; the scene loads again without the app taking the front. The city box stays (expected with the stub). Closing the window gives the front back.
+- **B4** "Use the default place" puts Atlanta back.
+- **B5 Look** with the two results shown, light and dark: nothing cut off.
 
-**Merged on 2026-12-02 without waiting for this look (the owner): run it after V8 is complete, on `main`.** The city box shows only while live weather is allowed, so turn "Use live weather" on first. Under Ask first, choosing a town takes that yes back and the box goes with it: that is meant (DEC-102).
+**Part C: real requests, only if the owner says yes** (the letters typed, the rounded position and the IP address go to Open-Meteo). Quit the app and stop the stub. Start as in part A, farm house, desktop mode.
+- **C1** "Use live weather...", type a city: towns appear and the blue button is grey; choose one: the line names it and the button is back; press it. The window closes, the scene loads again without the app taking the front, and the tray says "Live weather for ..." (for a moment it may say "no answer yet"). Quit the app. **Do not write the city's name in your reply.**
 
-`git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`. **Use the stub server, so nothing reaches Open-Meteo:** in one shell run `node -e "import('./tests/e2e/weather-stub.js').then(async m => console.log((await m.startWeatherStub()).url))"` (it prints an address and stays up), in a second shell `DESKTOP2_WEATHER_URL=<that address> npm start` with the farm house active. The stub answers any name with the same two made-up towns.
-1. **Typing in desktop mode** (the plan's own check): tray, "Settings...", "Network and place". Does the city box take the keyboard, and do all letters arrive (also with the macOS input menu on your usual layout, and an accented letter)? Do two towns appear under it after three letters?
-2. Choose a town: does the section name it, does the scene load again without the app taking the front, and does closing the window give the front back?
-3. **The look:** the section scrolls; is anything cut off or crowded with the Mac font, light and dark?
-4. "Use the default place" puts Atlanta back.
-Answer as `Re W-136` with PASS, FAIL or SKIPPED per point.
-
-### W-135: hand test of PR 159 (`v8a-weather-consent`): V8a, the network setting and "Use live weather" (macOS only; the review is done on Windows)
-
-**Merged on 2026-12-02 without waiting for this look (the owner): run it after V8 is complete, on `main`** (the branch below is deleted; use `git checkout --detach origin/main`).
-
-Needs a Mac look only for what Windows cannot show. `git fetch && git checkout --detach origin/v8a-weather-consent`, `npm ci`, `npm run build`, `npm start` with the farm house active (the weather stays simulated: no stub, nothing is asked of Open-Meteo). Please look at, and do not turn the weather on (a real request would go out; if you do, say so):
-1. **Desktop mode:** the tray has the line "Use live weather..." for the farm house and not for the fish tank. Choose it: does the Settings window open on "Network and place", take the keyboard, and does closing it give the front back? With the window already open at General, does the item bring it to "Network and place" and not open a second window?
-2. **The section:** the three choices and the switch are readable; under Allow the switch is on and greyed, under Never off and greyed (change the choice and back to Ask first, which is the default; Allow alone sends a request, so skip it).
-3. **Words:** do the lines next to the switch say what leaves (the place rounded, the IP address, up to 90 days at the provider)? They are the consent text until V8b's dialog.
-4. **Privacy and About:** the table has the weather row, the credits name Open-Meteo, and "Open open-meteo.com" opens the browser on that address.
-5. **The About window** (added after the review, head `bbac856`): it has a new paragraph about Open-Meteo. Is the whole window on screen, and does no paragraph end with a single word on a line of its own with the Mac font?
-Answer as `Re W-135` with PASS, FAIL or SKIPPED per point.
+**Reply** as `Re W-139`: the commit, then PASS, FAIL or SKIPPED for A1 to C1, with a line on what you saw for each FAIL. A FAIL is fixed in a PR of its own.
 
 ### W-113: review PR 136 (`settings-window`): V5, the Settings window (stacked on PR 135; its base is `error-report`)
 
@@ -121,6 +109,7 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 
 ## Closed
 
+- W-135 to W-138 (the Mac look at V8 and the Settings layout): not run; replaced by W-139 on 2026-12-03 (some steps were outdated or wrong).
 - W-133 (review PR 157, V7c, the connector): PASS at `8bd7312`, merged 2026-12-01. Left for V8 or later (the Mac's optional point): a wake chain left waiting when the scene changes keeps `wakeChain` true; clear it in `evaluate` when nothing is usable.
 - W-134 (review PR 158, V7d, the snow cover from the log): PASS at `bf33f97`, merged 2026-12-01 (seed limit 3 hours, release notes of V8 say the first log changes the ground at once).
 - W-132 (review PR 156, V7b, the schedule and the disk cache): PASS at `3796444`, merged 2026-11-30. Open for V7c: the resume retries must not count as `failures`; `offsetMs: null` for "none picked yet" together with the first pick.
@@ -252,4 +241,4 @@ A toggle, on by default; its base is PR 149's branch, so `gh pr diff 150` shows 
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-138 (M ids are the Mac's).
+Highest ids used: W-139 (M ids are the Mac's).
