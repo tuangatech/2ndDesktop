@@ -28,7 +28,7 @@ document.getElementById('copy').addEventListener('click', async () => {
 document.getElementById('issue').addEventListener('click', async () => {
   say((await api.openIssue(what.value))
     ? 'Your browser opened a form. The report is on your clipboard: paste it into the Report field.'
-    : 'Could not open the browser. Use "Copy report" and paste it into a new issue.');
+    : 'Could not open the browser. Use “Copy report” and paste it into a new issue.');
 });
 const address = document.getElementById('address');
 if (address) address.addEventListener('click', async () => {

@@ -350,8 +350,8 @@ function scene() {
       class: 'muted',
       text:
         tryIt.length > 0
-          ? 'Not saved. Back when the app starts, or with "Reset to defaults" (the options) and "Stop trying" (the world).'
-          : 'Not saved. Back when the app starts, or with "Stop trying".',
+          ? 'Not saved. Back when the app starts, or with “Reset to defaults” (the options) and “Stop trying” (the world).'
+          : 'Not saved. Back when the app starts, or with “Stop trying”.',
     });
     const world = state.world.available ? worldTryIt() : [];
     nodes.push(group('Try it', note, ...tryIt.map(optionControl), ...world));
@@ -404,7 +404,7 @@ function network() {
       'Use live weather',
       el('span', {
         class: 'muted hint',
-        text: `Once an hour, while the computer is awake and a scene that shows the weather is the selected one (also when it is covered or paused), the app asks Open-Meteo for the weather of your place: the place rounded to about 11 km, nothing else. Open-Meteo also sees your IP address, and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.${why ? ' ' + why : ''}`,
+        text: `Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your place, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.${why ? ' ' + why : ''}`,
       }),
     ),
   );
@@ -420,9 +420,13 @@ function network() {
 // drawn again while typing, so the box keeps its text and the keyboard.
 function placeRows(view) {
   const where = [
-    el('p', {
-      text: `The weather and the season are for ${view.place}${view.placeSaved ? '' : ' (the default)'}.`,
-    }),
+    el(
+      'p',
+      {},
+      'The weather and the season are for ',
+      el('strong', { text: view.place }),
+      `${view.placeSaved ? '' : ' (the default)'}.`,
+    ),
   ];
   const rows = [where];
   // The note is about the choice just made: once live weather is on again it is done with, also if it is turned off later.
@@ -467,6 +471,8 @@ function placeRows(view) {
         city.results = answer.results;
         city.line = cityLine(answer);
         draw();
+        // The answer can land under the bottom of the window.
+        (city.results.length > 0 ? found : line).scrollIntoView({ block: 'nearest' });
       }, SEARCH_AFTER_MS);
     });
     draw();
@@ -630,7 +636,7 @@ function about() {
       'For a problem',
       el('p', {
         class: 'muted',
-        text: '"Copy diagnostics" puts a short text about this computer and the app on the clipboard, for you to paste where you like. "Send error report..." shows what would be shared and lets you decide.',
+        text: '“Copy diagnostics” puts a short text about this computer and the app on the clipboard, for you to paste where you like. “Send error report...” shows what would be shared and lets you decide.',
       }),
       [el('div', { class: 'actions' }, copy, report), ...said],
     ),

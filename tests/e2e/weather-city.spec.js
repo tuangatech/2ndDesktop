@@ -73,7 +73,12 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     await box.fill('Os');
     await page.waitForTimeout(600);
     expect(searches(stub)).toHaveLength(0); // two letters are not searched
+    // A low window, with the box at its bottom edge: the results would arrive out of sight.
+    await page.setViewportSize({ width: 700, height: 360 });
+    await box.evaluate((node) => node.scrollIntoView({ block: 'end' }));
     await box.fill('Oslo');
+    await expect(page.locator('.city-results button').last()).toBeInViewport({ ratio: 0.9 });
+    await expect(box).toBeFocused();
     // The two towns of the stub's answer; the airport is not offered.
     await expect(page.locator('.city-results button')).toHaveText([
       'Oslo, Eastland, Testland',
@@ -83,6 +88,7 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
 
     await page.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
     await expect(page.getByText('The weather and the season are for Oslo, Westland')).toBeVisible();
+    await expect(page.locator('#content strong')).toHaveText('Oslo, Westland, Testland');
     expect(saved(ctx).place).toEqual({
       name: 'Oslo, Westland, Testland',
       latitude: -33.9,

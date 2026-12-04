@@ -56,15 +56,19 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
     const page = await openSettings(farm.run);
     await page.locator('[data-key="section-network"]').click();
     await expect(page.locator('h1')).toHaveText('Network and place');
+    // The chosen section in the dark theme: dark words on the light blue (white is 2.6 to 1).
+    await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
+    await expect(page.locator('[data-key="section-network"]')).toHaveCSS(
+      'color',
+      'rgb(30, 30, 30)',
+    );
     await expect(page.locator('[data-key="network-ask"]')).toBeChecked();
     await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
     await expect(page.getByText('The scene shows simulated weather.')).toBeVisible();
     // The words of what leaves the computer are next to the switch.
     await expect(page.getByText(/rounded to about 11 km/).first()).toBeVisible();
     await expect(page.getByText(/sees your IP address/).first()).toBeVisible();
-    await expect(
-      page.getByText(/selected one \(also when it is covered or paused\)/),
-    ).toBeVisible();
+    await expect(page.getByText(/while a scene that shows the weather is chosen/)).toBeVisible();
     // The window is already open: asking for it again at another section makes no second window.
     await page.locator('[data-key="section-general"]').click();
     await expect(page.locator('h1')).toHaveText('General');

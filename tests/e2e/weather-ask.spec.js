@@ -79,12 +79,18 @@ test('a town picked in the dialog is saved with the yes, only when the button is
     await expect(page.locator('#allow')).toBeDisabled();
     await page.locator('#city').fill('');
     await expect(page.locator('#allow')).toBeEnabled();
+    // A low window, with the box at its bottom edge: the results would arrive out of sight.
+    await page.setViewportSize({ width: 480, height: 300 });
+    await page.locator('#city').evaluate((node) => node.scrollIntoView({ block: 'end' }));
     await page.locator('#city').fill('Oslo');
+    await expect(page.locator('#results button').last()).toBeInViewport({ ratio: 0.9 });
+    await expect(page.locator('#city')).toBeFocused();
     await expect(page.locator('#allow')).toBeDisabled();
     await page.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
     await expect(page.locator('#allow')).toBeEnabled();
     expect(searches(stub)).toHaveLength(1);
     await expect(page.locator('#place')).toHaveText(/for Oslo, Westland, Testland\.$/);
+    await expect(page.locator('#place strong')).toHaveText('Oslo, Westland, Testland');
     await expect(page.locator('#city')).toHaveValue('');
     expect(saved(ctx).consent).toBeUndefined();
     expect(saved(ctx)).not.toHaveProperty('place');

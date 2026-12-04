@@ -32,8 +32,13 @@ function dropSearch() {
 
 function draw(state) {
   if (!state) return;
-  byId('place').textContent =
-    `Weather for ${state.place}${state.isDefault ? ' (the default)' : ''}.`;
+  const place = document.createElement('strong');
+  place.textContent = state.place;
+  byId('place').replaceChildren(
+    'Weather for ',
+    place,
+    `${state.isDefault ? ' (the default)' : ''}.`,
+  );
   byId('searching').hidden = state.never;
   byId('never').hidden = !state.never;
   never = state.never;
@@ -68,6 +73,8 @@ input.addEventListener('input', () => {
     if (mine !== searchNumber || !answer || answer.status === 'stale') return;
     line.textContent = cityLine(answer);
     showResults(answer.results);
+    // The answer can land under the bottom of the window.
+    (answer.results.length > 0 ? results : line).scrollIntoView({ block: 'nearest' });
   }, SEARCH_AFTER_MS);
 });
 byId('cancel').addEventListener('click', () => api.close());

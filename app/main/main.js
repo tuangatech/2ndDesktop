@@ -612,7 +612,7 @@ function showAbout() {
     '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no telemetry.',
     'Open source (MIT license). The font is Nunito (SIL Open Font License). The art is original, drawn with an AI tool, and the sounds are made for this app.',
     'Weather data by Open-Meteo.com (open-meteo.com, CC BY 4.0), interpolated by 2ndDesktop. Only with live weather on: your place, rounded to about 11 km, is sent to Open-Meteo once an hour, and it sees your IP address. The city search sends what you type to Open-Meteo; its place names are from GeoNames (geonames.org, CC BY 4.0).',
-    'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. "Tell me about updates" in Settings turns it off.',
+    'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. “Tell me about updates” in Settings turns it off.',
     `Your saved progress stays on this computer, in: ${displayPath(path.join(userData, 'records'), {
       platform: process.platform,
       home: os.homedir(),
