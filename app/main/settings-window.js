@@ -36,17 +36,17 @@ export const LEAVES = Object.freeze([
   {
     what: 'The letters you type in the city box',
     to: 'the weather provider’s city search (Open-Meteo)',
-    when: 'while you type: in the dialog "Use live weather", also before you say yes there; in Network and place only if you turned live weather on or set the network to Allow. Never when the network is set to Never',
+    when: 'while you type: in the dialog “Use live weather”, also before you say yes there; in Network and place only if you turned live weather on or set the network to Allow. Never when the network is set to Never',
   },
   {
     what: 'A request for the newest version number',
     to: 'this project’s download page (GitHub Pages)',
-    when: 'once a day and on "Check now"; "Tell me about updates" turns the daily one off. Only the version number is read',
+    when: 'once a day and on “Check now”; “Tell me about updates” turns the daily one off. Only the version number is read',
   },
   {
     what: 'An error report',
     to: 'GitHub (a public issue) or the project’s mailbox',
-    when: 'only when you press a button in "Send error report..." and then send it yourself; the window shows the text first',
+    when: 'only when you press a button in “Send error report...” and then send it yourself; the window shows the text first',
   },
 ]);
 

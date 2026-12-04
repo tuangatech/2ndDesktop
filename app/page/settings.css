@@ -103,7 +103,8 @@ button.action.primary {
   color: #fff;
 }
 /* White on the light blue of the dark theme is hard to read (2.6 to 1). */
-:root[data-theme='dark'] button.action.primary {
+:root[data-theme='dark'] button.action.primary,
+:root[data-theme='dark'] nav button[aria-current='page'] {
   color: var(--bg);
 }
 button.action:disabled {
