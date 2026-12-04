@@ -74,32 +74,36 @@ test('a change in the tray shows in the open window', async () => {
   }
 });
 
-test('a second request focuses the one window, and Escape closes it', async () => {
-  // Active on purpose: focusing is what this test is about, which a quiet run (the default on the owner's machine) skips.
-  const run = await launch({ env: { DESKTOP2_TEST_QUIET: '0' } });
-  try {
-    const page = await openSettings(run);
-    await run.app.evaluate(() => globalThis.__desktop2Test.settings());
-    await run.app.evaluate(() => globalThis.__desktop2Test.settings());
-    expect(await settingsWindows(run)).toBe(1);
+test(
+  'a second request focuses the one window, and Escape closes it',
+  { tag: '@alone' },
+  async () => {
+    // Active on purpose: focusing is what this test is about, which a quiet run (the default on the owner's machine) skips.
+    const run = await launch({ env: { DESKTOP2_TEST_QUIET: '0' } });
+    try {
+      const page = await openSettings(run);
+      await run.app.evaluate(() => globalThis.__desktop2Test.settings());
+      await run.app.evaluate(() => globalThis.__desktop2Test.settings());
+      expect(await settingsWindows(run)).toBe(1);
 
-    const closed = page.waitForEvent('close');
-    await run.app.evaluate(({ BrowserWindow }) => {
-      const win = BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Settings');
-      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
-    });
-    await closed;
-    await expect.poll(() => settingsWindows(run)).toBe(0);
+      const closed = page.waitForEvent('close');
+      await run.app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Settings');
+        win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+      });
+      await closed;
+      await expect.poll(() => settingsWindows(run)).toBe(0);
 
-    // It is made again on the next request (and nothing is kept while it is shut).
-    const again = run.app.waitForEvent('window');
-    await run.app.evaluate(() => globalThis.__desktop2Test.settings());
-    await again;
-    expect(await settingsWindows(run)).toBe(1);
-  } finally {
-    await run.close();
-  }
-});
+      // It is made again on the next request (and nothing is kept while it is shut).
+      const again = run.app.waitForEvent('window');
+      await run.app.evaluate(() => globalThis.__desktop2Test.settings());
+      await again;
+      expect(await settingsWindows(run)).toBe(1);
+    } finally {
+      await run.close();
+    }
+  },
+);
 
 test('the sections: Updates checks now, Privacy and About lists what leaves and copies diagnostics', async () => {
   const server = http.createServer((_request, response) => response.end('version: 9.9.9\n'));

@@ -37,7 +37,7 @@ async function recovered(app, oldPid) {
   await expect.poll(() => pageReady(app), { timeout: 20_000 }).toBe(true);
 }
 
-test('a killed renderer is replaced: the page is loaded again', async () => {
+test('a killed renderer is replaced: the page is loaded again', { tag: '@alone' }, async () => {
   const run = await launch({ env });
   try {
     const old = await tabPid(run.app);
@@ -50,7 +50,7 @@ test('a killed renderer is replaced: the page is loaded again', async () => {
   }
 });
 
-test('a page stuck in a loop is found and replaced', async () => {
+test('a page stuck in a loop is found and replaced', { tag: '@alone' }, async () => {
   const run = await launch({ env });
   try {
     const old = await tabPid(run.app);
@@ -67,7 +67,7 @@ test('a page stuck in a loop is found and replaced', async () => {
   }
 });
 
-test('a scene that dies three times gives way to the bundled one', async () => {
+test('a scene that dies three times gives way to the bundled one', { tag: '@alone' }, async () => {
   const dir = makeDataDir();
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'farmhouse' }));
   const run = await launch({ dataDir: dir, env });

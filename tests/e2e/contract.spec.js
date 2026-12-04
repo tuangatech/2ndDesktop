@@ -245,7 +245,7 @@ const percentile = (values, p) => {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 };
 
-test.describe('the scene contract', () => {
+test.describe('the scene contract', { tag: '@alone' }, () => {
   test('there are scenes to check', () => {
     expect(scenes.map((scene) => scene.id)).toEqual(expect.arrayContaining(['empty', 'fishtank']));
   });

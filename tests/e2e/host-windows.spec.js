@@ -11,48 +11,52 @@ const aboutWindows = (run) =>
       BrowserWindow.getAllWindows().filter((w) => w.getTitle().startsWith('About')).length,
   );
 
-test('About opens one window, a second request brings it forward, and Escape closes it', async () => {
-  // Active on purpose: bringing a window forward is the focus path, which a quiet run (the default on the owner's machine) skips.
-  const run = await launch({ env: { DESKTOP2_TEST_QUIET: '0' } });
-  try {
-    const opened = run.app.waitForEvent('window');
-    await run.app.evaluate(() => globalThis.__desktop2Test.about());
-    const about = await opened;
-    await about.waitForLoadState('domcontentloaded');
-    await expect(about.locator('h1')).toHaveText('2ndDesktop');
-    // The credit of the weather data (CC BY 4.0) and what live weather sends are said here too (docs/platform/02 section 11).
-    await expect(about.locator('body')).toContainText('Weather data by Open-Meteo.com');
-    await expect(about.locator('body')).toContainText('rounded to about 11 km');
-    await expect
-      .poll(() =>
-        run.app.evaluate(({ BrowserWindow }) =>
-          BrowserWindow.getAllWindows().some(
-            (w) => w.getTitle().startsWith('About') && w.isVisible(),
+test(
+  'About opens one window, a second request brings it forward, and Escape closes it',
+  { tag: '@alone' },
+  async () => {
+    // Active on purpose: bringing a window forward is the focus path, which a quiet run (the default on the owner's machine) skips.
+    const run = await launch({ env: { DESKTOP2_TEST_QUIET: '0' } });
+    try {
+      const opened = run.app.waitForEvent('window');
+      await run.app.evaluate(() => globalThis.__desktop2Test.about());
+      const about = await opened;
+      await about.waitForLoadState('domcontentloaded');
+      await expect(about.locator('h1')).toHaveText('2ndDesktop');
+      // The credit of the weather data (CC BY 4.0) and what live weather sends are said here too (docs/platform/02 section 11).
+      await expect(about.locator('body')).toContainText('Weather data by Open-Meteo.com');
+      await expect(about.locator('body')).toContainText('rounded to about 11 km');
+      await expect
+        .poll(() =>
+          run.app.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows().some(
+              (w) => w.getTitle().startsWith('About') && w.isVisible(),
+            ),
           ),
-        ),
-      )
-      .toBe(true);
+        )
+        .toBe(true);
 
-    await run.app.evaluate(() => globalThis.__desktop2Test.about());
-    await run.app.evaluate(() => globalThis.__desktop2Test.about());
-    expect(await aboutWindows(run)).toBe(1);
+      await run.app.evaluate(() => globalThis.__desktop2Test.about());
+      await run.app.evaluate(() => globalThis.__desktop2Test.about());
+      expect(await aboutWindows(run)).toBe(1);
 
-    const closed = about.waitForEvent('close');
-    // Playwright's own key press goes round Electron's input hook, so the key is sent from the main process.
-    await run.app.evaluate(({ BrowserWindow }) => {
-      const win = BrowserWindow.getAllWindows().find((w) => w.getTitle().startsWith('About'));
-      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
-    });
-    await closed;
-    // A slow CI runner needs longer than the default 5 seconds for the window to be gone (PR 135, 2026-11-30).
-    await expect.poll(() => aboutWindows(run), { timeout: 20_000 }).toBe(0);
+      const closed = about.waitForEvent('close');
+      // Playwright's own key press goes round Electron's input hook, so the key is sent from the main process.
+      await run.app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find((w) => w.getTitle().startsWith('About'));
+        win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+      });
+      await closed;
+      // A slow CI runner needs longer than the default 5 seconds for the window to be gone (PR 135, 2026-11-30).
+      await expect.poll(() => aboutWindows(run), { timeout: 20_000 }).toBe(0);
 
-    // After it was closed, a new request makes a new window.
-    const again = run.app.waitForEvent('window');
-    await run.app.evaluate(() => globalThis.__desktop2Test.about());
-    await again;
-    expect(await aboutWindows(run)).toBe(1);
-  } finally {
-    await run.close();
-  }
-});
+      // After it was closed, a new request makes a new window.
+      const again = run.app.waitForEvent('window');
+      await run.app.evaluate(() => globalThis.__desktop2Test.about());
+      await again;
+      expect(await aboutWindows(run)).toBe(1);
+    } finally {
+      await run.close();
+    }
+  },
+);
