@@ -143,6 +143,9 @@ test('the open section says "live" when the first answer comes after the player 
   try {
     const page = await openSettings(ctx.run);
     await page.locator('[data-key="section-network"]').click();
+    // Saved "Never": nothing was asked of the provider, and the weather is simulated.
+    expect(stub.requests).toHaveLength(0);
+    expect(await source(ctx)).toBe('simulated');
     await page.locator('[data-key="network-ask"]').check();
     // Nothing else is touched: the main process tells the window when the answer is in.
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
@@ -169,19 +172,6 @@ test('"Use live weather" is saved as the player’s answer, and Allow shows it o
     await expect(live).toBeChecked();
     await expect(live).toBeDisabled();
     await expect(page.getByText(/On, because the network setting is Allow/)).toBeVisible();
-  } finally {
-    await finish(ctx);
-    await stub.close();
-  }
-});
-
-test('with "Never" saved, nothing is asked of the provider and the weather stays simulated', async () => {
-  const stub = await startWeatherStub();
-  const ctx = await start('farmhouse', { stub, settings: { network: 'never' } });
-  try {
-    await ctx.run.page.waitForTimeout(1500);
-    expect(stub.requests).toHaveLength(0);
-    expect(await source(ctx)).toBe('simulated');
   } finally {
     await finish(ctx);
     await stub.close();

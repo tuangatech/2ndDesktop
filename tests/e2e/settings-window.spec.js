@@ -235,6 +235,9 @@ test('the page can ask for nothing but its own few things', async () => {
     await page.evaluate(() => window.desktop2Settings.set('sound', 'no'));
     await page.evaluate(() => window.desktop2Settings.set('whenCovered', 'sometimes'));
     expect(savedSettings(run)).toEqual(before);
+    // A word of the choice "When the desktop is covered" is saved.
+    await page.evaluate(() => window.desktop2Settings.set('whenCovered', 'auto'));
+    await expect.poll(() => savedSettings(run).whenCovered).toBe('auto');
     // No request leaves the page.
     const blocked = await page.evaluate(() =>
       fetch('https://example.org/').then(
