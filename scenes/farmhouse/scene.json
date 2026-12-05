@@ -15,7 +15,7 @@
       "id": "seasons",
       "type": "choice",
       "label": "Seasons",
-      "description": "Calendar follows the real date at your place; Fast runs one month a day, with simulated weather.",
+      "description": "Calendar: the date at your place. Fast: simulated weather.",
       "values": [
         { "value": "calendar", "label": "Calendar" },
         { "value": "fast", "label": "Fast (a month a day)", "ownCalendar": true }

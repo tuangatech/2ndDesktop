@@ -346,10 +346,11 @@ function scene() {
   }
   if (rows.length > 0) nodes.push(panel(...rows));
   if (tryIt.length > 0 || state.world.available) {
+    // One line for a scene with only the world (the farm house): its section must fit the window at 100% display scale.
     const back =
       tryIt.length > 0
         ? 'Not saved. Back when the app starts, or with “Reset to defaults” (the options) and “Stop trying” (the world).'
-        : 'Not saved. Back when the app starts, or with “Stop trying”.';
+        : 'Not saved; “Stop trying” ends it.';
     const note = el('p', {
       class: 'muted',
       text: state.world.available ? `${back} The time of day does not change.` : back,
