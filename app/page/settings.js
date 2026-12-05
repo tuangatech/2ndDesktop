@@ -346,12 +346,14 @@ function scene() {
   }
   if (rows.length > 0) nodes.push(panel(...rows));
   if (tryIt.length > 0 || state.world.available) {
+    // One line for a scene with only the world (the farm house): its section must fit the window at 100% display scale.
+    const back =
+      tryIt.length > 0
+        ? 'Not saved. Back when the app starts, or with “Reset to defaults” (the options) and “Stop trying” (the world).'
+        : 'Not saved; “Stop trying” ends it.';
     const note = el('p', {
       class: 'muted',
-      text:
-        tryIt.length > 0
-          ? 'Not saved. Back when the app starts, or with “Reset to defaults” (the options) and “Stop trying” (the world).'
-          : 'Not saved. Back when the app starts, or with “Stop trying”.',
+      text: state.world.available ? `${back} The time of day does not change.` : back,
     });
     const world = state.world.available ? worldTryIt() : [];
     nodes.push(group('Try it', note, ...tryIt.map(optionControl), ...world));
@@ -408,7 +410,7 @@ function network() {
       }),
     ),
   );
-  const status = el('p', { class: 'status', role: 'status', text: STATE_TEXT[view.state] });
+  const status = el('p', { class: 'status', role: 'status', text: view.status });
   return [
     choiceGroup('Network', ...choices),
     group('Live weather', live, status),
@@ -527,15 +529,6 @@ async function changePlace(ask) {
   city.askAgain = hadYes && !state.network.liveWeather;
   render();
 }
-
-const STATE_TEXT = {
-  live: 'The scene shows live weather now.',
-  waiting:
-    'Live weather is on. No answer has come yet; the scene shows simulated weather until one does.',
-  simulated: 'The scene shows simulated weather.',
-  never: 'The scene shows simulated weather. Nothing is sent.',
-  other: 'The scene selected now does not show the weather, so nothing is asked for it.',
-};
 
 function updates() {
   const version = [el('p', { text: `You have version ${state.version}.` })];

@@ -50,7 +50,7 @@ import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
-import { createSceneOptionState } from './scene-options.js';
+import { createSceneOptionState, ownCalendarOf } from './scene-options.js';
 import { createWorldPreviewState } from './world-preview.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
@@ -59,7 +59,7 @@ import { createAskDialog } from './weather/ask.js';
 import { createCitySearch } from './weather/geocode.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
-import { clockZone, networkView, weatherAllowed, weatherState } from './weather/allowance.js';
+import { clockZone, networkView, shownWeather, weatherAllowed } from './weather/allowance.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -893,12 +893,14 @@ const activateScene = (id) => {
   weather.poke();
   return done;
 };
-/** What a scene that reads the weather shows: live (a table from the provider), waiting for one, simulated, or off by "Never". */
-const weatherNow = () =>
-  weatherState(settingsStore.get(), {
-    stub: weatherStub !== null,
-    live: weather.rows() !== null,
-  });
+/** What decides the words about the weather of a scene: the table, "Try it" and a calendar of the scene's own. */
+const weatherInputs = (scene) => ({
+  stub: weatherStub !== null,
+  live: weather.rows() !== null,
+  preview: worldPreview.get(),
+  calendar: ownCalendarOf(manifestOf(scene)?.options, sceneOptions.values(scene)),
+  locale: app.getLocale(),
+});
 /** The network setting changed in the Settings window: saved, the connector looks again, the tray and the window follow. */
 function setNetwork(word) {
   if (!settingsStore.setChoices({ network: word })) return;
@@ -933,8 +935,7 @@ function settingsState() {
     ),
     world: worldView(readsWorld(scene), worldPreview.get()),
     network: networkView(settingsStore.get(), {
-      stub: weatherStub !== null,
-      live: weather.rows() !== null,
+      ...weatherInputs(scene),
       shows: hasWeatherGrant(manifestOf(scene)),
     }),
     mode: controller?.getMode(),
@@ -1231,7 +1232,7 @@ const menuSettings = () => ({
   updateVersion: updates.available(),
   // Only for a scene that reads the weather: what it shows now, or the item that asks for the live weather.
   weather: hasWeatherGrant(manifestOf(chosenScene()))
-    ? { state: weatherNow(), place: placeOf(settingsStore.get()).name }
+    ? shownWeather(settingsStore.get(), weatherInputs(chosenScene()))
     : null,
 });
 const menuHandlers = () => ({

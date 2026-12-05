@@ -139,7 +139,7 @@ export function sceneSwitchItems(settings, handlers) {
 /**
  * @param {ReturnType<typeof sanitizeSceneMenu>} sceneMenu  what the scene reported when the menu opened, or null
  * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof sceneSwitchItems>[0] & {mode: 'desktop'|'window',
- *          weather?: {state: 'live'|'waiting'|'simulated'|'never', place: string}|null}} settings  `weather`: only for a scene that reads it
+ *          weather?: ReturnType<typeof import('./weather/allowance.js').shownWeather>|null}} settings  `weather`: only for a scene that reads it
  * @param {string|null} note  a one-line note, for example the desktop fallback message
  * @param {Parameters<typeof settingsItems>[1] & Parameters<typeof sceneSwitchItems>[1] & {action: (id: string) => void,
  *          setMode: (mode: string) => void, quit: () => void}} handlers
@@ -157,11 +157,7 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
   }
   // A scene that reads the weather: what it shows (live or simulated), or the item that asks for the live weather (V8).
   if (settings.weather) {
-    items.push(
-      ...weatherMenuItems(settings.weather.state, settings.weather.place, () =>
-        handlers.useLiveWeather?.(),
-      ),
-    );
+    items.push(...weatherMenuItems(settings.weather, () => handlers.useLiveWeather?.()));
   }
   const switchItems = sceneSwitchItems(settings, handlers);
   items.push(

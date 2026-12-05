@@ -114,7 +114,13 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
           (await globalThis.__desktop2Test.menuTemplate()).map((item) => item.label).join('|'),
         ),
       )
-      .toContain('Live weather for Oslo, Westland, Testland');
+      .toMatch(/Live weather for Oslo, \d{1,2}[:.]\d{2}[^|]* there/);
+    // The status line says the same: the city, its time, and how far that is from this computer's.
+    await expect(
+      page.getByText(
+        /^The scene shows the live weather and the time in Oslo \(.+ (ahead of|behind) this computer\)\.$/,
+      ),
+    ).toBeVisible();
 
     // The scene's clock is the city's own while live weather is on (the stub counts as the yes).
     await expect.poll(() => sceneZone(ctx)).toBe('Australia/Sydney');
