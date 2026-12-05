@@ -793,7 +793,7 @@ const readsWorld = (id) =>
   Boolean(sceneList.find((item) => item.id === id)?.capabilities?.data?.includes?.('weather@1'));
 
 // The weather connector (v0.3, V7c; docs/platform/02 section 11). It asks the provider only while the active scene declares
-// `weather@1` and a coarse place in its manifest, the player allowed it (the network setting and "Use live weather", V8:
+// `weather@1` and a coarse place in its manifest, the player allowed it ("Use live weather", DEC-107:
 // app/main/weather/allowance.js) and there is a place. A real run asks for nothing until the player has said yes. A development
 // or test run can point it at a stub server with DESKTOP2_WEATHER_URL (an installed release removes that variable, dev-switches.js),
 // which counts as the consent for that run (not against a saved no). The place is the saved city, or the default one.

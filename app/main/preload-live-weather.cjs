@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('desktop2LiveWeather', {
   // The yes. True when it is saved (the window then closes).
   allow: () => ipcRenderer.invoke('live-weather:allow'),
   close: () => ipcRenderer.send('live-weather:close'),
-  // The network setting was changed in the Settings window while this one is open.
+  // The switch "Use live weather" or the saved city changed while this window is open.
   onState: (callback) => {
     ipcRenderer.on('live-weather:changed', (_event, state) => callback(state));
   },
