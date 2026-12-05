@@ -116,6 +116,27 @@ test('Never stops the live weather at once and sends nothing; Ask first brings t
     await page.locator('[data-key="section-network"]').click();
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
 
+    // "Seasons: Fast" and a pin of "Try it" replace the live weather, and both lines say so (M-29). The open section is told
+    // of each change of a pin.
+    const scene = (call, ...args) =>
+      ctx.run.app.evaluate(
+        (_, [name, list]) => globalThis.__desktop2Test[name](...list),
+        [call, args],
+      );
+    await scene('changeSceneOption', 'seasons', 'fast');
+    expect(await trayLabels(ctx)).toContain('Simulated weather (Seasons is Fast)');
+    await scene('changeWorldPreview', { kind: 'snow' });
+    expect(await trayLabels(ctx)).toContain('Trying snow');
+    await expect(page.getByText(/^You are trying snow in This scene\./)).toBeVisible();
+    await scene('changeWorldPreview', null);
+    await expect(
+      page.getByText('Seasons is Fast in This scene, so it shows simulated weather.'),
+    ).toBeVisible();
+    await scene('changeSceneOption', 'seasons', 'calendar');
+    await scene('changeWorldPreview', { kind: 'rain' });
+    await scene('changeWorldPreview', null);
+    await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
+
     await page.locator('[data-key="network-never"]').check();
     await expect.poll(() => saved(ctx).network).toBe('never');
     await expect.poll(() => source(ctx)).toBe('simulated');

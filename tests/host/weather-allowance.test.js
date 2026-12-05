@@ -3,6 +3,7 @@ import {
   NETWORK_CHOICES,
   networkOf,
   networkView,
+  shownWeather,
   weatherAllowed,
   weatherMenuItems,
   weatherState,
@@ -108,21 +109,117 @@ describe('the section "Network and place"', () => {
 describe('the tray lines for a scene that reads the weather', () => {
   it('offers "Use live weather..." while it is simulated, and calls back when chosen', () => {
     let asked = 0;
-    const items = weatherMenuItems('simulated', 'Atlanta, GA', () => (asked += 1));
+    const items = weatherMenuItems({ state: 'simulated' }, () => (asked += 1));
     expect(items.map((i) => i.label)).toEqual(['Use live weather...']);
     items[0].click();
     expect(asked).toBe(1);
   });
 
   it('says what is shown, in a line that is not a button, and not longer than a menu line', () => {
-    expect(weatherMenuItems('live', 'Atlanta, GA')).toEqual([
+    const line = (place) => weatherMenuItems({ state: 'live', place });
+    expect(line('Atlanta, GA')).toEqual([
       { label: 'Live weather for Atlanta, GA', enabled: false },
     ]);
     for (const state of ['waiting', 'never']) {
-      const [item] = weatherMenuItems(state, 'Atlanta, GA');
+      const [item] = weatherMenuItems({ state, place: 'Atlanta, GA' });
       expect(item.enabled).toBe(false);
       expect(item.label.length).toBeLessThanOrEqual(60);
     }
-    expect(weatherMenuItems('live', 'x'.repeat(100))[0].label).toHaveLength(60);
+    expect(line('x'.repeat(100))[0].label).toHaveLength(60);
+  });
+});
+
+// M-29: the words say what the scene shows, not only whether a table exists (DEC-105, DEC-106).
+describe('what the scene shows, in words', () => {
+  const london = {
+    consent: { weather: true },
+    place: {
+      name: 'London, England, United Kingdom',
+      latitude: 51.5,
+      longitude: -0.1,
+      zone: 'Europe/London',
+    },
+  };
+  const noon = Date.UTC(2026, 11, 4, 19, 0); // 19:00 in London, 14:00 in New York
+  const now = { live: true, ms: noon, computerZone: 'America/New_York', locale: 'en-US' };
+  // Newer ICU writes a narrow no-break space before PM.
+  const plain = (text) => text.replace(/\s/g, ' ');
+  const words = (settings, more = {}) => {
+    const inputs = { ...now, ...more };
+    const view = networkView(settings, inputs);
+    const [item] = weatherMenuItems(shownWeather(settings, inputs));
+    return { state: view.state, status: plain(view.status), tray: plain(item.label) };
+  };
+
+  it('names the city, its time and how far it is, while the live weather is shown', () => {
+    expect(words(london)).toEqual({
+      state: 'live',
+      status:
+        'The scene shows the live weather and the time in London (7:00 PM, 5 hours ahead of this computer).',
+      tray: 'Live weather for London, 7:00 PM there',
+    });
+    const status = (computerZone) => words(london, { computerZone }).status;
+    expect(status('Asia/Kolkata')).toContain('(7:00 PM, 5 hours 30 minutes behind this computer)');
+    expect(status('Europe/Berlin')).toContain('(7:00 PM, 1 hour behind this computer)');
+    expect(status('Asia/Kathmandu')).toContain('5 hours 45 minutes behind');
+  });
+
+  it('writes the time the way of the locale', () => {
+    expect(words(london, { locale: 'de-DE' }).tray).toBe('Live weather for London, 19:00 there');
+  });
+
+  it('leaves the bracket out when both clocks show the same time', () => {
+    expect(words(london, { computerZone: 'Europe/Lisbon' })).toEqual({
+      state: 'live',
+      status: 'The scene shows the live weather and the time in London.',
+      tray: 'Live weather for London, England, United Kingdom',
+    });
+  });
+
+  it('says nothing about the time for the default place or a city saved without a zone', () => {
+    const { zone, ...place } = london.place;
+    expect(zone).toBe('Europe/London');
+    for (const settings of [{ consent: { weather: true } }, { ...london, place }]) {
+      expect(words(settings).status).toBe('The scene shows live weather now.');
+      expect(words(settings).tray).toMatch(/^Live weather for (Atlanta, GA|London, England)/);
+    }
+  });
+
+  it('says Fast when the scene runs a calendar of its own, with or without an answer', () => {
+    const calendar = { label: 'Seasons', value: 'Fast' };
+    for (const live of [true, false]) {
+      expect(words(london, { calendar, live })).toEqual({
+        state: 'fast',
+        status: 'Seasons is Fast in This scene, so it shows simulated weather.',
+        tray: 'Simulated weather (Seasons is Fast)',
+      });
+    }
+  });
+
+  it('says what "Try it" pins, which comes before Fast', () => {
+    expect(words(london, { preview: { kind: 'snow' } })).toEqual({
+      state: 'trying',
+      status: 'You are trying snow in This scene. Stop trying to see the live weather again.',
+      tray: 'Trying snow',
+    });
+    const preview = { season: 'winter', kind: 'storm', temperatureC: -5 };
+    expect(words(london, { preview }).tray).toBe('Trying winter, a storm, -5 °C');
+    expect(words(london, { preview: { temperatureC: 0 } }).tray).toBe('Trying 0 °C');
+    const calendar = { label: 'Seasons', value: 'Fast' };
+    expect(words(london, { preview: { kind: 'fog' }, calendar }).status).toBe(
+      'You are trying fog in This scene. Seasons is Fast too, so stopping shows simulated weather.',
+    );
+    expect(words(london, { preview: {} }).state).toBe('live');
+  });
+
+  it('keeps the words of Never and of no consent, whatever is tried', () => {
+    const preview = { kind: 'snow' };
+    expect(words({ ...london, network: 'never' }, { preview }).tray).toBe(
+      'Simulated weather (the network is set to Never)',
+    );
+    expect(words({ place: london.place }, { preview })).toMatchObject({
+      status: 'The scene shows simulated weather.',
+      tray: 'Use live weather...',
+    });
   });
 });
