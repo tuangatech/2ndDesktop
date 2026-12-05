@@ -147,25 +147,9 @@ describe('what the scene shows, in words', () => {
     }
   });
 
-  it('says what "Try it" pins, which comes before Fast', () => {
-    expect(words(london, { preview: { kind: 'snow' } })).toEqual({
-      state: 'trying',
-      status: 'You are trying snow in This scene. Stop trying to see the live weather again.',
-      tray: 'Trying snow',
-    });
-    const preview = { season: 'winter', kind: 'storm', temperatureC: -5 };
-    expect(words(london, { preview }).tray).toBe('Trying winter, a storm, -5 °C');
-    expect(words(london, { preview: { temperatureC: 0 } }).tray).toBe('Trying 0 °C');
+  it('keeps the words of no consent, whatever the calendar of the scene says', () => {
     const calendar = { label: 'Seasons', value: 'Fast' };
-    expect(words(london, { preview: { kind: 'fog' }, calendar }).status).toBe(
-      'You are trying fog in This scene. Seasons is Fast too, so stopping shows simulated weather.',
-    );
-    expect(words(london, { preview: {} }).state).toBe('live');
-  });
-
-  it('keeps the words of no consent, whatever is tried', () => {
-    const preview = { kind: 'snow' };
-    expect(words({ place: london.place }, { preview })).toMatchObject({
+    expect(words({ place: london.place }, { calendar })).toMatchObject({
       status: 'The scene shows simulated weather.',
       tray: 'Use live weather...',
     });

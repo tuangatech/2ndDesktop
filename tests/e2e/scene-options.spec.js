@@ -5,7 +5,7 @@ import { launch, makeDataDir } from './helpers.js';
 
 // The options of a scene (docs/platform/01 section 11.2, v0.3 V6): the host reads the list in `scene.json`, fills the
 // defaults, gives the scene `host.settings.options`, saves a change under `sceneOptions.<scene>.<option>` and tells the
-// scene with `onOption`. The empty scene declares one option of each type (and a session one and one that reloads) and
+// scene with `onOption`. The empty scene declares one option of each type (and one that reloads) and
 // remembers what it heard. The Settings window's section "This scene" asks the main process for the same changes through
 // the test hook `changeSceneOption` (the window itself is checked when that section is built).
 const DEFAULTS = {
@@ -14,7 +14,6 @@ const DEFAULTS = {
   count: 6,
   crowd: 8,
   greeting: '',
-  previewShade: 'off',
   layout: 'wide',
   mood: 'calm',
   title: '',
@@ -147,38 +146,19 @@ test.describe('the options of a scene', () => {
     }
   });
 
-  test('a session option reaches the scene, is not saved, and is at its default at the next start', async () => {
-    const ctx = await start();
-    try {
-      expect(await change(ctx.run, 'previewShade', 'dusk')).toBe(true);
-      await expect.poll(() => heardOf(ctx.run)).toEqual([['previewShade', 'dusk']]);
-      expect((await optionsOf(ctx.run)).previewShade).toBe('off'); // the scene read its set once, in create()
-      expect(JSON.parse(fs.readFileSync(ctx.file, 'utf8')).sceneOptions).toBeUndefined();
-      await ctx.run.close();
-      const again = await launch({ dataDir: ctx.dir });
-      try {
-        expect((await optionsOf(again)).previewShade).toBe('off');
-      } finally {
-        await again.app.close();
-      }
-    } finally {
-      fs.rmSync(ctx.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    }
-  });
-
   test('"Reset to defaults" returns every option, tells the scene, and forgets the saved values', async () => {
     const ctx = await start();
     try {
       await change(ctx.run, 'sparkle', false);
       await change(ctx.run, 'count', 12);
-      await change(ctx.run, 'previewShade', 'night');
+      await change(ctx.run, 'shade', 'night');
       await expect.poll(() => heardOf(ctx.run)).toHaveLength(3);
       expect(await reset(ctx.run)).toBe(true);
       await expect.poll(() => heardOf(ctx.run)).toHaveLength(6);
       const heard = await heardOf(ctx.run);
       expect(heard.slice(3).sort()).toEqual([
         ['count', 6],
-        ['previewShade', 'off'],
+        ['shade', 'day'],
         ['sparkle', true],
       ]);
       expect(JSON.parse(fs.readFileSync(ctx.file, 'utf8')).sceneOptions).toBeUndefined();

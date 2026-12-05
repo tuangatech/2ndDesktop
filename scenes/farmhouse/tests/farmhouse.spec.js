@@ -68,7 +68,7 @@ test.describe('the farm house scene', () => {
         'layer-weather',
         'layer-grade',
       ]);
-      // The previews of the season and the weather are the host's now ("Try it" in Settings), not tray items.
+      // The previews of the season and the weather are the host's (`host.world.preview`), not tray items.
       expect(info.menu.map((item) => item.id)).toEqual(['hay']);
       expect(info.menu[0]).toEqual({ id: 'hay', label: 'Scatter hay', enabled: true });
       // The line names where the weather comes from (the host's `host.world`): the test pins a time and a weather, so it is a preview.
@@ -259,14 +259,14 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('the Seasons option switches Fast mode, and Try it in Settings the season and the weather, through a dip; Fast mode is saved', async () => {
+  test('the Seasons option switches Fast mode, and a preview the season and the weather, through a dip; Fast mode is saved', async () => {
     const dir = farmhouseDir();
     let run;
     try {
       run = await launch({ dataDir: dir });
       // Runs the dip to its end by stepping the scene the way the host does. `item` is a tray item to choose, or null when the
-      // change comes from the host (the option "Seasons": the main process sends it and the page calls `onOption`; the
-      // world preview of "Try it": the page pins it and the scene sees it at its next update).
+      // change comes from the host (the option "Seasons": the main process sends it and the page calls `onOption`; a world
+      // preview: the scene sees it at its next update).
       const choose = (item, option) =>
         run.page.evaluate(
           async ({ item, wait }) => {
@@ -313,17 +313,8 @@ test.describe('the farm house scene', () => {
         .toBe('fast');
       const saved = JSON.parse(fs.readFileSync(recordOf(dir), 'utf8'));
       expect(typeof saved.fastStartedAt).toBe('number');
-      // What "Try it" does, through the main process as the Settings window does it; the page pins it a moment later.
       const pin = async (patch) => {
-        await run.app.evaluate(
-          (_electron, wanted) => globalThis.__desktop2Test.changeWorldPreview(wanted),
-          patch,
-        );
-        await expect
-          .poll(() =>
-            run.page.evaluate(() => JSON.stringify(window.__scene.host.world.preview.active)),
-          )
-          .toBe(JSON.stringify(patch));
+        await run.page.evaluate((wanted) => window.__scene.host.world.preview.set(wanted), patch);
         return choose(null, false);
       };
       const season = await pin({ season: 'spring' });

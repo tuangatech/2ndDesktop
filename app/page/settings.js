@@ -259,105 +259,25 @@ function optionControl(option) {
   return optionText(option);
 }
 
-// A menu of the "Try it" world group: "Live or simulated" (nothing pinned) first, then the choices; a change pins it at once.
-function worldMenu(key, label, field, choices, current) {
-  const select = el('select');
-  select.dataset.key = key;
-  select.append(
-    el('option', { value: '', text: 'Live or simulated', selected: current === null }),
-    ...choices.map(({ value, text }) =>
-      el('option', { value: String(value), text, selected: current === value }),
-    ),
-  );
-  select.addEventListener('change', async () => {
-    const raw = select.value;
-    const value = raw === '' ? null : field === 'temperatureC' ? Number(raw) : raw;
-    state = await api.setWorldPreview({ [field]: value });
-    render();
-  });
-  return el('label', { class: 'field' }, el('span', { text: label }), select);
-}
-
-const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
-
-// The season, the weather and the temperature a player may pin to see a scene in another time of the year (host.world.preview).
-function worldTryIt() {
-  const { world } = state;
-  const stop = el('button', {
-    class: 'action',
-    type: 'button',
-    text: 'Stop trying',
-    disabled: !world.active,
-  });
-  stop.dataset.key = 'world-clear';
-  stop.addEventListener('click', async () => {
-    state = await api.setWorldPreview(null);
-    render();
-  });
-  return [
-    worldMenu(
-      'world-season',
-      'Season',
-      'season',
-      world.seasons.map((value) => ({ value, text: capital(value) })),
-      world.season,
-    ),
-    worldMenu(
-      'world-kind',
-      'Weather',
-      'kind',
-      world.kinds.map((value) => ({ value, text: capital(value) })),
-      world.kind,
-    ),
-    worldMenu(
-      'world-temperature',
-      'Temperature',
-      'temperatureC',
-      world.temperatures.map((value) => ({ value, text: `${value} °C` })),
-      world.temperatureC,
-    ),
-    stop,
-  ];
-}
-
 function scene() {
   const { name, options } = state.scene;
   const nodes = name ? [el('p', { class: 'muted', text: name })] : [];
-  const tryIt = options.filter((item) => item.session);
-  if (options.length === 0 && !state.world.available) {
+  if (options.length === 0) {
     nodes.push(panel(el('p', { text: 'This scene has no options.' })));
     return nodes;
   }
-  const rows = options.filter((item) => !item.session).map(optionControl);
-  // "Reset to defaults" is above "Try it": it returns the scene's options (the session options of "Try it" too), and the world pins are ended by "Stop trying".
-  if (options.length > 0) {
-    const reset = el('button', {
-      class: 'action',
-      type: 'button',
-      text: 'Reset to defaults',
-      disabled: options.every((option) => option.atDefault),
-    });
-    reset.dataset.key = 'scene-reset';
-    reset.addEventListener('click', async () => {
-      state = await api.resetSceneOptions();
-      render();
-    });
-    rows.push(reset);
-  }
-  if (rows.length > 0) nodes.push(panel(...rows));
-  if (tryIt.length > 0 || state.world.available) {
-    // One line for a scene with only the world (the farm house): its section must fit the window at 100% display scale.
-    const back =
-      tryIt.length > 0
-        ? 'Not saved. Back when the app starts, or with “Reset to defaults” (the options) and “Stop trying” (the world).'
-        : 'Not saved; “Stop trying” ends it.';
-    const note = el('p', {
-      class: 'muted',
-      text: state.world.available ? `${back} The time of day does not change.` : back,
-    });
-    const world = state.world.available ? worldTryIt() : [];
-    nodes.push(group('Try it', note, ...tryIt.map(optionControl), ...world));
-  }
+  const reset = el('button', {
+    class: 'action',
+    type: 'button',
+    text: 'Reset to defaults',
+    disabled: options.every((option) => option.atDefault),
+  });
+  reset.dataset.key = 'scene-reset';
+  reset.addEventListener('click', async () => {
+    state = await api.resetSceneOptions();
+    render();
+  });
+  nodes.push(panel(...options.map(optionControl), reset));
   return nodes;
 }
 

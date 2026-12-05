@@ -6,7 +6,7 @@ import { launch, makeDataDir } from './helpers.js';
 // The section "This scene" of the Settings window (v0.3 V6, docs/platform/01 section 11.1 and 11.2): the host draws the
 // options of the running scene from its manifest, a change applies at once through the main process (which checks it),
 // a control that is not at its default has a mark, and "Reset to defaults" returns them. The empty scene declares one
-// option of each type, a session one (Try it) and one that reloads, and remembers what it heard.
+// option of each type and one that reloads, and remembers what it heard.
 async function start(extra = {}) {
   const dir = makeDataDir();
   fs.writeFileSync(
@@ -48,8 +48,6 @@ test('the section draws a control for every option of the scene, at its default'
     await expect(settings.getByText('A choice of a fixed list.')).toBeVisible();
     // Two options of the empty scene reload it (Layout and Title): each says so.
     await expect(settings.getByText('Changing this loads the scene again.')).toHaveCount(2);
-    await expect(settings.getByRole('heading', { name: 'Try it' })).toBeVisible();
-    await expect(key(ctx, 'opt-previewShade-off')).toBeChecked();
     await expect(marks(ctx)).toHaveCount(0);
     await expect(settings.getByRole('button', { name: 'Reset to defaults' })).toBeDisabled();
   } finally {
@@ -97,13 +95,13 @@ test('"Reset to defaults" returns every option, tells the scene and forgets the 
     const { settings } = ctx;
     await key(ctx, 'opt-sparkle').uncheck();
     await key(ctx, 'opt-count').fill('12');
-    await key(ctx, 'opt-previewShade-dusk').check();
+    await key(ctx, 'opt-shade-dusk').check();
     await expect.poll(() => heard(ctx).then((list) => list.length)).toBe(3);
     await settings.getByRole('button', { name: 'Reset to defaults' }).click();
     await expect(marks(ctx)).toHaveCount(0);
     await expect(key(ctx, 'opt-sparkle')).toBeChecked();
     await expect(key(ctx, 'opt-count')).toHaveValue('6');
-    await expect(key(ctx, 'opt-previewShade-off')).toBeChecked();
+    await expect(key(ctx, 'opt-shade-day')).toBeChecked();
     await expect.poll(() => heard(ctx).then((list) => list.length)).toBe(6);
     expect(saved(ctx)).toBeUndefined();
     await expect(settings.getByRole('button', { name: 'Reset to defaults' })).toBeDisabled();
@@ -214,18 +212,6 @@ test('a text that reloads the scene is sent when the box is left or Enter is pre
     await box.press('Enter');
     await expect.poll(() => saved(ctx)?.empty?.title, { timeout: 15_000 }).toBe('Half a word');
     await expect.poll(() => loads, { timeout: 15_000 }).toBe(1);
-  } finally {
-    await finish(ctx);
-  }
-});
-
-test('a Try it option reaches the scene and is not saved', async () => {
-  const ctx = await start();
-  try {
-    await key(ctx, 'opt-previewShade-night').check();
-    await expect.poll(() => heard(ctx)).toEqual([['previewShade', 'night']]);
-    await expect(marks(ctx)).toHaveCount(1);
-    expect(saved(ctx)).toBeUndefined();
   } finally {
     await finish(ctx);
   }

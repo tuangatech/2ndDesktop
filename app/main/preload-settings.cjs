@@ -11,8 +11,6 @@ contextBridge.exposeInMainWorld('desktop2Settings', {
   setSceneOption: (id, value) =>
     ipcRenderer.invoke('settings-window:scene-option', String(id), value),
   resetSceneOptions: () => ipcRenderer.invoke('settings-window:scene-reset'),
-  // The "Try it" world group: a patch of the season, the weather and the temperature, or null to let go of all of it.
-  setWorldPreview: (patch) => ipcRenderer.invoke('settings-window:world', patch),
   checkNow: () => ipcRenderer.invoke('settings-window:check'),
   openDownloadPage: () => ipcRenderer.send('settings-window:download'),
   openOpenMeteo: () => ipcRenderer.send('settings-window:open-meteo'),

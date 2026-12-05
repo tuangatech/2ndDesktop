@@ -43,14 +43,6 @@
       "default": ""
     },
     {
-      "id": "previewShade",
-      "type": "choice",
-      "label": "Preview shade",
-      "session": true,
-      "values": ["off", "dusk", "night"],
-      "default": "off"
-    },
-    {
       "id": "mood",
       "type": "choice",
       "label": "Mood",

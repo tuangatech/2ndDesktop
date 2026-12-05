@@ -1,7 +1,5 @@
-// What `host.world.preview` accepts (docs/platform/01 section 10.2, V6b): the season, the weather and the temperature a player
-// or the dev kit pins for the session, and, for the dev kit only, the place. Pure, so the world module and its tests share it. The main process holds the same
-// session value for the Settings window and has its own copy of these rules (`app/main/world-preview.js`: the page folder is
-// not part of the installed app), and `tests/host/world-preview.test.js` checks that the two agree.
+// What `host.world.preview` accepts (docs/platform/01 section 10.2, V6b): the season, the weather and the temperature the dev
+// kit or a test pins, and, for the dev kit only, the place. Not saved. Pure, so the world module and its tests share it.
 
 import { KINDS } from './weather.js';
 import { SEASONS, wrapDay } from './season.js';

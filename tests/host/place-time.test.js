@@ -121,7 +121,7 @@ describe('the clock of a chosen city', () => {
     expect(longitudeNoonShiftMinutes(-3.7, 60)).toBe(0);
   });
 
-  it('moves the date and the day of the world, and Fast and Try it leave the clock alone', () => {
+  it('moves the date and the day of the world, and Fast and a preview leave the clock alone', () => {
     const time = timeFor(LONDON, { placeZone: 'Europe/London' });
     const world = createWorld({
       clock: { now: () => EVENING },

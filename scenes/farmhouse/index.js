@@ -107,7 +107,7 @@ export default async function create(host) {
   let width = 1;
   let fit = coverFit(1, 1);
   let pointer = null;
-  // What the player pinned in Settings or the dev kit (`host.world.preview`: a season, a weather, a temperature) lasts for the
+  // What the dev kit or a test pins (`host.world.preview`: a season, a weather, a temperature) lasts for the
   // session and is never saved; the scene only notices a change of it, to dip into it (`watchPreview`).
   let previewSeen = host.world.preview.active;
   let hayStartedAt = null; // when "Scatter hay" was last used; lasts for the session, never saved
