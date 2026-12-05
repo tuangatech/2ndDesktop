@@ -149,13 +149,15 @@ export function sunPosition(dayOfYearValue, hour = 12) {
  * @param {{offsetMinutes: number, standardOffsetMinutes: number, own?: boolean}} zone  the clock's zone now and at standard
  *        time; `own`: it is the place's own zone
  * @param {number|null} [longitude]  degrees, east positive (the place); moves solar noon when the place is in the region (DEC-64)
+ * @param {number|null} [shownDay]  the day of the year the sun is worked out for when it is not the date's own (a simulated
+ *        world, DEC-108); the date still places noon on the clock
  * @returns {{noon: number, sunrise: number|null, sunset: number|null, dayLengthMinutes: number,
  *            polar: 'day'|'night'|null}}  epoch ms; sunrise and sunset are null in polar day or night
  */
-export function sunTimes(epochMs, latitude, zone, longitude = null) {
+export function sunTimes(epochMs, latitude, zone, longitude = null, shownDay = null) {
   const parts = localParts(epochMs, zone.offsetMinutes);
   const midnight = epochMs - parts.minuteOfDay * MINUTE; // local midnight, epoch ms
-  const { declination, equationOfTime } = sunPosition(parts.dayOfYear);
+  const { declination, equationOfTime } = sunPosition(shownDay ?? parts.dayOfYear);
   // Solar noon in standard time on the meridian of the zone: 12:00 minus the equation of time; the wall clock adds the
   // daylight saving hour when it is in force.
   const noonMinute =
@@ -241,7 +243,8 @@ function knownZone(name) {
  * @param {{clock: {now: () => number}, readZone?: () => string, latitude: () => number, longitude?: () => number}} options
  *        `readZone` gives the computer's IANA zone (Intl by default); it is read again at most once a minute of clock
  *        time, so a laptop that travels changes zone without a restart. `placeZone` is the chosen city's own zone while the
- *        clock follows it (DEC-105), else null; `isOwnPlace` says whether the place is still that city (the dev kit can move it)
+ *        clock follows it (DEC-105), else null; `isOwnPlace` says whether the place is still that city (the dev kit can move it);
+ *        `sunDay` gives the day of the year the sun is worked out for in a simulated world, or null: the date's own
  */
 export function createTime({
   clock,
@@ -250,6 +253,7 @@ export function createTime({
   isOwnPlace = () => true,
   latitude,
   longitude = () => null,
+  sunDay = () => null,
 }) {
   const fixed = knownZone(placeZone) ? placeZone : null;
   let zone = null;
@@ -270,12 +274,13 @@ export function createTime({
       own: fixed !== null && isOwnPlace(),
     };
   };
-  const sunOf = (ms) => sunTimes(ms, latitude(), offsets(ms), longitude());
   const sun = (ms) => {
     const zoneNow = offsets(ms);
     const midnight = ms - localParts(ms, zoneNow.offsetMinutes).minuteOfDay * MINUTE;
+    // The shown day of the moment asked for, also for a neighbouring day that `sunAround` looks at.
+    const shown = sunDay(ms);
     return sunAround(ms, midnight, (at) =>
-      at === ms ? sunTimes(ms, latitude(), zoneNow, longitude()) : sunOf(at),
+      sunTimes(at, latitude(), at === ms ? zoneNow : offsets(at), longitude(), shown),
     );
   };
   return {
