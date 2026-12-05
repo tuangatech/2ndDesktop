@@ -585,7 +585,7 @@ What `host` gives a scene, and nothing else: `host.app` (the PixiJS application 
 ### 8.5 Records and settings
 
 - One file per scene: `records/<scene-id>.json`, written by the host's store: atomic write, one backup, a corrupt file moved aside. Shape `{ "schemaVersion": 1, "savedAt": <epoch ms>, "state": { ... } }`. The scene owns `state` and provides `migrate`.
-- `settings.json` holds the host's settings: `activeScene`, display mode, always on top, launch at login, sound, `whenCovered`, network mode (ask, allow, never), place, per-scene options and consent. Secrets are not in it (document 2).
+- `settings.json` holds the host's settings: `activeScene`, display mode, always on top, launch at login, sound, `whenCovered`, place, per-scene options and consent (live weather is `consent.weather`). Secrets are not in it (document 2).
 - The save-and-switch handshake is in section 4. A page that reloads (a lost context) saves its pending state first.
 
 ### 8.6 PixiJS and the page are part of the contract (the Mac's review, E-1 to E-3; to be proven by the P1 loader spike)
@@ -708,7 +708,7 @@ The tray menu is built from `status()` and `menuItems()`. The menu data keeps on
 
 ## 11. Settings screens, logging and diagnostics
 
-- **Settings** are host pages (never scene pages): display mode, always on top, launch at login, sound, "When the desktop is covered", network (ask, allow, never), place, data sources (document 2), scenes (installed, get more, remove), the options of the active scene, About, and a **Help** group with "Check for updates...", "Send error report..." (for players) and "Copy diagnostics" and "Open log folder" (for developers). The tray menu carries the frequent items.
+- **Settings** are host pages (never scene pages): display mode, always on top, launch at login, sound, "When the desktop is covered", live weather, place, data sources (document 2), scenes (installed, get more, remove), the options of the active scene, About, and a **Help** group with "Check for updates...", "Send error report..." (for players) and "Copy diagnostics" and "Open log folder" (for developers). The tray menu carries the frequent items.
 
 **The host settings, all in one list** (`settings.json`; a scene never reads or writes them, it only sees what `host.settings` shows):
 
@@ -721,7 +721,7 @@ The tray menu is built from `status()` and `menuItems()`. The menu data keeps on
 | Sound | on, off | on (sound only ever follows the player's own action) |
 | When the desktop is covered | always pause, pause on battery only, never pause | always pause (`always`) |
 | Reduce motion | follow the system, on, off | follow the system |
-| Network | ask, allow, never | ask the first time a feature needs it |
+| Live weather (DEC-107) | on, off           | off                                   |
 | Place | a typed city, the time zone, IP lookup | the time zone (no request); IP lookup only with consent |
 | Scene updates | check once a day (an "Update" button does the install), update automatically (later, section 5.6), off | check once a day, after the player has opened the store once |
 | App updates | tell me (a line in the menu and a link), install automatically (later, once the app is signed), off | tell me |
