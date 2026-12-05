@@ -51,7 +51,6 @@ const SETTINGS_BRIDGE = [
   'sendErrorReport',
   'set',
   'setSceneOption',
-  'setWorldPreview',
   'useDefaultPlace',
 ];
 

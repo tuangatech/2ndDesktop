@@ -219,7 +219,7 @@ export function createWorld({
   }
 
   /**
-   * The session-only override behind the Settings "Try it" and the dev kit's World panel (section 10.2): the season (a name, a
+   * The override behind the dev kit's World panel and the tests (section 10.2): the season (a name, a
    * month or a day of the year), the weather (a kind) and the temperature. Not saved. A snapshot made under it says
    * `source: "preview"`; `clear()` returns the live or simulated world.
    */

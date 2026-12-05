@@ -4,7 +4,7 @@
 // it says whether one value is valid for one option (`validValue`), and it builds the full set a scene sees
 // (`resolveOptions`: the saved value if it still fits, otherwise the default).
 
-/** The option ids are JavaScript names, so a scene reads `host.settings.options.previewSeason` and never `options['x-y']`. */
+/** The option ids are JavaScript names, so a scene reads `host.settings.options.birdCount` and never `options['x-y']`. */
 export const OPTION_ID_PATTERN = /^[a-z][a-zA-Z0-9]{0,31}$/;
 export const OPTION_TYPES = Object.freeze(['toggle', 'choice', 'number', 'text']);
 export const MAX_OPTIONS = 12;
@@ -59,7 +59,6 @@ export function describeOptions(options) {
       type: option.type,
       label: option.label,
       description: option.description ?? '',
-      session: option.session === true,
       applies: option.applies === 'reload' ? 'reload' : 'now',
       default: option.default,
     };
@@ -219,9 +218,6 @@ function checkOne(option, index, ids, problems) {
       );
     }
   }
-  if ('session' in option && typeof option.session !== 'boolean') {
-    problems.push(`${name}: session must be true or false`);
-  }
   if ('applies' in option && !APPLIES.includes(option.applies)) {
     problems.push(`${name}: applies must be "now" or "reload"`);
   }
@@ -296,22 +292,20 @@ export function checkOptions(list) {
 }
 
 /**
- * The full set a scene sees: for every declared option the session value (an option with `session: true`), or else
- * the saved value, if it is still valid, otherwise the default. A value of an option that is not declared any more is
+ * The full set a scene sees: for every declared option the saved value, if it is still valid, otherwise the default.
+ * A value of an option that is not declared any more is
  * left out, and a value that no longer fits (a choice removed, new limits, a changed type) goes back to the default,
  * so the scene never meets a missing or invalid value (11.2).
  * @param {object[]} declared  a list that passed `checkOptions`
  * @param {Record<string, unknown>} [saved]  `sceneOptions.<sceneId>` of `settings.json`
- * @param {Record<string, unknown>} [session]  the values of the session options, kept by the main process
  * @returns {Record<string, boolean|number|string>}
  */
-export function resolveOptions(declared, saved = {}, session = {}) {
+export function resolveOptions(declared, saved = {}) {
   const out = {};
   for (const option of declared) {
-    const source = option.session === true ? session : saved;
     out[option.id] =
-      Object.hasOwn(source, option.id) && validValue(option, source[option.id])
-        ? normalizeValue(option, source[option.id])
+      Object.hasOwn(saved, option.id) && validValue(option, saved[option.id])
+        ? normalizeValue(option, saved[option.id])
         : option.default;
   }
   return out;
@@ -323,7 +317,7 @@ export function defaultOptions(declared) {
 }
 
 /**
- * What the main process keeps about the options of the scenes: it reads the saved values, holds the session ones, checks
+ * What the main process does with the options of the scenes: it reads the saved values, checks
  * every change against the manifest and says what the page and the window should be told. The page and the window never
  * decide a value; they ask (`set`) and are told the result.
  * @param {object} deps
@@ -332,8 +326,6 @@ export function defaultOptions(declared) {
  * @param {(sceneId: string) => object[]} deps.declaredOf  the `options` of a scene's manifest (an empty list for none)
  */
 export function createSceneOptionState({ store, declaredOf }) {
-  const session = new Map(); // sceneId -> { optionId: value }, for the options with `session: true`
-  const sessionOf = (sceneId) => session.get(sceneId) ?? {};
   return {
     /**
      * The full set a scene sees now. With `live: true` (what the page is told when something changes) the options that
@@ -341,7 +333,7 @@ export function createSceneOptionState({ store, declaredOf }) {
      */
     values(sceneId, { live = false } = {}) {
       const declared = declaredOf(sceneId);
-      const all = resolveOptions(declared, store.get().sceneOptions?.[sceneId], sessionOf(sceneId));
+      const all = resolveOptions(declared, store.get().sceneOptions?.[sceneId]);
       if (!live) return all;
       return Object.fromEntries(
         declared.filter((o) => o.applies !== 'reload').map((o) => [o.id, all[o.id]]),
@@ -359,23 +351,18 @@ export function createSceneOptionState({ store, declaredOf }) {
       const next = normalizeValue(option, value);
       if (!validValue(option, next)) return { ok: false };
       const before = this.values(sceneId)[optionId];
-      if (option.session === true) {
-        session.set(sceneId, { ...sessionOf(sceneId), [optionId]: next });
-      } else if (!store.setSceneOption(sceneId, optionId, next)) {
-        return { ok: false };
-      }
+      if (!store.setSceneOption(sceneId, optionId, next)) return { ok: false };
       return {
         ok: true,
         applies: option.applies === 'reload' ? 'reload' : 'now',
         changed: before !== next,
       };
     },
-    /** "Reset to defaults" for one scene: the saved and the session values are forgotten. */
+    /** "Reset to defaults" for one scene: the saved values are forgotten. */
     reset(sceneId) {
       const declared = declaredOf(sceneId);
       const before = this.values(sceneId);
       if (!store.clearSceneOptions(sceneId)) return { ok: false };
-      session.delete(sceneId);
       const after = this.values(sceneId);
       return {
         ok: true,

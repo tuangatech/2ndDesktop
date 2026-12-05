@@ -9,7 +9,6 @@ import {
   sceneView,
   settingsHeight,
   settingsView,
-  worldView,
 } from '../../app/main/settings-window.js';
 
 const input = {
@@ -185,7 +184,6 @@ describe('the section "This scene"', () => {
       id: 'preview',
       type: 'choice',
       label: 'Preview',
-      session: true,
       values: ['off', 'night'],
       default: 'off',
     },
@@ -210,7 +208,6 @@ describe('the section "This scene"', () => {
       ['fish', 6, true],
       ['preview', 'off', true],
     ]);
-    expect(view.options[2].session).toBe(true);
     expect(structuredClone(view)).toEqual(view);
   });
 
@@ -220,37 +217,6 @@ describe('the section "This scene"', () => {
     expect(settingsView(input).scene).toEqual({ name: '', options: [] });
     const scene = sceneView('Farm house', described, {});
     expect(settingsView({ ...input, scene }).scene).toEqual(scene);
-  });
-});
-
-describe('the "Try it" world group', () => {
-  it('is offered only for a scene that reads the world, and says what is pinned', () => {
-    const none = worldView(false, {});
-    expect(none).toMatchObject({
-      available: false,
-      season: null,
-      kind: null,
-      temperatureC: null,
-      active: false,
-    });
-    const pinned = worldView(true, { season: 'winter', kind: 'snow', temperatureC: -5 });
-    expect(pinned).toMatchObject({
-      available: true,
-      season: 'winter',
-      kind: 'snow',
-      temperatureC: -5,
-      active: true,
-    });
-    expect(pinned.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
-    expect(pinned.kinds).toContain('storm');
-    expect(pinned.temperatures).toContain(0);
-    expect(structuredClone(pinned)).toEqual(pinned);
-  });
-
-  it('is in the state of the window, and there is none for a state that is built without it', () => {
-    expect(settingsView(input).world.available).toBe(false);
-    const world = worldView(true, { kind: 'fog' });
-    expect(settingsView({ ...input, world }).world).toEqual(world);
   });
 });
 

@@ -115,25 +115,18 @@ test('the switch turned off stops the live weather at once; turned on again it b
     await page.locator('[data-key="section-network"]').click();
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
 
-    // "Seasons: Fast" and a pin of "Try it" replace the live weather, and both lines say so (M-29). The open section is told
-    // of each change of a pin.
-    const scene = (call, ...args) =>
-      ctx.run.app.evaluate(
-        (_, [name, list]) => globalThis.__desktop2Test[name](...list),
-        [call, args],
-      );
-    await scene('changeSceneOption', 'seasons', 'fast');
-    expect(await trayLabels(ctx)).toContain('Simulated weather (Seasons is Fast)');
-    await scene('changeWorldPreview', { kind: 'snow' });
-    expect(await trayLabels(ctx)).toContain('Trying snow');
-    await expect(page.getByText(/^You are trying snow in This scene\./)).toBeVisible();
-    await scene('changeWorldPreview', null);
+    // "Seasons: Fast" replaces the live weather, and both lines say so (M-29).
+    const seasons = async (value) => {
+      await page.locator('[data-key="section-scene"]').click();
+      await page.locator(`[data-key="opt-seasons-${value}"]`).check();
+      await page.locator('[data-key="section-network"]').click();
+    };
+    await seasons('fast');
     await expect(
       page.getByText('Seasons is Fast in This scene, so it shows simulated weather.'),
     ).toBeVisible();
-    await scene('changeSceneOption', 'seasons', 'calendar');
-    await scene('changeWorldPreview', { kind: 'rain' });
-    await scene('changeWorldPreview', null);
+    expect(await trayLabels(ctx)).toContain('Simulated weather (Seasons is Fast)');
+    await seasons('calendar');
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
 
     const live = page.locator('[data-key="liveWeather"]');

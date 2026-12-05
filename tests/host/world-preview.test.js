@@ -7,20 +7,10 @@ import {
   PREVIEW_PLACES,
   PREVIEW_TEMPERATURES as PAGE_TEMPERATURES,
   TEMPERATURE_LIMITS,
-  checkPreview,
   previewDay,
   previewPlace,
 } from '../../app/page/world/preview.js';
 import { SEASONS } from '../../app/page/world/season.js';
-import { KINDS } from '../../app/page/world/weather.js';
-import {
-  PREVIEW_KINDS,
-  PREVIEW_SEASONS,
-  PREVIEW_TEMPERATURES,
-  TEMPERATURE_LIMITS as MAIN_LIMITS,
-  checkPreview as mainCheck,
-  createWorldPreviewState,
-} from '../../app/main/world-preview.js';
 
 const ATLANTA = 33.7;
 const SYDNEY = -33.9;
@@ -262,65 +252,10 @@ describe('the rules of a preview', () => {
     expect(() => previewDay('monsoon', ATLANTA)).toThrow();
   });
 
-  it('the main process and the page agree on what a patch may hold and on the lists', () => {
-    expect(PREVIEW_SEASONS).toEqual(SEASONS);
-    expect(PREVIEW_KINDS).toEqual(KINDS);
-    expect(MAIN_LIMITS).toEqual(TEMPERATURE_LIMITS);
-    expect(PREVIEW_TEMPERATURES).toEqual(PAGE_TEMPERATURES);
-    for (const t of PREVIEW_TEMPERATURES) {
+  it('offers the dev kit only temperatures that a preview takes', () => {
+    for (const t of PAGE_TEMPERATURES) {
       expect(t).toBeGreaterThanOrEqual(TEMPERATURE_LIMITS.min);
       expect(t).toBeLessThanOrEqual(TEMPERATURE_LIMITS.max);
     }
-    const cases = [
-      {},
-      { season: 'winter' },
-      { season: null, kind: null, temperatureC: null },
-      { season: { month: 12 } },
-      { season: { dayOfYear: 365 } },
-      { season: { dayOfYear: 366 } },
-      { season: { month: 0 } },
-      { season: 'Winter' },
-      { kind: 'storm' },
-      { kind: 'hail' },
-      { kind: 3 },
-      { temperatureC: -30 },
-      { temperatureC: 50 },
-      { temperatureC: 50.5 },
-      { temperatureC: Number.POSITIVE_INFINITY },
-      { season: 'summer', extra: 1 },
-      null,
-      undefined,
-      'x',
-      [],
-      { season: { month: 5, extra: 1 } },
-    ];
-    for (const patch of cases) {
-      expect(mainCheck(patch).ok, JSON.stringify(patch)).toBe(checkPreview(patch).ok);
-    }
-  });
-});
-
-describe('the session value in the main process', () => {
-  it('keeps what is pinned, lets go of a field with null and of everything with clear', () => {
-    const state = createWorldPreviewState();
-    expect(state.get()).toEqual({});
-    expect(state.change({ season: 'summer', kind: 'rain' })).toEqual({ ok: true, changed: true });
-    expect(state.change({ season: 'summer' })).toEqual({ ok: true, changed: false });
-    expect(state.change({ kind: null })).toEqual({ ok: true, changed: true });
-    expect(state.get()).toEqual({ season: 'summer' });
-    expect(state.clear()).toEqual({ ok: true, changed: true });
-    expect(state.clear()).toEqual({ ok: true, changed: false });
-    expect(state.get()).toEqual({});
-  });
-
-  it('refuses what does not fit and keeps what it had; the copy it gives is its own', () => {
-    const state = createWorldPreviewState();
-    state.change({ kind: 'fog' });
-    expect(state.change({ kind: 'hail' })).toEqual({ ok: false });
-    expect(state.change('rain')).toEqual({ ok: false });
-    expect(state.change({ season: 'summer', temperatureC: 400 })).toEqual({ ok: false });
-    expect(state.get()).toEqual({ kind: 'fog' });
-    state.get().kind = 'storm';
-    expect(state.get()).toEqual({ kind: 'fog' });
   });
 });

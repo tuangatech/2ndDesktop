@@ -160,26 +160,6 @@ async function boot() {
           }
         : null,
   });
-  // What the player pinned in Settings "Try it" (the season, the weather, the temperature) lasts for the session, so a page
-  // loaded again (a scene switch, a reload) is given it at the start, and each change after it (`settings:changed`).
-  // Only what the Settings window changed since the last time is applied, so the dev kit's own pins (a month, a place) stay.
-  let pinnedByWindow = {};
-  const pinWorld = (pinned) => {
-    const wanted = pinned ?? {};
-    const patch = {};
-    for (const field of ['season', 'kind', 'temperatureC']) {
-      if (JSON.stringify(wanted[field]) !== JSON.stringify(pinnedByWindow[field])) {
-        patch[field] = wanted[field] ?? null;
-      }
-    }
-    pinnedByWindow = { ...wanted };
-    try {
-      world.preview.set(patch);
-    } catch {
-      /* the main process has checked it; a value this page does not know is left out */
-    }
-  };
-  pinWorld(settingsAtStart.worldPreview);
   const safeArea = createSafeArea(() => ({
     mode,
     platform: info.platform ?? '',
@@ -222,7 +202,6 @@ async function boot() {
   // A change of an option: only the values that differ from what the scene was told reach `onOption`. A scene that throws
   // must not break the page.
   api?.onSettingsChanged?.((settings) => {
-    if ('worldPreview' in settings) pinWorld(settings.worldPreview);
     for (const [id, value] of Object.entries(settings.options ?? {})) {
       if (optionsNow[id] === value) continue;
       optionsNow[id] = value;

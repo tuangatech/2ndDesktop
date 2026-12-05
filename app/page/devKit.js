@@ -7,7 +7,7 @@
 //     `resize()` is called with the sizes a scene will meet on real desktops;
 //   - a pause, as if the desktop were covered (`setVisible(false)`, and `resume` on the way back).
 //   - the world (`host.world.preview`, v0.3 V6b): the season (a name or a month), the weather (a kind and a temperature) and the
-//     place, for any scene that reads the world. They are the same pins as "Try it" in the Settings window, so the two agree;
+//     place, for any scene that reads the world;
 //     the time of day is the clock's.
 // Not here yet: the live weather and the data kinds (v0.3, with the connector), the scene's own manifest options (the Settings
 // window, opened from the menu, draws them), the power state, desktop-mode input (`DESKTOP2_TEST_RENDER_MODE=desktop` with
@@ -267,8 +267,8 @@ export function createDevKit({ app, stage, clock, world, onJump, setPaused }) {
   pauseLabel.append(pause, text(' paused (as if covered)'));
   row(pauseLabel);
 
-  // The world: what `host.world.preview` pins. Each select pins its own field; "Clear" lets go of all of them. What Settings
-  // "Try it" or a scene's own code pins shows here too (the panel looks again every half second).
+  // The world: what `host.world.preview` pins. Each select pins its own field; "Clear" lets go of all of them. What a scene's own
+  // code or a test pins shows here too (the panel looks again every half second).
   const choices = worldChoices();
   const worldSelects = {};
   const worldLabels = {

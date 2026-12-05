@@ -51,28 +51,6 @@ export function weatherState(settings, { stub = false, live }) {
   return live ? 'live' : 'waiting';
 }
 
-/** What "Try it" pins, in words; the kinds are the world's own (`world-preview.js`). */
-const TRYING_KINDS = {
-  clear: 'a clear sky',
-  partly: 'a partly cloudy sky',
-  cloudy: 'a cloudy sky',
-  fog: 'fog',
-  drizzle: 'drizzle',
-  rain: 'rain',
-  snow: 'snow',
-  storm: 'a storm',
-};
-
-function tryingText({ season, kind, temperatureC } = {}) {
-  return [
-    typeof season === 'string' ? season : season ? 'another season' : null,
-    TRYING_KINDS[kind],
-    temperatureC === undefined ? null : `${temperatureC} °C`,
-  ]
-    .filter(Boolean)
-    .join(', ');
-}
-
 /** The minutes the wall clock of `zone` is ahead of UTC at `ms`. */
 function offsetMinutes(zone, ms) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -109,12 +87,11 @@ function timeThere(zone, { ms, computerZone, locale }) {
 
 /**
  * What a scene with the weather grant shows now (M-29): the words of the tray and of "Network and place" say this, not only
- * whether a table exists. While the weather is allowed, a pin of "Try it" comes first, then a calendar of the scene's own.
+ * whether a table exists. While the weather is allowed, a calendar of the scene's own comes before the table.
  * @param {object} settings
  * @param {object} now
  * @param {boolean} [now.stub]
  * @param {boolean} now.live  the world holds a table from the provider
- * @param {{season?: string|object, kind?: string, temperatureC?: number}} [now.preview]  what "Try it" pins
  * @param {{label: string, value: string}|null} [now.calendar]  the option that gives the scene a calendar of its own (DEC-106)
  * @param {number} [now.ms]
  * @param {string} [now.computerZone]
@@ -124,9 +101,7 @@ export function shownWeather(settings, now) {
   const state = weatherState(settings, now);
   const place = placeOf(settings).name;
   if (state === 'simulated') return { state, place };
-  const { preview, calendar = null, ms = Date.now(), locale } = now;
-  const trying = tryingText(preview);
-  if (trying) return { state: 'trying', place, trying, calendar };
+  const { calendar = null, ms = Date.now(), locale } = now;
   if (calendar) return { state: 'fast', place, calendar };
   const zone = state === 'live' ? clockZone(settings, { stub: now.stub, granted: true }) : null;
   if (!zone) return { state, place };
@@ -136,7 +111,7 @@ export function shownWeather(settings, now) {
 }
 
 /** The line under the switch "Use live weather". */
-function statusText({ state, trying, calendar, city, there }) {
+function statusText({ state, calendar, city, there }) {
   switch (state) {
     case 'live': {
       if (!city) return 'The scene shows live weather now.';
@@ -147,12 +122,6 @@ function statusText({ state, trying, calendar, city, there }) {
       return 'Live weather is on. No answer has come yet; the scene shows simulated weather until one does.';
     case 'fast':
       return `${calendar.label} is ${calendar.value} in This scene, so it shows simulated weather.`;
-    case 'trying': {
-      const after = calendar
-        ? `${calendar.label} is ${calendar.value} too, so stopping shows simulated weather.`
-        : 'Stop trying to see the live weather again.';
-      return `You are trying ${trying} in This scene. ${after}`;
-    }
     case 'simulated':
       return 'The scene shows simulated weather.';
     default:
@@ -196,11 +165,10 @@ export function weatherMenuItems(shown, onAsk) {
   return [{ label: trayLine(shown).slice(0, 60), enabled: false }];
 }
 
-function trayLine({ state, place, trying, calendar, city, there }) {
+function trayLine({ state, place, calendar, city, there }) {
   if (state === 'live') {
     return there ? `Live weather for ${city}, ${there.time} there` : `Live weather for ${place}`;
   }
-  if (state === 'trying') return `Trying ${trying}`;
   if (state === 'fast') return `Simulated weather (${calendar.label} is ${calendar.value})`;
   return 'Live weather is on, no answer yet';
 }

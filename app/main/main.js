@@ -26,7 +26,6 @@ import {
   sceneView,
   settingsHeight,
   settingsView,
-  worldView,
 } from './settings-window.js';
 import { shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
@@ -51,7 +50,6 @@ import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState, ownCalendarOf } from './scene-options.js';
-import { createWorldPreviewState } from './world-preview.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
 import { createWeatherFilter } from './weather/url.js';
@@ -382,27 +380,14 @@ function pageSettings() {
   return {
     sound: readSettings().sound,
     options: sceneOptions.values(chosenScene(), { live: true }),
-    worldPreview: worldPreview.get(),
   };
 }
 function pushSettingsToPage() {
   controller?.getWindow()?.webContents.send('settings:changed', pageSettings());
 }
 
-// The season, weather and temperature a player pins in "Try it" (V6b): kept for the session, whatever scene runs, and given to
-// the page, which pins them on `host.world.preview`. Never saved.
-const worldPreview = createWorldPreviewState();
-function changeWorldPreview(patch) {
-  const result = patch === null ? worldPreview.clear() : worldPreview.change(patch);
-  if (result.ok && result.changed) {
-    pushSettingsToPage();
-    pushSettingsState();
-  }
-  return result.ok;
-}
-
 // A change of one option of the running scene, asked by the Settings window (V6, the section "This scene") or a test:
-// checked against the manifest, saved (or kept for the session), and sent to the page. An option that `applies` on
+// checked against the manifest, saved, and sent to the page. An option that `applies` on
 // "reload" saves the scene's record first and loads the page again.
 async function changeSceneOption(id, value) {
   const scene = chosenScene();
@@ -788,9 +773,6 @@ const dataFolderText = () =>
     home: os.homedir(),
     appData: app.getPath('appData'),
   });
-/** Whether a scene reads the world: it declares the `weather@1` data kind (DEC-94). */
-const readsWorld = (id) =>
-  Boolean(sceneList.find((item) => item.id === id)?.capabilities?.data?.includes?.('weather@1'));
 
 // The weather connector (v0.3, V7c; docs/platform/02 section 11). It asks the provider only while the active scene declares
 // `weather@1` and a coarse place in its manifest, the player allowed it ("Use live weather", DEC-107:
@@ -893,11 +875,10 @@ const activateScene = (id) => {
   weather.poke();
   return done;
 };
-/** What decides the words about the weather of a scene: the table, "Try it" and a calendar of the scene's own. */
+/** What decides the words about the weather of a scene: the table and a calendar of the scene's own. */
 const weatherInputs = (scene) => ({
   stub: weatherStub !== null,
   live: weather.rows() !== null,
-  preview: worldPreview.get(),
   calendar: ownCalendarOf(manifestOf(scene)?.options, sceneOptions.values(scene)),
   locale: app.getLocale(),
 });
@@ -926,7 +907,6 @@ function settingsState() {
       sceneOptions.describe(scene),
       sceneOptions.values(scene),
     ),
-    world: worldView(readsWorld(scene), worldPreview.get()),
     network: networkView(settingsStore.get(), {
       ...weatherInputs(scene),
       shows: hasWeatherGrant(manifestOf(scene)),
@@ -1072,13 +1052,6 @@ ipcMain.handle('settings-window:scene-option', async (event, id, value) => {
   if (typeof id === 'string') await changeSceneOption(id, value);
   return settingsState();
 });
-// The "Try it" world group: a patch of the season, the weather and the temperature (a field set to null is let go), or null
-// to let go of all of it. `changeWorldPreview` checks it; what does not fit changes nothing.
-ipcMain.handle('settings-window:world', (event, patch) => {
-  if (!fromSettings(event)) return null;
-  changeWorldPreview(patch);
-  return settingsState();
-});
 ipcMain.handle('settings-window:scene-reset', async (event) => {
   if (!fromSettings(event)) return null;
   await resetSceneOptions();
@@ -1205,7 +1178,6 @@ if (process.env.DESKTOP2_TEST === '1') {
     setWhenCovered,
     changeSceneOption,
     resetSceneOptions,
-    changeWorldPreview,
     menuTemplate: () => buildMenuTemplate(),
     about: showAbout,
     errorReport: showErrorReport,
@@ -1378,7 +1350,6 @@ app.whenReady().then(async () => {
     return {
       sound: readSettings().sound,
       options: sceneOptions.values(id),
-      worldPreview: worldPreview.get(),
       // The saved city, only for a scene that is granted the place; null means the default one.
       place: hasPlaceGrant(manifestOf(id)) ? (settingsStore.get().place ?? null) : null,
       // The city's own time zone while the scene's clock follows it, else null (the computer's clock).

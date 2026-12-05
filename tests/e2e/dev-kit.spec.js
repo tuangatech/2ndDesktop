@@ -196,8 +196,8 @@ test.describe('the dev kit', () => {
         .poll(read)
         .toMatchObject({ season: 'summer', place: 'Sydney', active: { place: 'sydney' } });
 
-      // What Settings "Try it" pins joins the dev kit's pins and does not wipe them, and the panel shows it.
-      await run.app.evaluate(() => globalThis.__desktop2Test.changeWorldPreview({ kind: 'rain' }));
+      // What a test or a scene's own code pins joins the dev kit's pins and does not wipe them, and the panel shows it.
+      await run.page.evaluate(() => window.__scene.host.world.preview.set({ kind: 'rain' }));
       await expect(select('weather')).toHaveValue('rain');
       expect(await read()).toMatchObject({ kind: 'rain', place: 'Sydney', season: 'summer' });
       await expect(select('season')).toHaveValue('m1');

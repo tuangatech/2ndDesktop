@@ -1,7 +1,7 @@
 // The empty scene (P1, work package 7.2): one flat colour, no art, no sound, and a record that counts how many times it
 // was started. It is the baseline for measurements (the cost of the host with nothing drawn) and the second scene that
 // the switch of 7.4 is tested with ("both records are kept"). `dev: true` in scene.json keeps it out of a release.
-// Its `options` (one of each type, a session one and one that reloads) are what the host's tests of the options use
+// Its `options` (one of each type, and one that reloads) are what the host's tests of the options use
 // (tests/e2e/scene-options.spec.js); they change nothing that is drawn, and the scene only remembers what it heard.
 import { Container, Graphics } from 'pixi.js';
 import { nextRecord } from './state.js';

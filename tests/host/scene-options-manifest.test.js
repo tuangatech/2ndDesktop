@@ -44,14 +44,6 @@ const GOOD = [
     default: '',
   },
   {
-    id: 'previewSeason',
-    type: 'choice',
-    label: 'Preview season',
-    session: true,
-    values: ['off', 'spring', 'summer'],
-    default: 'off',
-  },
-  {
     id: 'layout',
     type: 'choice',
     label: 'Layout',
@@ -191,10 +183,9 @@ describe('checkOptions', () => {
     expect(problemsOf([{ ...text, suggestions: 'Hello' }])).toContain('suggestions must be');
   });
 
-  it('checks session and applies', () => {
-    expect(problemsOf(withOption({ session: 'yes' }))).toContain('session must be');
+  it('checks applies', () => {
     expect(problemsOf(withOption({ applies: 'later' }))).toContain('applies must be');
-    expect(checkOptions(withOption({ applies: 'now', session: false }))).toEqual([]);
+    expect(checkOptions(withOption({ applies: 'now' }))).toEqual([]);
   });
 
   it('reports every problem at once, with the option named', () => {
@@ -312,13 +303,12 @@ describe('validValue and normalizeValue', () => {
 describe('resolveOptions: the set a scene sees', () => {
   it('is the defaults when nothing is saved', () => {
     expect(resolveOptions(GOOD)).toEqual(defaultOptions(GOOD));
-    expect(resolveOptions(GOOD, undefined, undefined)).toEqual({
+    expect(resolveOptions(GOOD, undefined)).toEqual({
       birds: true,
       seasons: 'calendar',
       fish: 6,
       density: 8,
       greeting: '',
-      previewSeason: 'off',
       layout: 'a',
     });
   });
@@ -350,22 +340,12 @@ describe('resolveOptions: the set a scene sees', () => {
     expect(resolveOptions(GOOD, { greeting: '  hi  ' }).greeting).toBe('hi');
   });
 
-  it('keeps a session option out of the saved values, and the saved ones out of the session values', () => {
-    expect(resolveOptions(GOOD, { previewSeason: 'summer' }).previewSeason).toBe('off');
-    expect(resolveOptions(GOOD, {}, { previewSeason: 'summer' }).previewSeason).toBe('summer');
-    expect(resolveOptions(GOOD, {}, { birds: false }).birds).toBe(true);
-  });
-
   it('describes the list for the window with every label, the default and the limits', () => {
     const described = describeOptions(GOOD);
     expect(described.find((o) => o.id === 'seasons').values).toEqual([
       { value: 'calendar', label: 'Calendar' },
       { value: 'fast', label: 'Fast (a month a day)' },
     ]);
-    expect(described.find((o) => o.id === 'previewSeason').values[0]).toEqual({
-      value: 'off',
-      label: 'Off',
-    });
     expect(described.find((o) => o.id === 'density').values.map((v) => v.label)).toEqual([
       'Off',
       '4',
@@ -383,7 +363,6 @@ describe('resolveOptions: the set a scene sees', () => {
       suggestions: ['Hello'],
     });
     expect(described.find((o) => o.id === 'layout').applies).toBe('reload');
-    expect(described.find((o) => o.id === 'previewSeason').session).toBe(true);
   });
 });
 
@@ -465,11 +444,8 @@ describe('the state of the options (what main.js uses)', () => {
     );
   });
 
-  it('keeps a session option out of the file and says that a reload option reloads', () => {
-    const { state, read } = make();
-    expect(state.set('garden', 'previewSeason', 'summer')).toMatchObject({ ok: true });
-    expect(state.values('garden').previewSeason).toBe('summer');
-    expect(read().sceneOptions).toBeUndefined();
+  it('says that a reload option reloads', () => {
+    const { state } = make();
     expect(state.set('garden', 'layout', 'b')).toEqual({
       ok: true,
       applies: 'reload',
@@ -477,14 +453,14 @@ describe('the state of the options (what main.js uses)', () => {
     });
   });
 
-  it('resets the saved and the session values to the defaults, and says what changed', () => {
+  it('resets the saved values to the defaults, and says what changed', () => {
     const { state, read } = make();
     state.set('garden', 'birds', false);
-    state.set('garden', 'previewSeason', 'spring');
+    state.set('garden', 'fish', 12);
     state.set('garden', 'layout', 'b');
     const result = state.reset('garden');
     expect(result.ok).toBe(true);
-    expect(result.changed.map((o) => o.id).sort()).toEqual(['birds', 'layout', 'previewSeason']);
+    expect(result.changed.map((o) => o.id).sort()).toEqual(['birds', 'fish', 'layout']);
     expect(result.reload).toBe(true);
     expect(state.values('garden')).toEqual(defaultOptions(GOOD));
     expect(read().sceneOptions).toEqual({});
