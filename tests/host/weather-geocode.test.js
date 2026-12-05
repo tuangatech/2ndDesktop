@@ -143,7 +143,7 @@ describe('the search', () => {
     expect((await second).status).toBe('ok');
   });
 
-  it('keeps nothing of an answer that comes after "Never" or after the yes was taken back', async () => {
+  it('keeps nothing of an answer that comes after the yes was taken back', async () => {
     let allowed = true;
     const search = createCitySearch({
       fetch: async () => {

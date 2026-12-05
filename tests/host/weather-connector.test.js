@@ -440,7 +440,7 @@ describe('the place', () => {
   });
 });
 
-describe('"Never" while a request is on its way', () => {
+describe('the yes taken back while a request is on its way', () => {
   it('gives the request up, counts no error, and asks again at once when it is allowed again', async () => {
     let signal;
     const env = setup({

@@ -12,8 +12,8 @@
 //   - after a wake or an unlock the network needs a few seconds, so the first errors there are retried after 5, 15 and 45 seconds and
 //     are not counted as errors of the schedule (`RESUME_RETRY_MS`);
 //   - what the world sees is the table of the cache while it is live, for this place and allowed by the player (`rows()`), and the
-//     log the snow cover is built from (`snowLog()`), each a new array at each answer; the player turning the weather off, or the
-//     network setting going to Never, makes both null at the next look (`poke()`).
+//     log the snow cover is built from (`snowLog()`), each a new array at each answer; the player turning the weather off
+//     makes both null at the next look (`poke()`).
 // It never logs the place, the URL or the answer: a reason, and nothing else.
 
 import { applyAnswer, forPlace, liveRows, samePlace } from './cache.js';
@@ -198,7 +198,7 @@ export function createWeatherConnector({
     clearTimeout(timer);
     timer = null;
     if (busy) {
-      // "Never", or "Use live weather" turned off, while a request is on its way: give it up, and the world is simulated now.
+      // "Use live weather" turned off while a request is on its way: give it up, and the world is simulated now.
       if (!getContext().allowed) {
         dropped = true;
         abort?.abort();

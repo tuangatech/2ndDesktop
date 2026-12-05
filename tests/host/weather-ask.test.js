@@ -32,22 +32,21 @@ function make({ settings = {}, saves = true, fetch } = {}) {
 
 describe('the dialog "Use live weather"', () => {
   it('shows the saved place, or the default one', () => {
-    expect(make().dialog.view()).toEqual({ never: false, place: 'Atlanta, GA', isDefault: true });
+    expect(make().dialog.view()).toEqual({ place: 'Atlanta, GA', isDefault: true });
     const saved = { place: { name: 'Hanoi, Vietnam', latitude: 21, longitude: 105.8 } };
     expect(make({ settings: saved }).dialog.view()).toEqual({
-      never: false,
       place: 'Hanoi, Vietnam',
       isDefault: false,
     });
   });
 
-  it('searches before the yes under Ask first, and saves nothing until the button', async () => {
+  it('searches before the yes, and saves nothing until the button', async () => {
     const { dialog, deps, writes } = make();
     const found = await dialog.search('Oslo');
     expect(found.status).toBe('ok');
     expect(deps.fetch).toHaveBeenCalledTimes(1);
     dialog.choose(found.results[0].id);
-    expect(dialog.view()).toEqual({ never: false, place: 'Oslo, Testland', isDefault: false });
+    expect(dialog.view()).toEqual({ place: 'Oslo, Testland', isDefault: false });
     expect(writes).toEqual([]);
   });
 
@@ -92,18 +91,9 @@ describe('the dialog "Use live weather"', () => {
     expect(writes).toEqual([['yes']]);
   });
 
-  it('sends nothing and saves nothing under Never', async () => {
-    const { dialog, deps, writes } = make({ settings: { network: 'never' } });
-    expect(dialog.view().never).toBe(true);
-    expect(await dialog.search('Oslo')).toEqual({ status: 'off', results: [] });
-    expect(dialog.allow()).toBe(false);
-    expect(deps.fetch).not.toHaveBeenCalled();
-    expect(writes).toEqual([]);
-  });
-
-  it('gives up a search on its way when the setting becomes Never', async () => {
+  it('gives up a search on its way when the window is closed', async () => {
     let signal;
-    const { dialog, state } = make({
+    const { dialog } = make({
       fetch: vi.fn(
         (_url, init) =>
           new Promise((_resolve, reject) => {
@@ -113,8 +103,7 @@ describe('the dialog "Use live weather"', () => {
       ),
     });
     const running = dialog.search('Oslo');
-    state.settings = { network: 'never' };
-    dialog.changed();
+    dialog.close();
     expect(signal.aborted).toBe(true);
     expect((await running).results).toEqual([]);
   });

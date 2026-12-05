@@ -109,33 +109,18 @@ test('a town picked in the dialog is saved with the yes, only when the button is
   }
 });
 
-test('under Never the dialog says why there is no box, also when the setting changes while it is open', async () => {
+test('an open dialog follows a city chosen in the Settings window', async () => {
   const stub = await startWeatherStub();
-  const ctx = await start({ stub, settings: { network: 'never' } });
+  const ctx = await start({ stub, settings: { consent: { weather: true } } });
   try {
     const page = await openDialog(ctx);
-    await expect(page.getByText(/The network setting is Never/)).toBeVisible();
-    await expect(page.locator('#city')).toBeHidden();
-    await expect(page.locator('#allow')).toBeDisabled();
-    // The main process refuses too, whatever a page asks.
-    expect(await page.evaluate(() => window.desktop2LiveWeather.searchCity('Oslo'))).toEqual({
-      status: 'off',
-      results: [],
-    });
-    expect(await page.evaluate(() => window.desktop2LiveWeather.allow())).toBe(false);
-    expect(stub.requests).toHaveLength(0);
-
+    await expect(page.locator('#place')).toHaveText(/for Atlanta, GA \(the default\)/);
     const settings = await opened(ctx, () =>
       ctx.run.app.evaluate(() => void globalThis.__desktop2Test.settings('network')),
     );
-    await settings.locator('[data-key="network-ask"]').check();
-    await expect(page.locator('#city')).toBeVisible();
-    await expect(page.locator('#allow')).toBeEnabled();
-    await page.locator('#city').fill('Oslo');
-    await expect(page.locator('#results button')).toHaveCount(2);
-    await settings.locator('[data-key="network-never"]').check();
-    await expect(page.locator('#city')).toBeHidden();
-    await expect(page.locator('#results button')).toHaveCount(0);
+    await settings.locator('[data-key="city"]').fill('Oslo');
+    await settings.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
+    await expect(page.locator('#place')).toHaveText(/for Oslo, Westland, Testland( \(|\.)/);
   } finally {
     await finish(ctx);
     await stub.close();

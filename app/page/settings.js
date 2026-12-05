@@ -361,41 +361,20 @@ function scene() {
   return nodes;
 }
 
-// ---- Network and place (docs/platform/02 section 5, DEC-88) ---------------------------------------------------------------
-// The network setting and the switch "Use live weather". What the weather provider gets is said here, next to the switch.
+// ---- Network and place (docs/platform/02 section 5, DEC-107) -------------------------------------------------------------
+// The switch "Use live weather" and the city. What the weather provider gets is said here, next to the switch.
 function network() {
   const view = state.network;
   if (!view) return [panel(el('p', { text: 'Not available.' }))];
-  const choices = view.choices.map(({ word, label, hint }) => {
-    const input = el('input', { type: 'radio', name: 'network', checked: view.network === word });
-    input.dataset.key = `network-${word}`;
-    input.addEventListener('change', async () => {
-      state = await api.set('network', word);
-      render();
-    });
-    return el(
-      'label',
-      { class: 'row' },
-      input,
-      el('span', {}, label, el('span', { class: 'muted hint', text: hint })),
-    );
-  });
   const input = el('input', {
     type: 'checkbox',
     checked: view.liveWeather,
-    disabled: view.liveWeatherLocked !== null,
   });
   input.dataset.key = 'liveWeather';
   input.addEventListener('change', async () => {
     state = await api.set('liveWeather', input.checked);
     render();
   });
-  const why =
-    view.liveWeatherLocked === 'allow'
-      ? 'On, because the network setting is Allow.'
-      : view.liveWeatherLocked === 'never'
-        ? 'Off, because the network setting is Never.'
-        : '';
   const live = el(
     'label',
     { class: 'row' },
@@ -406,13 +385,12 @@ function network() {
       'Use live weather',
       el('span', {
         class: 'muted hint',
-        text: `Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your place, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.${why ? ' ' + why : ''}`,
+        text: `Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your place, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.`,
       }),
     ),
   );
   const status = el('p', { class: 'status', role: 'status', text: view.status });
   return [
-    choiceGroup('Network', ...choices),
     group('Live weather', live, status),
     group('Place', ...placeRows(view)),
   ];
@@ -435,7 +413,7 @@ function placeRows(view) {
   const rows = [where];
   // The note is about the choice just made: once live weather is on again it is done with, also if it is turned off later.
   if (view.liveWeather) city.askAgain = false;
-  if (city.askAgain && view.liveWeatherLocked === null) {
+  if (city.askAgain) {
     where.push(
       el('p', {
         class: 'status',
@@ -493,10 +471,7 @@ function placeRows(view) {
     rows.push(
       el('p', {
         class: 'muted',
-        text:
-          view.search === 'never'
-            ? 'The city search is off, because the network setting is Never.'
-            : `Turn on “Use live weather” above to search for ${view.placeSaved ? 'another' : 'your'} city.`,
+        text: `Turn on “Use live weather” above to search for ${view.placeSaved ? 'another' : 'your'} city.`,
       }),
     );
   }

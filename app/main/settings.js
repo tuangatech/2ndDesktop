@@ -7,16 +7,13 @@ import { normalizeWindowBounds } from './placement.js';
 import { isSceneId } from './scene-id.js';
 import { OPTION_ID_PATTERN } from './scene-options.js';
 import { readJson, writeJsonAtomic } from './store.js';
-import { NETWORK_CHOICES } from './weather/allowance.js';
 import { normalizePlace, placeOf } from './weather/default-place.js';
 
 // The settings that are one of a few known words: the display mode and the desktop attempt, and
 // "When the desktop is covered" (a missing value means the default, `always`; see cover-policy.js).
-// `network` is the network setting (DEC-88; a missing value means the default, `ask`).
 const CHOICES = Object.freeze({
   ...DISPLAY_CHOICES,
   whenCovered: WHEN_COVERED,
-  network: NETWORK_CHOICES,
 });
 
 // `updateCheck` is "Tell me about updates" (docs/platform/03 section 3.5): on until the player turns it off.

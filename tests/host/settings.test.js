@@ -130,15 +130,10 @@ describe('createSettingsStore', () => {
     expect(createSettingsStore({ file }).get().whenCovered).toBe('always');
   });
 
-  it('remembers the network setting as one of its three words, and has none stored at first', () => {
+  it('has no network setting to remember', () => {
     const store = createSettingsStore({ file });
-    expect(store.get().network).toBeUndefined(); // a missing value means the default, `ask`
-    for (const word of ['allow', 'never', 'ask']) {
-      expect(store.setChoices({ network: word })).toBe(true);
-      expect(createSettingsStore({ file }).get().network).toBe(word);
-    }
-    expect(store.setChoices({ network: 'always' })).toBe(false);
-    expect(createSettingsStore({ file }).get().network).toBe('ask');
+    expect(store.setChoices({ network: 'allow' })).toBe(false);
+    expect(fs.existsSync(file)).toBe(false);
   });
 
   it('remembers the answer to "Use live weather", and only a true or a false', () => {
@@ -160,17 +155,15 @@ describe('createSettingsStore', () => {
     expect(fs.existsSync(file)).toBe(false);
   });
 
-  it('keeps from a hand-edited file only a consent that is a real answer, and the network word it knows', () => {
+  it('keeps from a hand-edited file only a consent that is a real answer', () => {
     fs.writeFileSync(
       file,
       JSON.stringify({
-        network: 'sometimes',
         consent: { weather: 'yes', other: true },
         sound: false,
       }),
     );
     const read = createSettingsStore({ file }).get();
-    expect(read.network).toBeUndefined();
     expect(read.consent).toBeUndefined();
     expect(read.sound).toBe(false);
     fs.writeFileSync(file, JSON.stringify({ consent: { weather: false, other: true } }));
