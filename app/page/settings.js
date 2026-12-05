@@ -390,10 +390,7 @@ function network() {
     ),
   );
   const status = el('p', { class: 'status', role: 'status', text: view.status });
-  return [
-    group('Live weather', live, status),
-    group('Place', ...placeRows(view)),
-  ];
+  return [group('Live weather', live, status), group('Place', ...placeRows(view))];
 }
 
 // The city: a search of three letters or more, 300 ms after the typing stops. Only the results and the line under the box are
