@@ -15,6 +15,7 @@ import { createDevKit } from './devKit.js';
 import { createTime } from './time.js';
 import { createPlace, DEFAULT_PLACE } from './place.js';
 import { WORLD_SEED, createWorld } from './world.js';
+import { chosenSunDay } from './world/choice.js';
 import { createSafeArea } from './safeArea.js';
 
 const params = new URLSearchParams(location.search);
@@ -118,12 +119,16 @@ async function boot() {
     ? { ...settingsAtStart.place, source: 'player' }
     : DEFAULT_PLACE;
   const place = createPlace(() => placePinned ?? savedPlace);
+  // The simulated world the player chose, or null: real time (DEC-108, world/choice.js). A page keeps one for its life.
+  const choice = settingsAtStart.world ?? null;
   const time = createTime({
     clock,
     placeZone: settingsAtStart.clockZone,
     isOwnPlace: () => placePinned === null,
     latitude: () => place.get().latitude,
     longitude: () => place.get().longitude,
+    // The day length follows the shown season.
+    sunDay: choice ? (ms) => chosenSunDay(choice, ms, place.get().latitude) : undefined,
   });
   // The live hourly table (v0.3, V7c): main makes the request and hands over the rows, only to a scene that declares `weather@1`
   // and a coarse place; null means the simulated weather. A new array comes with each answer (`createWorld` knows a change by it).
@@ -153,6 +158,7 @@ async function boot() {
     seed: WORLD_SEED,
     table: () => weatherRows,
     snowLog: () => weatherLog,
+    choice,
     pinPlace:
       dev && mode === 'window'
         ? (moved) => {

@@ -39,6 +39,11 @@ export const LOOK = Object.freeze({
 });
 /** The kinds of weather, in the order of `LOOK`. */
 export const KINDS = Object.freeze(Object.keys(LOOK));
+/** The kinds that fit a season, for a weather the player holds: those the simulation draws in it, and snow in winter. */
+export const seasonKinds = (season) =>
+  KINDS.filter((kind) =>
+    kind === 'snow' ? season === 'winter' : WEIGHTS[season]?.[ORDER.indexOf(kind)] > 0,
+  );
 /**
  * The amounts of one kind of weather, as a preview pins them ("Clear", "Rain", "Snow" ...): the look of the kind with no
  * noise, and its storminess. `previewedWeather` makes the weather of a snapshot from it.

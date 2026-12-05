@@ -9,6 +9,7 @@
 //   { ms, local, season, daylight, weather, snowCover, today }
 // see the typedef below. Palettes, the rules that use the numbers and every picture stay in the scene.
 
+import { chosenDay, heldKind } from './world/choice.js';
 import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
 import { checkPreview, previewDay, previewPlace } from './world/preview.js';
@@ -69,6 +70,8 @@ function deepFreeze(value) {
  *        connector gives a NEW array whenever the rows change: `now()` knows a change by the identity of the array
  * @param {() => object[]|null} [options.snowLog]  the hourly log the snow cover is built from (see `world/snow.js`), or null: the
  *        simulated cover. A NEW array whenever it changes, like `table`
+ * @param {object|null} [options.choice]  the simulated world the player chose (`world/choice.js`), or null: real time. It
+ *        beats the live table and a scene's calendar of its own; a preview beats it. A change of it makes a new world
  */
 export function createWorld({
   clock,
@@ -78,6 +81,7 @@ export function createWorld({
   table = () => null,
   snowLog = () => null,
   pinPlace = null,
+  choice = null,
 }) {
   let lastNow = null;
   let lastNowMs = null;
@@ -95,10 +99,17 @@ export function createWorld({
   // What a player or the dev kit pins for the session (`preview`): a frozen object, new at every change, or null.
   let pinned = null;
 
-  /** The weather at `ms`: live where the table covers it and no calendar of its own is asked for, simulated elsewhere. */
+  /**
+   * The weather at `ms`: live where the table covers it and no calendar of its own is asked for, simulated elsewhere; a
+   * weather the player holds is that kind's own look.
+   */
   function weatherFor(ms, parts, when, latitude, season, rows, own) {
     const summer = season.name === 'summer';
-    return (!own && liveWeatherAt(rows, ms, summer)) || simulatedWeather(seed, when, latitude);
+    const weather =
+      (!own && liveWeatherAt(rows, ms, summer)) || simulatedWeather(seed, when, latitude);
+    const held = heldKind(choice, season.name);
+    if (!held) return weather;
+    return { ...previewedWeather(weather, { kind: held }, seed, when), source: 'simulated' };
   }
 
   /** The simulated snow cover at a moment (the start of a stretch of the log, and the fallback). */
@@ -173,9 +184,9 @@ export function createWorld({
   function at(ms, options = {}) {
     const parts = time.parts(ms);
     const latitude = place.get().latitude;
-    // A previewed season beats a calendar of its own (the farm house's Fast mode), as the tray preview did.
-    const ownDay =
-      pinned?.season === undefined ? options.dayOfYear : previewDay(pinned.season, latitude);
+    // A previewed season beats the player's chosen world, and that beats a scene's calendar of its own (Fast mode).
+    const calendar = choice ? chosenDay(choice, ms, latitude) : options.dayOfYear;
+    const ownDay = pinned?.season === undefined ? calendar : previewDay(pinned.season, latitude);
     const own = ownDay !== undefined;
     const dayOfYear = own ? ownDay : parts.dayOfYear;
     const when = { dayIndex: dayIndexOf(parts), dayOfYear, minuteOfDay: parts.minuteOfDay };
@@ -187,8 +198,10 @@ export function createWorld({
       (own ? null : liveCover(ms, latitude, snowLog())) ?? snowCoverAt(seed, when, latitude);
     if (pinned) {
       weather = previewedWeather(weather, pinned, seed, when);
-      // A previewed snowfall also puts snow on the ground, so the picture shows it.
-      if (pinned.kind === 'snow') snowCover = Math.max(snowCover, 0.5);
+    }
+    // A snowfall that was previewed or is held also puts snow on the ground, so the picture shows it.
+    if ((pinned?.kind ?? heldKind(choice, season.name)) === 'snow') {
+      snowCover = Math.max(snowCover, 0.5);
     }
     const snapshot = {
       ms,
