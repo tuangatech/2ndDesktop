@@ -138,7 +138,7 @@ Everything about the player stays on the computer, in the app's data folder (`ap
 - **What a card shows:** picture, name, one line, author, license, size, version, and the capabilities in plain words ("Shows your local weather", "Reads your tasks", "Connects to example.org"), then **Install**, **Use**, **Update** or **Remove**.
 - **Tabs:** "Installed" (with **Update** where a newer version exists, section 5.6) and "Get more". The bundled scenes appear in "Installed" as "Included".
 - **Text is text.** Names and descriptions come from the signed index, are length-capped, and are drawn as plain text (never as HTML).
-- **Offline:** the window shows the installed scenes and "Cannot reach the store", with no error pop-up. The first time it opens, it asks "Look for new scenes online?" (the network setting, document 2).
+- **Offline:** the window shows the installed scenes and "Cannot reach the store", with no error pop-up. The first time it opens, it asks "Look for new scenes online?" (document 2).
 
 ### 5.4 Publishing a scene from GitHub to the store
 
@@ -360,7 +360,7 @@ Third-party services (weather, geocoding, a calendar, an issue tracker, a feed) 
 **Recommendation: a button first, automatic later.** An update replaces something that is running on the player's desktop, so version 1 never changes it without a click. Both kinds of update are cheap to add later, because the signed index already carries every version.
 
 **Scenes**
-- **Version 1: a quiet check and an "Update" button.** Once a day (after the player has opened the store once, and only if the network setting allows) the app downloads the index. For each installed scene with a newer version, the tray menu shows one line, "Scenes > Updates for 2 scenes", and the store window shows **Update** on the card with the old and new version, the size, and a line such as "Asks for the same things as before" or "**Now also asks for: your place**". A click runs the same install steps as a new install (section 5.4), keeps the old version folder for a rollback, and, if the scene is active, reloads the page with the save handshake (section 4). A change of capabilities asks for consent again (document 2, section 5). No notification, no badge on the tray icon.
+- **Version 1: a quiet check and an "Update" button.** Once a day (after the player has opened the store once, and only if the player allows it) the app downloads the index. For each installed scene with a newer version, the tray menu shows one line, "Scenes > Updates for 2 scenes", and the store window shows **Update** on the card with the old and new version, the size, and a line such as "Asks for the same things as before" or "**Now also asks for: your place**". A click runs the same install steps as a new install (section 5.4), keeps the old version folder for a rollback, and, if the scene is active, reloads the page with the save handshake (section 4). A change of capabilities asks for consent again (document 2, section 5). No notification, no badge on the tray icon.
 - **Later: "Update scenes automatically".** A setting, off by default. It updates only scenes that are not the active one, or the active one at the next start, and **never** an update that changes the capabilities (that one waits for a click). Nothing else is needed: the signed index, the safe install and the rollback exist from version 1.
 - **Bundled scenes** are updated like the others: a newer signed pack in the catalog replaces the one in the app, and an app release brings a new bundled version. The higher version wins.
 
@@ -585,7 +585,7 @@ What `host` gives a scene, and nothing else: `host.app` (the PixiJS application 
 ### 8.5 Records and settings
 
 - One file per scene: `records/<scene-id>.json`, written by the host's store: atomic write, one backup, a corrupt file moved aside. Shape `{ "schemaVersion": 1, "savedAt": <epoch ms>, "state": { ... } }`. The scene owns `state` and provides `migrate`.
-- `settings.json` holds the host's settings: `activeScene`, display mode, always on top, launch at login, sound, `whenCovered`, network mode (ask, allow, never), place, per-scene options and consent. Secrets are not in it (document 2).
+- `settings.json` holds the host's settings: `activeScene`, display mode, always on top, launch at login, sound, `whenCovered`, place, per-scene options and consent (live weather is `consent.weather`). Secrets are not in it (document 2).
 - The save-and-switch handshake is in section 4. A page that reloads (a lost context) saves its pending state first.
 
 ### 8.6 PixiJS and the page are part of the contract (the Mac's review, E-1 to E-3; to be proven by the P1 loader spike)
@@ -708,7 +708,7 @@ The tray menu is built from `status()` and `menuItems()`. The menu data keeps on
 
 ## 11. Settings screens, logging and diagnostics
 
-- **Settings** are host pages (never scene pages): display mode, always on top, launch at login, sound, "When the desktop is covered", network (ask, allow, never), place, data sources (document 2), scenes (installed, get more, remove), the options of the active scene, About, and a **Help** group with "Check for updates...", "Send error report..." (for players) and "Copy diagnostics" and "Open log folder" (for developers). The tray menu carries the frequent items.
+- **Settings** are host pages (never scene pages): display mode, always on top, launch at login, sound, "When the desktop is covered", live weather, place, data sources (document 2), scenes (installed, get more, remove), the options of the active scene, About, and a **Help** group with "Check for updates...", "Send error report..." (for players) and "Copy diagnostics" and "Open log folder" (for developers). The tray menu carries the frequent items.
 
 **The host settings, all in one list** (`settings.json`; a scene never reads or writes them, it only sees what `host.settings` shows):
 
@@ -721,7 +721,7 @@ The tray menu is built from `status()` and `menuItems()`. The menu data keeps on
 | Sound | on, off | on (sound only ever follows the player's own action) |
 | When the desktop is covered | always pause, pause on battery only, never pause | always pause (`always`) |
 | Reduce motion | follow the system, on, off | follow the system |
-| Network | ask, allow, never | ask the first time a feature needs it |
+| Live weather (DEC-107) | on, off           | off                                   |
 | Place | a typed city, the time zone, IP lookup | the time zone (no request); IP lookup only with consent |
 | Scene updates | check once a day (an "Update" button does the install), update automatically (later, section 5.6), off | check once a day, after the player has opened the store once |
 | App updates | tell me (a line in the menu and a link), install automatically (later, once the app is signed), off | tell me |
@@ -744,7 +744,7 @@ Not settings, but in the same window: the scenes list (installed, get more, remo
 | --- | --- | --- |
 | **General** | Always on top (window mode), Launch at login, Sound, When the desktop is covered, Reduce motion | v0.3 (**built; V6d**: Always on top, Launch at login, When the desktop is covered and Tell me about updates left the tray; **Sound stays in the tray and the menu bar as well**, and the macOS Window menu has Always on top) |
 | **This scene** | The scene's `options` from its manifest, drawn by the host: for the farm house the season mode (Calendar or Fast); a **Try it** group with the preview items, which are not saved and end with the session (the season, weather and temperature previews are the host's `host.world.preview`, 10.2, for every scene that reads the world, that is, declares `weather@1`; the scene adds only its own `session` options; the place preview is the dev kit's) | v0.3 |
-| **Network and place** | The network setting (Ask first, Allow, Never; DEC-88), the place (a typed city, with the city search), live weather on or off for the scenes that use it | v0.3 (**V8a built, DEC-101**: the network setting and the switch; **V8b built, DEC-102**: the typed city; **V8c built, DEC-103**: the dialog) |
+| **Network and place** | The place (a typed city, with the city search), live weather on or off for the scenes that use it (DEC-107). Becomes **Time and weather** (DEC-108) | v0.3 (**V8a built, DEC-101**: the switch; **V8b built, DEC-102**: the typed city; **V8c built, DEC-103**: the dialog) |
 | **Updates** | "Tell me about updates", the version, Check now | v0.3 |
 | **Scenes** | The installed scenes: version, author, licence, memory budget, the permissions the player has given (**Revoke**), **Reset this scene's data**, **Remove** (never a bundled scene). From v0.5: the **Developer mode** switch with its plain warning and "Load a scene folder...". From v1.2: scene updates and the store | the list v0.3 (the two bundled scenes), Developer mode v0.5, the store v1.2 |
 | **Data sources** | The list the player builds (document 2, section 6) | P3, not scheduled |

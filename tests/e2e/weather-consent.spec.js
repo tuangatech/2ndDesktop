@@ -4,9 +4,9 @@ import path from 'node:path';
 import { launch, makeDataDir } from './helpers.js';
 import { startWeatherStub } from './weather-stub.js';
 
-// What the player says about the weather (v0.3, V8a; DEC-88): the network setting (Ask first, Allow, Never), the switch "Use live
-// weather" in the section "Network and place", and the lines of the tray. The provider is a stub server: a run that points the
-// connector at it counts as the consent for that run, except against "Never". A run with no stub never reaches a real provider:
+// What the player says about the weather (v0.3, V8a; DEC-107): the switch "Use live weather" in the section "Network and place",
+// and the lines of the tray. The provider is a stub server: a run that points the connector at it counts as the yes for that run,
+// except against a saved no. A run with no stub never reaches a real provider:
 // the tests that have none do not turn the weather on.
 async function start(scene, { stub = null, settings = {}, dir = makeDataDir() } = {}) {
   fs.writeFileSync(
@@ -62,7 +62,6 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
       'color',
       'rgb(30, 30, 30)',
     );
-    await expect(page.locator('[data-key="network-ask"]')).toBeChecked();
     await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
     await expect(page.getByText('The scene shows simulated weather.')).toBeVisible();
     // The words of what leaves the computer are next to the switch.
@@ -106,9 +105,9 @@ test('the credit button of Privacy and About opens open-meteo.com, and no other 
   }
 });
 
-test('Never stops the live weather at once and sends nothing; Ask first brings the cached table back without a new request', async () => {
+test('the switch turned off stops the live weather at once; turned on again it brings the cached table back without a new request', async () => {
   const stub = await startWeatherStub();
-  const ctx = await start('farmhouse', { stub });
+  const ctx = await start('farmhouse', { stub, settings: { consent: { weather: true } } });
   try {
     await expect.poll(() => source(ctx)).toBe('live');
     expect(await trayLabels(ctx)).toContain('Live weather for Atlanta, GA');
@@ -137,18 +136,16 @@ test('Never stops the live weather at once and sends nothing; Ask first brings t
     await scene('changeWorldPreview', null);
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
 
-    await page.locator('[data-key="network-never"]').check();
-    await expect.poll(() => saved(ctx).network).toBe('never');
+    const live = page.locator('[data-key="liveWeather"]');
+    await live.uncheck();
+    await expect.poll(() => saved(ctx).consent).toEqual({ weather: false });
     await expect.poll(() => source(ctx)).toBe('simulated');
-    await expect(page.locator('[data-key="liveWeather"]')).toBeDisabled();
-    await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
-    await expect(page.getByText(/Off, because the network setting is Never/)).toBeVisible();
-    expect(await trayLabels(ctx)).toContain('Simulated weather (the network is set to Never)');
-    expect(await trayLabels(ctx)).not.toContain('Use live weather...');
+    await expect(page.getByText('The scene shows simulated weather.')).toBeVisible();
+    expect(await trayLabels(ctx)).toContain('Use live weather...');
     // The page is given no table either, so a scene loaded now starts simulated.
     expect(await ctx.run.page.evaluate(() => window.desktop2.getWeatherTable())).toBeNull();
 
-    await page.locator('[data-key="network-ask"]').check();
+    await live.check();
     await expect.poll(() => source(ctx)).toBe('live');
     expect(stub.requests).toHaveLength(1); // the table in the cache is live for a day: no second request
   } finally {
@@ -159,15 +156,15 @@ test('Never stops the live weather at once and sends nothing; Ask first brings t
 
 test('the open section says "live" when the first answer comes after the player allowed it', async () => {
   const stub = await startWeatherStub();
-  // "Never" at the start: nothing was asked, so there is no cached table to show at once.
-  const ctx = await start('farmhouse', { stub, settings: { network: 'never' } });
+  // A saved no at the start: nothing was asked, so there is no cached table to show at once.
+  const ctx = await start('farmhouse', { stub, settings: { consent: { weather: false } } });
   try {
     const page = await openSettings(ctx.run);
     await page.locator('[data-key="section-network"]').click();
-    // Saved "Never": nothing was asked of the provider, and the weather is simulated.
+    // Saved no: nothing was asked of the provider, and the weather is simulated.
     expect(stub.requests).toHaveLength(0);
     expect(await source(ctx)).toBe('simulated');
-    await page.locator('[data-key="network-ask"]').check();
+    await page.locator('[data-key="liveWeather"]').check();
     // Nothing else is touched: the main process tells the window when the answer is in.
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
     expect(stub.requests).toHaveLength(1);
@@ -177,7 +174,7 @@ test('the open section says "live" when the first answer comes after the player 
   }
 });
 
-test('"Use live weather" is saved as the player’s answer, and Allow shows it on and locked', async () => {
+test('"Use live weather" is saved as the player’s answer', async () => {
   const stub = await startWeatherStub();
   const ctx = await start('farmhouse', { stub });
   try {
@@ -188,11 +185,6 @@ test('"Use live weather" is saved as the player’s answer, and Allow shows it o
     await expect.poll(() => saved(ctx).consent).toEqual({ weather: true });
     await live.uncheck();
     await expect.poll(() => saved(ctx).consent).toEqual({ weather: false });
-    await page.locator('[data-key="network-allow"]').check();
-    await expect.poll(() => saved(ctx).network).toBe('allow');
-    await expect(live).toBeChecked();
-    await expect(live).toBeDisabled();
-    await expect(page.getByText(/On, because the network setting is Allow/)).toBeVisible();
   } finally {
     await finish(ctx);
     await stub.close();

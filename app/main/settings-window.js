@@ -8,7 +8,6 @@
 
 import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';
 import { answerFor } from './update-check.js';
-import { NETWORK_CHOICES } from './weather/allowance.js';
 import { PREVIEW_KINDS, PREVIEW_SEASONS, PREVIEW_TEMPERATURES } from './world-preview.js';
 
 /** The on/off settings the window may change, and the only ones. */
@@ -31,12 +30,12 @@ export const LEAVES = Object.freeze([
   {
     what: 'Your place, rounded to about 11 km, to ask for the weather',
     to: 'the weather provider (Open-Meteo)',
-    when: 'once an hour while the computer is awake and a scene that shows the weather is the selected one, also when it is covered or paused; only if you turned live weather on, or set the network to Allow (Network and place). It also sees your IP address',
+    when: 'once an hour while the computer is awake and a scene that shows the weather is the selected one, also when it is covered or paused; only if you turned live weather on (Network and place). It also sees your IP address',
   },
   {
     what: 'The letters you type in the city box',
     to: 'the weather provider’s city search (Open-Meteo)',
-    when: 'while you type: in the dialog “Use live weather”, also before you say yes there; in Network and place only if you turned live weather on or set the network to Allow. Never when the network is set to Never',
+    when: 'while you type: in the dialog “Use live weather”, also before you say yes there; in Network and place only if you turned live weather on',
   },
   {
     what: 'A request for the newest version number',
@@ -152,21 +151,16 @@ export function settingsHeight(wanted, workAreaHeight) {
 }
 
 /**
- * One change asked by the page. Only a known toggle with a true or false, a known word of "When the desktop is covered" or
- * of the network setting, or the switch "Use live weather" with a true or false, is passed on; anything else is refused (the page is not trusted with more).
+ * One change asked by the page. Only a known toggle with a true or false, a known word of "When the desktop is covered", or the
+ * switch "Use live weather" with a true or false, is passed on; anything else is refused (the page is not trusted with more).
  * @param {unknown} key
  * @param {unknown} value
  * @param {{setSetting: (key: string, value: boolean) => void, setWhenCovered: (word: string) => void,
- *          setNetwork?: (word: string) => void, setWeatherConsent?: (value: boolean) => void}} handlers
+ *          setWeatherConsent?: (value: boolean) => void}} handlers
  * @returns {boolean} true when the change was passed on
  */
 export function applySetting(key, value, handlers) {
   if (typeof key !== 'string') return false;
-  if (key === 'network') {
-    if (typeof value !== 'string' || !NETWORK_CHOICES.includes(value)) return false;
-    handlers.setNetwork?.(value);
-    return true;
-  }
   if (key === 'liveWeather') {
     if (typeof value !== 'boolean') return false;
     handlers.setWeatherConsent?.(value);

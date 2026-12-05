@@ -63,9 +63,10 @@ describe('settingsView', () => {
       'A request for the newest version number',
       'An error report',
     ]);
-    // The consent words: asked while the scene is the selected one (covered too), by the switch or by Allow.
+    // The consent words: asked while the scene is the selected one (covered too), by the switch only.
     expect(LEAVES[0].when).toMatch(/selected one, also when it is covered or paused/);
-    expect(LEAVES[0].when).toMatch(/turned live weather on, or set the network to Allow/);
+    expect(LEAVES[0].when).toMatch(/only if you turned live weather on \(Network and place\)/);
+    expect(JSON.stringify(LEAVES)).not.toMatch(/Allow|Never/);
     expect(LEAVES[0].when).not.toMatch(/on screen/);
     // The city search (V8b): what is typed is listed, and its data is credited.
     expect(JSON.stringify(settingsView(input).credits)).toMatch(/GeoNames/);
@@ -73,7 +74,7 @@ describe('settingsView', () => {
 
   it('carries the section "Network and place" when it is given, and none when it is not', () => {
     expect(settingsView(input).network).toBeNull();
-    const network = { network: 'ask', state: 'simulated' };
+    const network = { liveWeather: false, state: 'simulated' };
     expect(settingsView({ ...input, network }).network).toEqual(network);
   });
 });
@@ -130,25 +131,17 @@ describe('applySetting', () => {
   });
 });
 
-describe('applySetting: the network setting and "Use live weather"', () => {
+describe('applySetting: "Use live weather"', () => {
   const handlers = () => ({
     setSetting: vi.fn(),
     setWhenCovered: vi.fn(),
-    setNetwork: vi.fn(),
     setWeatherConsent: vi.fn(),
   });
 
-  it('passes a known word of the network setting and nothing else', () => {
-    for (const word of ['ask', 'allow', 'never']) {
-      const h = handlers();
-      expect(applySetting('network', word, h)).toBe(true);
-      expect(h.setNetwork).toHaveBeenCalledWith(word);
-    }
-    for (const bad of ['always', '', 1, null, undefined, {}, ['allow']]) {
-      const h = handlers();
-      expect(applySetting('network', bad, h)).toBe(false);
-      expect(h.setNetwork).not.toHaveBeenCalled();
-    }
+  it('knows no network setting any more', () => {
+    const h = handlers();
+    expect(applySetting('network', 'allow', h)).toBe(false);
+    for (const handler of Object.values(h)) expect(handler).not.toHaveBeenCalled();
   });
 
   it('passes the switch only as a true or a false', () => {

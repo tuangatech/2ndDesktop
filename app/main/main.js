@@ -793,10 +793,10 @@ const readsWorld = (id) =>
   Boolean(sceneList.find((item) => item.id === id)?.capabilities?.data?.includes?.('weather@1'));
 
 // The weather connector (v0.3, V7c; docs/platform/02 section 11). It asks the provider only while the active scene declares
-// `weather@1` and a coarse place in its manifest, the player allowed it (the network setting and "Use live weather", V8:
+// `weather@1` and a coarse place in its manifest, the player allowed it ("Use live weather", DEC-107:
 // app/main/weather/allowance.js) and there is a place. A real run asks for nothing until the player has said yes. A development
 // or test run can point it at a stub server with DESKTOP2_WEATHER_URL (an installed release removes that variable, dev-switches.js),
-// which counts as the consent for that run (not against "Never"). The place is the saved city, or the default one.
+// which counts as the consent for that run (not against a saved no). The place is the saved city, or the default one.
 const weatherStub = process.env.DESKTOP2_WEATHER_URL || null;
 const manifestOf = (id) => sceneList.find((item) => item.id === id);
 // Its own session (in memory; a request sends and keeps no cookies), as for the update check: the page's filter refuses every address on the network,
@@ -901,12 +901,6 @@ const weatherInputs = (scene) => ({
   calendar: ownCalendarOf(manifestOf(scene)?.options, sceneOptions.values(scene)),
   locale: app.getLocale(),
 });
-/** The network setting changed in the Settings window: saved, the connector looks again, the tray and the window follow. */
-function setNetwork(word) {
-  if (!settingsStore.setChoices({ network: word })) return;
-  log(`network setting: ${word}`);
-  afterWeatherSettingChanged();
-}
 /** "Use live weather" turned on or off (the player's yes or no). */
 function setWeatherConsent(value) {
   if (!settingsStore.setWeatherConsent(value)) return false;
@@ -919,7 +913,6 @@ function afterWeatherSettingChanged() {
   weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
   if (clockZoneFor(chosenScene()) !== zoneOfPage) void applyOptionChange(true);
   refreshAppMenu();
-  askDialog.changed();
   if (liveWeatherWindow && !liveWeatherWindow.isDestroyed()) {
     liveWeatherWindow.webContents.send('live-weather:changed', askDialog.view());
   }
@@ -1069,7 +1062,7 @@ ipcMain.on('live-weather:close', (event) => {
 ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settingsState() : null));
 ipcMain.handle('settings-window:set', (event, key, value) => {
   if (!fromSettings(event)) return null;
-  applySetting(key, value, { setSetting, setWhenCovered, setNetwork, setWeatherConsent });
+  applySetting(key, value, { setSetting, setWhenCovered, setWeatherConsent });
   return settingsState();
 });
 // One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest

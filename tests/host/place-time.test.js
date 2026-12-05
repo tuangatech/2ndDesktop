@@ -32,16 +32,16 @@ describe('which zone a scene follows', () => {
 
   it("is the chosen city's while live weather is on, for a scene with the grant", () => {
     expect(clockZone(saved(), { granted: true })).toBe('Europe/London');
-    expect(clockZone({ place: LONDON, network: 'allow' }, { granted: true })).toBe('Europe/London');
     // A development run against a stub counts as the yes, as for the requests.
     expect(clockZone({ place: LONDON }, { stub: true, granted: true })).toBe('Europe/London');
   });
 
   it("is the computer's otherwise", () => {
     expect(clockZone({ place: LONDON }, { granted: true })).toBeNull(); // no yes
-    expect(clockZone(saved({ network: 'never' }), { stub: true, granted: true })).toBeNull();
+    const no = saved({ consent: { weather: false } });
+    expect(clockZone(no, { stub: true, granted: true })).toBeNull();
     expect(clockZone(saved(), { granted: false })).toBeNull(); // a scene without the grant
-    expect(clockZone({ network: 'allow' }, { granted: true })).toBeNull(); // the default place
+    expect(clockZone({ consent: { weather: true } }, { granted: true })).toBeNull(); // the default place
     const { zone, ...old } = LONDON;
     expect(zone).toBeTruthy();
     expect(clockZone(saved({ place: old }), { granted: true })).toBeNull();
@@ -55,8 +55,7 @@ describe('which zone a scene follows', () => {
     expect(view(saved({ place: old }))).toBe('unknown');
     // No yes, no city box: nothing to choose it again in.
     expect(view({ place: old })).toBe('computer');
-    expect(view(saved({ place: old, network: 'never' }))).toBe('computer');
-    expect(view({ network: 'allow' })).toBeNull(); // the default place says "(the default)"
+    expect(view({ consent: { weather: true } })).toBeNull(); // the default place says "(the default)"
   });
 });
 

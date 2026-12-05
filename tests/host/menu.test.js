@@ -484,8 +484,6 @@ describe('the weather lines of the tray (V8)', () => {
     });
     expect(find(withWeather('live'), 'Use live weather...')).toBeUndefined();
     expect(labels(withWeather('waiting')).join('|')).toMatch(/Live weather is on, no answer yet/);
-    expect(labels(withWeather('never')).join('|')).toMatch(/Simulated weather/);
-    expect(find(withWeather('never'), 'Use live weather...')).toBeUndefined();
   });
 
   it('sits with the scene lines, before the scene switch and the mode item', () => {

@@ -39,7 +39,7 @@ async function openSection({ run }) {
 const searches = (stub) => stub.requests.filter((url) => url.pathname === '/v1/search');
 const forecasts = (stub) => stub.requests.filter((url) => url.pathname === '/v1/forecast');
 
-test('there is no city box before the player turns live weather on, and none under Never', async () => {
+test('there is no city box before the player turns live weather on, and the main process searches nothing', async () => {
   const quiet = await start();
   try {
     const page = await openSection(quiet);
@@ -50,10 +50,10 @@ test('there is no city box before the player turns live weather on, and none und
   }
 
   const stub = await startWeatherStub();
-  const never = await start({ stub, settings: { network: 'never' } });
+  const no = await start({ stub, settings: { consent: { weather: false } } });
   try {
-    const page = await openSection(never);
-    await expect(page.getByText(/city search is off/)).toBeVisible();
+    const page = await openSection(no);
+    await expect(page.getByText(/Turn on “Use live weather” above to search/)).toBeVisible();
     await expect(page.locator('[data-key="city"]')).toHaveCount(0);
     // The main process refuses too, whatever a page asks: the box being hidden is not what keeps the letters here.
     expect(await page.evaluate(() => window.desktop2Settings.searchCity('Oslo'))).toEqual({
@@ -62,7 +62,7 @@ test('there is no city box before the player turns live weather on, and none und
     });
     expect(stub.requests).toHaveLength(0);
   } finally {
-    await finish(never);
+    await finish(no);
     await stub.close();
   }
 });
@@ -144,16 +144,16 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
   }
 });
 
-test('towns that were found are gone after "Never", with the main process’s copy of them', async () => {
+test('towns that were found are gone when live weather is turned off, with the main process’s copy of them', async () => {
   const stub = await startWeatherStub();
-  const ctx = await start({ stub });
+  const ctx = await start({ stub, settings: { consent: { weather: true } } });
   try {
     const page = await openSection(ctx);
     await page.locator('[data-key="city"]').fill('Oslo');
     await expect(page.locator('.city-results button').first()).toBeVisible();
-    await page.locator('[data-key="network-never"]').check();
+    await page.locator('[data-key="liveWeather"]').uncheck();
     await expect(page.locator('[data-key="city"]')).toHaveCount(0);
-    await page.locator('[data-key="network-ask"]').check();
+    await page.locator('[data-key="liveWeather"]').check();
     await expect(page.locator('[data-key="city"]')).toHaveValue('');
     await expect(page.locator('.city-results button')).toHaveCount(0);
   } finally {
@@ -183,17 +183,17 @@ test("the clock is the chosen city's while the weather is allowed, and the compu
   const zone = 'Pacific/Chatham';
   const place = { name: 'Waitangi, Chatham Islands', latitude: -44, longitude: -176.6, zone };
   const stub = await startWeatherStub();
-  const ctx = await start({ stub, settings: { place } });
+  const ctx = await start({ stub, settings: { place, consent: { weather: true } } });
   try {
     await expect.poll(() => sceneZone(ctx)).toBe(zone);
     const computer = await computerZone(ctx);
     const page = await openSection(ctx);
     await expect(page.getByText(/the season and the time are for Waitangi/)).toBeVisible();
-    // Never: the scene is loaded again with the computer's clock, and the section says whose time it is.
-    await page.locator('[data-key="network-never"]').check();
+    // Off: the scene is loaded again with the computer's clock, and the section says whose time it is.
+    await page.locator('[data-key="liveWeather"]').uncheck();
     await expect.poll(() => sceneZone(ctx)).toBe(computer);
     await expect(page.getByText(/the time of day is this computer’s\./)).toBeVisible();
-    await page.locator('[data-key="network-ask"]').check();
+    await page.locator('[data-key="liveWeather"]').check();
     await expect.poll(() => sceneZone(ctx)).toBe(zone);
   } finally {
     await finish(ctx);
