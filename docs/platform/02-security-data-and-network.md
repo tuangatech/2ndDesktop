@@ -99,7 +99,7 @@ The manifest lists capabilities (document 1, section 8.2). Rules:
 
 - **The exfiltration rule.** A scene may not hold both a **private data kind** (`tasks`, `events`, anything from a source with a token, and **`place`** with anything derived from it: a `net` host could send the player's location to the author's server; the Mac's E-6) and a free `net` capability. Manifest validation refuses the pair. Private data can reach only the scene, and the scene can reach only the host.
 - **Consent is per scene and in plain words.** The first time a scene is activated, a host dialog lists what it asks for ("Show the weather for your area", "Use the approximate place you chose", "Show the first three tasks from your task source") and what leaves the computer. The answer is saved per scene. If an update changes the capabilities, the player is asked again. A scene with no capabilities (the fish tank) needs no dialog.
-- **No global network setting** (DEC-107, which dropped the Ask first / Allow / Never of DEC-88): the one thing a scene sends today is the weather request, and its switch "Use live weather" is the player's answer, saved as `consent.weather`. Off: the scene works with simulated data and nothing is sent. "Tell me about updates" is a separate setting (DEC-38). **Before a scene loaded from a folder may use the network (0.5), this is decided again:** such a scene **always asks** (the exfiltration rule needs a person's yes for code that is not ours).
+- **No global network setting** (DEC-107, which dropped the Ask first / Allow / Never of DEC-88): the one thing a scene sends today is the weather request, and its switch "Use live weather" is the player's answer, saved as `consent.weather`. Off: the scene works with simulated data and nothing is sent. Nor is anything sent for the weather while the player chose a simulated world (DEC-108), whatever the switch says. "Tell me about updates" is a separate setting (DEC-38). **Before a scene loaded from a folder may use the network (0.5), this is decided again:** such a scene **always asks** (the exfiltration rule needs a person's yes for code that is not ours).
 - **Review looks at the manifest first.** A change to `capabilities` in a pull request needs the approval of a named maintainer (CODEOWNERS), and the review checks that the declared hosts and data match the stated purpose.
 
 ## 6. Data kinds, connectors and sources
@@ -274,7 +274,7 @@ Scenes get a coarse `place@1`, never the IP address. The host **never uses the o
 
 | What | To whom | When |
 | --- | --- | --- |
-| Rounded coordinates | the weather provider | once an hour while the computer is awake and a weather scene is active (at most 24 a day), if the player allowed it |
+| Rounded coordinates | the weather provider | once an hour while the computer is awake and a weather scene is active (at most 24 a day), if the player allowed it and the world is not simulated |
 | The letters typed in a city box | the weather provider's city search | while the player types there: in the dialog "Use live weather" also before the yes (it says so), in Settings only if the weather is allowed (DEC-103) |
 | Requests of a source the player added | that service | at its interval |
 | The app update check (the release's `latest.yml` or `latest-mac.yml`, only the version line is read) | the project's GitHub Pages or release host | once a day from the first run, and on "Check for updates"; the setting "Tell me about updates" turns it off |

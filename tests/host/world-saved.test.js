@@ -1,0 +1,138 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createSettingsStore, normalizeSettings } from '../../app/main/settings.js';
+import {
+  clockZone,
+  networkView,
+  shownWeather,
+  weatherAllowed,
+  weatherMenuItems,
+} from '../../app/main/weather/allowance.js';
+import { changedWorld, pageWorld, SEASONS, weathersOf } from '../../app/main/world-choice.js';
+import { SEASONS as PAGE_SEASONS } from '../../app/page/world/season.js';
+import { seasonKinds } from '../../app/page/world/weather.js';
+
+// The saved world of the player (DEC-108; the plan's step 3b): what is kept, what the page is given, and that a simulated
+// world asks for nothing.
+
+const NOW = 1_800_000_000_000;
+const simulated = (season = 'year', weather = 'auto', yearStartedAt = null) => ({
+  mode: 'simulated',
+  season,
+  weather,
+  yearStartedAt,
+});
+
+describe('the lists of the main process', () => {
+  it('are those of the page, which trusts what it is given', () => {
+    expect(SEASONS).toEqual(['year', ...PAGE_SEASONS]);
+    for (const season of PAGE_SEASONS) {
+      expect(weathersOf(season)).toEqual(['auto', ...seasonKinds(season)]);
+    }
+    expect(weathersOf('year')).toEqual(['auto']);
+  });
+});
+
+describe('changedWorld', () => {
+  it('starts at the year in 12 days, from the moment it comes on', () => {
+    expect(changedWorld(undefined, { mode: 'simulated' }, NOW + 0.5)).toEqual(
+      simulated('year', 'auto', NOW),
+    );
+  });
+
+  it('keeps the start while the year runs, and starts it again after real time or a held season', () => {
+    const running = simulated('year', 'auto', NOW);
+    expect(changedWorld(running, { season: 'year' }, NOW + 5000).yearStartedAt).toBe(NOW);
+    for (const away of [{ mode: 'real' }, { season: 'summer' }]) {
+      const left = changedWorld(running, away, NOW + 1000);
+      expect(left.yearStartedAt).toBeNull();
+      const back = changedWorld(left, { mode: 'simulated', season: 'year' }, NOW + 9000);
+      expect(back.yearStartedAt).toBe(NOW + 9000);
+    }
+  });
+
+  it('remembers season and weather through real time, and drops a weather a new season does not fit', () => {
+    const snowing = simulated('winter', 'snow');
+    const real = changedWorld(snowing, { mode: 'real' }, NOW);
+    expect(real).toMatchObject({ mode: 'real', season: 'winter', weather: 'snow' });
+    expect(changedWorld(real, { mode: 'simulated' }, NOW)).toEqual(snowing);
+    expect(changedWorld(snowing, { season: 'summer' }, NOW).weather).toBe('auto');
+  });
+
+  it('refuses what it does not know, or a weather that does not fit', () => {
+    for (const patch of [
+      {},
+      null,
+      { mode: 'dream' },
+      { season: 'monsoon' },
+      { season: 3 },
+      { yearStartedAt: 0 },
+      { season: 'summer', weather: 'snow' },
+      { season: 'year', weather: 'rain' },
+    ]) {
+      expect(changedWorld(simulated('summer'), patch, NOW)).toBeNull();
+    }
+  });
+});
+
+describe('the saved world', () => {
+  let dir;
+  let file;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fishtank-world-'));
+    file = path.join(dir, 'settings.json');
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('is real until the player chooses, and is read back by a new store', () => {
+    const store = createSettingsStore({ file });
+    expect(pageWorld(store.get())).toBeNull();
+    expect(store.setWorld({ season: 'dream' }, NOW)).toBe(false);
+    expect(fs.existsSync(file)).toBe(false);
+    expect(store.setWorld({ mode: 'simulated', season: 'winter', weather: 'snow' }, NOW)).toBe(
+      true,
+    );
+    expect(pageWorld(createSettingsStore({ file }).get())).toEqual({
+      season: 'winter',
+      weather: 'snow',
+      startedAt: null,
+    });
+  });
+
+  it('keeps only known words of a file edited by hand', () => {
+    expect(normalizeSettings({ world: 'simulated' })).not.toHaveProperty('world');
+    expect(normalizeSettings({ world: { mode: 'dream' } })).not.toHaveProperty('world');
+    const odd = { mode: 'simulated', season: 'monsoon', weather: 'snow', yearStartedAt: 'now' };
+    expect(normalizeSettings({ world: odd }).world).toEqual(simulated());
+  });
+});
+
+describe('a simulated world and the weather', () => {
+  const place = { name: 'Oslo, Norway', latitude: 59.9, longitude: 10.7, zone: 'Europe/Oslo' };
+  const settings = { consent: { weather: true }, place, world: simulated('summer') };
+
+  it('asks for nothing and moves no clock, whatever the player or a stub said before', () => {
+    expect(weatherAllowed(settings)).toBe(false);
+    expect(weatherAllowed(settings, { stub: true })).toBe(false);
+    expect(clockZone(settings, { granted: true })).toBeNull();
+    expect(networkView(settings, { live: true }).search).toBe('off');
+    const real = { ...settings, world: { ...settings.world, mode: 'real' } };
+    expect(weatherAllowed(real)).toBe(true);
+    expect(clockZone(real, { granted: true })).toBe('Europe/Oslo');
+  });
+
+  it('says so in the tray and in Settings, and offers no live weather there', () => {
+    const calendar = { label: 'Seasons', value: 'Fast' };
+    const shown = shownWeather(settings, { live: true, calendar });
+    expect(shown.state).toBe('chosen');
+    expect(weatherMenuItems(shown)).toEqual([
+      { label: 'Simulated time and weather', enabled: false },
+    ]);
+    expect(networkView(settings, { live: true })).toMatchObject({
+      status: 'Time and weather are simulated, so nothing is asked.',
+      liveWeather: true, // the player's yes is kept for real time
+    });
+  });
+});
