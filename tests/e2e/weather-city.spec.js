@@ -250,6 +250,12 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await expect(towns.nth(1)).toBeFocused();
+    // A new answer that lands while a town has the focus does not take the focus away: it stays at the same place in the list.
+    await box.fill('Oslo');
+    await towns.nth(1).focus();
+    await expect.poll(() => searches(stub).length).toBe(2);
+    await expect(towns).toHaveCount(2);
+    await expect(towns.nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(
       page.getByText('The weather, the season and the time are for Oslo, Westland'),

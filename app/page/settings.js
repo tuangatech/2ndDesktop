@@ -423,6 +423,9 @@ function placeRows(view) {
   const line = el('p', { class: 'muted', role: 'status' });
   const draw = () => {
     line.textContent = city.line;
+    // A new answer can land while a town of the old list has the focus (Down pressed within the pause after a letter): the
+    // focus stays at the same place in the new list, or goes back to the box when the list is empty.
+    const at = [...found.children].indexOf(document.activeElement);
     found.replaceChildren(
       ...city.results.map(({ id, name }) => {
         const button = el('button', { class: 'action', type: 'button', text: name });
@@ -431,6 +434,12 @@ function placeRows(view) {
         return button;
       }),
     );
+    if (at >= 0) {
+      const kept = /** @type {HTMLElement | undefined} */ (
+        found.children[Math.min(at, found.children.length - 1)]
+      );
+      (kept ?? input).focus();
+    }
   };
   input.addEventListener('input', () => {
     city.query = input.value;
@@ -448,8 +457,8 @@ function placeRows(view) {
     }, SEARCH_AFTER_MS);
   });
   // Arrow keys: Down in the box goes to the first town, Down and Up move along the list, Up from the first goes back to the box.
-  // Enter and Space on a town choose it (it is a button). The towns are drawn again only when a new search answers, which
-  // happens while the box has the keys.
+  // Enter and Space on a town choose it (it is a button). The towns are drawn again when a new search answers (`draw` keeps
+  // the focus where it was).
   input.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey) return;
     const first = found.querySelector('button');
