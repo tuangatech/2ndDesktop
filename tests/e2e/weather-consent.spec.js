@@ -54,7 +54,7 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
     const labels = await trayLabels(farm);
     expect(labels).toContain('Use live weather...');
     expect(labels).not.toContain('Weather: simulated'); // the scene's own placeholder is gone: the host says it
-    // The item opens a dialog of its own (weather-ask.spec.js); here the section of the Settings window.
+    // The tray item opens Settings at this section (weather-tray.spec.js); here the section itself.
     const page = await openSettings(farm.run);
     await page.locator('[data-key="section-time"]').click();
     await expect(page.locator('h1')).toHaveText('Time and weather');

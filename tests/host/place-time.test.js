@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { clockZone, networkView } from '../../app/main/weather/allowance.js';
 import { normalizePlace, normalizeZone } from '../../app/main/weather/default-place.js';
 import { parseSearch } from '../../app/main/weather/geocode.js';
-import { timeThere } from '../../app/page/citySearch.js';
 import { createTime, longitudeNoonShiftMinutes } from '../../app/page/time.js';
 import { createWorld } from '../../app/page/world.js';
 
@@ -136,16 +135,6 @@ describe('the clock of a chosen city', () => {
     world.preview.set({ season: 'winter', kind: 'snow' });
     expect(world.now().local.hour).toBe(19);
     expect(world.now().local.month).toBe(6);
-  });
-});
-
-describe('the time said next to a city', () => {
-  it('is said only when it differs from the computer’s', () => {
-    expect(timeThere('Europe/London', EVENING, NY)).toMatch(/^ \(.*(7|19).00.* there\)$/);
-    expect(timeThere(NY, EVENING, NY)).toBe('');
-    expect(timeThere('America/Toronto', EVENING, NY)).toBe('');
-    expect(timeThere(null, EVENING, NY)).toBe('');
-    expect(timeThere(undefined, EVENING, NY)).toBe('');
   });
 });
 

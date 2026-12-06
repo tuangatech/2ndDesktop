@@ -34,7 +34,7 @@ export const LEAVES = Object.freeze([
   {
     what: 'The letters you type in the city box',
     to: 'the weather provider’s city search (Open-Meteo)',
-    when: 'while you type, in Time and weather and in the dialog “Use live weather”, also before you turn live weather on; not while Simulated is chosen',
+    when: 'while you type in the city box of Time and weather, also before you turn live weather on; not while Simulated is chosen',
   },
   {
     what: 'A request that guesses your city from your IP address (nothing else is sent: the services only see the address)',
