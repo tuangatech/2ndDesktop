@@ -763,6 +763,7 @@ ipcMain.on('report:cancel', (event) => {
 const SETTINGS_WIDTH = 700;
 const SETTINGS_HEIGHT = 620;
 let settingsWindow = null;
+let settingsEscapeIsMine = false;
 const fromSettings = (event) =>
   Boolean(settingsWindow) &&
   !settingsWindow.isDestroyed() &&
@@ -951,14 +952,18 @@ function pushSettingsState() {
 
 async function showSettings(sectionId = null) {
   const section = SETTINGS_SECTIONS.some(({ id }) => id === sectionId) ? sectionId : null;
-  const { win, isNew } = hostWindows.open('settings', makeSettingsWindow, { escapeCloses: true });
+  const { win, isNew } = hostWindows.open('settings', makeSettingsWindow, {
+    escapeCloses: () => !settingsEscapeIsMine,
+  });
   if (!isNew) {
     if (section) win.webContents.send('settings-window:section', section);
     return;
   }
   settingsWindow = win;
+  settingsEscapeIsMine = false;
   win.once('closed', () => {
     if (settingsWindow === win) settingsWindow = null;
+    settingsEscapeIsMine = false;
   });
   // The system's login item can be changed outside the app: the state is read again when the window gets the focus.
   win.on('focus', pushSettingsState);
@@ -1092,6 +1097,11 @@ ipcMain.on('settings-window:report', (event) => {
 });
 ipcMain.on('settings-window:close', (event) => {
   if (fromSettings(event)) settingsWindow.close();
+});
+// While a town of the city list has the focus the page takes the Escape key (back to the box): it only decides whether the
+// next Escape closes the window, nothing else.
+ipcMain.on('settings-window:escape-mine', (event, yes) => {
+  if (fromSettings(event)) settingsEscapeIsMine = yes === true;
 });
 
 // The scene switch (docs/platform/01 section 4): the old page saves, main writes the records, the choice goes to

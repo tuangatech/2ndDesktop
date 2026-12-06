@@ -216,6 +216,7 @@ test('the page can ask for nothing but its own few things', async () => {
       'chooseCity',
       'close',
       'copyDiagnostics',
+      'escapeIsMine',
       'getState',
       'guessCity',
       'onSection',
