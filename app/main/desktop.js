@@ -11,6 +11,7 @@ import {
   MAC_COVER_SHARE,
   WIN_COVER_SHARE,
 } from './cover.js';
+import { KEEP_AFTER_READY_MS, KEEP_AT_MOST_MS, pictureStyle, takePicture } from './old-picture.js';
 import { WINDOW_RULES, fitWindowToDisplays, sizeLimitsFor } from './placement.js';
 
 // How long the window must be still before its position and size are written to the settings.
@@ -598,6 +599,42 @@ export function createDesktopController({
     else win.setAlwaysOnTop(false);
   }
 
+  // The picture of the window before a page was loaded again, put behind the new page by a style (old-picture.js) and taken away
+  // a moment after the scene says it is ready (the page fades the scene in over it), or after KEEP_AT_MOST_MS.
+  let heldPicture = null;
+  function holdOldPicture(contents, picture) {
+    const css = pictureStyle(picture);
+    if (!css) return;
+    const held = { contents, key: null, timer: null, gone: false };
+    heldPicture = held;
+    contents.once('dom-ready', () => {
+      if (held.gone) return;
+      contents
+        .insertCSS(css)
+        .then((key) => {
+          held.key = key;
+          if (held.gone) contents.removeInsertedCSS(key).catch(() => {});
+        })
+        .catch(() => {});
+    });
+    held.timer = setTimeout(dropOldPicture, KEEP_AT_MOST_MS);
+  }
+  function scheduleOldPictureDrop(ms) {
+    if (!heldPicture) return;
+    clearTimeout(heldPicture.timer);
+    heldPicture.timer = setTimeout(dropOldPicture, ms);
+  }
+  function dropOldPicture() {
+    const held = heldPicture;
+    heldPicture = null;
+    if (!held) return;
+    held.gone = true;
+    clearTimeout(held.timer);
+    if (held.key !== null && !held.contents.isDestroyed()) {
+      held.contents.removeInsertedCSS(held.key).catch(() => {});
+    }
+  }
+
   return {
     start,
     runLab,
@@ -614,8 +651,14 @@ export function createDesktopController({
      * which sends the pause state again. A programmatic load is not stopped by the `will-navigate` rule above.
      * Returns false when there is no window to load.
      */
-    async reloadPage() {
+    async reloadPage({ keepPicture = false } = {}) {
       if (!win || win.isDestroyed()) return false;
+      // The old picture stays under the new page until its scene has drawn (old-picture.js). Not for a page that died: it has
+      // nothing to show, and a recovery must not wait for a picture.
+      const picture = keepPicture ? await takePicture(win) : null;
+      if (!win || win.isDestroyed()) return false;
+      dropOldPicture();
+      if (picture) holdOldPicture(win.webContents, picture);
       await loadRenderer(win, mode, { switched: '1' });
       return true;
     },
@@ -628,6 +671,7 @@ export function createDesktopController({
     /** The renderer of the current window finished starting (the safe start waits for it). */
     rendererReady() {
       rendererIsReady = true;
+      scheduleOldPictureDrop(KEEP_AFTER_READY_MS);
       // A page that started again (a lost graphics context reloads it) knows nothing of a pause, and the
       // pause is otherwise sent only when it changes. Without this a covered tank drew again after a reload.
       if (pauseReasons.size > 0) win?.webContents.send('scene:pause', true);
