@@ -16,8 +16,10 @@ export const KIND = Object.freeze({ rain: 61, snow: 62, leaves: 63, petals: 64 }
 export const MOTION = Object.freeze({
   rain: { speed: [760, 960], lean: 0.28, sway: 0 },
   snow: { speed: [50, 95], lean: 0.8, sway: 14, swayRate: 0.7, swayPhase: 1 },
-  // Leaves and petals (DEC-79): a third slower than they were while they jumped about; the lean is the wind's, a gentle slant.
-  leaves: { speed: [24, 44], lean: 0.6, sway: 26, swayRate: 0.7, swayPhase: 1.7 },
+  // Petals (DEC-79): a third slower than they were while they jumped about; the lean is the wind's, a gentle slant.
+  petals: { speed: [24, 44], lean: 0.6, sway: 26, swayRate: 0.7, swayPhase: 1.7 },
+  // The autumn leaves fall a fifth faster than the petals (the owner, 2026-12-06), with the same lean and sway.
+  leaves: { speed: [28.8, 52.8], lean: 0.6, sway: 26, swayRate: 0.7, swayPhase: 1.7 },
 });
 
 const mod = (v, m) => ((v % m) + m) % m;
@@ -35,7 +37,14 @@ export function fallAt(seed, i, kind, t, wind) {
   const u1 = unit(seed, i, kind, 1);
   const u2 = unit(seed, i, kind, 2);
   const u3 = unit(seed, i, kind, 3);
-  const m = kind === KIND.rain ? MOTION.rain : kind === KIND.snow ? MOTION.snow : MOTION.leaves;
+  const m =
+    kind === KIND.rain
+      ? MOTION.rain
+      : kind === KIND.snow
+        ? MOTION.snow
+        : kind === KIND.petals
+          ? MOTION.petals
+          : MOTION.leaves;
   const speed = m.speed[0] + u3 * (m.speed[1] - m.speed[0]);
   const y = mod(u2 * (H + 80) + speed * t, H + 80) - 40;
   const sway = m.sway ? Math.sin(t * m.swayRate + i * m.swayPhase) * m.sway : 0;
