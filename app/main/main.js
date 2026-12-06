@@ -410,7 +410,7 @@ async function resetSceneOptions() {
 const requestReload = createJoinedRunner(async () => {
   await askPageToSave();
   records.flushAll();
-  await reloadPage();
+  await reloadPage({ keepPicture: true });
 });
 async function applyOptionChange(reload) {
   pushSettingsToPage();
@@ -1114,11 +1114,11 @@ function askPageToSave() {
   });
 }
 /** Loads the page of the window again (a scene switch, or the recovery of a dead page). */
-async function reloadPage() {
+async function reloadPage({ keepPicture = false } = {}) {
   // What the old scene reported is not the new scene's; the new page answers the next request.
   lastSceneMenu = null;
   allowedIds = new Set();
-  return (await controller?.reloadPage()) ?? false;
+  return (await controller?.reloadPage({ keepPicture })) ?? false;
 }
 const switcher = createSceneSwitcher({
   current: chosenScene,
@@ -1126,7 +1126,7 @@ const switcher = createSceneSwitcher({
   askSave: askPageToSave,
   flush: () => records.flushAll(),
   activate: activateScene,
-  reload: reloadPage,
+  reload: () => reloadPage({ keepPicture: true }),
   ready: () => Boolean(controller?.getWindow()) && !controller.isSwitching(),
   log,
 });

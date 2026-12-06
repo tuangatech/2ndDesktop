@@ -138,4 +138,35 @@ test.describe('switching the scene', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('keeps the old picture behind the page while the new scene loads, then lets it go', async () => {
+    const run = await launch();
+    try {
+      await ready(run);
+      const held = () =>
+        run.page.evaluate(() =>
+          getComputedStyle(document.documentElement).backgroundImage.startsWith(
+            'url("data:image/jpeg',
+          ),
+        );
+      // The switch is not awaited: the picture is put in place when the new page has loaded its document, and the test
+      // looks at it from the new page (a page that was loaded again is the same Playwright page).
+      const switching = switchTo(run, 'plain');
+      await run.page.waitForFunction(
+        () =>
+          getComputedStyle(document.documentElement).backgroundImage.startsWith(
+            'url("data:image/jpeg',
+          ),
+        undefined,
+        { polling: 'raf', timeout: 15_000 },
+      );
+      expect(await switching).toEqual({ ok: true });
+      await ready(run);
+      // A moment after the scene is ready the picture is taken away and the page blue is the background again.
+      await expect.poll(held, { timeout: 10_000 }).toBe(false);
+      expect(await activeScene(run)).toBe('plain');
+    } finally {
+      await run.close();
+    }
+  });
 });
