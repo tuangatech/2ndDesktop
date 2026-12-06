@@ -33,21 +33,12 @@ const season = (run) =>
     })
     .catch(() => null); // the page is loaded again at each change
 
-test('a scene with no option has no "This scene" in the list, and the window fits without a scroll', async () => {
-  const { run, dir, settings } = await start();
-  try {
-    await expect(settings.locator('[data-key="section-scene"]')).toHaveCount(0);
-    await expect(settings.locator('[data-key="section-time"]')).toBeVisible();
-    expect(await scrolls(settings)).toBe(false);
-  } finally {
-    await run.close();
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  }
-});
-
 test('"Time and weather" switches to a simulated world and back, and fits the window in both', async () => {
   const { run, dir, settings } = await start();
   try {
+    // The farm house has no option: no "This scene" in the list, and General fits the window too.
+    await expect(settings.locator('[data-key="section-scene"]')).toHaveCount(0);
+    expect(await scrolls(settings)).toBe(false);
     await settings.locator('[data-key="section-time"]').click();
     await expect(settings.locator('h1')).toHaveText('Time and weather');
     await expect(settings.locator('[data-key="world-mode-real"]')).toBeChecked();
