@@ -72,11 +72,12 @@ export function createHostWindows({
     /**
      * The window with this id, made by `create` the first time and brought forward every time after (a second request
      * never makes a second window). The window is shown by `present`, which the creator calls when it is ready, except
-     * that an existing window is presented here. Escape closes it only when `escapeCloses` is set (About): a window
-     * with a text box (the error report, a city) must not throw away what was typed on a stray Escape.
+     * that an existing window is presented here. Escape closes it only when `escapeCloses` is set (About, Settings): a window
+     * with a text box (the error report) must not throw away what was typed on a stray Escape. `escapeCloses` may be a
+     * function asked at each Escape: a page that uses Escape itself (a list in Settings) says so, and the window stays.
      * @param {string} id
      * @param {() => any} create  makes the BrowserWindow, hidden (`show: false`)
-     * @param {{escapeCloses?: boolean}} [options]
+     * @param {{escapeCloses?: boolean | (() => boolean)}} [options]
      * @returns {{win: any, isNew: boolean}}
      */
     open(id, create, { escapeCloses = false } = {}) {
@@ -94,7 +95,9 @@ export function createHostWindows({
       });
       if (escapeCloses) {
         win.webContents?.on('before-input-event', (_event, input) => {
-          if (input.type === 'keyDown' && input.key === 'Escape') win.close();
+          if (input.type !== 'keyDown' || input.key !== 'Escape') return;
+          if (typeof escapeCloses === 'function' && !escapeCloses()) return;
+          win.close();
         });
       }
       return { win, isNew: true };

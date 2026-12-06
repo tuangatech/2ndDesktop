@@ -121,6 +121,17 @@ describe('opening a host window', () => {
     expect(hosts.isOpen('about')).toBe(false);
   });
 
+  it('asks a function given as escapeCloses at each Escape (a page that uses the key itself keeps the window)', () => {
+    const { hosts, calls } = setup();
+    let mine = true;
+    const { win } = hosts.open('settings', () => fakeWindow(calls), { escapeCloses: () => !mine });
+    win.webContents.emit('before-input-event', {}, { type: 'keyDown', key: 'Escape' });
+    expect(calls).not.toContain('win.close');
+    mine = false;
+    win.webContents.emit('before-input-event', {}, { type: 'keyDown', key: 'Escape' });
+    expect(calls).toContain('win.close');
+  });
+
   it('leaves a window open on Escape unless it asked for it (a text box must not lose what was typed)', () => {
     const { hosts, calls } = setup();
     const { win } = hosts.open('report', () => fakeWindow(calls));

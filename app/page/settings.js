@@ -24,6 +24,7 @@ const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' }
 const city = {
   query: '',
   results: [],
+  resultsFor: '',
   line: '',
   askAgain: false,
   touched: false,
@@ -447,9 +448,11 @@ function placeRows(view) {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(async () => {
       const mine = ++searchNumber;
-      const answer = await api.searchCity(city.query);
+      const sent = city.query;
+      const answer = await api.searchCity(sent);
       if (mine !== searchNumber || !answer || answer.status === 'stale') return;
       city.results = answer.results;
+      city.resultsFor = sent;
       city.line = cityLine(answer);
       draw();
       // The answer can land under the bottom of the window.
@@ -460,13 +463,31 @@ function placeRows(view) {
   // Enter and Space on a town choose it (it is a button). The towns are drawn again when a new search answers (`draw` keeps
   // the focus where it was).
   input.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey) return;
-    const first = found.querySelector('button');
-    if (!first) return;
-    event.preventDefault();
-    first.focus();
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing)
+      return;
+    if (event.key === 'ArrowDown') {
+      const first = found.querySelector('button');
+      if (!first) return;
+      event.preventDefault();
+      first.focus();
+    } else if (event.key === 'Enter') {
+      // Enter chooses the first town, but only of the answer to what is in the box now: after another letter the list on the
+      // screen is the one of the letters before, and Enter does nothing until the new answer is there.
+      const [first] = city.results;
+      if (!first || city.resultsFor !== input.value) return;
+      event.preventDefault();
+      changePlace(() => api.chooseCity(first.id));
+    }
   });
+  // While a town has the focus Escape goes back to the box, and the main process is told not to close the window for it.
+  found.addEventListener('focusin', () => api.escapeIsMine(true));
+  found.addEventListener('focusout', () => api.escapeIsMine(false));
   found.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      input.focus();
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const towns = [...found.querySelectorAll('button')];
     const at = towns.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
@@ -516,7 +537,7 @@ const PLACE_TIME_END = {
 function dropSearch() {
   clearTimeout(searchTimer);
   searchNumber += 1;
-  Object.assign(city, { query: '', results: [], line: '', touched: false });
+  Object.assign(city, { query: '', results: [], resultsFor: '', line: '', touched: false });
 }
 
 async function changePlace(ask) {

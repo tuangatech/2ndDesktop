@@ -36,6 +36,18 @@ async function openSection({ run }) {
   await expect(page.locator('h1')).toHaveText('Time and weather');
   return page;
 }
+// A real Escape key as the window gets it: the main process sees it first (before-input-event), then the page.
+const pressEscape = ({ run }) =>
+  run.app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Settings');
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  });
+const settingsWindows = ({ run }) =>
+  run.app.evaluate(
+    ({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Settings').length,
+  );
 const guesses = (stub) =>
   stub.requests.filter((url) => ['/api/v1/json', '/v1/ip/geo.json'].includes(url.pathname));
 // A city that was chosen: the yes needs one (DEC-110).
@@ -250,6 +262,16 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await expect(towns.nth(1)).toBeFocused();
+    // Escape on a town goes back to the box and keeps the window; Escape in the box closes it as before (the box keeps what
+    // was typed through the pause that sends it, settings.js `flushTyping`).
+    await towns.nth(0).focus();
+    await pressEscape(ctx);
+    await expect(box).toBeFocused();
+    await page.waitForTimeout(300);
+    expect(await settingsWindows(ctx)).toBe(1);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(towns.nth(1)).toBeFocused();
     // A new answer that lands while a town has the focus does not take the focus away: it stays at the same place in the list.
     await box.fill('Oslo');
     await towns.nth(1).focus();
@@ -302,6 +324,37 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     // There is no way back to a default place: the city stays until another is chosen.
     await expect(page.locator('[data-key="city-default"]')).toHaveCount(0);
     await expect(page.getByText(/default/i)).toHaveCount(0);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
+test('Enter in the box chooses the first town of the answer to what is in the box, and does nothing before that answer', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start({ stub, settings: { consent: { weather: true }, place: ATLANTA } });
+  try {
+    await expect.poll(() => forecasts(stub).length).toBe(1);
+    const page = await openSection(ctx);
+    const box = page.locator('[data-key="city"]');
+    const towns = page.locator('.city-results button');
+    await box.fill('Oslo');
+    await expect(towns).toHaveCount(2);
+    // One more letter and Enter in the same moment: the list on the screen is of "Oslo", not of what is in the box.
+    await box.evaluate((node) => {
+      node.value = 'Oslos';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+      node.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+    });
+    await page.waitForTimeout(150);
+    expect(saved(ctx).place).toEqual(ATLANTA);
+    // The answer to "Oslos" arrives, and then Enter chooses its first town.
+    await expect.poll(() => searches(stub).length).toBe(2);
+    await expect(towns.first()).toHaveText('Oslos, Eastland, Testland');
+    await box.press('Enter');
+    await expect.poll(() => saved(ctx).place?.name).toBe('Oslos, Eastland, Testland');
   } finally {
     await finish(ctx);
     await stub.close();

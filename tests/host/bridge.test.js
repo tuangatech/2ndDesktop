@@ -35,12 +35,14 @@ const REPORT_BRIDGE = ['build', 'cancel', 'copy', 'copyAddress', 'openIssue'];
 
 // The Settings window has a bridge of its own too (preload-settings.cjs): it can change only what `applySetting`
 // lets through (four toggles, "When the desktop is covered" and the switch "Use live weather"), change one option of the running scene (the main process checks the value
-// against the manifest) or reset them, ask for a check, copy the diagnostics and open the report window.
+// against the manifest) or reset them, ask for a check, copy the diagnostics, open the report window and say that a town of
+// the city list has the Escape key (`escapeIsMine`: it only decides whether the next Escape closes the window).
 const SETTINGS_BRIDGE = [
   'checkNow',
   'chooseCity',
   'close',
   'copyDiagnostics',
+  'escapeIsMine',
   'getState',
   'guessCity',
   'onSection',
