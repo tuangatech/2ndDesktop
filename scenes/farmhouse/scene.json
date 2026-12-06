@@ -3,7 +3,7 @@
   "name": "Farm house",
   "summary": "A stone farm house with a porch, seen through the real day, season and weather.",
   "version": "0.1.0",
-  "author": "2ndDesktop",
+  "authors": ["2ndDesktop"],
   "license": { "code": "MIT" },
   "schema": 1,
   "fps": 15,

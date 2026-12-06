@@ -134,7 +134,7 @@ Everything about the player stays on the computer, in the app's data folder (`ap
 ### 5.3 The scene store (the window)
 
 - **A host window, not part of the scene page.** It is a trusted page that the tray item "Scenes > Get more scenes..." opens. It never runs scene code and it never receives a URL: it shows what the main process gives it and sends back only `{ id, version }` ("install", "use", "remove", "update").
-- **Every scene has a picture.** `assets/thumbnail.webp` is **required** (16:9, 640 x 360, at most 150 KB), and CI refuses a scene without it. The store window shows the pictures; the tray menu shows names only **[owner]**. The bundled scenes have one too, so the window looks the same for every scene.
+- **Every scene has a picture.** `assets/thumbnail.webp` is **required** (16:9, 640 x 360, at most 150 KB), and CI refuses a scene without it. The store window shows the pictures; the tray menu shows names only **[owner]**. **The bundled scenes have none until the store exists** (DEC-109): nothing in the app draws a scene's picture today, so a picture would be a file nobody opens; the catalog's check applies to scenes that come through the catalog.
 - **What a card shows:** picture, name, one line, author, license, size, version, and the capabilities in plain words ("Shows your local weather", "Reads your tasks", "Connects to example.org"), then **Install**, **Use**, **Update** or **Remove**.
 - **Tabs:** "Installed" (with **Update** where a newer version exists, section 5.6) and "Get more". The bundled scenes appear in "Installed" as "Included".
 - **Text is text.** Names and descriptions come from the signed index, are length-capped, and are drawn as plain text (never as HTML).
@@ -525,7 +525,7 @@ scenes/<id>/
 
 The host reads manifests without loading any scene code (the registry). `schema` is the version of the scene's record format. `options` are shown by the host in its own menus and settings, so a scene never builds settings screens.
 
-**What an author defines in `scene.json`** (the pack builder and the catalog's CI check every row; document 3, section 2.2 is the release checklist):
+**What an author defines in `scene.json`** (the pack builder and the catalog's CI check every row; document 3, section 2.2 is the release checklist). **What the host checks today, for the scenes of this repository** (`checkManifest`, `app/main/scene-registry.js`): `id`, `name`, `version`, `schema`, `license.code`, `fps`, `atlas`, `dev` and `options`; `summary` and `authors` are not required, but when they are there they must have the shape below (a unit test asks for them of every scene in the repository and of the template, DEC-109). Every other row is the catalog's check, made when the store exists. A new scene starts from `npm run new-scene` and `docs/writing-a-scene.md`.
 
 | Field | Required | Rule |
 | --- | --- | --- |
