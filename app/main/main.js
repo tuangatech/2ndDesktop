@@ -55,6 +55,7 @@ import { createWeatherConnector } from './weather/connector.js';
 import { createWeatherFilter } from './weather/url.js';
 import { createAskDialog } from './weather/ask.js';
 import { createCitySearch } from './weather/geocode.js';
+import { createIpGuess } from './weather/ip-guess.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
 import { clockZone, networkView, shownWeather, weatherAllowed } from './weather/allowance.js';
@@ -844,8 +845,13 @@ const weather = createWeatherConnector({
   },
   log,
 });
-// The city box of "Time and weather": what is typed goes to the provider's search, only while the weather is allowed.
-const citySearch = createCitySearch({ fetch: providerFetch, allowed: weatherIsAllowed, log });
+// What the city box of "Time and weather" may send before the player has said yes (DEC-110): the letters typed there go to the
+// provider's search, and the one guess of the city from the IP address goes to the two IP services. Nothing in a simulated
+// world, and nothing in a test run that has no stub server (a test never reaches a real service).
+const cityLookupAllowed = () =>
+  !isSimulated(settingsStore.get()) && (weatherStub !== null || process.env.DESKTOP2_TEST !== '1');
+const citySearch = createCitySearch({ fetch: providerFetch, allowed: cityLookupAllowed, log });
+const ipGuess = createIpGuess({ fetch: providerFetch, allowed: cityLookupAllowed, log });
 /**
  * The city the player chose (null: the default place). The store takes a yes to live weather back when the place moves. The
  * connector looks again, and a scene that is told the place is loaded again, so everything it worked out starts from the new one.
@@ -882,6 +888,17 @@ const weatherInputs = () => ({
   live: weather.rows() !== null,
   locale: app.getLocale(),
 });
+/**
+ * The switch "Use live weather" of the Settings window: a yes needs a city (DEC-110). A player who has chosen none keeps the one
+ * the IP address pointed to, which is saved with the yes; without either, nothing changes.
+ */
+function switchLiveWeather(value) {
+  if (value === true && !settingsStore.get().place) {
+    const guess = ipGuess.current();
+    if (!guess || !choosePlace(guess)) return false;
+  }
+  return setWeatherConsent(value);
+}
 /** "Use live weather" turned on or off (the player's yes or no). */
 function setWeatherConsent(value) {
   if (!settingsStore.setWeatherConsent(value)) return false;
@@ -906,7 +923,7 @@ async function changeWorld(patch) {
   return true;
 }
 function afterWeatherSettingChanged() {
-  if (!weatherIsAllowed()) citySearch.forget(); // a search on its way is given up too
+  if (!cityLookupAllowed()) citySearch.forget(); // a search on its way is given up too
   weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
   if (clockZoneFor(chosenScene()) !== zoneOfPage) void applyOptionChange(true);
   refreshAppMenu();
@@ -1060,7 +1077,12 @@ ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settin
 ipcMain.handle('settings-window:set', (event, key, value) => {
   if (!fromSettings(event)) return null;
   const setWorld = (patch) => void changeWorld(patch); // saved before it returns, so the answer shows it
-  applySetting(key, value, { setSetting, setWhenCovered, setWeatherConsent, setWorld });
+  applySetting(key, value, {
+    setSetting,
+    setWhenCovered,
+    setWeatherConsent: switchLiveWeather,
+    setWorld,
+  });
   return settingsState();
 });
 // One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest
@@ -1102,10 +1124,12 @@ ipcMain.handle('settings-window:city', (event, id) => {
   if (place) choosePlace(place);
   return settingsState();
 });
-ipcMain.handle('settings-window:city-default', (event) => {
-  if (!fromSettings(event)) return null;
-  choosePlace(null);
-  return settingsState();
+// The guess of the city from the IP address, asked when "Time and weather" is drawn with no city chosen: the page gets the name
+// only, and keeps it by the switch (`switchLiveWeather`), never by writing a place.
+ipcMain.handle('settings-window:city-guess', async (event) => {
+  if (!fromSettings(event) || settingsStore.get().place) return null;
+  const guess = await ipGuess.guess();
+  return guess ? { name: guess.name } : null;
 });
 // The credit link of the weather data (CC BY 4.0 asks for a link): one fixed address, never one the page names.
 ipcMain.on('settings-window:open-meteo', (event) => {

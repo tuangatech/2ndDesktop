@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('desktop2Settings', {
   // The city box: the main process searches, keeps the results, and saves the one whose number the page gives.
   searchCity: (text) => ipcRenderer.invoke('settings-window:city-search', String(text)),
   chooseCity: (id) => ipcRenderer.invoke('settings-window:city', Number(id)),
-  useDefaultPlace: () => ipcRenderer.invoke('settings-window:city-default'),
+  guessCity: () => ipcRenderer.invoke('settings-window:city-guess'),
   copyDiagnostics: () => ipcRenderer.invoke('settings-window:diagnostics'),
   sendErrorReport: () => ipcRenderer.send('settings-window:report'),
   close: () => ipcRenderer.send('settings-window:close'),

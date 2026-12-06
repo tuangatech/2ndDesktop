@@ -4,11 +4,19 @@
 
 export const FORECAST_HOST = 'api.open-meteo.com';
 export const GEOCODING_HOST = 'geocoding-api.open-meteo.com';
+/** The two services that guess the city from the IP address (DEC-110): the first, then the backup. */
+export const FREEIPAPI_HOST = 'free.freeipapi.com';
+export const FREEIPAPI_PATH = '/api/v1/json';
+export const GEOJS_HOST = 'get.geojs.io';
+export const GEOJS_PATH = '/v1/ip/geo.json';
 
-/** The only addresses the weather session may reach (plan v0.3, decision 5): the forecast and the city search. */
+/** The only addresses the weather session may reach (plan v0.3, decision 5): the forecast, the city search and, for the guess
+ * of the city (DEC-110), the two IP services. */
 const ALLOWED = Object.freeze([
   Object.freeze({ host: FORECAST_HOST, path: '/v1/forecast' }),
   Object.freeze({ host: GEOCODING_HOST, path: '/v1/search' }),
+  Object.freeze({ host: FREEIPAPI_HOST, path: FREEIPAPI_PATH }),
+  Object.freeze({ host: GEOJS_HOST, path: GEOJS_PATH }),
 ]);
 
 /** The six hourly variables, in the order of the request. No `current`, no `daily`, no `timezone` (DEC-91). */
@@ -30,7 +38,8 @@ export const SEED_HOURS = 72;
 export const roundCoordinate = (value) => Math.round(value * 10) / 10;
 
 /**
- * The addresses the weather session may reach: the forecast and the city search of the provider (and, for a development or test
+ * The addresses the weather session may reach: the forecast and the city search of the provider, and the two services that guess
+ * the city from the IP address (and, for a development or test
  * run that points the connector at a stub server, the same paths on that origin). Every other address is refused, so a redirect
  * or a mistake cannot send the rounded place or the typed letters anywhere else.
  * @param {string|null} [stubOrigin]  for example `http://127.0.0.1:5000`

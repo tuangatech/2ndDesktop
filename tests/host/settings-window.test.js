@@ -70,6 +70,7 @@ describe('settingsView', () => {
     expect(LEAVES.map((row) => row.what)).toEqual([
       'Your place, rounded to about 11 km, to ask for the weather',
       'The letters you type in the city box',
+      'A request that guesses your city from your IP address (nothing else is sent: the services only see the address)',
       'A request for the newest version number',
       'An error report',
     ]);
@@ -80,7 +81,9 @@ describe('settingsView', () => {
     );
     expect(JSON.stringify(LEAVES)).not.toMatch(/Allow|Never/);
     expect(LEAVES[0].when).not.toMatch(/on screen/);
-    // The city search (V8b): what is typed is listed, and its data is credited.
+    // The guess of the city (DEC-110) is listed with its two services; the city search (V8b): what is typed is listed, its data credited.
+    expect(LEAVES[2].to).toMatch(/FreeIPAPI.*GeoJS/);
+    expect(LEAVES[2].when).toMatch(/only a suggestion/);
     expect(JSON.stringify(settingsView(input).credits)).toMatch(/GeoNames/);
   });
 

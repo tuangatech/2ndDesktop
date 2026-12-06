@@ -34,10 +34,10 @@ export function clockZone(settings, { stub = false, granted }) {
   return placeOf(settings).zone ?? null;
 }
 
-/** Whose time "Time and weather" says the scenes show for a chosen city; null for the default place. */
+/** Whose time "Time and weather" says the scenes show for a chosen city; null while there is none. */
 function placeTime(settings, stub) {
   if (!settings?.place) return null;
-  // Without the yes there is no city box either, so a missing zone is not worth a word.
+  // Without the yes the clock stays the computer's, whatever zone the city has.
   if (!weatherAllowed(settings, { stub })) return 'computer';
   return placeOf(settings).zone ? 'city' : 'unknown';
 }
@@ -146,12 +146,10 @@ export function networkView(settings, { shows = true, ...now }) {
     liveWeather: settings?.consent?.weather === true,
     state: shown.state,
     status: statusText(shown),
-    place: placeOf(settings).name,
+    // The city the player chose; none until then (the place a scene is given without one is never shown, DEC-110).
+    place: settings?.place ? placeOf(settings).name : null,
     placeSaved: Boolean(settings?.place),
     placeTime: placeTime(settings, stub),
-    // The city box of this section sends what is typed to the provider, so it needs the same yes as the weather
-    // (`weatherAllowed`). The dialog "Use live weather" has its own rule (ask.js, DEC-103).
-    search: weatherAllowed(settings, { stub }) ? 'on' : 'off',
   };
 }
 

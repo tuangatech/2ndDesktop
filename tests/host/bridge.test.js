@@ -42,6 +42,7 @@ const SETTINGS_BRIDGE = [
   'close',
   'copyDiagnostics',
   'getState',
+  'guessCity',
   'onSection',
   'onState',
   'openDownloadPage',
@@ -51,7 +52,6 @@ const SETTINGS_BRIDGE = [
   'sendErrorReport',
   'set',
   'setSceneOption',
-  'useDefaultPlace',
 ];
 
 // The dialog "Use live weather" has its own too (preload-live-weather.cjs): search a town, pick one, say yes, close.

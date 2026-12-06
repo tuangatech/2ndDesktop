@@ -37,19 +37,23 @@ describe('the section "Time and weather"', () => {
     const view = networkView({ consent: { weather: true } }, { live: true });
     expect(view).toMatchObject({ liveWeather: true, state: 'live' });
     expect(view).not.toHaveProperty('choices');
-    expect(view.place).toBe('Atlanta, GA');
+    expect(view.place).toBeNull(); // no city chosen: the place a scene is given without one is never shown (DEC-110)
     expect(structuredClone(view)).toEqual(view);
   });
 
-  it('names the saved city, and lets the city box search only when the weather is allowed', () => {
+  it('names the saved city and says none is chosen otherwise; there is no default place to name', () => {
     const place = { name: 'Oslo, Norway', latitude: 59.9, longitude: 10.7 };
     expect(networkView({ place }, { live: false })).toMatchObject({
       place: 'Oslo, Norway',
       placeSaved: true,
-      search: 'off',
+      placeTime: 'computer',
     });
-    expect(networkView({}, { live: false })).toMatchObject({ placeSaved: false, search: 'off' });
-    expect(networkView({ consent: { weather: true } }, { live: false }).search).toBe('on');
+    expect(networkView({}, { live: false })).toMatchObject({
+      place: null,
+      placeSaved: false,
+      placeTime: null,
+    });
+    expect(networkView({}, { live: false })).not.toHaveProperty('search');
   });
 
   it('says so when the selected scene does not show the weather, whatever the cache or the settings hold', () => {
