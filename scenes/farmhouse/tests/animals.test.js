@@ -169,26 +169,82 @@ describe('R12 Scatter hay', () => {
     expect(hayWeight(FIRST + (HAY.gather + HAY.eat + HAY.leave) * 1000, FIRST)).toBe(0);
   });
 
-  it('the animals gather at one spot and eat, then wander again', () => {
+  /** The three that come: the ones that are eating in the middle of the use. */
+  const guestsOf = (startedAt) =>
+    animalsAt(startedAt + (HAY.gather + 30) * 1000, ctx({ hayStartedAt: startedAt }))
+      .filter((a) => a.pose === 'eat')
+      .map((a) => a.id);
+  /** A distance in the unit of the ring round the pile: 1 is on the ring, 0 is in the middle of the hay. */
+  const fromPile = (a) => Math.hypot((a.x - HAY.spot[0]) / 0.09, (a.depth - HAY.spot[1]) / 0.1);
+
+  it('the closest horse, the closest cow and the closest sheep come and eat at the pile, the other four go on (DEC-112)', () => {
     const eating = run(HAY.gather + 30);
-    expect(eating.every((a) => a.pose === 'eat')).toBe(true);
-    for (const a of eating) {
+    const guests = eating.filter((a) => a.pose === 'eat');
+    expect(guests.map((a) => a.kind).sort()).toEqual(['cow', 'horse', 'sheep']);
+    for (const a of guests) {
       expect(Math.abs(a.x - HAY.spot[0])).toBeLessThan(0.15);
       expect(Math.abs(a.depth - HAY.spot[1])).toBeLessThan(0.15);
     }
-    expect(new Set(eating.map((a) => `${a.x.toFixed(3)},${a.depth.toFixed(3)}`)).size).toBe(7); // not on each other
+    expect(new Set(guests.map((a) => `${a.x.toFixed(3)},${a.depth.toFixed(3)}`)).size).toBe(3); // not on each other
+    // The four others are exactly where they would be with no hay at all.
+    const others = byId(eating.filter((a) => a.pose !== 'eat'));
+    const free = byId(animalsAt(FIRST + (HAY.gather + 30) * 1000, ctx()));
+    expect(Object.keys(others)).toHaveLength(4);
+    for (const id of Object.keys(others)) expect(others[id]).toEqual(free[id]);
+    // They wander again afterwards, as if the hay had never been used.
     const after = run(HAY.gather + HAY.eat + HAY.leave + 120);
-    expect(after.some((a) => a.pose !== 'eat')).toBe(true);
     expect(after).toEqual(
       animalsAt(FIRST + (HAY.gather + HAY.eat + HAY.leave + 120) * 1000, ctx()),
-    ); // as if never used
+    );
   });
 
+  it('those that come are the closest of their kind to the pile when it is put out', () => {
+    for (let k = 0; k < 40; k++) {
+      const started = START + 3600_000 + k * 61_000;
+      const near = (kind) =>
+        animalsAt(started, ctx())
+          .filter((a) => a.kind === kind)
+          .map((a) => ({
+            id: a.id,
+            d: Math.hypot((a.x - HAY.spot[0]) * 1300, (a.depth - HAY.spot[1]) * 185),
+          }))
+          .sort((a, b) => a.d - b.d)[0].id;
+      expect(guestsOf(started).sort()).toEqual(['cow', 'horse', 'sheep'].map(near).sort());
+    }
+  });
+
+  it('nobody walks past the hay: each one goes straight to its place on the side it comes from, from every start', () => {
+    for (let k = 0; k < 80; k++) {
+      const started = START + 7200_000 + k * 131_000;
+      const begin = byId(animalsAt(started, ctx()));
+      for (const id of guestsOf(started)) {
+        const track = [];
+        for (let ms = 0; ms <= HAY.gather * 1000; ms += 250)
+          track.push(byId(animalsAt(started + ms, ctx({ hayStartedAt: started })))[id]);
+        const end = track.at(-1);
+        // It never moves away from where it is going, and a straight walk never turns round more than once.
+        let last = Math.hypot(track[0].x - end.x, (track[0].depth - end.depth) * 0.6);
+        for (const a of track) {
+          const now = Math.hypot(a.x - end.x, (a.depth - end.depth) * 0.6);
+          expect(now).toBeLessThanOrEqual(last + 0.003);
+          last = now;
+        }
+        // It does not cut through the pile (one that starts near it may stay near).
+        if (fromPile(begin[id]) >= 1) {
+          for (const a of track) expect(fromPile(a)).toBeGreaterThan(0.7);
+        }
+        const turns = track.filter((a, i) => i > 0 && a.facing !== track[i - 1].facing).length;
+        expect(turns).toBeLessThanOrEqual(2);
+      }
+    }
+  }, 30_000);
+
   it('they walk to the hay without a jump, from wherever they are', () => {
+    const guests = guestsOf(FIRST);
     let last = byId(run(-0.1)); // a tenth of a second before, like every step after it
     for (let ms = 0; ms <= (HAY.gather + HAY.eat + HAY.leave) * 1000; ms += 100) {
       const now = byId(animalsAt(FIRST + ms, ctx({ hayStartedAt: FIRST })));
-      for (const id of Object.keys(now))
+      for (const id of guests)
         expect(Math.hypot(now[id].x - last[id].x, now[id].depth - last[id].depth)).toBeLessThan(
           0.02,
         );

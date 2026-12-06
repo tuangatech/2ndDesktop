@@ -108,7 +108,7 @@ test.describe('the farm house scene', () => {
         return { after: scene.menuItems()[0], started: scene.debug.hay().startedAt !== null };
       });
       expect(result.started).toBe(true);
-      // A few seconds in, the animals are walking to the hay and it is on show.
+      // A few seconds in, the three that come are walking to the hay and it is on show (the others go on with their day, DEC-112).
       await run.page.waitForTimeout(3000);
       const later = await run.page.evaluate(() => {
         const scene = window.__scene.fishtank;
@@ -119,7 +119,7 @@ test.describe('the farm house scene', () => {
         };
       });
       expect(later.hay).toBeGreaterThan(0);
-      expect(later.poses.every((pose) => pose === 'walk')).toBe(true);
+      expect(later.poses.filter((pose) => pose === 'walk').length).toBeGreaterThanOrEqual(3);
       expect(result.after).toEqual({
         id: 'hay',
         label: 'Scatter hay (wait a moment)',

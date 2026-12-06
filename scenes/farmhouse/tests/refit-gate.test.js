@@ -129,16 +129,21 @@ const recordsOf = (mode) => {
     );
   return made.get(mode);
 };
-const hashOf = (mode) => sha(recordsOf(mode));
+// Without `motion.animals`: Scatter hay changed what the animals do while the hay is out (DEC-112) and the record is taken 30 s into a
+// use, so their numbers moved on purpose; `animals.test.js` holds them. Every other number of the record is the one taken
+// before the refit (the hashes below were re-taken on the code before DEC-112, with the animals left out, and are the same
+// on the code after it).
+const hashOf = (mode) =>
+  sha(recordsOf(mode).map((r) => ({ ...r, motion: { ...r.motion, animals: null } })));
 
-/** The hashes taken before the refit, on the grid of `tests/host/fixtures/world-grid.js` (816 cases). */
+/** The hashes taken before the refit (without the animals, see above), on the grid of `tests/host/fixtures/world-grid.js` (816 cases). */
 const BEFORE = {
-  calendar: 'd62344999f2b0f7a',
-  summer: 'ec028086c2d3fc6b',
-  winter: 'cdd8c7db1a6dd04c',
-  rain: '2538aaba7a275ae1',
-  snow: 'f0d64916ddb2b842',
-  storm: 'e4e58c61f3c840a1',
+  calendar: '099124fd8477d9d2',
+  summer: '688e0e01dfd14dc0',
+  winter: '3eaa8d4e24b9abae',
+  rain: '312c9f0e2a12e9e3',
+  snow: 'f5be2e4f6f5932a6',
+  storm: 'f47c8db136e6ea35',
 };
 
 describe('the farm house gives the same numbers after the refit to host.world (V5b)', () => {
