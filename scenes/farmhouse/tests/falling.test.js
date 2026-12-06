@@ -50,8 +50,25 @@ describe('falling things (rain, snow, leaves, petals)', () => {
     expect(fallAt(SEED, 5, KIND.petals, NOW, 0.3)).toEqual(fallAt(SEED, 5, KIND.petals, NOW, 0.3));
   });
 
-  it('keeps the leaves slow: a leaf takes at least half a minute to cross the height', () => {
-    expect(MOTION.leaves.speed[1]).toBeLessThanOrEqual(46);
+  it('keeps the leaves and the petals slow: nothing of them falls faster than 55 units a second', () => {
+    expect(MOTION.leaves.speed[1]).toBeLessThanOrEqual(55);
+    expect(MOTION.petals.speed[1]).toBeLessThanOrEqual(46);
     expect(MOTION.leaves.speed[0]).toBeGreaterThanOrEqual(20);
+    expect(MOTION.petals.speed[0]).toBeGreaterThanOrEqual(20);
+  });
+
+  it('lets the autumn leaves fall a fifth faster than the petals, and the petals as they were', () => {
+    expect(MOTION.petals.speed).toEqual([24, 44]);
+    expect(MOTION.leaves.speed[0]).toBeCloseTo(MOTION.petals.speed[0] * 1.2);
+    expect(MOTION.leaves.speed[1]).toBeCloseTo(MOTION.petals.speed[1] * 1.2);
+    // On the screen: in a second a leaf falls between a fifth more than the slowest petal and a fifth more than the fastest.
+    for (let i = 0; i < 40; i++) {
+      const fell =
+        fallAt(SEED, i, KIND.leaves, NOW + 1, 0).y - fallAt(SEED, i, KIND.leaves, NOW, 0).y;
+      if (fell > 0) {
+        expect(fell).toBeGreaterThanOrEqual(28.8 - 1e-6);
+        expect(fell).toBeLessThanOrEqual(52.8 + 1e-6);
+      }
+    }
   });
 });
