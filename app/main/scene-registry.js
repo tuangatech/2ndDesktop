@@ -11,6 +11,8 @@ import { SCENE_ID_PATTERN } from './scene-id.js';
 // dashes, 3 to 32 characters); the rule is in scene-id.js, shared with the record store and the settings.
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const MAX_NAME = 40;
+const MAX_SUMMARY = 100;
+const MAX_AUTHORS = 10;
 
 const isPlainText = (value) =>
   typeof value === 'string' &&
@@ -19,8 +21,10 @@ const isPlainText = (value) =>
 /**
  * Checks what the host needs of a bundled scene's `scene.json`. Other keys are allowed and ignored (the manifest grows
  * with the contract); only the fields below are checked.
- * Not checked on purpose, because these scenes are ours and the other rows of docs/platform/01 section 8.2 (summary,
- * apiVersion, minHost, authors, license.assets, reserved ids, thumbnail, budget) are the catalog's checks. For the
+ * `summary` and `authors` are not required (a development scene may leave them out; a test asks for them of every scene of the
+ * repository), but when they are there they must have the shape of docs/platform/01 section 8.2.
+ * Not checked on purpose, because these scenes are ours and the other rows of that table (apiVersion, minHost,
+ * license.assets, reserved ids, thumbnail, budget) are the catalog's checks. For the
  * scene store, also: the exact case of `index.js` as `readdir` returns it (a Mac or Windows disk ignores case, Linux
  * does not) and the bidirectional control characters in a name.
  * @param {unknown} raw  the parsed manifest
@@ -48,6 +52,29 @@ export function checkManifest(raw, folder) {
     raw.name.includes('&')
   ) {
     problems.push(`name must be plain text of 1 to ${MAX_NAME} characters, without &`);
+  }
+  if ('summary' in raw) {
+    // One line on the store card (a word of the player's, never markup): the same plain text as the name, but longer.
+    if (
+      !isPlainText(raw.summary) ||
+      raw.summary.trim() === '' ||
+      raw.summary.length > MAX_SUMMARY ||
+      raw.summary.includes('&')
+    ) {
+      problems.push(`summary must be plain text of 1 to ${MAX_SUMMARY} characters, without &`);
+    }
+  }
+  if ('authors' in raw) {
+    if (
+      !Array.isArray(raw.authors) ||
+      raw.authors.length < 1 ||
+      raw.authors.length > MAX_AUTHORS ||
+      !raw.authors.every((a) => isPlainText(a) && a.trim() !== '' && a.length <= MAX_NAME)
+    ) {
+      problems.push(
+        `authors must be a list of 1 to ${MAX_AUTHORS} names, each plain text of 1 to ${MAX_NAME} characters`,
+      );
+    }
   }
   if (typeof raw.version !== 'string' || !VERSION_PATTERN.test(raw.version)) {
     problems.push('version must look like 0.1.0');

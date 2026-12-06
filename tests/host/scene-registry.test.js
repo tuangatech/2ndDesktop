@@ -64,10 +64,32 @@ describe('checkManifest', () => {
     ['an atlas that is a number', { atlas: 3 }, /atlas must/],
     ['an empty atlas name', { atlas: '' }, /atlas must/],
     ['a dev flag that is a string', { dev: 'yes' }, /dev must/],
+    ['an empty summary', { summary: ' ' }, /summary must/],
+    ['a summary of 101 characters', { summary: 'x'.repeat(101) }, /summary must/],
+    ['a summary with an ampersand', { summary: 'Fish & chips' }, /summary must/],
+    ['a summary with a newline', { summary: 'One\nline' }, /summary must/],
+    ['a summary that is a number', { summary: 7 }, /summary must/],
+    ['an author given as a string', { authors: 'Me' }, /authors must/],
+    ['an empty list of authors', { authors: [] }, /authors must/],
+    ['an author that is empty', { authors: ['Me', ' '] }, /authors must/],
+    ['an author that is a number', { authors: [7] }, /authors must/],
+    [
+      '11 authors',
+      { authors: Array.from({ length: 11 }, (_, i) => `Author ${i}`) },
+      /authors must/,
+    ],
   ])('rejects %s', (_label, change, message) => {
     const result = checkManifest({ ...good, ...change }, 'meadow');
     expect(result.ok).toBe(false);
     expect(result.problems.join(' | ')).toMatch(message);
+  });
+
+  it('does not ask for a summary or authors, but checks them when they are there', () => {
+    expect('summary' in good || 'authors' in good).toBe(false);
+    expect(checkManifest(good, 'meadow').ok).toBe(true);
+    expect(
+      checkManifest({ ...good, summary: 'A meadow.', authors: ['Ann', 'Bo'] }, 'meadow').ok,
+    ).toBe(true);
   });
 
   it('lists every problem, not only the first', () => {
@@ -106,6 +128,31 @@ describe('readSceneManifests', () => {
 
   it('returns nothing for a folder that does not exist', () => {
     expect(readSceneManifests(path.join(root, 'nope'))).toEqual({ scenes: [], rejected: [] });
+  });
+
+  it('gives every scene of the repository a summary and authors (DEC-109; the checker itself does not require them)', () => {
+    const { scenes } = readSceneManifests(scenesDir);
+    for (const scene of scenes) {
+      expect(Array.isArray(scene.authors), `${scene.id}: authors`).toBe(true);
+      expect(scene.author, `${scene.id}: the old key author`).toBeUndefined();
+      expect(typeof scene.summary, `${scene.id}: summary`).toBe('string');
+    }
+  });
+
+  it('keeps the template scene.json to the same rules, so a new scene starts with them', () => {
+    const file = path.join(import.meta.dirname, '..', '..', 'templates', 'scene', 'scene.json');
+    const raw = JSON.parse(
+      fs
+        .readFileSync(file, 'utf8')
+        .split('__ID__')
+        .join('my-scene')
+        .split('__NAME__')
+        .join('My scene'),
+    );
+    expect(checkManifest(raw, 'my-scene')).toMatchObject({ ok: true });
+    expect(typeof raw.summary).toBe('string');
+    expect(raw.authors).toHaveLength(1);
+    expect(raw.author).toBeUndefined();
   });
 
   it('finds the scenes of the repository and rejects none', () => {

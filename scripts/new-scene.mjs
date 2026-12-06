@@ -82,7 +82,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(`  npm test           the unit test of its record`);
       console.log(`  npm run test:e2e   the contract test runs it with every other scene`);
       console.log(
-        `  Edit scenes/${id}/index.js; docs/platform/01 section 8 explains the contract.`,
+        `  Edit scenes/${id}/index.js; docs/writing-a-scene.md is the short path, docs/platform/01 section 8 the contract.`,
       );
     } catch (error) {
       console.error(error.message);
