@@ -69,6 +69,8 @@ test.describe('the farm house scene', () => {
       expect(info.menu[0]).toEqual({ id: 'hay', label: 'Scatter hay', enabled: true });
       // The line names where the weather comes from (the host's `host.world`): the test pins a time and a weather, so it is a preview.
       expect(info.status.line).toMatch(/\((simulated|preview) weather\)$/);
+      // The temperature is written the way of the computer's region (`host.format`), whatever the place.
+      expect(info.status.line).toMatch(/, -?\d+ °[CF] \(/);
       expect(['spring', 'summer', 'autumn', 'winter']).toContain(info.season);
       expect(info.animals).toBe(7);
       // The pictures are drawn once: sky, far ridge, drive, truck, mid ridge, hill, lawn, house, barn, field, fence (11) and eight trees.

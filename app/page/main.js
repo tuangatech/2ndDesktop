@@ -17,6 +17,7 @@ import { createPlace, DEFAULT_PLACE } from './place.js';
 import { WORLD_SEED, createWorld } from './world.js';
 import { chosenSunDay } from './world/choice.js';
 import { createSafeArea } from './safeArea.js';
+import { createFormat } from './units.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'desktop' ? 'desktop' : 'window';
@@ -191,6 +192,7 @@ async function boot() {
     world,
     place,
     safeArea,
+    format: createFormat(),
     rng: makeRng(info.test?.seed ?? (Date.now() ^ Math.floor(Math.random() * 2 ** 32)) >>> 0),
     tuning: info.tuning ?? null,
     ui: { root: mode === 'window' ? document.getElementById('hud') : null },
