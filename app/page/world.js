@@ -176,7 +176,7 @@ export function createWorld({
   /**
    * The snapshot of a moment.
    * @param {number} ms
-   * @param {{dayOfYear?: number}} [options]  a calendar of its own (the farm house's Fast mode): the season, the mean temperature
+   * @param {{dayOfYear?: number}} [options]  a calendar of its own (no bundled scene asks for it; the tests do): the season, the mean temperature
    *        and so the snow follow that day of the year; the weather keeps the real day's seed and its four-hour blocks, is
    *        simulated, and its kinds follow the season of the day asked for
    * @returns {Snapshot}
@@ -184,7 +184,7 @@ export function createWorld({
   function at(ms, options = {}) {
     const parts = time.parts(ms);
     const latitude = place.get().latitude;
-    // A previewed season beats the player's chosen world, and that beats a scene's calendar of its own (Fast mode).
+    // A previewed season beats the player's chosen world, and that beats a scene's calendar of its own.
     const calendar = choice ? chosenDay(choice, ms, latitude) : options.dayOfYear;
     const ownDay = pinned?.season === undefined ? calendar : previewDay(pinned.season, latitude);
     const own = ownDay !== undefined;
@@ -193,7 +193,7 @@ export function createWorld({
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
     let weather = weatherFor(ms, parts, when, latitude, season, rows, own);
-    // A calendar of its own (Fast mode) keeps the simulated cover, as it keeps the simulated weather.
+    // A calendar of its own keeps the simulated cover, as it keeps the simulated weather.
     let snowCover =
       (own ? null : liveCover(ms, latitude, snowLog())) ?? snowCoverAt(seed, when, latitude);
     if (pinned) {
