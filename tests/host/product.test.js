@@ -32,6 +32,33 @@ describe('the product names (one place: app/main/product.js)', () => {
     expect(read('electron-builder.yml').split(/\r?\n/)).toContain('  - scenes/*/scene.json');
   });
 
+  it('ships every file the main process imports from outside app/main (the page source is not shipped)', () => {
+    const shipped = read('electron-builder.yml')
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('  - ') && !line.includes('*') && !line.includes("'"))
+      .map((line) => line.slice(4));
+    const outside = new Set();
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+        const file = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) walk(file);
+        else if (/\.(js|cjs)$/.test(entry.name)) {
+          for (const [, from] of read(file).matchAll(/^import .* from '(\.[^']+)'/gm)) {
+            const target = path.posix.normalize(`${dir}/${from}`);
+            if (!target.startsWith('app/main/')) outside.add(target);
+          }
+        }
+      }
+    };
+    walk('app/main');
+    // Only the shared helpers may be reached, and each must be on the list of shipped files.
+    for (const target of outside) {
+      expect(target.startsWith('shared/'), target).toBe(true);
+      expect(shipped, target).toContain(target);
+    }
+    expect(shipped).toContain('shared/units.js');
+  });
+
   it('ships for Apple silicon and English only on the Mac', () => {
     const lines = read('electron-builder.yml').split(/\r?\n/);
     expect(lines).toContain('  electronLanguages: en');

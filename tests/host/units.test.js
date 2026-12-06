@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFormat, formatTemperature, regionOf, usesFahrenheit } from '../../app/page/units.js';
+import { createFormat, formatTemperature, regionOf, usesFahrenheit } from '../../shared/units.js';
 
 describe('the region of the computer decides the scale', () => {
   it('reads the region of a locale, or the likely one of a bare language', () => {

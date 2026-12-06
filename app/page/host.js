@@ -27,7 +27,7 @@
  * @property {ReturnType<typeof import('./safeArea.js').createSafeArea>} safeArea  `get()`: the insets of the taskbar, menu
  *           bar and Dock and the strip where desktop icons sit, in the scene's CSS pixels (all zero in a window); read it
  *           again when the screen changes
- * @property {ReturnType<typeof import('./units.js').createFormat>} format  numbers written the way of the computer's region, not
+ * @property {ReturnType<typeof import('../../shared/units.js').createFormat>} format  numbers written the way of the computer's region, not
  *           of a place the player looked up: `temperature(celsius)` gives "48 °F" or "9 °C" (a scene gives degrees Celsius)
  * @property {ReturnType<typeof import('../../shared/rng.js').makeRng>} rng
  * @property {Record<string, unknown>|null} tuning  numbers a test build may change (tuning.json); the scene checks them

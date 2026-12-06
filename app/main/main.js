@@ -57,7 +57,14 @@ import { createCitySearch } from './weather/geocode.js';
 import { createIpGuess } from './weather/ip-guess.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
-import { clockZone, networkView, shownWeather, weatherAllowed } from './weather/allowance.js';
+import {
+  clockZone,
+  networkView,
+  shownWeather,
+  weatherAllowed,
+  weatherState,
+} from './weather/allowance.js';
+import { NOTICE_MS, createPlaceNotice } from './place-notice.js';
 import { isSimulated, pageWorld, worldView } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
@@ -381,6 +388,7 @@ function pageSettings() {
   return {
     sound: readSettings().sound,
     options: sceneOptions.values(chosenScene(), { live: true }),
+    placeNotice: placeNoticeNow(),
   };
 }
 function pushSettingsToPage() {
@@ -841,6 +849,7 @@ const weather = createWeatherConnector({
     const win = controller?.getWindow();
     if (win && !win.isDestroyed())
       win.webContents.send('weather:table', weatherTableFor(win.webContents));
+    if (placeNoticeNow()) pushSettingsToPage(); // the label gains the weather when the answer comes
     pushSettingsState(); // an open "Time and weather" says what the scene shows: the answer arrives after the click
   },
   log,
@@ -865,6 +874,7 @@ function choosePlace(place) {
   afterWeatherSettingChanged();
   const moved = before.latitude !== after.latitude || before.longitude !== after.longitude;
   const named = before.name !== after.name;
+  if (moved || named) startPlaceNotice();
   if ((moved || named) && hasPlaceGrant(manifestOf(chosenScene()))) void applyOptionChange(true);
   return true;
 }
@@ -874,6 +884,24 @@ const activateScene = (id) => {
   weather.poke();
   return done;
 };
+// The label "London 11:02 PM · Clear, 9 °C" for a minute after a city is chosen or live weather is turned on (DEC-114). The test
+// variable shortens the minute, so that a test can see it go.
+const placeNotice = createPlaceNotice({
+  ttlMs:
+    Number(process.env.DESKTOP2_PLACE_NOTICE_MS) > 0
+      ? Number(process.env.DESKTOP2_PLACE_NOTICE_MS)
+      : NOTICE_MS,
+});
+function placeNoticeNow() {
+  const settings = settingsStore.get();
+  const rows = weather.rows();
+  const live =
+    weatherState(settings, { stub: weatherStub !== null, live: rows !== null }) === 'live';
+  return placeNotice.get(settings, { rows, live, locale: app.getLocale() });
+}
+function startPlaceNotice() {
+  if (placeNotice.show(settingsStore.get(), { locale: app.getLocale() })) pushSettingsToPage();
+}
 /** What decides the words about the weather of a scene: the table. */
 const weatherInputs = () => ({
   stub: weatherStub !== null,
@@ -895,7 +923,9 @@ function switchLiveWeather(value) {
 function setWeatherConsent(value) {
   if (!settingsStore.setWeatherConsent(value)) return false;
   log(`live weather: ${value ? 'allowed' : 'not allowed'}`);
+  if (value) startPlaceNotice();
   afterWeatherSettingChanged();
+  if (!value) pushSettingsToPage(); // a label that holds the weather loses it at once
   return true;
 }
 /**
@@ -1358,6 +1388,8 @@ app.whenReady().then(async () => {
       world,
       // The city's own time zone while the scene's clock follows it, else null (the computer's clock).
       clockZone: zoneOfPage,
+      // The label of a place just chosen: `{text, until}` for a minute, else null (DEC-114).
+      placeNotice: placeNoticeNow(),
     };
   });
   // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call

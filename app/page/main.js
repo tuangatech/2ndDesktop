@@ -17,7 +17,8 @@ import { createPlace, DEFAULT_PLACE } from './place.js';
 import { WORLD_SEED, createWorld } from './world.js';
 import { chosenSunDay } from './world/choice.js';
 import { createSafeArea } from './safeArea.js';
-import { createFormat } from './units.js';
+import { createFormat } from '../../shared/units.js';
+import { createPlaceLabel } from './placeLabel.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'desktop' ? 'desktop' : 'window';
@@ -181,6 +182,13 @@ async function boot() {
       availHeight: screen.availHeight,
     },
   }));
+  // The label of a place just chosen: the main process says what to show and until when (settings.placeNotice).
+  const placeLabel = createPlaceLabel({
+    element: document.getElementById('place-label'),
+    safeArea,
+  });
+  placeLabel.set(settingsAtStart.placeNotice);
+  api?.onSettingsChanged?.((settings) => placeLabel.set(settings.placeNotice));
   const host = {
     app,
     art,
