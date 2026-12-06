@@ -233,7 +233,30 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     ]);
     expect(searches(stub).map((url) => url.search)).toEqual(['?name=Oslo&count=10&language=en']);
 
-    await page.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
+    // The arrow keys: Down in the box goes to the first town, Down and Up move along the list (and stop at its ends), Up from
+    // the first goes back to the box, and Enter chooses the town that has the focus.
+    const towns = page.locator('.city-results button');
+    await page.keyboard.press('ArrowDown');
+    await expect(towns.nth(0)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(towns.nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(towns.nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(towns.nth(0)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('Oslo');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(towns.nth(1)).toBeFocused();
+    // A new answer that lands while a town has the focus does not take the focus away: it stays at the same place in the list.
+    await box.fill('Oslo');
+    await towns.nth(1).focus();
+    await expect.poll(() => searches(stub).length).toBe(2);
+    await expect(towns).toHaveCount(2);
+    await expect(towns.nth(1)).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(
       page.getByText('The weather, the season and the time are for Oslo, Westland'),
     ).toBeVisible();
