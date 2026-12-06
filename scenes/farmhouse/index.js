@@ -638,7 +638,7 @@ export default async function create(host) {
     status: () => {
       const season = SEASON_LABEL[slow.season.name];
       return {
-        line: `${season}, ${slow.weather.kind}, ${Math.round(slow.weather.temperature)} °C (${slow.weather.source} weather)`,
+        line: `${season}, ${slow.weather.kind}, ${host.format.temperature(slow.weather.temperature)} (${slow.weather.source} weather)`,
         diagnostics: `farmhouse, ${slow.season.name}, ${slow.weather.kind}, opened ${state.opened}`,
       };
     },

@@ -569,7 +569,7 @@ export default async function create(host) {
 }
 ```
 
-What `host` gives a scene, and nothing else: `host.app` (the PixiJS application and stage), `host.assets` (loads files from the scene's own `assets/`), `host.record` (`load()`, `save(state)` for its own record), `host.clock`, `host.time`, `host.world` (season, weather and time of day as one snapshot, 10.2), `host.place`, `host.data` (granted data kinds), `host.settings` (read-only view of what is relevant, for example reduced effects), `host.safeArea`, `host.layout`, `host.ui` (a node, window mode only), `host.sound`, `host.net` (only with a declared host, document 2), `host.log`, `host.seed`. There is no Node, no file access, no window control, no `fetch`.
+What `host` gives a scene, and nothing else: `host.app` (the PixiJS application and stage), `host.assets` (loads files from the scene's own `assets/`), `host.record` (`load()`, `save(state)` for its own record), `host.clock`, `host.time`, `host.world` (season, weather and time of day as one snapshot, 10.2), `host.place`, `host.data` (granted data kinds), `host.settings` (read-only view of what is relevant, for example reduced effects), `host.safeArea`, `host.format` (numbers written the way of the computer's region: `temperature(celsius)` is "48 °F" in the United States and "9 °C" elsewhere, never the unit of the place that was looked up), `host.layout`, `host.ui` (a node, window mode only), `host.sound`, `host.net` (only with a declared host, document 2), `host.log`, `host.seed`. There is no Node, no file access, no window control, no `fetch`.
 
 ### 8.4 Rules every scene keeps
 
