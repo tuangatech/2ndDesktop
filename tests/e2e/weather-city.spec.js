@@ -97,7 +97,17 @@ test('the guess fills the box, is saved only by the switch, and a city typed ins
     expect(forecasts(stub)).toHaveLength(0);
 
     // Closing and opening the window again does not ask again: the main process keeps what it was told.
-    await page.close();
+    await page.evaluate(() => window.desktop2Settings.close());
+    await page.waitForEvent('close');
+    // The window is gone for the main process too before it is asked for again (as in settings-window.spec.js).
+    await expect
+      .poll(() =>
+        ctx.run.app.evaluate(
+          ({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Settings').length,
+        ),
+      )
+      .toBe(0);
     const again = await openSection(ctx);
     await expect(again.locator('[data-key="city"]')).toHaveValue('Bergen, Westcoast, Testland');
     expect(guesses(stub)).toHaveLength(1);
