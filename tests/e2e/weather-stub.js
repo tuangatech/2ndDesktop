@@ -57,10 +57,43 @@ export function searchAnswer(name) {
 }
 
 /**
- * @returns {Promise<{url: string, requests: URL[], answer: {status: number, code: number, temperature: number}, close: () => Promise<void>}>}
+ * The two IP services' answers (DEC-110), as they send them: FreeIPAPI's list of time zones and numbers, GeoJS's text
+ * coordinates. Two different towns, so a test can tell which service gave the guess.
+ */
+export function guessAnswer(service) {
+  if (service === 'freeipapi') {
+    return {
+      ipAddress: '203.0.113.9',
+      latitude: 60.39,
+      longitude: 5.32,
+      countryName: 'Testland',
+      timeZones: ['Europe/Oslo'],
+      cityName: 'Bergen',
+      regionName: 'Westcoast',
+    };
+  }
+  return {
+    ip: '203.0.113.9',
+    latitude: '63.43',
+    longitude: '10.39',
+    country: 'Testland',
+    timezone: 'Europe/Oslo',
+    city: 'Trondheim',
+    region: 'Midland',
+  };
+}
+
+/**
+ * @returns {Promise<{url: string, requests: URL[], guess: {freeipapi: string, geojs: string}, answer: {status: number, code: number, temperature: number}, close: () => Promise<void>}>}
  */
 export async function startWeatherStub() {
-  const stub = { requests: [], cookies: [], answer: { status: 200, code: 71, temperature: -4 } };
+  // `guess`: what each IP service does ('ok', 'fail' for a 503, 'empty' for an answer with no town).
+  const stub = {
+    requests: [],
+    cookies: [],
+    answer: { status: 200, code: 71, temperature: -4 },
+    guess: { freeipapi: 'ok', geojs: 'ok' },
+  };
   const server = http.createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     stub.requests.push(url);
@@ -68,6 +101,20 @@ export async function startWeatherStub() {
     if (url.pathname === '/v1/search') {
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify(searchAnswer(url.searchParams.get('name'))));
+      return;
+    }
+    const service = { '/api/v1/json': 'freeipapi', '/v1/ip/geo.json': 'geojs' }[url.pathname];
+    if (service) {
+      const mode = stub.guess[service];
+      if (mode === 'fail') {
+        response.writeHead(503);
+        response.end();
+        return;
+      }
+      const body = guessAnswer(service);
+      if (mode === 'empty') delete body[service === 'freeipapi' ? 'cityName' : 'city'];
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify(body));
       return;
     }
     if (url.pathname !== '/v1/forecast' || stub.answer.status !== 200) {

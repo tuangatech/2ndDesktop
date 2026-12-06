@@ -20,6 +20,8 @@ const finish = async ({ run, dir }) => {
   await run.close();
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 };
+// The city of a player who has chosen one: a yes needs a city (DEC-110), so a test that turns the switch by hand has one.
+const ATLANTA = { name: 'Atlanta, GA', latitude: 33.7, longitude: -84.4 };
 const source = ({ run }) => run.page.evaluate(() => window.__scene.host.world.now().weather.source);
 const trayLabels = ({ run }) =>
   run.app.evaluate(async () =>
@@ -104,7 +106,10 @@ test('the credit button of Privacy and About opens open-meteo.com, and no other 
 
 test('the switch turned off stops the live weather at once; turned on again it brings the cached table back without a new request', async () => {
   const stub = await startWeatherStub();
-  const ctx = await start('farmhouse', { stub, settings: { consent: { weather: true } } });
+  const ctx = await start('farmhouse', {
+    stub,
+    settings: { consent: { weather: true }, place: ATLANTA },
+  });
   try {
     await expect.poll(() => source(ctx)).toBe('live');
     expect(await trayLabels(ctx)).toContain('Live weather for Atlanta, GA');
@@ -133,7 +138,10 @@ test('the switch turned off stops the live weather at once; turned on again it b
 test('the open section says "live" when the first answer comes after the player allowed it', async () => {
   const stub = await startWeatherStub();
   // A saved no at the start: nothing was asked, so there is no cached table to show at once.
-  const ctx = await start('farmhouse', { stub, settings: { consent: { weather: false } } });
+  const ctx = await start('farmhouse', {
+    stub,
+    settings: { consent: { weather: false }, place: ATLANTA },
+  });
   try {
     const page = await openSettings(ctx.run);
     await page.locator('[data-key="section-time"]').click();
@@ -150,15 +158,19 @@ test('the open section says "live" when the first answer comes after the player 
   }
 });
 
-test('"Use live weather" is saved as the player’s answer', async () => {
+test('"Use live weather" is saved as the player’s answer, with the city the IP address pointed to when none was chosen', async () => {
   const stub = await startWeatherStub();
   const ctx = await start('farmhouse', { stub });
   try {
     const page = await openSettings(ctx.run);
     await page.locator('[data-key="section-time"]').click();
+    // The guess is in the box before the yes; nothing is saved until the switch keeps it (weather-city.spec.js).
+    await expect(page.locator('[data-key="city"]')).toHaveValue('Bergen, Westcoast, Testland');
+    expect(saved(ctx).place).toBeUndefined();
     const live = page.locator('[data-key="liveWeather"]');
     await live.check();
     await expect.poll(() => saved(ctx).consent).toEqual({ weather: true });
+    expect(saved(ctx).place).toMatchObject({ name: 'Bergen, Westcoast, Testland' });
     await live.uncheck();
     await expect.poll(() => saved(ctx).consent).toEqual({ weather: false });
   } finally {

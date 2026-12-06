@@ -139,7 +139,6 @@ describe('a simulated world and the weather', () => {
     expect(weatherAllowed(settings)).toBe(false);
     expect(weatherAllowed(settings, { stub: true })).toBe(false);
     expect(clockZone(settings, { granted: true })).toBeNull();
-    expect(networkView(settings, { live: true }).search).toBe('off');
     const real = { ...settings, world: { ...settings.world, mode: 'real' } };
     expect(weatherAllowed(real)).toBe(true);
     expect(clockZone(real, { granted: true })).toBe('Europe/Oslo');

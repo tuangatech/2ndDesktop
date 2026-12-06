@@ -4,8 +4,8 @@ import path from 'node:path';
 import { launch, makeDataDir } from './helpers.js';
 import { startWeatherStub } from './weather-stub.js';
 
-// The city (v0.3, V8b; docs/platform/02 section 11): the box in "Time and weather", what it sends, the place that is saved and
-// told to the scene and the provider, and the yes that a new place takes back. The provider is a stub server; a run without one
+// The city (v0.3, V8b and step 5; docs/platform/02 section 11): the box in "Time and weather", the guess from the IP address that
+// fills it, what it sends, the place that is saved and told to the scene and the provider, and the yes that a new place takes back. The provider is a stub server; a run without one
 // never turns the weather on, so nothing here reaches the network.
 async function start({ stub = null, settings = {} } = {}) {
   const dir = makeDataDir();
@@ -36,44 +36,181 @@ async function openSection({ run }) {
   await expect(page.locator('h1')).toHaveText('Time and weather');
   return page;
 }
+const guesses = (stub) =>
+  stub.requests.filter((url) => ['/api/v1/json', '/v1/ip/geo.json'].includes(url.pathname));
+// A city that was chosen: the yes needs one (DEC-110).
+const ATLANTA = { name: 'Atlanta, GA', latitude: 33.7, longitude: -84.4 };
 const searches = (stub) => stub.requests.filter((url) => url.pathname === '/v1/search');
 const forecasts = (stub) => stub.requests.filter((url) => url.pathname === '/v1/forecast');
 
-test('there is no city box before the player turns live weather on, and the main process searches nothing', async () => {
+test('the box is there in Real time before any yes, empty with the placeholder “City”; a test run with no stub asks and searches nothing', async () => {
   const quiet = await start();
   try {
     const page = await openSection(quiet);
-    await expect(page.getByText(/Turn on “Use live weather” above to search/)).toBeVisible();
-    await expect(page.locator('[data-key="city"]')).toHaveCount(0);
+    const box = page.locator('[data-key="city"]');
+    await expect(box).toHaveValue('');
+    await expect(box).toHaveAttribute('placeholder', 'City');
+    await expect(page.getByText(/GeoNames|Atlanta|default/)).toHaveCount(0);
+    // The main process refuses, whatever a page asks: a test never reaches a real service.
+    expect(await page.evaluate(() => window.desktop2Settings.guessCity())).toBeNull();
+    expect(await page.evaluate(() => window.desktop2Settings.searchCity('Oslo'))).toEqual({
+      status: 'off',
+      results: [],
+    });
   } finally {
     await finish(quiet);
   }
+});
 
+test('the guess fills the box, is saved only by the switch, and a city typed instead is never replaced by it', async () => {
   const stub = await startWeatherStub();
-  const no = await start({ stub, settings: { consent: { weather: false } } });
+  const ctx = await start({ stub, settings: { consent: { weather: false } } });
   try {
-    const page = await openSection(no);
-    await expect(page.getByText(/Turn on “Use live weather” above to search/)).toBeVisible();
+    const page = await openSection(ctx);
+    const box = page.locator('[data-key="city"]');
+    await expect(box).toHaveValue('Bergen, Westcoast, Testland');
+    await expect(page.getByText(/Guessed from your IP address/)).toBeVisible();
+    // The section with its guess line and the status still fits the window without a scroll (the gate of plan section 9).
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('*')].some(
+          (node) =>
+            node.scrollHeight > node.clientHeight + 1 &&
+            ['auto', 'scroll'].includes(getComputedStyle(node).overflowY),
+        ),
+      ),
+    ).toBe(false);
+    // One request to the first service, no search, no forecast; nothing is saved.
+    expect(guesses(stub).map((url) => url.pathname)).toEqual(['/api/v1/json']);
+    expect(searches(stub)).toHaveLength(0);
+    expect(forecasts(stub)).toHaveLength(0);
+    expect(saved(ctx)).not.toHaveProperty('place');
+    expect(stub.cookies.every((cookie) => cookie === null)).toBe(true);
+
+    // Typing another name, with no pick, keeps nothing of the guess: the switch refuses.
+    const live = page.locator('[data-key="liveWeather"]');
+    await box.fill('Osl');
+    await live.click(); // a refused yes puts the switch back, which `check()` would call a failure
+    await expect(live).not.toBeChecked();
+    await expect(page.getByText(/Choose your city first/)).toBeVisible();
+    expect(saved(ctx)).not.toHaveProperty('place');
+    expect(forecasts(stub)).toHaveLength(0);
+
+    // Closing and opening the window again does not ask again: the main process keeps what it was told.
+    await page.evaluate(() => window.desktop2Settings.close());
+    await page.waitForEvent('close');
+    // The window is gone for the main process too before it is asked for again (as in settings-window.spec.js).
+    await expect
+      .poll(() =>
+        ctx.run.app.evaluate(
+          ({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Settings').length,
+        ),
+      )
+      .toBe(0);
+    const again = await openSection(ctx);
+    await expect(again.locator('[data-key="city"]')).toHaveValue('Bergen, Westcoast, Testland');
+    expect(guesses(stub)).toHaveLength(1);
+
+    // The switch keeps the guess: the city and the yes are saved together, and the provider is asked for that place.
+    await again.locator('[data-key="liveWeather"]').check();
+    await expect.poll(() => saved(ctx).consent).toEqual({ weather: true });
+    expect(saved(ctx).place).toEqual({
+      name: 'Bergen, Westcoast, Testland',
+      latitude: 60.4,
+      longitude: 5.3,
+      zone: 'Europe/Oslo',
+    });
+    await expect.poll(() => forecasts(stub).at(-1)?.searchParams.get('latitude')).toBe('60.4');
+    // What went out of the machine in this run: the one guess, never the address of it in a forecast or a log.
+    expect(forecasts(stub).every((url) => !/203\.0\.113/.test(url.search))).toBe(true);
+    await expect(again.locator('#content strong')).toHaveText('Bergen, Westcoast, Testland');
+    await expect(again.locator('[data-key="city"]')).toHaveValue('');
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
+test('the backup service answers when the first one does not, and the box stays empty when neither gives a town', async () => {
+  const stub = await startWeatherStub();
+  stub.guess.freeipapi = 'fail';
+  const ctx = await start({ stub });
+  try {
+    const page = await openSection(ctx);
+    await expect(page.locator('[data-key="city"]')).toHaveValue('Trondheim, Midland, Testland');
+    expect(guesses(stub).map((url) => url.pathname)).toEqual(['/api/v1/json', '/v1/ip/geo.json']);
+  } finally {
+    await finish(ctx);
+  }
+  stub.guess.freeipapi = 'empty';
+  stub.guess.geojs = 'fail';
+  const none = await start({ stub });
+  try {
+    const page = await openSection(none);
+    await expect.poll(() => guesses(stub).length).toBe(4);
+    await expect(page.locator('[data-key="city"]')).toHaveValue('');
+    // With no guess the switch has nothing to keep: it asks for a city.
+    await page.locator('[data-key="liveWeather"]').click();
+    await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
+    await expect(page.getByText(/Choose your city first/)).toBeVisible();
+    expect(saved(none)).not.toHaveProperty('consent');
+  } finally {
+    await finish(none);
+    await stub.close();
+  }
+});
+
+test('a scene that does not show the weather gets no guess; the guess comes when a scene that does is selected', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start({ stub, settings: { activeScene: 'fishtank' } });
+  try {
+    const page = await openSection(ctx);
+    await expect(page.getByText(/does not show the weather/)).toBeVisible();
+    await expect(page.locator('[data-key="city"]')).toHaveValue('');
+    // The main process refuses too, whatever a page asks.
+    expect(await page.evaluate(() => window.desktop2Settings.guessCity())).toBeNull();
+    expect(stub.requests).toHaveLength(0);
+    // The farm house shows the weather: the open section is drawn again and the one guess is asked.
+    await ctx.run.app.evaluate(() => globalThis.__desktop2Test.switchScene('farmhouse'));
+    await expect(page.locator('[data-key="city"]')).toHaveValue('Bergen, Westcoast, Testland');
+    expect(guesses(stub)).toHaveLength(1);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
+test('a simulated world asks no service and searches nothing, and the main process refuses it too', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start({
+    stub,
+    settings: { world: { mode: 'simulated', season: 'summer', weather: 'auto', yearStartedAt: 0 } },
+  });
+  try {
+    const page = await openSection(ctx);
     await expect(page.locator('[data-key="city"]')).toHaveCount(0);
-    // The main process refuses too, whatever a page asks: the box being hidden is not what keeps the letters here.
+    expect(await page.evaluate(() => window.desktop2Settings.guessCity())).toBeNull();
     expect(await page.evaluate(() => window.desktop2Settings.searchCity('Oslo'))).toEqual({
       status: 'off',
       results: [],
     });
     expect(stub.requests).toHaveLength(0);
   } finally {
-    await finish(no);
+    await finish(ctx);
     await stub.close();
   }
 });
 
 test('a typed city is searched once, saved rounded, told to the scene and the provider, and takes the yes back', async () => {
   const stub = await startWeatherStub();
-  const ctx = await start({ stub, settings: { consent: { weather: true } } });
+  const ctx = await start({ stub, settings: { consent: { weather: true }, place: ATLANTA } });
   try {
     await expect.poll(() => forecasts(stub).length).toBe(1);
     const page = await openSection(ctx);
     const box = page.locator('[data-key="city"]');
+    // A city is chosen: nothing is guessed.
+    expect(guesses(stub)).toHaveLength(0);
     await box.fill('Os');
     await page.waitForTimeout(600);
     expect(searches(stub)).toHaveLength(0); // two letters are not searched
@@ -133,29 +270,30 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
     await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
     await expect.poll(() => saved(ctx).consent?.weather).toBe(false);
     await expect(note).toHaveCount(0);
-
-    await page.locator('[data-key="city-default"]').click();
-    await expect(page.getByText(/for Atlanta, GA \(the default\)/)).toBeVisible();
-    expect(saved(ctx)).not.toHaveProperty('place');
-    await expect.poll(async () => (await scenePlace(ctx))?.source).toBe('default');
+    // There is no way back to a default place: the city stays until another is chosen.
+    await expect(page.locator('[data-key="city-default"]')).toHaveCount(0);
+    await expect(page.getByText(/default/i)).toHaveCount(0);
   } finally {
     await finish(ctx);
     await stub.close();
   }
 });
 
-test('towns that were found are gone when live weather is turned off, with the main process’s copy of them', async () => {
+test('towns that were found are gone when the world is simulated and real again, with the main process’s copy of them', async () => {
   const stub = await startWeatherStub();
-  const ctx = await start({ stub, settings: { consent: { weather: true } } });
+  const ctx = await start({ stub, settings: { consent: { weather: true }, place: ATLANTA } });
   try {
     const page = await openSection(ctx);
     await page.locator('[data-key="city"]').fill('Oslo');
     await expect(page.locator('.city-results button').first()).toBeVisible();
-    await page.locator('[data-key="liveWeather"]').uncheck();
+    await page.locator('[data-key="world-mode-simulated"]').check();
     await expect(page.locator('[data-key="city"]')).toHaveCount(0);
-    await page.locator('[data-key="liveWeather"]').check();
+    await page.locator('[data-key="world-mode-real"]').check();
     await expect(page.locator('[data-key="city"]')).toHaveValue('');
     await expect(page.locator('.city-results button')).toHaveCount(0);
+    // The old results cannot be chosen any more: the main process dropped them.
+    await page.evaluate(() => window.desktop2Settings.chooseCity(0));
+    expect(saved(ctx).place.name).toBe('Atlanta, GA');
   } finally {
     await finish(ctx);
     await stub.close();

@@ -19,8 +19,17 @@ let state = null;
 let section = params.get('section') || 'general';
 // What the last "Check now" and "Copy diagnostics" said; shown in their section until the window closes.
 const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' };
-// The city box: what is typed, what was found, and whether the last choice took the yes to live weather back.
-const city = { query: '', results: [], line: '', askAgain: false };
+// The city box: what is typed (and whether anything was), what was found, the guess of the main process (from the IP address),
+// and whether the last choice took the yes to live weather back.
+const city = {
+  query: '',
+  results: [],
+  line: '',
+  askAgain: false,
+  touched: false,
+  guess: '',
+  guessAsked: false,
+};
 let searchTimer = null;
 let searchNumber = 0;
 
@@ -341,7 +350,14 @@ function realRows(view) {
     checked: view.liveWeather,
   });
   input.dataset.key = 'liveWeather';
+  const note = el('p', { class: 'status', role: 'status', text: '' });
   input.addEventListener('change', async () => {
+    // A yes needs a city: the one the player chose, or the guess that is still in the box (the main process keeps it).
+    if (input.checked && !view.placeSaved && !(city.guess && !city.touched)) {
+      input.checked = false;
+      note.textContent = 'Choose your city first: type its name above and click it in the list.';
+      return;
+    }
     state = await api.set('liveWeather', input.checked);
     render();
   });
@@ -355,29 +371,32 @@ function realRows(view) {
       'Use live weather',
       el('span', {
         class: 'muted hint',
-        text: `Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your place, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days. The place is ${view.place}; you can ${view.placeSaved ? 'change it' : 'choose your city'} below.`,
+        text: 'Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your city, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days.',
       }),
     ),
   );
   const status = el('p', { class: 'status', role: 'status', text: view.status });
-  return [group('Live weather', live, status), group('Place', ...placeRows(view))];
+  return [group('City', ...placeRows(view)), group('Live weather', live, [status, note])];
 }
 
 // The city: a search of three letters or more, 300 ms after the typing stops. Only the results and the line under the box are
-// drawn again while typing, so the box keeps its text and the keyboard.
+// drawn again while typing, so the box keeps its text and the keyboard. With no city chosen the box starts with the guess of
+// the main process (the IP address); it is kept by the switch, or replaced by typing.
 function placeRows(view) {
-  const where = [
-    el(
-      'p',
-      {},
-      view.placeTime === 'city'
-        ? 'The weather, the season and the time are for '
-        : 'The weather and the season are for ',
-      el('strong', { text: view.place }),
-      view.placeSaved ? (PLACE_TIME_END[view.placeTime] ?? '.') : ' (the default).',
-    ),
-  ];
-  const rows = [where];
+  const where = [];
+  if (view.placeSaved) {
+    where.push(
+      el(
+        'p',
+        {},
+        view.placeTime === 'city'
+          ? 'The weather, the season and the time are for '
+          : 'The weather and the season are for ',
+        el('strong', { text: view.place }),
+        PLACE_TIME_END[view.placeTime] ?? '.',
+      ),
+    );
+  }
   // The note is about the choice just made: once live weather is on again it is done with, also if it is turned off later.
   if (view.liveWeather) city.askAgain = false;
   if (city.askAgain) {
@@ -389,66 +408,71 @@ function placeRows(view) {
       }),
     );
   }
-  // The main process forgets what it found when the search is not allowed: the page does too.
-  if (view.search !== 'on') dropSearch();
-  if (view.search === 'on') {
-    const input = el('input', { type: 'search', maxLength: 60, value: city.query });
-    input.dataset.key = 'city';
-    input.dataset.typing = 'true';
-    input.setAttribute('aria-label', 'City');
-    input.placeholder = 'City';
-    const found = el('div', { class: 'city-results' });
-    const line = el('p', { class: 'muted', role: 'status' });
-    const draw = () => {
-      line.textContent = city.line;
-      found.replaceChildren(
-        ...city.results.map(({ id, name }) => {
-          const button = el('button', { class: 'action', type: 'button', text: name });
-          button.dataset.key = `city-result-${id}`;
-          button.addEventListener('click', () => changePlace(() => api.chooseCity(id)));
-          return button;
-        }),
-      );
-    };
-    input.addEventListener('input', () => {
-      city.query = input.value;
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(async () => {
-        const mine = ++searchNumber;
-        const answer = await api.searchCity(city.query);
-        if (mine !== searchNumber || !answer || answer.status === 'stale') return;
-        city.results = answer.results;
-        city.line = cityLine(answer);
-        draw();
-        // The answer can land under the bottom of the window.
-        (city.results.length > 0 ? found : line).scrollIntoView({ block: 'nearest' });
-      }, SEARCH_AFTER_MS);
-    });
-    draw();
-    rows.push([
-      input,
-      el('p', {
-        class: 'muted',
-        text: 'Type the name in English, three letters or more. What you type is sent to Open-Meteo’s search, which uses place names from GeoNames.',
+  askGuess(view);
+  const guessed = !view.placeSaved && Boolean(city.guess) && !city.touched;
+  const input = el('input', {
+    type: 'search',
+    maxLength: 60,
+    value: city.touched ? city.query : guessed ? city.guess : '',
+  });
+  input.dataset.key = 'city';
+  input.dataset.typing = 'true';
+  input.setAttribute('aria-label', 'City');
+  input.placeholder = 'City';
+  const found = el('div', { class: 'city-results' });
+  const line = el('p', { class: 'muted', role: 'status' });
+  const draw = () => {
+    line.textContent = city.line;
+    found.replaceChildren(
+      ...city.results.map(({ id, name }) => {
+        const button = el('button', { class: 'action', type: 'button', text: name });
+        button.dataset.key = `city-result-${id}`;
+        button.addEventListener('click', () => changePlace(() => api.chooseCity(id)));
+        return button;
       }),
-      line,
-      found,
-    ]);
-  } else {
-    rows.push(
+    );
+  };
+  input.addEventListener('input', () => {
+    city.query = input.value;
+    city.touched = true;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      const mine = ++searchNumber;
+      const answer = await api.searchCity(city.query);
+      if (mine !== searchNumber || !answer || answer.status === 'stale') return;
+      city.results = answer.results;
+      city.line = cityLine(answer);
+      draw();
+      // The answer can land under the bottom of the window.
+      (city.results.length > 0 ? found : line).scrollIntoView({ block: 'nearest' });
+    }, SEARCH_AFTER_MS);
+  });
+  draw();
+  const box = [input];
+  if (guessed) {
+    box.push(
       el('p', {
         class: 'muted',
-        text: `Turn on “Use live weather” above to search for ${view.placeSaved ? 'another' : 'your'} city.`,
+        text: 'Guessed from your IP address. Turn on live weather to use it, or type another city.',
       }),
     );
   }
-  if (view.placeSaved) {
-    const back = el('button', { class: 'action', type: 'button', text: 'Use the default place' });
-    back.dataset.key = 'city-default';
-    back.addEventListener('click', () => changePlace(() => api.useDefaultPlace()));
-    rows.push(back);
-  }
-  return rows;
+  box.push(line, found);
+  return where.length > 0 ? [where, box] : [box];
+}
+
+/** The guess of the city (IP address): asked once while the window is open, when no city is chosen, and drawn when it comes. */
+function askGuess(view) {
+  // A scene that does not show the weather has no use for a city: nothing is asked for it (the section is drawn again when the
+  // scene changes, and then the guess comes).
+  if (view.placeSaved || city.guessAsked || view.state === 'other') return;
+  city.guessAsked = true;
+  api.guessCity().then((answer) => {
+    if (!answer?.name) return;
+    city.guess = answer.name;
+    // Only a box nobody has typed in is drawn again; a typed one keeps its letters.
+    if (!city.touched && section === 'time') render();
+  });
 }
 
 /** How the sentence about a chosen city ends when its time is not the one shown (DEC-105). */
@@ -461,7 +485,7 @@ const PLACE_TIME_END = {
 function dropSearch() {
   clearTimeout(searchTimer);
   searchNumber += 1;
-  Object.assign(city, { query: '', results: [], line: '' });
+  Object.assign(city, { query: '', results: [], line: '', touched: false });
 }
 
 async function changePlace(ask) {
