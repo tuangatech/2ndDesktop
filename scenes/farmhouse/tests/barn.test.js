@@ -176,7 +176,7 @@ describe('R13 the animals and the barn', () => {
       hayStartedAt: ms - 40_000,
       barn: { door: DOOR, shelter: 1 },
     });
-    expect(hungry.every((a) => a.pose === 'eat')).toBe(true);
+    expect(hungry.filter((a) => a.pose === 'eat')).toHaveLength(3); // the three that came to the hay (DEC-112)
     for (const a of leaving) {
       expect(a.x).toBeCloseTo(DOOR[0], 5);
       expect(a.depth).toBeCloseTo(DOOR[1], 5);

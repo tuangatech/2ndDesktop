@@ -129,10 +129,67 @@ export function canScatter(ms, lastStartedAt) {
   return (ms - lastStartedAt) / 1000 >= HAY.gather + HAY.eat + HAY.pause;
 }
 
-/** Where the hay is put, and the spot of each animal around it (a ring, so they do not stand on each other). */
-function haySpot(index) {
-  const angle = (index / HERD.length) * Math.PI * 2;
-  return [HAY.spot[0] + Math.cos(angle) * 0.09, HAY.spot[1] + Math.sin(angle) * 0.1];
+/** How far from the hay an animal stands while it eats, in shares of the width and of the depth (an ellipse round the pile). */
+const HAY_RING = Object.freeze([0.09, 0.1]);
+/** The least angle between two animals at the pile, so that three of them do not stand on each other (radians). */
+const HAY_APART = (Math.PI * 5) / 12;
+/** An animal that is already nearer to the pile than the ring stands a little in from the ring, not out on it (a share of the ring). */
+const HAY_NEAREST = 0.75;
+/** A moment in px of the nominal field, for "the closest" and "the way round the pile": a share of the width is not a share of the depth. */
+const px = (dx, dy) => Math.hypot(dx * NOMINAL.width, dy * NOMINAL.depth);
+
+/**
+ * Who comes to the hay and where each one eats (R12, DEC-112): the closest horse, the closest cow and the closest sheep to the
+ * pile at the moment it was put out, three animals; the others go on with their day. Each one eats on the side it comes from
+ * (its place is on the straight line from the pile to where it was, so its walk never goes past the pile), and the three
+ * are kept an angle apart. A function of the positions at that moment only.
+ * @param {{x: number, depth: number}[]} from  where each animal of `HERD` is when the hay is put out
+ * @returns {Map<number, {x: number, depth: number}>}  the index in `HERD` of each guest, and its place at the pile
+ */
+function hayGuests(from) {
+  const picked = new Map();
+  for (const kind of ['horse', 'cow', 'sheep']) {
+    let best = -1;
+    let bestDistance = Infinity;
+    HERD.forEach((spec, index) => {
+      if (spec.kind !== kind) return;
+      const d = px(from[index].x - HAY.spot[0], from[index].depth - HAY.spot[1]);
+      if (d < bestDistance) [best, bestDistance] = [index, d];
+    });
+    if (best >= 0) picked.set(best, null);
+  }
+  // The side each one comes from, as an angle round the pile (in the units of the ring, so the ray stays a straight line).
+  const guests = [...picked.keys()].map((index) => {
+    const across = (from[index].x - HAY.spot[0]) / HAY_RING[0];
+    const down = (from[index].depth - HAY.spot[1]) / HAY_RING[1];
+    return {
+      index,
+      angle: Math.atan2(down, across),
+      // One that comes from far eats on the ring; one that is already near eats where it is, not walking out and back.
+      radius: clamp(Math.hypot(across, down), HAY_NEAREST, 1),
+    };
+  });
+  guests.sort((a, b) => a.angle - b.angle || a.index - b.index);
+  // Spread the angles: two that are closer than HAY_APART are pushed apart, half each way (a few passes settle three).
+  for (let pass = 0; pass < 4 && guests.length > 1; pass++) {
+    for (let i = 0; i < guests.length; i++) {
+      const a = guests[i];
+      const b = guests[(i + 1) % guests.length];
+      let gap = b.angle - a.angle;
+      if (i === guests.length - 1) gap += Math.PI * 2;
+      if (gap >= HAY_APART) continue;
+      const push = (HAY_APART - gap) / 2;
+      a.angle -= push;
+      b.angle += push;
+    }
+  }
+  for (const { index, angle, radius } of guests) {
+    picked.set(index, {
+      x: HAY.spot[0] + Math.cos(angle) * HAY_RING[0] * radius,
+      depth: HAY.spot[1] + Math.sin(angle) * HAY_RING[1] * radius,
+    });
+  }
+  return picked;
 }
 
 /** Which of two kinds stands behind the other when they would overlap: horses behind sheep behind cows. */
@@ -200,10 +257,89 @@ export function animalsAt(
     barn = null,
   },
 ) {
+  const day = { seed, restDay, still, bounds, barn };
+  const xMin = Math.max(FIELD.xMin, bounds.xMin ?? FIELD.xMin);
+  const xMax = Math.min(FIELD.xMax, bounds.xMax ?? FIELD.xMax);
+  const hay = hayWeight(ms, hayStartedAt);
+  const wandering = wanderAt(ms, day);
+  // Scatter hay: the three guests walk from where they were when it was put out to a place at the pile, and back to where
+  // they would be when it is over. Both ends are fixed points (not the animal's wandering of the moment), so the walk is a
+  // straight line and never overshoots the pile.
+  let guests = null;
+  let before = null;
+  let after = null;
+  let goingIn = true;
+  if (hay > 0) {
+    before = wanderAt(hayStartedAt, day);
+    after = wanderAt(hayStartedAt + (HAY.gather + HAY.eat + HAY.leave) * 1000, day);
+    guests = hayGuests(before.map(({ x, depth }) => ({ x, depth })));
+    goingIn = (ms - hayStartedAt) / 1000 < HAY.gather + HAY.eat;
+  }
+
+  const animals = HERD.map((spec, index) => {
+    const { own } = wandering[index];
+    let { x, depth } = wandering[index];
+    // On its way to the barn an animal lets go of the hay.
+    const progress = barn ? progressOf(barn.shelter, spec.id) : 0;
+    const toBarn = barn ? walked(progress) : 0;
+    const place = guests?.get(index) ?? null;
+    const hayHere = place ? hay * (1 - toBarn) : 0;
+    let facing = own.facing;
+    let pose = own.pose;
+    if (place) {
+      const [fromX, fromDepth] = goingIn
+        ? [before[index].x, before[index].depth]
+        : [after[index].x, after[index].depth];
+      x = lerp(x, lerp(fromX, place.x, hay), 1 - toBarn);
+      depth = lerp(depth, lerp(fromDepth, place.depth, hay), 1 - toBarn);
+    }
+    x = clamp(x, xMin, xMax);
+    depth = clamp(depth, FIELD.depthMin, FIELD.depthMax);
+    if (hayHere > 0.02) {
+      // It faces the way it walks (the way it came while it eats); a short walk keeps it facing the pile.
+      const toward = place.x < HAY.spot[0] ? 'right' : 'left';
+      const coming = Math.abs(place.x - before[index].x) > 0.04;
+      const eatFacing = coming ? (place.x > before[index].x ? 'right' : 'left') : toward;
+      const leaving = !goingIn && Math.abs(after[index].x - place.x) > 0.04;
+      facing = leaving ? (after[index].x > place.x ? 'right' : 'left') : eatFacing;
+    }
+    if (hayHere >= 0.97) pose = 'eat';
+    else if (hayHere > 0.02) pose = 'walk';
+    else if (wandering.rest >= 0.5) pose = 'stand';
+    if (barn && toBarn > 0) {
+      // The way to the door is a straight walk (after the clamp, so that the door is reached even at the screen's edge).
+      x = lerp(x, barn.door[0], toBarn);
+      depth = lerp(depth, barn.door[1], toBarn);
+      const toward = x < barn.door[0] ? 'right' : 'left';
+      facing = barn.leaving ? (toward === 'right' ? 'left' : 'right') : toward;
+      pose = toBarn > 0.995 ? 'stand' : 'walk';
+    }
+    return {
+      id: spec.id,
+      kind: spec.kind,
+      coat: spec.coat,
+      x,
+      depth,
+      scale: depthScale(depth),
+      facing,
+      pose,
+      alpha: barn ? visibility(progress) : 1,
+      inside: barn ? progress : 0,
+    };
+  });
+  // Back to front: the far ones (small depth) are drawn first.
+  return animals.sort((a, b) => a.depth - b.depth);
+}
+
+/**
+ * Where the seven animals are when they go about their day, with no hay: the roaming, the resting places, kept apart, in the
+ * field's own x and depth, kept in the field.
+ * @returns {{x: number, depth: number, own: object}[] & {rest: number}}
+ */
+function wanderAt(ms, { seed, restDay, still, bounds, barn }) {
   const seconds = ms / 1000;
   // With a barn the animals do not stand about at night: they are in it, so there are no resting places.
   const rest = barn ? 0 : clamp(still, 0, 1);
-  const hay = hayWeight(ms, hayStartedAt);
   const flock = roam(seed, FLOCK.roam, 100, seconds);
   const flockRest = restSpot(seed, { home: FLOCK.home }, 100, FLOCK.home, restDay);
   const flockAt = [
@@ -231,46 +367,11 @@ export function animalsAt(
     return { kind: spec.kind, own, x, depth };
   });
   keepApart(roamed);
-
-  const animals = HERD.map((spec, index) => {
-    const { own } = roamed[index];
-    let { x, depth } = roamed[index];
-    x = xMin + x * (xMax - xMin); // from a share of the width on the screen to the field's x (the hay's spot is not a share)
-    // On its way to the barn an animal lets go of the hay.
-    const progress = barn ? progressOf(barn.shelter, spec.id) : 0;
-    const toBarn = barn ? walked(progress) : 0;
-    const hayHere = hay * (1 - toBarn);
-    const spot = haySpot(index);
-    x = lerp(x, spot[0], hayHere);
-    depth = lerp(depth, spot[1], hayHere);
-    x = clamp(x, xMin, xMax);
-    depth = clamp(depth, FIELD.depthMin, FIELD.depthMax);
-    let facing = hayHere > 0.02 ? (x < spot[0] ? 'right' : 'left') : own.facing;
-    let pose = own.pose;
-    if (hayHere >= 0.97) pose = 'eat';
-    else if (hayHere > 0.02) pose = 'walk';
-    else if (rest >= 0.5) pose = 'stand';
-    if (barn && toBarn > 0) {
-      // The way to the door is a straight walk (after the clamp, so that the door is reached even at the screen's edge).
-      x = lerp(x, barn.door[0], toBarn);
-      depth = lerp(depth, barn.door[1], toBarn);
-      const toward = x < barn.door[0] ? 'right' : 'left';
-      facing = barn.leaving ? (toward === 'right' ? 'left' : 'right') : toward;
-      pose = toBarn > 0.995 ? 'stand' : 'walk';
-    }
-    return {
-      id: spec.id,
-      kind: spec.kind,
-      coat: spec.coat,
-      x,
-      depth,
-      scale: depthScale(depth),
-      facing,
-      pose,
-      alpha: barn ? visibility(progress) : 1,
-      inside: barn ? progress : 0,
-    };
-  });
-  // Back to front: the far ones (small depth) are drawn first.
-  return animals.sort((a, b) => a.depth - b.depth);
+  // From a share of the width on the screen to the field's x.
+  const list = roamed.map(({ x, depth, own }) => ({
+    x: clamp(xMin + x * (xMax - xMin), xMin, xMax),
+    depth: clamp(depth, FIELD.depthMin, FIELD.depthMax),
+    own,
+  }));
+  return Object.assign(list, { rest });
 }
