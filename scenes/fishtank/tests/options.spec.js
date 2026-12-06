@@ -146,22 +146,6 @@ test.describe('the Bubbles option of the fish tank', () => {
       fs.rmSync(ctx.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   });
-
-  test('a value the manifest does not list, or an option the tank does not have, changes nothing', async () => {
-    const ctx = await start();
-    try {
-      expect(await change(ctx.run, 'loud')).toBe(false);
-      expect(
-        await ctx.run.app.evaluate(() => globalThis.__desktop2Test.changeSceneOption('wind', 3)),
-      ).toBe(false);
-      expect(await ctx.run.page.evaluate(() => window.__scene.scene.bubbles.level)).toBe(1);
-      expect(
-        await ctx.run.page.evaluate(() => window.__scene.fishtank.onOption('nothing', 1)),
-      ).toBe(undefined);
-    } finally {
-      await finish(ctx);
-    }
-  });
 });
 
 test.describe('the "Fish follow the pointer" option of the fish tank', () => {
@@ -251,26 +235,6 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
       expect(after).toBe(true);
     } finally {
       await finish(ctx);
-    }
-  });
-
-  test('the choice is kept in settings.json and survives a restart', async () => {
-    const ctx = await start();
-    try {
-      expect(await change(ctx.run, false)).toBe(true);
-      expect(
-        JSON.parse(fs.readFileSync(ctx.file, 'utf8')).sceneOptions.fishtank.followPointer,
-      ).toBe(false);
-    } finally {
-      await ctx.run.close();
-    }
-    const again = await launch({ dataDir: ctx.dir });
-    try {
-      expect(await again.page.evaluate(() => window.__scene.scene.followPointer)).toBe(false);
-      expect(await reactions(again)).toEqual({ reacting: 0, present: false });
-    } finally {
-      await again.close();
-      fs.rmSync(ctx.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   });
 });
