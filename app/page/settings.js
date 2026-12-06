@@ -447,6 +447,26 @@ function placeRows(view) {
       (city.results.length > 0 ? found : line).scrollIntoView({ block: 'nearest' });
     }, SEARCH_AFTER_MS);
   });
+  // Arrow keys: Down in the box goes to the first town, Down and Up move along the list, Up from the first goes back to the box.
+  // Enter and Space on a town choose it (it is a button). The towns are drawn again only when a new search answers, which
+  // happens while the box has the keys.
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const first = found.querySelector('button');
+    if (!first) return;
+    event.preventDefault();
+    first.focus();
+  });
+  found.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const towns = [...found.querySelectorAll('button')];
+    const at = towns.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
+    if (at < 0) return;
+    event.preventDefault();
+    if (event.key === 'ArrowDown') towns[Math.min(at + 1, towns.length - 1)].focus();
+    else if (at === 0) input.focus();
+    else towns[at - 1].focus();
+  });
   draw();
   const box = [input];
   if (guessed) {
