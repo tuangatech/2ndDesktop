@@ -262,10 +262,6 @@ function optionControl(option) {
 function scene() {
   const { name, options } = state.scene;
   const nodes = name ? [el('p', { class: 'muted', text: name })] : [];
-  if (options.length === 0) {
-    nodes.push(panel(el('p', { text: 'This scene has no options.' })));
-    return nodes;
-  }
   const reset = el('button', {
     class: 'action',
     type: 'button',
@@ -596,6 +592,8 @@ function render() {
   if (!state) return;
   const focused = document.activeElement?.dataset?.key ?? null;
   // The header and the list say the same names: both come from `state.sections`.
+  // A scene with no option has no "This scene": the window falls back to General, also when the scene changes under it.
+  if (!state.sections.some(({ id }) => id === section)) section = 'general';
   heading.textContent = state.sections.find(({ id }) => id === section)?.title ?? '';
   nav.replaceChildren(
     ...state.sections.map(({ id, title }) => {

@@ -24,13 +24,17 @@ export { storminess as stormness };
 /** The weather's seed of the farm house (the host's `WORLD_SEED`). */
 export const WORLD_SEED = 20_261_127;
 
-/** A `host.world` over a `host.time` (`createTime(...)`) and a latitude, with no live table: the simulated world. */
-export function worldFor(time, latitude, seed = WORLD_SEED) {
+/**
+ * A `host.world` over a `host.time` (`createTime(...)`) and a latitude, with no live table: the simulated world. `choice` is
+ * the world the player chose in Settings (`{ season: 'year', weather: 'auto', startedAt }`), or null: real time.
+ */
+export function worldFor(time, latitude, seed = WORLD_SEED, choice = null) {
   return createWorld({
     clock: { now: () => 0 },
     time,
     place: { get: () => ({ name: 'Test', latitude, longitude: 0, source: 'default' }) },
     seed,
+    choice,
   });
 }
 

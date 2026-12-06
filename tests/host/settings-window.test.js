@@ -39,7 +39,18 @@ describe('settingsView', () => {
       updateVersion: null,
       dataFolder: '~/records',
     });
-    expect(view.sections).toEqual(SECTIONS);
+    // A scene with no option has no "This scene" (the input has none); a scene with options has it, in its place.
+    expect(view.sections.map((section) => section.id)).toEqual([
+      'general',
+      'time',
+      'updates',
+      'about',
+    ]);
+    const withOptions = settingsView({
+      ...input,
+      scene: { name: 'Fish tank', options: [{ id: 'birds' }] },
+    });
+    expect(withOptions.sections).toEqual(SECTIONS);
     expect(view.whenCoveredChoices.map((c) => c.word)).toEqual(['always', 'auto', 'never']);
     expect(view.whenCoveredChoices.every((c) => typeof c.label === 'string')).toBe(true);
     // It survives the trip through the bridge (structured clone, no functions).

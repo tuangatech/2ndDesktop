@@ -135,23 +135,4 @@ describe('what the scene shows, in words', () => {
       expect(words(settings).tray).toMatch(/^Live weather for (Atlanta, GA|London, England)/);
     }
   });
-
-  it('says Fast when the scene runs a calendar of its own, with or without an answer', () => {
-    const calendar = { label: 'Seasons', value: 'Fast' };
-    for (const live of [true, false]) {
-      expect(words(london, { calendar, live })).toEqual({
-        state: 'fast',
-        status: 'Seasons is Fast in This scene, so it shows simulated weather.',
-        tray: 'Simulated weather (Seasons is Fast)',
-      });
-    }
-  });
-
-  it('keeps the words of no consent, whatever the calendar of the scene says', () => {
-    const calendar = { label: 'Seasons', value: 'Fast' };
-    expect(words({ place: london.place }, { calendar })).toMatchObject({
-      status: 'The scene shows simulated weather.',
-      tray: 'Use live weather...',
-    });
-  });
 });

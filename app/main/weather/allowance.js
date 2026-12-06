@@ -92,12 +92,11 @@ function timeThere(zone, { ms, computerZone, locale }) {
 
 /**
  * What a scene with the weather grant shows now (M-29): the words of the tray and of "Time and weather" say this, not only
- * whether a table exists. While the weather is allowed, a calendar of the scene's own comes before the table.
+ * whether a table exists.
  * @param {object} settings
  * @param {object} now
  * @param {boolean} [now.stub]
  * @param {boolean} now.live  the world holds a table from the provider
- * @param {{label: string, value: string}|null} [now.calendar]  the option that gives the scene a calendar of its own (DEC-106)
  * @param {number} [now.ms]
  * @param {string} [now.computerZone]
  * @param {string} [now.locale]  how a time is written (12 or 24 hours)
@@ -106,8 +105,7 @@ export function shownWeather(settings, now) {
   const state = weatherState(settings, now);
   const place = placeOf(settings).name;
   if (state === 'simulated' || state === 'chosen') return { state, place };
-  const { calendar = null, ms = Date.now(), locale } = now;
-  if (calendar) return { state: 'fast', place, calendar };
+  const { ms = Date.now(), locale } = now;
   const zone = state === 'live' ? clockZone(settings, { stub: now.stub, granted: true }) : null;
   if (!zone) return { state, place };
   const computerZone = now.computerZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -116,7 +114,7 @@ export function shownWeather(settings, now) {
 }
 
 /** The line under the switch "Use live weather". */
-function statusText({ state, calendar, city, there }) {
+function statusText({ state, city, there }) {
   switch (state) {
     case 'live': {
       if (!city) return 'The scene shows live weather now.';
@@ -125,8 +123,6 @@ function statusText({ state, calendar, city, there }) {
     }
     case 'waiting':
       return 'Live weather is on. No answer has come yet; the scene shows simulated weather until one does.';
-    case 'fast':
-      return `${calendar.label} is ${calendar.value} in This scene, so it shows simulated weather.`;
     case 'simulated':
       return 'The scene shows simulated weather.';
     case 'chosen':
@@ -172,11 +168,10 @@ export function weatherMenuItems(shown, onAsk) {
   return [{ label: trayLine(shown).slice(0, 60), enabled: false }];
 }
 
-function trayLine({ state, place, calendar, city, there }) {
+function trayLine({ state, place, city, there }) {
   if (state === 'chosen') return 'Simulated time and weather';
   if (state === 'live') {
     return there ? `Live weather for ${city}, ${there.time} there` : `Live weather for ${place}`;
   }
-  if (state === 'fast') return `Simulated weather (${calendar.label} is ${calendar.value})`;
   return 'Live weather is on, no answer yet';
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
 import { floweringAt } from '../game/flowering.js';
-import { fastDate } from '../game/fast.js';
 import { fallingAt, gradeAt, skyColours, timeOfDay } from '../game/sky.js';
 import { motionAt } from '../game/view.js';
 import { meanTemperature, slowAt, stormness, worldFor } from './world-helpers.js';
@@ -118,7 +117,7 @@ describe('nothing in the picture steps', () => {
     expect(state.worst.falling).toBeLessThan(0.02);
   }, 90_000); // about 9 s alone, and over 30 s on a loaded CI runner
 
-  it('in Fast mode the weather does not snap when the fast day changes (every 47 minutes)', () => {
+  it('in the simulated year the weather does not snap when its day changes (every 47 minutes)', () => {
     const startedAt = at(2026, 11, 27, 10, -300);
     let worst = { amount: 0, temperature: 0 };
     for (let k = 1; k <= 40; k++) {
@@ -139,8 +138,7 @@ describe('nothing in the picture steps', () => {
           nightness: time.nightness(),
           latitude: ATLANTA,
           seed: SEED,
-          world: worldFor(time, ATLANTA),
-          fast: fastDate(ms, startedAt),
+          world: worldFor(time, ATLANTA, undefined, { season: 'year', weather: 'auto', startedAt }),
         });
         const w = slow.weather;
         if (last) {

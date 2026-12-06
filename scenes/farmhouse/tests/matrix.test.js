@@ -11,10 +11,9 @@ import {
   fogAt,
 } from '../game/sky.js';
 import { motionAt } from '../game/view.js';
-import { fastDate } from '../game/fast.js';
 
 // Every kind of weather in every month, at the three hours that look most different, in the north and in the south, and
-// in Fast mode: the view must be whole numbers in range (no NaN, no light above 1, no more sprites than the pools hold).
+// in the simulated year (a year in 12 days): the view must be whole numbers in range (no NaN, no light above 1, no more sprites than the pools hold).
 const MIN = 60_000;
 const SEED = 20261127;
 const HEX = /^#[0-9a-f]{6}$/;
@@ -40,7 +39,7 @@ const finite = (value) =>
       ? Object.values(value).every(finite)
       : true;
 
-function look(place, ms, extra = {}) {
+function look(place, ms, { choice = null, ...extra } = {}) {
   const time = createTime({
     clock: { now: () => ms },
     readZone: () => place.zone,
@@ -54,7 +53,7 @@ function look(place, ms, extra = {}) {
     nightness: time.nightness(),
     latitude: place.latitude,
     seed: SEED,
-    world: worldFor(time, place.latitude),
+    world: worldFor(time, place.latitude, undefined, choice),
     ...extra,
   });
   const tod = timeOfDay(ms, time.sun(), time.nightness());
@@ -118,7 +117,7 @@ describe('every weather in every month', () => {
     });
   }
 
-  it('the four season previews with each kind, and Fast mode through a whole fast year', () => {
+  it('the four season previews with each kind, and the simulated year through a whole quick year', () => {
     const place = PLACES[0];
     const ms = Date.UTC(2026, 9, 20, 16, 0);
     for (const season of ['spring', 'summer', 'autumn', 'winter']) {
@@ -128,12 +127,12 @@ describe('every weather in every month', () => {
         expect(view.slow.season.name).toBe(season);
       }
     }
-    // Twelve real days of Fast mode, every six hours: all twelve months come by, in order.
+    // Twelve real days of the simulated year, every six hours: all four seasons come by.
     const startedAt = Date.UTC(2026, 10, 27, 15, 0);
     const seen = new Set();
     for (let step = 0; step < 12 * 4; step++) {
       const at = startedAt + step * 6 * 60 * MIN;
-      const view = look(place, at, { fast: fastDate(at, startedAt) });
+      const view = look(place, at, { choice: { season: 'year', weather: 'auto', startedAt } });
       check(view);
       seen.add(view.slow.season.name);
     }

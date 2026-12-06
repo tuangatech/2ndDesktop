@@ -85,27 +85,6 @@ export function describeOptions(options) {
   });
 }
 
-/**
- * The option whose value now gives the scene a calendar of its own (`"ownCalendar": true`, DEC-106): what it shows is then
- * not the real day, and its weather is simulated. As words for the weather lines: the option's label and the value.
- * @param {object[]|undefined} options  a list that passed `checkOptions`
- * @param {Record<string, unknown>} values  what the scene is given now
- * @returns {{label: string, value: string}|null}
- */
-export function ownCalendarOf(options, values) {
-  for (const option of options ?? []) {
-    if (option.type !== 'choice') continue;
-    const chosen = option.values.find(
-      (item) => item?.ownCalendar === true && item.value === values?.[option.id],
-    );
-    if (chosen) {
-      const value = chosen.value.charAt(0).toUpperCase() + chosen.value.slice(1);
-      return { label: option.label, value };
-    }
-  }
-  return null;
-}
-
 /** Is `value` one of the allowed values of a `choice`, or of a `number` that lists them? */
 const inList = (option, value) =>
   option.values.some((item) => (isPlainObject(item) ? item.value : item) === value);
@@ -168,12 +147,6 @@ function checkValues(option, where, problems) {
       ok = false;
     }
     seen.add(value);
-    if (isPlainObject(item) && 'ownCalendar' in item) {
-      if (option.type !== 'choice' || typeof item.ownCalendar !== 'boolean') {
-        problems.push(`${where}: ownCalendar must be true or false, on a value of a choice`);
-        ok = false;
-      }
-    }
     if (isPlainObject(item) && !isLabel(item.label)) {
       problems.push(
         `${where}: the label of ${JSON.stringify(value)} must be plain text of 1 to ${MAX_LABEL} characters, without &`,

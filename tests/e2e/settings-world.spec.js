@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { launch, makeDataDir } from './helpers.js';
 
-// The sections "This scene" and "Time and weather" of a scene that reads the world (the farm house) in the Settings window.
+// The section "Time and weather" of a scene that reads the world (the farm house, which has no option and so no "This scene") in the Settings window.
 // The window is fixed, so a section must fit it: run at 100% display scale (CI) a longer line shows here.
 async function start() {
   const dir = makeDataDir();
@@ -13,8 +13,7 @@ async function start() {
   await run.app.evaluate(() => globalThis.__desktop2Test.settings());
   const settings = await opened;
   await settings.waitForLoadState('domcontentloaded');
-  await settings.getByRole('button', { name: 'This scene' }).click();
-  await expect(settings.locator('h1')).toHaveText('This scene');
+  await expect(settings.locator('h1')).toHaveText('General');
   return { run, dir, settings };
 }
 
@@ -34,11 +33,11 @@ const season = (run) =>
     })
     .catch(() => null); // the page is loaded again at each change
 
-test('the farm house section has its option and "Reset to defaults", and fits the window without a scroll', async () => {
+test('a scene with no option has no "This scene" in the list, and the window fits without a scroll', async () => {
   const { run, dir, settings } = await start();
   try {
-    await expect(settings.locator('[data-key="opt-seasons-calendar"]')).toBeChecked();
-    await expect(settings.locator('[data-key="scene-reset"]')).toBeVisible();
+    await expect(settings.locator('[data-key="section-scene"]')).toHaveCount(0);
+    await expect(settings.locator('[data-key="section-time"]')).toBeVisible();
     expect(await scrolls(settings)).toBe(false);
   } finally {
     await run.close();

@@ -12,7 +12,7 @@ import { answerFor } from './update-check.js';
 /** The on/off settings the window may change, and the only ones. */
 export const TOGGLES = Object.freeze(['alwaysOnTop', 'launchAtLogin', 'sound', 'updateCheck']);
 
-/** The sections of the window, in order. The scenes section comes with its version. */
+/** The sections of the window, in order. "This scene" is left out while the running scene has no option (`settingsView`). */
 export const SECTIONS = Object.freeze([
   { id: 'general', title: 'General' },
   { id: 'scene', title: 'This scene' },
@@ -78,8 +78,9 @@ export const CREDITS = Object.freeze([
  * @param {object} [input.world]  real time or simulated, in "Time and weather" (`worldView`, app/main/world-choice.js)
  */
 export function settingsView(input) {
+  const scene = input.scene ?? { name: '', options: [] };
   return {
-    sections: SECTIONS,
+    sections: SECTIONS.filter(({ id }) => id !== 'scene' || scene.options.length > 0),
     mode: input.mode === 'desktop' ? 'desktop' : 'window',
     alwaysOnTop: Boolean(input.alwaysOnTop),
     launchAtLogin: Boolean(input.launchAtLogin),
@@ -91,7 +92,7 @@ export function settingsView(input) {
     version: String(input.version),
     updateVersion: input.updateVersion ?? null,
     dataFolder: String(input.dataFolder ?? ''),
-    scene: input.scene ?? { name: '', options: [] },
+    scene,
     network: input.network ?? null,
     world: input.world ?? null,
     leaves: LEAVES,
