@@ -112,20 +112,6 @@ test('the switch turned off stops the live weather at once; turned on again it b
     await page.locator('[data-key="section-time"]').click();
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
 
-    // "Seasons: Fast" replaces the live weather, and both lines say so (M-29).
-    const seasons = async (value) => {
-      await page.locator('[data-key="section-scene"]').click();
-      await page.locator(`[data-key="opt-seasons-${value}"]`).check();
-      await page.locator('[data-key="section-time"]').click();
-    };
-    await seasons('fast');
-    await expect(
-      page.getByText('Seasons is Fast in This scene, so it shows simulated weather.'),
-    ).toBeVisible();
-    expect(await trayLabels(ctx)).toContain('Simulated weather (Seasons is Fast)');
-    await seasons('calendar');
-    await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
-
     const live = page.locator('[data-key="liveWeather"]');
     await live.uncheck();
     await expect.poll(() => saved(ctx).consent).toEqual({ weather: false });

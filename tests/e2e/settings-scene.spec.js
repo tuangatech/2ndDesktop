@@ -259,14 +259,15 @@ test('the window cannot make the host keep a value that does not fit the manifes
   }
 });
 
-test('a scene with no options says so, and the section follows a scene switch', async () => {
+test('a scene with no options has no "This scene" section, and the list follows a scene switch', async () => {
   const ctx = await start();
   try {
     await ctx.run.app.evaluate(() => globalThis.__desktop2Test.switchScene('plain'));
-    await expect(ctx.settings.getByText('This scene has no options.')).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(ctx.settings.getByRole('button', { name: 'Reset to defaults' })).toHaveCount(0);
+    // The section is gone from the list, and the window that was on it goes back to General.
+    await expect(key(ctx, 'section-scene')).toHaveCount(0, { timeout: 15_000 });
+    await expect(ctx.settings.locator('h1')).toHaveText('General');
+    await ctx.run.app.evaluate(() => globalThis.__desktop2Test.switchScene('empty'));
+    await expect(key(ctx, 'section-scene')).toHaveCount(1, { timeout: 15_000 });
   } finally {
     await finish(ctx);
   }
@@ -277,7 +278,6 @@ test('the fish tank has the Bubbles choice: it applies at once and "Reset to def
   try {
     const { settings } = ctx;
     const level = () => ctx.run.page.evaluate(() => window.__scene.scene.bubbles.level);
-    await expect(settings.getByText('This scene has no options.')).toHaveCount(0);
     await expect(settings.getByText('Rising from the rocks and corals.')).toBeVisible();
     await expect(key(ctx, 'opt-bubbles-normal')).toBeChecked();
     expect(await level()).toBe(1);

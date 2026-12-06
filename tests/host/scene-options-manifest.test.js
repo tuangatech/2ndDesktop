@@ -3,7 +3,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   checkOptions,
-  ownCalendarOf,
   cleanText,
   createSceneOptionState,
   defaultOptions,
@@ -220,52 +219,27 @@ describe('the registry refuses a manifest with a bad options list', () => {
   });
 });
 
-// DEC-106: the value of a choice that gives the scene a calendar of its own, so the host can say what it shows.
-describe('a value with a calendar of its own', () => {
-  const seasons = (extra, more = {}) => ({
-    id: 'seasons',
-    type: 'choice',
-    label: 'Seasons',
-    values: [
-      { value: 'calendar', label: 'Calendar' },
-      { value: 'fast', label: 'Fast (a month a day)', ...extra },
-    ],
-    default: 'calendar',
-    ...more,
-  });
-
-  it('is found by the value the scene is given now, as words for the weather lines', () => {
-    const options = [seasons({ ownCalendar: true })];
-    expect(checkOptions(options)).toEqual([]);
-    expect(ownCalendarOf(options, { seasons: 'fast' })).toEqual({
-      label: 'Seasons',
-      value: 'Fast',
-    });
-    expect(ownCalendarOf(options, { seasons: 'calendar' })).toBeNull();
-    expect(ownCalendarOf([seasons({})], { seasons: 'fast' })).toBeNull();
-    expect(ownCalendarOf(undefined, {})).toBeNull();
-  });
-
-  it('is true or false, on a value of a choice only', () => {
-    expect(checkOptions([seasons({ ownCalendar: 'yes' })]).join()).toMatch(/ownCalendar/);
-    const number = {
-      id: 'crowd',
-      type: 'number',
-      label: 'Crowd',
-      values: [{ value: 0, label: 'Off', ownCalendar: true }, 4],
-      default: 4,
-    };
-    expect(checkOptions([number]).join()).toMatch(/ownCalendar/);
-  });
-
-  it('is what the farm house declares for Fast, and not for Calendar', () => {
+// DEC-108: the farm house's "Seasons" and the manifest key `ownCalendar` (DEC-106) are gone: the season belongs to the
+// player's world (Settings, "Time and weather").
+describe('the manifest has no calendar of its own any more', () => {
+  it('lets the farm house declare no option', () => {
     const file = path.join(import.meta.dirname, '../../scenes/farmhouse/scene.json');
-    const { options } = JSON.parse(fs.readFileSync(file, 'utf8'));
-    expect(ownCalendarOf(options, { seasons: 'fast' })).toEqual({
+    expect(JSON.parse(fs.readFileSync(file, 'utf8')).options).toBeUndefined();
+  });
+
+  it('ignores a leftover "ownCalendar" on a value, as any key it does not know', () => {
+    const option = {
+      id: 'seasons',
+      type: 'choice',
       label: 'Seasons',
-      value: 'Fast',
-    });
-    expect(ownCalendarOf(options, { seasons: 'calendar' })).toBeNull();
+      values: [
+        { value: 'calendar', label: 'Calendar' },
+        { value: 'fast', label: 'Fast', ownCalendar: true },
+      ],
+      default: 'calendar',
+    };
+    expect(checkOptions([option])).toEqual([]);
+    expect(describeOptions([option])[0]).not.toHaveProperty('ownCalendar');
   });
 });
 

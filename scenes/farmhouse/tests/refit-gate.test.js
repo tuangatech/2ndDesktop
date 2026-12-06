@@ -1,6 +1,6 @@
 // The numeric gate of the refit of the farm house to `host.world` (v0.3, step V5b; the Mac's `Re W-96` point 2): a hash of what the
 // farm house works out (`slowAt`, `motionAt`, the sky and the weather rules over them) for a grid of dates, hours, places and
-// seeds, in Calendar, Fast (with a fast day that is not the real day), the season preview and the weather preview. It was taken
+// seeds, in Calendar, the season preview and the weather preview. It was taken
 // BEFORE the refit, and the refit must give the same hashes with only the way `slowAt` is called changed (`view()` below). It
 // does not depend on a machine or a graphics card: only numbers go in and a hash comes out. A move that changes one number
 // anywhere in the grid changes a hash, and the test says which mode.
@@ -20,7 +20,6 @@ import {
   skyKey,
   timeOfDay,
 } from '../game/sky.js';
-import { wrapDay } from '../game/season.js';
 import { motionAt } from '../game/view.js';
 
 const MIN = 60_000;
@@ -35,11 +34,9 @@ const WEATHER_FIELDS = [
   'temperature',
 ];
 
-/** What a mode asks of `slowAt`, given the real day of the year of the case. */
+/** What a mode asks of `slowAt`, given the real day of the year of the case (Fast mode went with DEC-108; its two hashes with it). */
 const MODES = {
   calendar: () => ({}),
-  fast: (real) => ({ fast: { dayOfYear: wrapDay(real + 120) } }),
-  fastBack: (real) => ({ fast: { dayOfYear: wrapDay(real + 245) } }),
   summer: () => ({ previewSeason: 'summer' }),
   winter: () => ({ previewSeason: 'winter' }),
   rain: () => ({ previewKind: 'rain' }),
@@ -137,8 +134,6 @@ const hashOf = (mode) => sha(recordsOf(mode));
 /** The hashes taken before the refit, on the grid of `tests/host/fixtures/world-grid.js` (816 cases). */
 const BEFORE = {
   calendar: 'd62344999f2b0f7a',
-  fast: '67ece00afda768df',
-  fastBack: '6b54b74dbe8ddccc',
   summer: 'ec028086c2d3fc6b',
   winter: 'cdd8c7db1a6dd04c',
   rain: '2538aaba7a275ae1',
@@ -148,20 +143,16 @@ const BEFORE = {
 
 describe('the farm house gives the same numbers after the refit to host.world (V5b)', () => {
   it(
-    'the grid is not blind: Fast and the preview give a weather kind that differs from the real day',
+    'the grid is not blind: the preview gives a weather kind that differs from the real day',
     { timeout: 60_000 },
     () => {
-      let fastDiffers = 0;
       let previewDiffers = 0;
       const real = recordsOf('calendar');
-      const fast = recordsOf('fast');
       const winter = recordsOf('winter');
       for (let i = 0; i < GRID.length; i++) {
-        if (fast[i].weather.kind !== real[i].weather.kind) fastDiffers++;
         if (winter[i].weather.kind !== real[i].weather.kind) previewDiffers++;
       }
-      // Fast moves only the season: the kinds are drawn with its weights, so a good share of the cases must differ.
-      expect(fastDiffers).toBeGreaterThan(40);
+      // The preview moves the season: the kinds are drawn with its weights, so a good share of the cases must differ.
       expect(previewDiffers).toBeGreaterThan(40);
     },
   );

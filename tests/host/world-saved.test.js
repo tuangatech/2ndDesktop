@@ -146,8 +146,7 @@ describe('a simulated world and the weather', () => {
   });
 
   it('says so in the tray and in Settings, and offers no live weather there', () => {
-    const calendar = { label: 'Seasons', value: 'Fast' };
-    const shown = shownWeather(settings, { live: true, calendar });
+    const shown = shownWeather(settings, { live: true });
     expect(shown.state).toBe('chosen');
     expect(weatherMenuItems(shown)).toEqual([
       { label: 'Simulated time and weather', enabled: false },

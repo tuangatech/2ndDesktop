@@ -22,17 +22,17 @@ Reference: a photograph the owner supplied (not in the repository, used for comp
 - **Desktop mode: none needed.** Clouds and fog drift away from the pointer (the host gives the pointer position in both modes); this stresses the contract with a pointer-aware scene.
 - **Tray items (scene items, built from `menuItems()`):**
   - Weather: Live, Simulated. The preview list (Clear, Cloudy, Fog, Rain, Snow, Storm and the others) **is no player's control any more** (v0.3, DEC-108): the dev kit and the tests pin it on the host's `host.world.preview`, and the scene dips into a change of it.
-  - Seasons: **Calendar** (the default: the real date) or **Fast** (each real day runs through one month, with simulated weather; section 4.3). **Built in v0.3 (V6c) as the option `seasons` in `scene.json`**, not a tray item: the host saves it (`sceneOptions.farmhouse.seasons`) and the scene hears `onOption`; Fast mode's start time stays in the scene's record, so a restart in Fast mode goes on from the same start. It is a setting and is saved.
+  - Seasons: **no option of the scene any more** (DEC-108). The farm house showed the real date, or Fast (a month a day) as its option `seasons` (v0.3, V6c). The player now chooses Real time or a Simulated world, with a year in 12 days or one held season, in Settings under Time and weather, for every scene; the farm house only draws what `host.world` gives (section 4.3). Its record no longer holds a season mode.
   - Season preview: Spring, Summer, Autumn, Winter, **no player's control any more** (DEC-108), only the dev kit and the tests. A preview pins the scene to the middle of that season (rule R2) and is not saved.
   - **Scatter hay** (decided 2026-11-27): the animals walk to a spot in front of the fence, gather and eat for about a minute, then wander again. No fullness and nothing to manage. After a use there is a **pause of half a minute** before the next one (decided), so it cannot be repeated without end. **By day only** (DEC-64): at night and in a storm the animals are in the barn and the item is greyed ("Scatter hay (the animals are in the barn)").
-- **Host settings pages** (from the manifest options; **0.3**, DEC-57: in 0.2 there is no settings page, so the weather and season items above are tray items, and the place is the default one): the place (a **typed city**; with none typed the scene uses "Atlanta, GA" in the background for the weather and the season), "Weather: live or simulated", "Seasons: Calendar or Fast". There is no hemisphere setting: a typed city gives its latitude, and the default place is in the north.
+- **Host settings pages** (**0.3**, DEC-57, DEC-108): the farm house declares no option, so it has no "This scene" section. "Time and weather" is the host's: the place (a **typed city**; with none typed the scene uses "Atlanta, GA" in the background for the weather and the season), live or simulated weather, and a simulated world's season and weather. There is no hemisphere setting: a typed city gives its latitude, and the default place is in the north.
 - **Window mode:** the same picture in a window; clicking an animal gives a small reaction (optional).
 
 ## 4. Rules and state
 
 There are no game rules. The state is small and mostly derived:
 
-- **Season:** a continuous curve over the day of the year, not four switches. In **Calendar** mode (the default) the day is the real date; in **Fast** mode it is the fast date of section 4.3. `season(date, latitude)` gives a palette position from 0 to 1 and a snow cover amount; the hemisphere is the sign of the latitude of the place (the default place, Atlanta, is in the north). Example (northern hemisphere):
+- **Season:** a continuous curve over the day of the year, not four switches. In **Real time** (the default) the day is the real date; in a **Simulated** world it is the quick year or the held season of section 4.3. `season(date, latitude)` gives a palette position from 0 to 1 and a snow cover amount; the hemisphere is the sign of the latitude of the place (the default place, Atlanta, is in the north). Example (northern hemisphere):
 
   | About | Look |
   | --- | --- |
@@ -48,7 +48,7 @@ There are no game rules. The state is small and mostly derived:
 - **Weather overlays the season.** From `weather@1`: clear, partly cloudy, cloudy, fog, drizzle, rain, snow, storm. Two numbers set the strength: cloud cover (0 to 1) and precipitation. The type of precipitation follows the temperature. With no live weather (before 0.3, with no network or no consent, or in Fast mode) the weather is **simulated** from the seed, the date and the climate of the month at the place: deterministic, so two machines show the same weather, and it changes a few times a day.
 - **Time of day:** the real clock, from `host.time`: night, dawn, day, golden hour, dusk. **While live weather is on and a city is chosen, it is the city's own clock and sun** (DEC-105: its time zone, and solar noon by its longitude with no limit). Otherwise it is the computer's clock, as follows. Solar noon comes from the computer's time zone **at its standard (non-daylight-saving) offset**, taken as the smaller of the January and July offsets of the zone (with the current offset, noon would be an hour late all summer), and the length of the day from the latitude of the place and the date, so a player in another time zone with the default place sees their own noon and a day as long as Atlanta's. (Atlanta's sunset on that player's clock would be nonsense, so the place never moves the clock.) **DEC-64:** when the place lies within 15 degrees of longitude of the meridian of the computer's zone (the player is in the place's own region), solar noon also moves by 4 minutes for each degree the place lies west (later) or east (earlier) of that meridian: Atlanta, 9.4 degrees west of the Eastern meridian, gets its sun about 38 minutes later than the plain zone rule gave. Further away the zone's meridian is used, as before.
 - **Animals:** seven, in three kinds (two horses, two cows, three sheep), by the rules R6 to R8 below; their positions are not saved. Nothing dies and nothing needs feeding.
-- **Record** (`records/farmhouse.json`, `schemaVersion` 1): `lastSeenAt`, the last weather kind shown (so the first frame after a reload does not jump) and, in Fast mode, the moment it was switched on. The animals have no names and no record (decided 2026-11-27); everything else is derived from the clock, the seed and the data.
+- **Record** (`records/farmhouse.json`, `schemaVersion` 1): `lastSeenAt`, the last weather kind shown (so the first frame after a reload does not jump) (it held a season mode and the moment Fast was switched on until DEC-108; a record that has them is read without them). The animals have no names and no record (decided 2026-11-27); everything else is derived from the clock, the seed and the data.
 
 ### 4.1 Rules of the scene
 
@@ -56,7 +56,7 @@ There are no game rules. The state is small and mostly derived:
 
 | Id | Rule | Status |
 | --- | --- | --- |
-| R1 | **Everything follows the real clock** through `host.time` (a scene never reads the clock itself); in Fast mode only the date is the fast one (4.3), the time of day stays real. After a gap the scene is right at once: every item below is a function of the time, not of a timer. | Owner |
+| R1 | **Everything follows the real clock** through `host.time` (a scene never reads the clock itself); in a simulated world only the date is the made-up one (4.3), the time of day stays real. After a gap the scene is right at once: every item below is a function of the time, not of a timer. | Owner |
 | R2 | **Season:** Calendar mode uses the real date and the latitude of the place (the default place is Atlanta, in the north). A season preview (`host.world.preview`: the dev kit and the tests, DEC-108) pins the scene to the middle of its season (northern hemisphere: Spring 5 April, Summer 15 July, Autumn 20 October, Winter 15 January; southern: half a year later) and is not saved. The change between days is a smooth curve, never a jump. | Owner (anchor dates proposal) |
 | R3 | **Window lights.** The windows are lit when it is dark, and "dark" is not a fixed clock time: it is from sunset (the length of the day from the date and the latitude of the place, solar noon as in "Time of day" above) and in a storm or thick fog by day. Each of the six lit windows (three upstairs, two downstairs, the door glass) comes on at its own time in the 20 minutes after sunset, with a fade of about 30 seconds. **Upstairs windows go out between 22:00 and 22:30, downstairs between 23:00 and 23:30; the lamp in the door glass stays on all night.** No light by day in fair weather. A fixed 7 PM would be wrong at both ends of the year (sunset is about 17:30 in December and 20:30 in June). | Owner (accepted 2026-11-27; the exact times can still be tuned) |
 | R4 | **Chimney smoke:** light smoke at every exact full hour of the scene's clock (9:00, 10:00 ...) for two minutes (from hh:00:00 to hh:02:00), fading in over about 10 seconds and out over about 20; it bends with the wind. It also shows after a gap if the time is inside the two minutes. **Only in the cool part of the year**: when the temperature at the place (live, or simulated for that day) is 15 °C or lower, so there is rarely smoke in summer. The 15 °C is a number to tune. | Owner (smoke, cool part only) |
@@ -64,7 +64,7 @@ There are no game rules. The state is small and mostly derived:
 | R6 | **Animals: seven in three kinds:** two horses (one brown, one beige), two cows and three sheep, no more. They have no names and no record. They live **only in the field in front of the fence**, never behind it or on the drive, and inside the safe area; **at night and in a storm they are in the barn (R13), and the count is still seven**. | Owner; DEC-64 for the barn |
 | R7 | **Near and far:** an animal moves across the depth of the field as well as left and right. Its size follows its depth, from about half size at the fence to about 1.25 times at the nearest they go (they keep to the back three quarters of the field, so the bottom of the screen is free: DEC-69); animals are drawn back to front. Proposal: they face left or right only (no front or back views), so the depth is crossed on slow diagonal walks. | Owner (depth, DEC-69), proposal (facing) |
 | R8 | **Behaviour (DEC-66):** the animals graze (head down), walk and stand, and they are not in step. Each roams a wide zone of the field, left and right, near and far and both at once (diagonally), at a steady pace with a gentle start and stop, and spends most of its time standing or grazing: stops last from a quarter of a minute to about five minutes, and an animal walks about a fifth of the time. The two horses keep to the back and middle of the field and the two cows to the middle and front; one of each kind has the left half and one the right, so two of a kind never meet; a horse, a sheep and a cow that come side by side are kept apart in depth (horses behind sheep behind cows) by a smooth push. The three sheep stay in a loose flock whose centre roams the field slowly, and when it moves every sheep walks. At night they are in the barn (R13). Positions come from the seed and the clock, and nothing is saved. | Owner (DEC-66); DEC-64 for the night |
-| R9 | **Weather overlays the season** (section 4): snow never above its temperature and never in July (in Fast mode: never in a summer month); the simulated weather is the same for the same seed, date and place. | Owner |
+| R9 | **Weather overlays the season** (section 4): snow never above its temperature and never in July (in a simulated year: never in a summer month); the simulated weather is the same for the same seed, date and place. | Owner |
 | R10 | **Flowering trees change with the season** (table 4.2): their blossom, leaves and bare branches follow the date, each species at its own pace. **The dates come from the typed city** (4.2), not from one climate for everyone. | Owner |
 | R11 | **The host's rules apply:** the scene is not drawn when the desktop is covered or hidden; the frame rate is the manifest's `fps` hint (15, kept on purpose: DEC-72; the host cap is 30), and the truck, the smoke and the animals are interpolated by time, never by frame, so 15 and 30 move at the same speed (at 15 a part moves in steps of 67 ms instead of 33, which is the owner's choice, DEC-72); nothing in desktop mode takes a click. | Platform |
 | R12 | **Scatter hay** (tray item): the animals walk to a spot in front of the fence, gather and eat for about a minute, then wander again; no fullness is kept. The item can be used again half a minute after the last use. **Only by day (DEC-64):** while the animals are going to the barn, in the barn or a storm is on, the item is greyed. | Owner; DEC-64 for "by day" |
@@ -99,12 +99,12 @@ One table of items for each season. The art is the same, the table gives the tin
 | Light | soft and fresh | long, bright, golden hour late | low and warm | pale, short days, early lights (R3) |
 | Chimney smoke (R4, 15 °C or lower) | on cool days | hardly ever | most days | most days |
 
-### 4.3 Season modes
+### 4.3 Real time and the simulated year
 
-Decided on 2026-11-27: two modes, set in the tray (0.2) and later on the settings page (0.3).
+Decided on 2026-11-27 as two modes of the scene (Calendar and Fast), set in the tray (0.2) and later on its settings page. **Since DEC-108 (2026-12-05) the choice is the host's**: Settings, Time and weather, Real time or Simulated, for every scene that reads `host.world`; the farm house has no option and no season code of its own (`game/fast.js` went). "Fast" below is what the Settings calls the simulated year (**A year in 12 days**); "Calendar" is Real time.
 
 - **Calendar (the default):** the season is the real date. The weather is live from the provider of 8.1 once 0.3 is out and the player has agreed to the network; before that, or with no network, it is simulated and the menu says "Simulated weather".
-- **Fast:** each real day runs through one month, so a year takes twelve days and the nature changes where the player can see it. The weather is always simulated, with the climate of the month that is showing, and the tray and "Network and place" say so while live weather is on ("Simulated weather (Seasons is Fast)"; `"ownCalendar": true` in `scene.json`, DEC-106). The fast date moves forward one calendar month per 24 real hours, smoothly (one hour is about 1.25 days). **When the player switches Fast on, that day is January** (decided 2026-11-27): the fast date starts at the first of January at that moment (the moment is kept in the record), the next real day is February, and so on, so a year takes twelve days; switching Fast off and on again starts again from January. The month names are those of the place's own calendar (in a southern city January is summer). The change at the switch is a slow cross-fade of a few seconds, so there is no cut.
+- **Fast (the simulated year, "A year in 12 days"):** each real day runs through one month, so a year takes twelve days and the nature changes where the player can see it. The weather is always simulated, with the climate of the month that is showing, and the tray and Settings say so ("Simulated time and weather"). The made-up date moves forward one calendar month per 24 real hours, smoothly (one hour is about 1.25 days). **When the player chooses it, that day is January** (decided 2026-11-27): the date starts at the first of January at that moment (the moment is kept in `settings.json`, not in the scene's record), the next real day is February, and so on, so a year takes twelve days; choosing it again starts again from January. The month names are those of the place's own calendar (in a southern city January is summer). The change at the switch is a slow cross-fade of a few seconds, so there is no cut.
 
 Concerns, for the owner to weigh:
 
@@ -147,7 +147,7 @@ Concerns, for the owner to weigh:
 | `pointer(x, y)` | clouds and fog drift from the pointer |
 | `resume(gapMs)` | settle after a gap |
 | `fps` in the manifest | ask for 15 and measure (12 to 20); clouds, grass and a few walking animals read fine at a low rate [owner: it does not need many frames] |
-| Options | weather mode, season mode (Calendar or Fast) and the previews, the place (a typed city), Scatter hay |
+| Options | none of its own (DEC-108); the host's Time and weather holds the weather mode, the season and the place (a typed city); Scatter hay is a tray item |
 
 First-user cost: this scene is why `host.time`, `host.place` and `host.data` exist, and it is the first scene to need the network module and the consent dialog (document 2).
 
@@ -160,7 +160,7 @@ First-user cost: this scene is why `host.time`, `host.place` and `host.data` exi
 
 ## 8. Offline behaviour and privacy
 
-- With no network, no consent, or in Fast mode, the weather is simulated from the seed, the date and the month's climate, and the menu says "Simulated weather". The default place ("Atlanta, GA") is used when no city is typed, and the weather is simulated for it until the player agrees to the network (0.3).
+- With no network, no consent, or in a simulated world, the weather is simulated from the seed, the date and the month's climate, and the menu says "Simulated weather". The default place ("Atlanta, GA") is used when no city is typed, and the weather is simulated for it until the player agrees to the network (0.3).
 - With consent: rounded coordinates (0.1 degree) go to the weather provider once an hour while the farm house is active; nothing else leaves the machine. With no city typed, the request is for the coordinates of Atlanta, not of the player, but it is still a request from the player's computer, so the consent applies. The place is a typed city, the most private way.
 - The scene never sees the IP address or the exact place. The provider, like any web server, sees the player's IP address; the consent text says so.
 
@@ -179,7 +179,7 @@ Recommendation: **Open-Meteo**, behind the host's `weather@1` connector (documen
 ## 9. Tests
 
 - Golden state hash: with the seed and the manual clock at fixed dates (one per season) and fixed weather, the state and the scene graph hash.
-- A season test: 365 days of palette values change smoothly (no jumps above a threshold) and the southern hemisphere is the same curve shifted by half a year; in Fast mode the fast date moves one month per 24 hours without a jump, also across a gap.
+- A season test: 365 days of palette values change smoothly (no jumps above a threshold) and the southern hemisphere is the same curve shifted by half a year; in the simulated year the made-up date moves one month per 24 hours without a jump, also across a gap.
 - Rule tests (4.1), all with the manual clock: the lights come on after sunset and go out at the times of R3 (also in December and June); the smoke shows from hh:00:00 to hh:02:00 and not outside; the truck is at the same place for the same minute and does not move at night; the animals are always in the field in front of the fence or in the barn, there are always seven, and nobody pops in or out (DEC-64); the barn, the fireflies, the rainbow, the owl, the breath, the weathervane, the shooting stars and the porch touches show exactly when their rules say.
 - A weather test: every `weather@1` kind draws; snow is never chosen above a temperature; the simulated weather is the same for the same seed, date and place.
 - The contract test (including `resume(gapMs)` after an hour) and the capability test (no data: it draws simulated weather).
@@ -190,7 +190,7 @@ Recommendation: **Open-Meteo**, behind the host's `weather@1` connector (documen
 
 Answered on 2026-11-27 (kept here so the reasons stay):
 
-1. **"Each day is a season":** two modes, Calendar (the default, the real date and, from 0.3, real weather from an API) and Fast (one real day = one month, simulated weather). Concerns are in 4.3.
+1. **"Each day is a season":** two worlds since DEC-108: Real time (the default, the real date and, from 0.3, real weather from an API) and a simulated year (one real day = one month, simulated weather); the host's, not an option of the scene. Concerns are in 4.3.
 2. **Animals:** seven in three kinds (two horses, brown and beige; two cows; three sheep), and a tray item **Scatter hay** (R12).
 3. **Place:** a typed city; with none typed, "Atlanta, GA" is used in the background for the weather and the season. In 0.2 there is no settings page, so the place is the default one until 0.3 (DEC-57). The time of day follows the computer's clock and time zone, except while live weather is on for a chosen city (section 4, DEC-105).
 4. **Truck:** it moves, out and home every 15 minutes, forward and backward (R5).
@@ -200,7 +200,7 @@ Answered on 2026-11-27 (kept here so the reasons stay):
 9. **Truck:** the stagger (:07, :22, :37, :52), the length of a trip and daylight only are all confirmed, and "forward and backward" is read right: it backs out, turns, drives off forward and comes home forward (R5).
 10. **Window lights:** from the rule R3 (dusk, not 7 PM), with the off times in the rule.
 11. **Flowering trees:** the dates come from the typed city (table 4.2), with Atlanta's dates as the default.
-12. **Fast mode:** the day the player switches it on is January (4.3).
+12. **The simulated year:** the day the player chooses it is January (4.3).
 13. **Scatter hay:** a pause of half a minute between two uses (R12).
 14. **The barn, hay by day, the small things and the seasonal touches** (DEC-64, 2026-11-27 evening): R13 to R20 above; the porch touches are on for everyone with no toggle; no spring foal or lamb (it would break R6).
 

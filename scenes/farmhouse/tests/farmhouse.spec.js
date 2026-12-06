@@ -10,10 +10,6 @@ const switchTo = (run, id) =>
   run.app.evaluate((_electron, wanted) => globalThis.__desktop2Test.switchScene(wanted), id);
 const ready = (run) => run.page.waitForFunction(() => window.__ready === true);
 const recordOf = (dir) => path.join(dir, 'records', 'farmhouse.json');
-const modeOf = (dir) =>
-  fs.existsSync(recordOf(dir))
-    ? JSON.parse(fs.readFileSync(recordOf(dir), 'utf8')).seasonMode
-    : null;
 // The scene is a function of the clock, so a test that needs a known moment shows it with `debug.setTime` (and a clear sky
 // with `debug.preview`), whatever the time and the weather of the day it runs: at night the animals are in the barn.
 const NOON = `(() => {
@@ -92,7 +88,7 @@ test.describe('the farm house scene', () => {
       expect(info.shown.truck.visible).toBe(info.view.motion.truck.visible);
       await expect.poll(() => fs.existsSync(recordOf(dir)), { timeout: 10_000 }).toBe(true);
       const saved = JSON.parse(fs.readFileSync(recordOf(dir), 'utf8'));
-      expect(saved).toMatchObject({ opened: 1, seasonMode: 'calendar' });
+      expect(saved).toMatchObject({ opened: 1 });
     } finally {
       await run?.close().catch(() => {});
       fs.rmSync(dir, { recursive: true, force: true });
@@ -259,84 +255,47 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('the Seasons option switches Fast mode, and a preview the season and the weather, through a dip; Fast mode is saved', async () => {
+  test('a preview of the season and the weather changes the view through a dip', async () => {
     const dir = farmhouseDir();
     let run;
     try {
       run = await launch({ dataDir: dir });
-      // Runs the dip to its end by stepping the scene the way the host does. `item` is a tray item to choose, or null when the
-      // change comes from the host (the option "Seasons": the main process sends it and the page calls `onOption`; a world
-      // preview: the scene sees it at its next update).
-      const choose = (item, option) =>
-        run.page.evaluate(
-          async ({ item, wait }) => {
-            const scene = window.__scene.fishtank;
-            if (item) scene.onMenu(item);
-            for (let i = 0; wait && i < 200 && scene.debug.dip().phase === 'idle'; i++) {
-              await new Promise((resolve) => setTimeout(resolve, 10));
-            }
-            let peak = 0;
-            for (let i = 0; i < 400; i++) {
-              scene.update(0.1);
-              peak = Math.max(peak, scene.debug.dip().alpha);
-              if (scene.debug.dip().phase === 'idle') break;
-              await new Promise((resolve) => setTimeout(resolve, 15));
-            }
-            return {
-              peak,
-              dip: scene.debug.dip(),
-              status: scene.status().line,
-              labels: scene.menuItems().map((m) => m.label),
-            };
-          },
-          { item, wait: Boolean(option) },
-        );
-      const setSeasons = async (value) => {
-        expect(
-          await run.app.evaluate(
-            (_electron, wanted) => globalThis.__desktop2Test.changeSceneOption('seasons', wanted),
-            value,
-          ),
-        ).toBe(true);
-        return choose(null, 'seasons');
-      };
-      const fast = await setSeasons('fast');
-      expect(fast.dip.phase).toBe('idle');
-      expect(fast.peak).toBeGreaterThan(0.95); // the veil came all the way in, so there was no cut
-      expect(fast.dip.alpha).toBe(0);
-      expect(fast.status).toMatch(/\(Fast: January\)/); // the first day is the first of January
-      expect(fast.labels.some((label) => label.startsWith('Seasons'))).toBe(false); // no tray item any more
-      await expect
-        .poll(() => modeOf(dir), {
-          timeout: 10_000,
-        })
-        .toBe('fast');
-      const saved = JSON.parse(fs.readFileSync(recordOf(dir), 'utf8'));
-      expect(typeof saved.fastStartedAt).toBe('number');
+      // Runs the dip to its end by stepping the scene the way the host does: a world preview is seen by the scene at its next update.
+      const settle = () =>
+        run.page.evaluate(async () => {
+          const scene = window.__scene.fishtank;
+          let peak = 0;
+          for (let i = 0; i < 400; i++) {
+            scene.update(0.1);
+            peak = Math.max(peak, scene.debug.dip().alpha);
+            if (scene.debug.dip().phase === 'idle') break;
+            await new Promise((resolve) => setTimeout(resolve, 15));
+          }
+          return {
+            peak,
+            dip: scene.debug.dip(),
+            status: scene.status().line,
+            labels: scene.menuItems().map((m) => m.label),
+          };
+        });
       const pin = async (patch) => {
         await run.page.evaluate((wanted) => window.__scene.host.world.preview.set(wanted), patch);
-        return choose(null, false);
+        return settle();
       };
       const season = await pin({ season: 'spring' });
       expect(season.peak).toBeGreaterThan(0.95); // a dip, as a change of the setting
+      expect(season.dip.phase).toBe('idle');
       expect(season.status).toMatch(/^Spring/);
       expect(season.labels).toHaveLength(1); // no tray item for it (the weather lines are the host's)
       const kind = await pin({ season: 'spring', kind: 'clear' });
       expect(kind.status).toMatch(/^Spring, clear/);
-      const calendar = await setSeasons('calendar');
-      expect(calendar.status).not.toMatch(/Fast/);
-      await expect
-        .poll(() => modeOf(dir), {
-          timeout: 10_000,
-        })
-        .toBe('calendar');
     } finally {
       await run?.close().catch(() => {});
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  test('a saved Seasons option starts the scene in Fast mode, and a restart goes on from the same start', async () => {
+  test('an old Seasons option and the old Fast fields of the record are ignored: the farm house shows the real date', async () => {
     const dir = makeDataDir();
     fs.writeFileSync(
       path.join(dir, 'settings.json'),
@@ -345,31 +304,29 @@ test.describe('the farm house scene', () => {
         sceneOptions: { farmhouse: { seasons: 'fast' } },
       }),
     );
-    const startedAt = () => JSON.parse(fs.readFileSync(recordOf(dir), 'utf8')).fastStartedAt;
+    fs.mkdirSync(path.dirname(recordOf(dir)), { recursive: true });
+    fs.writeFileSync(
+      recordOf(dir),
+      JSON.stringify({
+        schema: 1,
+        opened: 3,
+        seasonMode: 'fast',
+        fastStartedAt: 1_700_000_000_000,
+      }),
+    );
     let run;
     try {
-      run = await launch({ dataDir: dir });
-      expect(await run.page.evaluate(() => window.__scene.fishtank.status().line)).toMatch(
-        /\(Fast: January\)/,
-      );
-      await expect.poll(() => modeOf(dir), { timeout: 10_000 }).toBe('fast');
-      const first = startedAt();
-      expect(typeof first).toBe('number');
-      await run.close();
-      run = await launch({ dataDir: dir });
-      await expect.poll(() => modeOf(dir), { timeout: 10_000 }).toBe('fast');
-      expect(startedAt()).toBe(first);
-      // The option is the one source: with it back on Calendar the next start is Calendar, whatever the record says.
-      await run.close();
-      fs.writeFileSync(
-        path.join(dir, 'settings.json'),
-        JSON.stringify({ activeScene: 'farmhouse' }),
-      );
       run = await launch({ dataDir: dir });
       expect(await run.page.evaluate(() => window.__scene.fishtank.status().line)).not.toMatch(
         /Fast/,
       );
-      await expect.poll(() => modeOf(dir), { timeout: 10_000 }).toBe('calendar');
+      // The record is saved again without the old fields (it keeps the count of starts).
+      await expect
+        .poll(() => JSON.parse(fs.readFileSync(recordOf(dir), 'utf8')).opened, { timeout: 10_000 })
+        .toBe(4);
+      const saved = JSON.parse(fs.readFileSync(recordOf(dir), 'utf8'));
+      expect(saved).not.toHaveProperty('seasonMode');
+      expect(saved).not.toHaveProperty('fastStartedAt');
     } finally {
       await run?.close().catch(() => {});
       fs.rmSync(dir, { recursive: true, force: true });

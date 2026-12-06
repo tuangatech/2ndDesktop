@@ -5,8 +5,6 @@ import { chosenDay, chosenSunDay, heldKind } from '../../app/page/world/choice.j
 import { previewDay } from '../../app/page/world/preview.js';
 import { SEASONS } from '../../app/page/world/season.js';
 import { seasonKinds } from '../../app/page/world/weather.js';
-// The farm house's own copy of the quick year, until its "Seasons" option goes (plan v0.3 section 9, step 4).
-import { fastDate } from '../../scenes/farmhouse/game/fast.js';
 
 const ATLANTA = 33.7;
 const HOUR = 3_600_000;
@@ -85,11 +83,13 @@ describe('the chosen season and weather', () => {
   });
 
   it('runs the year in 12 days from the first of January, as the farm house did', () => {
+    // A twelfth of a year (365/12 days) passes in each real day, counted from the moment it was switched on.
+    const quick = (ms) => 1 + (Math.floor(((Math.max(0, ms - NOON) / DAY) * 365) / 12) % 365);
     expect(chosenDay(year(), NOON, ATLANTA)).toBe(1);
     expect(chosenDay(year(), NOON - DAY, ATLANTA)).toBe(1); // a clock set back
     for (let h = 0; h <= 13 * 24; h++) {
       const ms = NOON + h * HOUR;
-      expect(chosenDay(year(), ms, ATLANTA)).toBe(fastDate(ms, NOON).dayOfYear);
+      expect(chosenDay(year(), ms, ATLANTA)).toBe(quick(ms));
     }
     expect(make({ choice: year(), ms: NOON + 6.5 * DAY }).world.now().season.name).toBe('summer');
   });

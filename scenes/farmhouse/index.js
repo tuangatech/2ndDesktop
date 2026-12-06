@@ -7,8 +7,7 @@ import { canScatter, HAY, hayWeight, HERD } from './game/animals.js';
 import { BARN } from './game/barn.js';
 import { motionAt, slowAt } from './game/view.js';
 import { DESIGN, coverFit, toDesign, visibleDesign } from './layout.js';
-import { seen, startFast, startState, stopFast } from './state.js';
-import { fastDate, monthOf } from './game/fast.js';
+import { seen, startState } from './state.js';
 import { smooth } from './game/hash.js';
 
 import { farRidgePicture, hillPicture, midRidgePicture, skyPicture } from './art/landscape.js';
@@ -80,17 +79,6 @@ const SEASON_LABEL = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', win
  */
 export default async function create(host) {
   let state = startState(await host.record.load());
-  // "Seasons" is an option of the manifest (docs/platform/01 section 11.2), not an item of the tray: Calendar follows the real
-  // date, Fast runs a month a day from the moment it was switched on. The host gives the choice (`host.settings.options`) and
-  // tells the scene of a change (`onOption`); the record keeps only what the scene needs to follow Fast mode (`seasonMode`
-  // and when it started), so a restart in Fast mode goes on from where it was.
-  const options = { ...host.settings?.options };
-  const settleSeasons = (at) => {
-    const fast = options.seasons === 'fast';
-    if (fast && state.seasonMode !== 'fast') state = startFast(state, at);
-    else if (!fast && state.seasonMode === 'fast') state = stopFast(state);
-  };
-  settleSeasons(host.clock.now());
   host.record.save(state);
 
   const root = new Container();
@@ -179,7 +167,6 @@ export default async function create(host) {
         latitude: latitude(),
         seed: SEED,
         world: host.world,
-        fast: state.seasonMode === 'fast' ? fastDate(ms, state.fastStartedAt) : null,
       });
       slowFor = ms;
       if (art.ready) checkLandscape();
@@ -650,13 +637,9 @@ export default async function create(host) {
     click() {}, // the page calls it on a click in window mode; the farm house has nothing to click
     status: () => {
       const season = SEASON_LABEL[slow.season.name];
-      const fastNote =
-        state.seasonMode === 'fast' && !host.world.preview.active?.season
-          ? ` (Fast: ${monthOf(slow.when.dayOfYear)})`
-          : '';
       return {
-        line: `${season}${fastNote}, ${slow.weather.kind}, ${Math.round(slow.weather.temperature)} °C (${slow.weather.source} weather)`,
-        diagnostics: `farmhouse, ${slow.season.name}, ${slow.weather.kind}, ${state.seasonMode}, opened ${state.opened}`,
+        line: `${season}, ${slow.weather.kind}, ${Math.round(slow.weather.temperature)} °C (${slow.weather.source} weather)`,
+        diagnostics: `farmhouse, ${slow.season.name}, ${slow.weather.kind}, opened ${state.opened}`,
       };
     },
     // Flat items only (docs/platform/01): the cycles stand for the radio lists of docs/scenes/farmhouse.md section 3.
@@ -674,15 +657,6 @@ export default async function create(host) {
     ],
     onMenu(id) {
       if (id === 'hay' && hayReady()) hayStartedAt = now();
-    },
-    // The player chose another way to count the seasons (a value the host has checked): a dip, and the change is made under it.
-    onOption(id, value) {
-      if (id !== 'seasons') return;
-      options.seasons = value;
-      changeWithDip(() => {
-        settleSeasons(host.clock.now());
-        host.record.save(state);
-      });
     },
     serialize: () => ({ ...state }),
     dispose() {

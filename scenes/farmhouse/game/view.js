@@ -27,16 +27,11 @@ export const dayIndexOf = (parts) =>
  * @param {number} input.seed  the scene's own (the window lights, the animals); the weather's is the host's
  * @param {ReturnType<typeof import('../../../app/page/world.js').createWorld>} input.world  `host.world`: the season, the weather and
  *        the snow cover of the moment (the farm house only draws them)
- * @param {{dayOfYear: number}|null} [input.fast]  the fast date (game/fast.js) in Fast mode: the season, the mean
- *        temperature and the snow follow it instead of the real date (the weather's seed stays the real day: `world.at(ms,
- *        { dayOfYear })` does that)
  */
-export function slowAt({ ms, parts, sun, nightness, latitude, seed, world, fast = null }) {
-  // The weather always follows the real day and its four-hour blocks, so it changes as often as in Calendar mode and
-  // cross-fades the same way; Fast mode moves only the season, the mean temperature and so the snow with the fast date
-  // (a calendar of its own, `world.at(ms, { dayOfYear })`). A season, a weather or a temperature that the player pinned in
-  // Settings or the dev kit (`world.preview`) is already in the snapshot, and a previewed season beats the Fast date.
-  const snapshot = fast ? world.at(ms, { dayOfYear: fast.dayOfYear }) : world.at(ms);
+export function slowAt({ ms, parts, sun, nightness, latitude, seed, world }) {
+  // The season, the weather and the snow are the host's (`host.world`): the real date, or the world the player chose in
+  // Settings (Simulated), or what the dev kit pinned (`world.preview`); the snapshot already holds whichever applies.
+  const snapshot = world.at(ms);
   const { weather, snowCover } = snapshot;
   const dayOfYear = snapshot.season.dayOfYear;
   const when = { dayIndex: dayIndexOf(parts), dayOfYear, minuteOfDay: parts.minuteOfDay };

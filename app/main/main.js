@@ -49,7 +49,7 @@ import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
-import { createSceneOptionState, ownCalendarOf } from './scene-options.js';
+import { createSceneOptionState } from './scene-options.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
 import { createWeatherFilter } from './weather/url.js';
@@ -876,11 +876,10 @@ const activateScene = (id) => {
   weather.poke();
   return done;
 };
-/** What decides the words about the weather of a scene: the table and a calendar of the scene's own. */
-const weatherInputs = (scene) => ({
+/** What decides the words about the weather of a scene: the table. */
+const weatherInputs = () => ({
   stub: weatherStub !== null,
   live: weather.rows() !== null,
-  calendar: ownCalendarOf(manifestOf(scene)?.options, sceneOptions.values(scene)),
   locale: app.getLocale(),
 });
 /** "Use live weather" turned on or off (the player's yes or no). */
@@ -925,7 +924,7 @@ function settingsState() {
       sceneOptions.values(scene),
     ),
     network: networkView(settingsStore.get(), {
-      ...weatherInputs(scene),
+      ...weatherInputs(),
       shows: hasWeatherGrant(manifestOf(scene)),
     }),
     world: worldView(settingsStore.get().world, { shows: hasWeatherGrant(manifestOf(scene)) }),
@@ -1217,7 +1216,7 @@ const menuSettings = () => ({
   updateVersion: updates.available(),
   // Only for a scene that reads the weather: what it shows now, or the item that asks for the live weather.
   weather: hasWeatherGrant(manifestOf(chosenScene()))
-    ? shownWeather(settingsStore.get(), weatherInputs(chosenScene()))
+    ? shownWeather(settingsStore.get(), weatherInputs())
     : null,
 });
 const menuHandlers = () => ({

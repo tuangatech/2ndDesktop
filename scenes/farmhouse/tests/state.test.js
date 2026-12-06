@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECORD_SCHEMA, seen, startFast, startState, stopFast } from '../state.js';
+import { RECORD_SCHEMA, seen, startState } from '../state.js';
 
 const ok = (data) => ({ status: 'ok', data });
 
@@ -19,8 +19,6 @@ describe('the record of the farm house', () => {
         opened: 1,
         lastSeenAt: null,
         lastWeather: null,
-        seasonMode: 'calendar',
-        fastStartedAt: null,
       });
     }
   });
@@ -31,8 +29,6 @@ describe('the record of the farm house', () => {
         opened: 4,
         lastSeenAt: 1_700_000_000_000,
         lastWeather: 'rain',
-        seasonMode: 'fast',
-        fastStartedAt: 1_699_000_000_000,
       }),
     );
     expect(state).toEqual({
@@ -40,62 +36,43 @@ describe('the record of the farm house', () => {
       opened: 5,
       lastSeenAt: 1_700_000_000_000,
       lastWeather: 'rain',
-      seasonMode: 'fast',
-      fastStartedAt: 1_699_000_000_000,
     });
   });
 
-  it('never trusts the file: numbers, words and modes are checked', () => {
+  it('never trusts the file: numbers and words are checked', () => {
     const state = startState(
       ok({
         opened: -3,
         lastSeenAt: 'yesterday',
         lastWeather: '<script>',
-        seasonMode: 'monthly',
-        fastStartedAt: NaN,
       }),
     );
     expect(state).toMatchObject({
       opened: 1,
       lastSeenAt: null,
       lastWeather: null,
-      seasonMode: 'calendar',
-      fastStartedAt: null,
     });
     expect(startState(ok({ opened: 1e12 })).opened).toBe(1);
     expect(startState(ok({ lastSeenAt: 1e30 })).lastSeenAt).toBeNull();
   });
 
-  it('Fast mode without the moment it was switched on starts again as Calendar', () => {
-    expect(startState(ok({ seasonMode: 'fast' }))).toMatchObject({
-      seasonMode: 'calendar',
-      fastStartedAt: null,
-    });
-    expect(startState(ok({ seasonMode: 'calendar', fastStartedAt: 5 })).fastStartedAt).toBeNull();
+  it('forgets the fields of the old Fast mode (DEC-108): a record that has them starts as if it had none', () => {
+    const state = startState(
+      ok({ opened: 2, seasonMode: 'fast', fastStartedAt: 1_699_000_000_000 }),
+    );
+    expect(state).toEqual({ schema: 1, opened: 3, lastSeenAt: null, lastWeather: null });
   });
 
-  it('switching Fast mode on keeps the moment, off forgets it, and what was seen is kept', () => {
-    const base = startState(undefined);
-    const fast = startFast(base, 1_700_000_000_123.9);
-    expect(fast).toMatchObject({ seasonMode: 'fast', fastStartedAt: 1_700_000_000_123 });
-    expect(stopFast(fast)).toMatchObject({ seasonMode: 'calendar', fastStartedAt: null });
-    expect(seen(fast, 1_700_000_100_000, 'fog')).toMatchObject({
+  it('keeps what was seen', () => {
+    expect(seen(startState(undefined), 1_700_000_100_000.7, 'fog')).toMatchObject({
       lastSeenAt: 1_700_000_100_000,
       lastWeather: 'fog',
-      seasonMode: 'fast',
     });
   });
 
   it('is plain data that JSON keeps, and has no animal in it (no names, no positions, R6)', () => {
-    const state = seen(startFast(startState(undefined), 5), 10, 'clear');
+    const state = seen(startState(undefined), 10, 'clear');
     expect(JSON.parse(JSON.stringify(state))).toEqual(state);
-    expect(Object.keys(state).sort()).toEqual([
-      'fastStartedAt',
-      'lastSeenAt',
-      'lastWeather',
-      'opened',
-      'schema',
-      'seasonMode',
-    ]);
+    expect(Object.keys(state).sort()).toEqual(['lastSeenAt', 'lastWeather', 'opened', 'schema']);
   });
 });

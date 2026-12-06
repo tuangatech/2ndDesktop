@@ -9,18 +9,5 @@
   "fps": 15,
   "atlas": null,
   "capabilities": { "data": ["weather@1"], "place": "coarse", "net": null },
-  "budget": { "memoryMB": 30 },
-  "options": [
-    {
-      "id": "seasons",
-      "type": "choice",
-      "label": "Seasons",
-      "description": "Calendar: the date at your place. Fast: simulated weather.",
-      "values": [
-        { "value": "calendar", "label": "Calendar" },
-        { "value": "fast", "label": "Fast (a month a day)", "ownCalendar": true }
-      ],
-      "default": "calendar"
-    }
-  ]
+  "budget": { "memoryMB": 30 }
 }

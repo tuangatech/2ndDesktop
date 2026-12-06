@@ -69,7 +69,7 @@ const noStormAt = (season, startHour) => season === 'summer' && (startHour < 12 
 
 /**
  * The part of the calendar the weather needs; `host.world` makes it from `host.time.parts()`, and a calendar of its own
- * (the farm house's Fast mode) passes another day of the year.
+ * (`at(ms, { dayOfYear })`, used by the tests only) passes another day of the year.
  * @typedef {{dayIndex: number, dayOfYear: number, minuteOfDay: number}} When
  *          `dayIndex` is a number that changes by one each day (days since some fixed date)
  */
