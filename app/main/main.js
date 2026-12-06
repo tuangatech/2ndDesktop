@@ -53,7 +53,6 @@ import { createSceneOptionState } from './scene-options.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
 import { createWeatherFilter } from './weather/url.js';
-import { createAskDialog } from './weather/ask.js';
 import { createCitySearch } from './weather/geocode.js';
 import { createIpGuess } from './weather/ip-guess.js';
 import { placeOf } from './weather/default-place.js';
@@ -868,14 +867,6 @@ function choosePlace(place) {
   if ((moved || named) && hasPlaceGrant(manifestOf(chosenScene()))) void applyOptionChange(true);
   return true;
 }
-// The dialog behind "Use live weather...": the city and the yes together, with a search of its own that may send before the yes.
-const askDialog = createAskDialog({
-  fetch: providerFetch,
-  settings: () => settingsStore.get(),
-  choosePlace,
-  allowWeather: () => setWeatherConsent(true),
-  log,
-});
 /** Remembers the scene (settings.json); the connector looks again, since a scene that reads the weather may be the active one now. */
 const activateScene = (id) => {
   const done = settingsStore.setActiveScene(id);
@@ -916,8 +907,6 @@ async function changeWorld(patch) {
   if (!settingsStore.setWorld(patch, Date.now())) return false;
   if (given() === before) return true; // the season picked in real time is only remembered
   log(`world: ${isSimulated(settingsStore.get()) ? 'simulated' : 'real time'}`);
-  // The dialog "Use live weather" searches as the player types: a simulated world sends nothing.
-  if (isSimulated(settingsStore.get())) liveWeatherWindow?.close();
   afterWeatherSettingChanged(); // a reload it asks for, because the clock moved, is the same one as below
   await applyOptionChange(true);
   return true;
@@ -927,9 +916,6 @@ function afterWeatherSettingChanged() {
   weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
   if (clockZoneFor(chosenScene()) !== zoneOfPage) void applyOptionChange(true);
   refreshAppMenu();
-  if (liveWeatherWindow && !liveWeatherWindow.isDestroyed()) {
-    liveWeatherWindow.webContents.send('live-weather:changed', askDialog.view());
-  }
 }
 function settingsState() {
   const settings = readSettings();
@@ -1031,47 +1017,6 @@ const makeSettingsWindow = () =>
     height: SETTINGS_HEIGHT,
     preload: 'preload-settings.cjs',
   });
-
-// The dialog "Use live weather" (V8c). Escape does not close it: it has a text box. Cmd+W and Cancel do.
-let liveWeatherWindow = null;
-async function showLiveWeather() {
-  const { win, isNew } = hostWindows.open('live-weather', () =>
-    makePageWindow({
-      title: 'Use live weather',
-      width: 480,
-      height: 500,
-      preload: 'preload-live-weather.cjs',
-    }),
-  );
-  if (!isNew) return;
-  liveWeatherWindow = win;
-  win.once('closed', () => {
-    if (liveWeatherWindow !== win) return;
-    liveWeatherWindow = null;
-    askDialog.close();
-  });
-  await loadHostPage(win, 'live-weather.html', {}, 'live weather window');
-}
-const fromLiveWeather = (event) =>
-  Boolean(liveWeatherWindow) &&
-  !liveWeatherWindow.isDestroyed() &&
-  event.sender === liveWeatherWindow.webContents;
-ipcMain.handle('live-weather:state', (event) => (fromLiveWeather(event) ? askDialog.view() : null));
-ipcMain.handle('live-weather:search', (event, typed) =>
-  fromLiveWeather(event) ? askDialog.search(typed) : null,
-);
-ipcMain.handle('live-weather:choose', (event, id) =>
-  fromLiveWeather(event) ? askDialog.choose(id) : null,
-);
-ipcMain.handle('live-weather:allow', (event) => {
-  if (!fromLiveWeather(event) || !askDialog.allow()) return false;
-  pushSettingsState(); // an open Settings window shows the new place and the yes
-  liveWeatherWindow.close();
-  return true;
-});
-ipcMain.on('live-weather:close', (event) => {
-  if (fromLiveWeather(event)) liveWeatherWindow.close();
-});
 
 ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settingsState() : null));
 ipcMain.handle('settings-window:set', (event, key, value) => {
@@ -1227,7 +1172,6 @@ if (process.env.DESKTOP2_TEST === '1') {
     about: showAbout,
     errorReport: showErrorReport,
     settings: showSettings,
-    liveWeather: showLiveWeather,
     openedUrls: () => [...openedForTest],
   };
 }
@@ -1253,7 +1197,8 @@ const menuHandlers = () => ({
   checkForUpdates: () => void checkForUpdates(),
   sendErrorReport: showErrorReport,
   openSettings: () => void showSettings(),
-  useLiveWeather: () => void showLiveWeather(),
+  // The tray item "Use live weather..." opens Settings at "Time and weather" (DEC-111): the city and the switch are there.
+  useLiveWeather: () => void showSettings('time'),
   openDownloadPage,
   switchScene: (id) => void switchScene(id),
 });

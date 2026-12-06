@@ -642,7 +642,7 @@ api.onSection((id) => {
 });
 api.onState((next) => {
   state = next;
-  // A yes given outside this section (the dialog) ends the note about the old one.
+  // A yes given outside this section (the tray item opens it here, but a change can come from anywhere) ends the note about the old one.
   if (next.network?.liveWeather) city.askAgain = false;
   // Do not draw over a text box that is being typed in: the typing would be lost.
   if (document.activeElement?.dataset?.typing) return;
