@@ -39,7 +39,7 @@ export const LEAVES = Object.freeze([
   {
     what: 'A request that guesses your city from your IP address (nothing else is sent: the services only see the address)',
     to: 'a free lookup service (FreeIPAPI, or GeoJS when the first does not answer)',
-    when: 'once, when you open Time and weather in Real time and have not chosen a city; the guess is only a suggestion and is kept only when you turn live weather on; not while Simulated is chosen',
+    when: 'once, when you open Time and weather in Real time, have not chosen a city and the selected scene shows the weather; the guess is only a suggestion and is kept only when you turn live weather on; not while Simulated is chosen',
   },
   {
     what: 'A request for the newest version number',

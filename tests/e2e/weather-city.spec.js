@@ -151,6 +151,26 @@ test('the backup service answers when the first one does not, and the box stays 
   }
 });
 
+test('a scene that does not show the weather gets no guess; the guess comes when a scene that does is selected', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start({ stub, settings: { activeScene: 'fishtank' } });
+  try {
+    const page = await openSection(ctx);
+    await expect(page.getByText(/does not show the weather/)).toBeVisible();
+    await expect(page.locator('[data-key="city"]')).toHaveValue('');
+    // The main process refuses too, whatever a page asks.
+    expect(await page.evaluate(() => window.desktop2Settings.guessCity())).toBeNull();
+    expect(stub.requests).toHaveLength(0);
+    // The farm house shows the weather: the open section is drawn again and the one guess is asked.
+    await ctx.run.app.evaluate(() => globalThis.__desktop2Test.switchScene('farmhouse'));
+    await expect(page.locator('[data-key="city"]')).toHaveValue('Bergen, Westcoast, Testland');
+    expect(guesses(stub)).toHaveLength(1);
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
 test('a simulated world asks no service and searches nothing, and the main process refuses it too', async () => {
   const stub = await startWeatherStub();
   const ctx = await start({

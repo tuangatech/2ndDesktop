@@ -724,7 +724,7 @@ The tray menu is built from `status()` and `menuItems()`. The menu data keeps on
 | Reduce motion | follow the system, on, off | follow the system |
 | Live weather (DEC-107) | on, off           | off                                   |
 | Time and weather (DEC-108) | real time; simulated, with a season (a year in 12 days or one held) and, for a held season, a weather | real time |
-| Place | a typed city, a guess from the IP address | the player's choice: a typed city, or the guess kept by the switch "Use live weather" (DEC-110); the guess is one request to FreeIPAPI (GeoJS when it does not answer) before any yes, made once when "Time and weather" is opened in Real time with no city chosen, and the time zone is not used for it |
+| Place | a typed city, a guess from the IP address | the player's choice: a typed city, or the guess kept by the switch "Use live weather" (DEC-110); the guess is one request to FreeIPAPI (GeoJS when it does not answer) before any yes, made once when "Time and weather" is opened in Real time with no city chosen and a scene that shows the weather selected, and the time zone is not used for it |
 | Scene updates | check once a day (an "Update" button does the install), update automatically (later, section 5.6), off | check once a day, after the player has opened the store once |
 | App updates | tell me (a line in the menu and a link), install automatically (later, once the app is signed), off | tell me |
 | Developer mode | on, off | off (section 5.4) |

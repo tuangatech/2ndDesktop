@@ -463,7 +463,9 @@ function placeRows(view) {
 
 /** The guess of the city (IP address): asked once while the window is open, when no city is chosen, and drawn when it comes. */
 function askGuess(view) {
-  if (view.placeSaved || city.guessAsked) return;
+  // A scene that does not show the weather has no use for a city: nothing is asked for it (the section is drawn again when the
+  // scene changes, and then the guess comes).
+  if (view.placeSaved || city.guessAsked || view.state === 'other') return;
   city.guessAsked = true;
   api.guessCity().then((answer) => {
     if (!answer?.name) return;

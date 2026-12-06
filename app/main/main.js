@@ -1127,7 +1127,9 @@ ipcMain.handle('settings-window:city', (event, id) => {
 // The guess of the city from the IP address, asked when "Time and weather" is drawn with no city chosen: the page gets the name
 // only, and keeps it by the switch (`switchLiveWeather`), never by writing a place.
 ipcMain.handle('settings-window:city-guess', async (event) => {
+  // The main process is the boundary: no guess while the selected scene does not read the weather (it has no use for a city).
   if (!fromSettings(event) || settingsStore.get().place) return null;
+  if (!hasWeatherGrant(manifestOf(chosenScene()))) return null;
   const guess = await ipGuess.guess();
   return guess ? { name: guess.name } : null;
 });
