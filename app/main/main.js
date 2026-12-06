@@ -58,7 +58,7 @@ import { createCitySearch } from './weather/geocode.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
 import { clockZone, networkView, shownWeather, weatherAllowed } from './weather/allowance.js';
-import { isSimulated, pageWorld } from './world-choice.js';
+import { isSimulated, pageWorld, worldView } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -840,11 +840,11 @@ const weather = createWeatherConnector({
     const win = controller?.getWindow();
     if (win && !win.isDestroyed())
       win.webContents.send('weather:table', weatherTableFor(win.webContents));
-    pushSettingsState(); // an open "Network and place" says what the scene shows: the answer arrives after the click
+    pushSettingsState(); // an open "Time and weather" says what the scene shows: the answer arrives after the click
   },
   log,
 });
-// The city box of "Network and place": what is typed goes to the provider's search, only while the weather is allowed.
+// The city box of "Time and weather": what is typed goes to the provider's search, only while the weather is allowed.
 const citySearch = createCitySearch({ fetch: providerFetch, allowed: weatherIsAllowed, log });
 /**
  * The city the player chose (null: the default place). The store takes a yes to live weather back when the place moves. The
@@ -892,7 +892,7 @@ function setWeatherConsent(value) {
 }
 /**
  * Real time or a simulated world (DEC-108; `mode`, `season`, `weather`): saved, nothing more asked of the provider while it
- * is simulated, and the page loaded again when what it is given changed. No window changes it yet (a test does).
+ * is simulated, and the page loaded again when what it is given changed. Asked by "Time and weather" in Settings.
  */
 async function changeWorld(patch) {
   const given = () => JSON.stringify(pageWorld(settingsStore.get()));
@@ -928,6 +928,7 @@ function settingsState() {
       ...weatherInputs(scene),
       shows: hasWeatherGrant(manifestOf(scene)),
     }),
+    world: worldView(settingsStore.get().world, { shows: hasWeatherGrant(manifestOf(scene)) }),
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),
@@ -1059,7 +1060,8 @@ ipcMain.on('live-weather:close', (event) => {
 ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settingsState() : null));
 ipcMain.handle('settings-window:set', (event, key, value) => {
   if (!fromSettings(event)) return null;
-  applySetting(key, value, { setSetting, setWhenCovered, setWeatherConsent });
+  const setWorld = (patch) => void changeWorld(patch); // saved before it returns, so the answer shows it
+  applySetting(key, value, { setSetting, setWhenCovered, setWeatherConsent, setWorld });
   return settingsState();
 });
 // One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest

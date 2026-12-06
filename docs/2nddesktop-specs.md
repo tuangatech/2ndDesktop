@@ -61,7 +61,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 1. **Install.** Download from the GitHub release page (Windows x64 installer; macOS Apple silicon image) and open it. First launch shows the fish tank in a window, with a short hint about the tray icon. No sign-in, no questions.
 2. **Live with it.** Move the scene onto the desktop from the tray ("Show on desktop"). The scene follows the clock: fish grow, the farm house changes with the season and the light. After Win+D or a meeting the scene has caught up. The player does nothing else, or spends about a minute a day.
 3. **Switch scenes.** Tray, "Scenes", pick one. Each keeps its own progress. The host keeps a fallback to the bundled copy if a scene fails to load.
-4. **Adjust.** "Settings" (one host window): display mode, always on top, launch at login, sound, "When the desktop is covered", reduce motion, live weather, place, "Tell me about updates", the options of the active scene.
+4. **Adjust.** "Settings" (one host window): display mode, always on top, launch at login, sound, "When the desktop is covered", reduce motion, real or simulated time and weather, live weather, place, "Tell me about updates", the options of the active scene.
 5. **Get help.** Tray, Help: check for updates, "Send error report" (a short sanitized text the player reads first; Open GitHub issue, Copy report, and a visible support address), About.
 
 ### 5.2 A scene author

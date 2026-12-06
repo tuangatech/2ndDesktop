@@ -4,7 +4,7 @@ import path from 'node:path';
 import { launch, makeDataDir } from './helpers.js';
 import { startWeatherStub } from './weather-stub.js';
 
-// What the player says about the weather (v0.3, V8a; DEC-107): the switch "Use live weather" in the section "Network and place",
+// What the player says about the weather (v0.3, V8a; DEC-107): the switch "Use live weather" in the section "Time and weather",
 // and the lines of the tray. The provider is a stub server: a run that points the connector at it counts as the yes for that run,
 // except against a saved no. A run with no stub never reaches a real provider:
 // the tests that have none do not turn the weather on.
@@ -54,14 +54,11 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
     expect(labels).not.toContain('Weather: simulated'); // the scene's own placeholder is gone: the host says it
     // The item opens a dialog of its own (weather-ask.spec.js); here the section of the Settings window.
     const page = await openSettings(farm.run);
-    await page.locator('[data-key="section-network"]').click();
-    await expect(page.locator('h1')).toHaveText('Network and place');
+    await page.locator('[data-key="section-time"]').click();
+    await expect(page.locator('h1')).toHaveText('Time and weather');
     // The chosen section in the dark theme: dark words on the light blue (white is 2.6 to 1).
     await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
-    await expect(page.locator('[data-key="section-network"]')).toHaveCSS(
-      'color',
-      'rgb(30, 30, 30)',
-    );
+    await expect(page.locator('[data-key="section-time"]')).toHaveCSS('color', 'rgb(30, 30, 30)');
     await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
     await expect(page.getByText('The scene shows simulated weather.')).toBeVisible();
     // The words of what leaves the computer are next to the switch.
@@ -71,8 +68,8 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
     // The window is already open: asking for it again at another section makes no second window.
     await page.locator('[data-key="section-general"]').click();
     await expect(page.locator('h1')).toHaveText('General');
-    await farm.run.app.evaluate(() => globalThis.__desktop2Test.settings('network'));
-    await expect(page.locator('h1')).toHaveText('Network and place');
+    await farm.run.app.evaluate(() => globalThis.__desktop2Test.settings('time'));
+    await expect(page.locator('h1')).toHaveText('Time and weather');
     expect(await settingsWindows(farm.run)).toBe(1);
     // Nothing was asked of a real provider: no stub, no yes.
     expect(saved(farm).consent).toBeUndefined();
@@ -83,7 +80,7 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
   try {
     expect((await trayLabels(tank)).join('|')).not.toMatch(/weather/i);
     const page = await openSettings(tank.run);
-    await page.locator('[data-key="section-network"]').click();
+    await page.locator('[data-key="section-time"]').click();
     await expect(page.getByText(/does not show the weather/)).toBeVisible();
   } finally {
     await finish(tank);
@@ -112,14 +109,14 @@ test('the switch turned off stops the live weather at once; turned on again it b
     await expect.poll(() => source(ctx)).toBe('live');
     expect(await trayLabels(ctx)).toContain('Live weather for Atlanta, GA');
     const page = await openSettings(ctx.run);
-    await page.locator('[data-key="section-network"]').click();
+    await page.locator('[data-key="section-time"]').click();
     await expect(page.getByText('The scene shows live weather now.')).toBeVisible();
 
     // "Seasons: Fast" replaces the live weather, and both lines say so (M-29).
     const seasons = async (value) => {
       await page.locator('[data-key="section-scene"]').click();
       await page.locator(`[data-key="opt-seasons-${value}"]`).check();
-      await page.locator('[data-key="section-network"]').click();
+      await page.locator('[data-key="section-time"]').click();
     };
     await seasons('fast');
     await expect(
@@ -153,7 +150,7 @@ test('the open section says "live" when the first answer comes after the player 
   const ctx = await start('farmhouse', { stub, settings: { consent: { weather: false } } });
   try {
     const page = await openSettings(ctx.run);
-    await page.locator('[data-key="section-network"]').click();
+    await page.locator('[data-key="section-time"]').click();
     // Saved no: nothing was asked of the provider, and the weather is simulated.
     expect(stub.requests).toHaveLength(0);
     expect(await source(ctx)).toBe('simulated');
@@ -172,7 +169,7 @@ test('"Use live weather" is saved as the player’s answer', async () => {
   const ctx = await start('farmhouse', { stub });
   try {
     const page = await openSettings(ctx.run);
-    await page.locator('[data-key="section-network"]').click();
+    await page.locator('[data-key="section-time"]').click();
     const live = page.locator('[data-key="liveWeather"]');
     await live.check();
     await expect.poll(() => saved(ctx).consent).toEqual({ weather: true });

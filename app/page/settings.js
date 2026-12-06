@@ -281,11 +281,65 @@ function scene() {
   return nodes;
 }
 
-// ---- Network and place (docs/platform/02 section 5, DEC-107) -------------------------------------------------------------
-// The switch "Use live weather" and the city. What the weather provider gets is said here, next to the switch.
-function network() {
-  const view = state.network;
-  if (!view) return [panel(el('p', { text: 'Not available.' }))];
+// ---- Time and weather (docs/platform/01 section 10.2 and 11.1, DEC-108) --------------------------------------------------
+// Real time or simulated. Real time: the switch "Use live weather" and the city; what the weather provider gets is said
+// next to the switch. Simulated: the season and, for a held season, the weather; nothing is sent.
+const WORLD_MODES = [
+  { value: 'real', label: 'Real time', hint: 'Today’s date and a real clock.' },
+  { value: 'simulated', label: 'Simulated', hint: 'Made up on this computer. Nothing is sent.' },
+];
+
+async function changeWorld(key, value) {
+  state = await api.set(key, value);
+  render();
+}
+
+function timeAndWeather() {
+  const { world, network: view } = state;
+  if (!world || !view) return [panel(el('p', { text: 'Not available.' }))];
+  const modes = el('div', { class: 'choice-list inline' });
+  for (const { value, label } of WORLD_MODES) {
+    const radio = el('input', { type: 'radio', name: 'worldMode', checked: world.mode === value });
+    radio.dataset.key = `world-mode-${value}`;
+    radio.addEventListener('change', () => changeWorld('worldMode', value));
+    modes.append(el('label', { class: 'row' }, radio, el('span', { text: label })));
+  }
+  const { hint } = WORLD_MODES.find(({ value }) => value === world.mode);
+  const show = choiceGroup('Show', [modes, el('p', { class: 'muted', text: hint })]);
+  if (world.mode === 'real') return [show, ...realRows(view)];
+  dropSearch(); // the main process has forgotten what it found
+  return [show, ...simulatedRows(world)];
+}
+
+function worldList(key, label, choices, chosen) {
+  const select = el('select', {});
+  select.dataset.key = key;
+  for (const { value, label: text } of choices) {
+    select.append(el('option', { value, text, selected: value === chosen }));
+  }
+  const apiKey = key === 'world-season' ? 'worldSeason' : 'worldWeather';
+  select.addEventListener('change', () => changeWorld(apiKey, select.value));
+  return el('label', { class: 'field' }, el('span', { text: label }), select);
+}
+
+function simulatedRows(world) {
+  const rows = [worldList('world-season', 'Season', world.seasons, world.season)];
+  if (world.weathers.length > 0) {
+    rows.push(worldList('world-weather', 'Weather', world.weathers, world.weather));
+  }
+  if (!world.shows) {
+    rows.push(
+      el('p', {
+        class: 'status',
+        role: 'status',
+        text: 'The scene selected now does not show the season or the weather.',
+      }),
+    );
+  }
+  return [panel(...rows)];
+}
+
+function realRows(view) {
   const input = el('input', {
     type: 'checkbox',
     checked: view.liveWeather,
@@ -536,7 +590,7 @@ function about() {
   ];
 }
 
-const DRAW = { general, scene, network, updates, about };
+const DRAW = { general, scene, time: timeAndWeather, updates, about };
 
 function render() {
   if (!state) return;

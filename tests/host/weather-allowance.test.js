@@ -32,7 +32,7 @@ describe('weatherState', () => {
   });
 });
 
-describe('the section "Network and place"', () => {
+describe('the section "Time and weather"', () => {
   it('gives the switch as the player set it, and no choice of a network setting', () => {
     const view = networkView({ consent: { weather: true } }, { live: true });
     expect(view).toMatchObject({ liveWeather: true, state: 'live' });

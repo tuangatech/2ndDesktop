@@ -116,7 +116,7 @@ test('an open dialog follows a city chosen in the Settings window', async () => 
     const page = await openDialog(ctx);
     await expect(page.locator('#place')).toHaveText(/for Atlanta, GA \(the default\)/);
     const settings = await opened(ctx, () =>
-      ctx.run.app.evaluate(() => void globalThis.__desktop2Test.settings('network')),
+      ctx.run.app.evaluate(() => void globalThis.__desktop2Test.settings('time')),
     );
     await settings.locator('[data-key="city"]').fill('Oslo');
     await settings.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();
@@ -132,7 +132,7 @@ test('an open Settings window shows the yes of the dialog and drops the note abo
   const ctx = await start({ stub, settings: { consent: { weather: true } } });
   try {
     const settings = await opened(ctx, () =>
-      ctx.run.app.evaluate(() => void globalThis.__desktop2Test.settings('network')),
+      ctx.run.app.evaluate(() => void globalThis.__desktop2Test.settings('time')),
     );
     await settings.locator('[data-key="city"]').fill('Oslo');
     await settings.getByRole('button', { name: 'Oslo, Westland, Testland' }).click();

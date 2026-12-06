@@ -34,7 +34,7 @@ export function clockZone(settings, { stub = false, granted }) {
   return placeOf(settings).zone ?? null;
 }
 
-/** Whose time "Network and place" says the scenes show for a chosen city; null for the default place. */
+/** Whose time "Time and weather" says the scenes show for a chosen city; null for the default place. */
 function placeTime(settings, stub) {
   if (!settings?.place) return null;
   // Without the yes there is no city box either, so a missing zone is not worth a word.
@@ -91,7 +91,7 @@ function timeThere(zone, { ms, computerZone, locale }) {
 }
 
 /**
- * What a scene with the weather grant shows now (M-29): the words of the tray and of "Network and place" say this, not only
+ * What a scene with the weather grant shows now (M-29): the words of the tray and of "Time and weather" say this, not only
  * whether a table exists. While the weather is allowed, a calendar of the scene's own comes before the table.
  * @param {object} settings
  * @param {object} now
@@ -137,7 +137,7 @@ function statusText({ state, calendar, city, there }) {
 }
 
 /**
- * The section "Network and place" of the Settings window (docs/platform/01 section 11.1).
+ * The live weather and the place in "Time and weather" of the Settings window (docs/platform/01 section 11.1).
  * @param {{consent?: {weather?: boolean}}|null|undefined} settings
  * @param {Parameters<typeof shownWeather>[1] & {shows?: boolean}} now  `shows`: the scene selected now has the weather grant
  */

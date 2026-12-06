@@ -47,7 +47,7 @@ describe('which zone a scene follows', () => {
     expect(clockZone(saved({ place: old }), { granted: true })).toBeNull();
   });
 
-  it('is said in "Network and place"', () => {
+  it('is said in "Time and weather"', () => {
     const view = (settings) => networkView(settings, { live: false }).placeTime;
     expect(view(saved())).toBe('city');
     expect(view({ place: LONDON })).toBe('computer');
