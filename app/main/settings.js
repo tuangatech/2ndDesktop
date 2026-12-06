@@ -8,6 +8,7 @@ import { isSceneId } from './scene-id.js';
 import { OPTION_ID_PATTERN } from './scene-options.js';
 import { readJson, writeJsonAtomic } from './store.js';
 import { normalizePlace, placeOf } from './weather/default-place.js';
+import { changedWorld, normalizeWorld } from './world-choice.js';
 
 // The settings that are one of a few known words: the display mode and the desktop attempt, and
 // "When the desktop is covered" (a missing value means the default, `always`; see cover-policy.js).
@@ -46,6 +47,10 @@ export function normalizeSettings(raw) {
   const place = normalizePlace(data.place);
   if (place) out.place = place;
   else delete out.place;
+  // Real time or a simulated world (DEC-108); without it the world is real.
+  const world = normalizeWorld(data.world);
+  if (world) out.world = world;
+  else delete out.world;
   const windowBounds = normalizeWindowBounds(data.window);
   if (windowBounds) out.window = windowBounds;
   else delete out.window;
@@ -174,6 +179,18 @@ export function createSettingsStore({ file }) {
       const moved = before.latitude !== after.latitude || before.longitude !== after.longitude;
       if (moved && next.consent?.weather === true) delete next.consent;
       return save(next);
+    },
+    /**
+     * Changes the world the player chose: any of `mode`, `season` and `weather` (world-choice.js); `now` starts the year in
+     * 12 days. Returns false for anything else, or when the file cannot be written.
+     */
+    setWorld(patch, now) {
+      const current = cache ?? load();
+      const world = changedWorld(current.world, patch, now);
+      if (!world) return false;
+      const old = current.world;
+      if (old && Object.keys(world).every((key) => old[key] === world[key])) return true;
+      return save({ ...current, world });
     },
     /** Remembers the window rectangle (x, y, width, height). Returns false for anything that is not a rectangle. */
     setWindow(bounds) {

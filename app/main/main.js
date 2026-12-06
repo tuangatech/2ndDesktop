@@ -58,6 +58,7 @@ import { createCitySearch } from './weather/geocode.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
 import { clockZone, networkView, shownWeather, weatherAllowed } from './weather/allowance.js';
+import { isSimulated, pageWorld } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -889,6 +890,22 @@ function setWeatherConsent(value) {
   afterWeatherSettingChanged();
   return true;
 }
+/**
+ * Real time or a simulated world (DEC-108; `mode`, `season`, `weather`): saved, nothing more asked of the provider while it
+ * is simulated, and the page loaded again when what it is given changed. No window changes it yet (a test does).
+ */
+async function changeWorld(patch) {
+  const given = () => JSON.stringify(pageWorld(settingsStore.get()));
+  const before = given();
+  if (!settingsStore.setWorld(patch, Date.now())) return false;
+  if (given() === before) return true; // the season picked in real time is only remembered
+  log(`world: ${isSimulated(settingsStore.get()) ? 'simulated' : 'real time'}`);
+  // The dialog "Use live weather" searches as the player types: a simulated world sends nothing.
+  if (isSimulated(settingsStore.get())) liveWeatherWindow?.close();
+  afterWeatherSettingChanged(); // a reload it asks for, because the clock moved, is the same one as below
+  await applyOptionChange(true);
+  return true;
+}
 function afterWeatherSettingChanged() {
   if (!weatherIsAllowed()) citySearch.forget(); // a search on its way is given up too
   weather.poke(); // asks at once when it was allowed, and gives the world its simulated weather when it was not
@@ -1178,6 +1195,7 @@ if (process.env.DESKTOP2_TEST === '1') {
     setWhenCovered,
     changeSceneOption,
     resetSceneOptions,
+    changeWorld,
     menuTemplate: () => buildMenuTemplate(),
     about: showAbout,
     errorReport: showErrorReport,
@@ -1347,11 +1365,15 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:get', (event) => {
     const id = sceneOf.get(event.sender) ?? chosenScene();
     zoneOfPage = clockZoneFor(id);
+    const world = pageWorld(settingsStore.get());
+    const mayHavePlace = !world && hasPlaceGrant(manifestOf(id)); // a simulated world uses no city
     return {
       sound: readSettings().sound,
       options: sceneOptions.values(id),
       // The saved city, only for a scene that is granted the place; null means the default one.
-      place: hasPlaceGrant(manifestOf(id)) ? (settingsStore.get().place ?? null) : null,
+      place: mayHavePlace ? (settingsStore.get().place ?? null) : null,
+      // The simulated world the player chose (`{season, weather, startedAt}`), or null: real time.
+      world,
       // The city's own time zone while the scene's clock follows it, else null (the computer's clock).
       clockZone: zoneOfPage,
     };

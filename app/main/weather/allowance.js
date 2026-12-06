@@ -1,10 +1,12 @@
 // Whether the player has allowed live weather, and what the tray and the Settings window say about it (v0.3, V8; DEC-107,
 // docs/platform/02 section 5). Pure: the settings go in, a word comes out.
 //
-// There is one answer, "Use live weather" (`consent.weather`): nothing is requested until the player has said yes.
+// There is one answer, "Use live weather" (`consent.weather`): nothing is requested until the player has said yes, and
+// nothing while the player chose a simulated world (DEC-108), whatever the answer was.
 // A development or test run that points the connector at a stub server (`DESKTOP2_WEATHER_URL`) counts as the yes for that run,
 // but not against a no: a test that turns live weather off must see no request.
 
+import { isSimulated } from '../world-choice.js';
 import { placeOf } from './default-place.js';
 
 /**
@@ -14,6 +16,7 @@ import { placeOf } from './default-place.js';
  * @returns {boolean}
  */
 export function weatherAllowed(settings, { stub = false } = {}) {
+  if (isSimulated(settings)) return false;
   const answer = settings?.consent?.weather;
   return answer === true || (stub && answer !== false);
 }
@@ -43,10 +46,12 @@ function placeTime(settings, stub) {
  * What the tray says about the weather of a scene that reads it.
  * @param {{consent?: {weather?: boolean}}|null|undefined} settings
  * @param {{stub?: boolean, live: boolean}} state  `live`: the world shows a table from the provider now
- * @returns {'live'|'waiting'|'simulated'}
- *   live: a table is shown; waiting: allowed, no answer yet (or it failed); simulated: not allowed, the player may ask for it
+ * @returns {'live'|'waiting'|'simulated'|'chosen'}
+ *   live: a table is shown; waiting: allowed, no answer yet (or it failed); simulated: not allowed, the player may ask for it;
+ *   chosen: the player chose a simulated world, so there is nothing to ask for
  */
 export function weatherState(settings, { stub = false, live }) {
+  if (isSimulated(settings)) return 'chosen';
   if (!weatherAllowed(settings, { stub })) return 'simulated';
   return live ? 'live' : 'waiting';
 }
@@ -100,7 +105,7 @@ function timeThere(zone, { ms, computerZone, locale }) {
 export function shownWeather(settings, now) {
   const state = weatherState(settings, now);
   const place = placeOf(settings).name;
-  if (state === 'simulated') return { state, place };
+  if (state === 'simulated' || state === 'chosen') return { state, place };
   const { calendar = null, ms = Date.now(), locale } = now;
   if (calendar) return { state: 'fast', place, calendar };
   const zone = state === 'live' ? clockZone(settings, { stub: now.stub, granted: true }) : null;
@@ -124,6 +129,8 @@ function statusText({ state, calendar, city, there }) {
       return `${calendar.label} is ${calendar.value} in This scene, so it shows simulated weather.`;
     case 'simulated':
       return 'The scene shows simulated weather.';
+    case 'chosen':
+      return 'Time and weather are simulated, so nothing is asked.';
     default:
       return 'The scene selected now does not show the weather, so nothing is asked for it.';
   }
@@ -166,6 +173,7 @@ export function weatherMenuItems(shown, onAsk) {
 }
 
 function trayLine({ state, place, calendar, city, there }) {
+  if (state === 'chosen') return 'Simulated time and weather';
   if (state === 'live') {
     return there ? `Live weather for ${city}, ${there.time} there` : `Live weather for ${place}`;
   }
