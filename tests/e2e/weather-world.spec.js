@@ -56,6 +56,11 @@ const trayLabels = ({ run }) =>
   run.app.evaluate(async () =>
     (await globalThis.__desktop2Test.menuTemplate()).map((item) => item.label).filter(Boolean),
   );
+const dialogs = ({ run }) =>
+  run.app.evaluate(
+    ({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Use live weather').length,
+  );
 const forecasts = (stub) => stub.requests.filter((url) => url.pathname === '/v1/forecast');
 
 test('a chosen world reaches the scene, and real time comes back with the cached table', async () => {
@@ -66,7 +71,11 @@ test('a chosen world reaches the scene, and real time comes back with the cached
       .poll(() => shown(ctx))
       .toMatchObject({ source: 'live', place: 'player', ownClock: false });
 
+    // The dialog "Use live weather" sends what is typed in it, so a simulated world closes one that is open.
+    await ctx.run.app.evaluate(() => void globalThis.__desktop2Test.liveWeather());
+    await expect.poll(() => dialogs(ctx)).toBe(1);
     expect(await change(ctx, { mode: 'simulated', season: 'summer' })).toBe(true);
+    await expect.poll(() => dialogs(ctx)).toBe(0);
     // The default place's summer (north), not the saved city's, on the computer's clock.
     await expect
       .poll(() => shown(ctx))
