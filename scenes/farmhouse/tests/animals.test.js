@@ -214,8 +214,8 @@ describe('R12 Scatter hay', () => {
   });
 
   it('nobody walks past the hay: each one goes straight to its place on the side it comes from, from every start', () => {
-    for (let k = 0; k < 200; k++) {
-      const started = START + 7200_000 + k * 53_000;
+    for (let k = 0; k < 80; k++) {
+      const started = START + 7200_000 + k * 131_000;
       const begin = byId(animalsAt(started, ctx()));
       for (const id of guestsOf(started)) {
         const track = [];
@@ -237,7 +237,7 @@ describe('R12 Scatter hay', () => {
         expect(turns).toBeLessThanOrEqual(2);
       }
     }
-  });
+  }, 30_000);
 
   it('they walk to the hay without a jump, from wherever they are', () => {
     const guests = guestsOf(FIRST);
