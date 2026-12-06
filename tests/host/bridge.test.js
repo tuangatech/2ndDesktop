@@ -54,18 +54,11 @@ const SETTINGS_BRIDGE = [
   'setSceneOption',
 ];
 
-// The dialog "Use live weather" has its own too (preload-live-weather.cjs): search a town, pick one, say yes, close.
-const LIVE_WEATHER_BRIDGE = ['allow', 'chooseCity', 'close', 'getState', 'onState', 'searchCity'];
-
 const root = path.join(import.meta.dirname, '..', '..');
 const preload = fs.readFileSync(path.join(root, 'app', 'main', 'preload.cjs'), 'utf8');
 const reportPreload = fs.readFileSync(path.join(root, 'app', 'main', 'preload-report.cjs'), 'utf8');
 const settingsPreload = fs.readFileSync(
   path.join(root, 'app', 'main', 'preload-settings.cjs'),
-  'utf8',
-);
-const liveWeatherPreload = fs.readFileSync(
-  path.join(root, 'app', 'main', 'preload-live-weather.cjs'),
   'utf8',
 );
 const main = fs.readFileSync(path.join(root, 'app', 'main', 'main.js'), 'utf8');
@@ -88,12 +81,6 @@ describe('the bridge between the page and the main process', () => {
     expect(settingsPreload).not.toMatch(/^ {2}ipcRenderer:/m);
   });
 
-  it('gives the dialog "Use live weather" exactly its calls, under a name of its own', () => {
-    expect(all(liveWeatherPreload, /^ {2}(\w+):/gm).sort()).toEqual(LIVE_WEATHER_BRIDGE);
-    expect(liveWeatherPreload).toContain("exposeInMainWorld('desktop2LiveWeather'");
-    expect(liveWeatherPreload).not.toMatch(/^ {2}ipcRenderer:/m);
-  });
-
   it('never hands the page ipcRenderer, and has no call that names a scene', () => {
     const exposed = preload.slice(preload.indexOf('exposeInMainWorld'));
     expect(exposed).not.toMatch(/^ {2}ipcRenderer:/m);
@@ -104,9 +91,7 @@ describe('the bridge between the page and the main process', () => {
     const channels = /ipcRenderer\.(?:send|invoke)\('([^']+)'/g;
     const fromPage = [
       ...new Set(
-        [preload, reportPreload, settingsPreload, liveWeatherPreload].flatMap((source) =>
-          all(source, channels),
-        ),
+        [preload, reportPreload, settingsPreload].flatMap((source) => all(source, channels)),
       ),
     ];
     const inMain = [...new Set(all(main, /ipcMain\.(?:on|handle)\(\s*'([^']+)'/g))];
