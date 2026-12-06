@@ -36,7 +36,11 @@ function placeOf({ city, region, country, latitude, longitude, zone }) {
   };
 }
 
-/** FreeIPAPI: `cityName`, `regionName`, `countryName`, numbers for the coordinates and a list `timeZones`. */
+/**
+ * FreeIPAPI: `cityName`, `regionName`, `countryName`, numbers for the coordinates and a list `timeZones`. The list is the zones of
+ * the whole country in its documented example (Sydney comes with twelve, the first of them in Antarctica), so a zone is taken from
+ * it only when it holds exactly one: a place without a zone keeps the computer's clock (DEC-105) and never another country's.
+ */
 export function parseFreeIpApi(answer) {
   const body = JSON.parse(answer);
   if (!body || typeof body !== 'object') return null;
@@ -46,7 +50,8 @@ export function parseFreeIpApi(answer) {
     country: body.countryName,
     latitude: body.latitude,
     longitude: body.longitude,
-    zone: Array.isArray(body.timeZones) ? body.timeZones[0] : undefined,
+    zone:
+      Array.isArray(body.timeZones) && body.timeZones.length === 1 ? body.timeZones[0] : undefined,
   });
 }
 

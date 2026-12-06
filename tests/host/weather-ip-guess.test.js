@@ -63,6 +63,41 @@ describe('the answer of FreeIPAPI', () => {
     expect(place).not.toHaveProperty('zone');
   });
 
+  it('takes no time zone from a list of several: the documented example of Sydney lists twelve zones of the country', () => {
+    const country = [
+      'Antarctica/Macquarie',
+      'Australia/Adelaide',
+      'Australia/Brisbane',
+      'Australia/Broken_Hill',
+      'Australia/Darwin',
+      'Australia/Eucla',
+      'Australia/Hobart',
+      'Australia/Lindeman',
+      'Australia/Lord_Howe',
+      'Australia/Melbourne',
+      'Australia/Perth',
+      'Australia/Sydney',
+    ];
+    const place = parseFreeIpApi(
+      freeIpApi({
+        cityName: 'Sydney',
+        regionName: 'New South Wales',
+        countryName: 'Australia',
+        latitude: -33.87,
+        longitude: 151.21,
+        timeZones: country,
+      }),
+    );
+    expect(place).toEqual({
+      name: 'Sydney, New South Wales, Australia',
+      latitude: -33.9,
+      longitude: 151.2,
+    });
+    // An empty list and a list that is not a list give no zone either.
+    expect(parseFreeIpApi(freeIpApi({ timeZones: [] }))).not.toHaveProperty('zone');
+    expect(parseFreeIpApi(freeIpApi({ timeZones: 'Europe/Oslo' }))).not.toHaveProperty('zone');
+  });
+
   it('gives nothing for an answer without a town or a usable place', () => {
     expect(parseFreeIpApi(freeIpApi({ cityName: '' }))).toBeNull();
     expect(parseFreeIpApi(freeIpApi({ cityName: undefined }))).toBeNull();
