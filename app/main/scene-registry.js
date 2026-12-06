@@ -21,8 +21,8 @@ const isPlainText = (value) =>
 /**
  * Checks what the host needs of a bundled scene's `scene.json`. Other keys are allowed and ignored (the manifest grows
  * with the contract); only the fields below are checked.
- * `summary` and `authors` are not required (a development scene may leave them out; a test asks for them of every bundled
- * scene), but when they are there they must have the shape of docs/platform/01 section 8.2.
+ * `summary` and `authors` are not required (a development scene may leave them out; a test asks for them of every scene of the
+ * repository), but when they are there they must have the shape of docs/platform/01 section 8.2.
  * Not checked on purpose, because these scenes are ours and the other rows of that table (apiVersion, minHost,
  * license.assets, reserved ids, thumbnail, budget) are the catalog's checks. For the
  * scene store, also: the exact case of `index.js` as `readdir` returns it (a Mac or Windows disk ignores case, Linux

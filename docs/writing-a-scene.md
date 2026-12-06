@@ -20,7 +20,7 @@ The host reads it without running your code (`platform/01` section 8.2 has the f
 | `name` | plain text, at most 40 characters, no `&` (it goes into the tray menu) |
 | `summary` | one line, at most 100 characters, plain text, no `&` (the store card will show it) |
 | `version`, `schema` | `0.1.0`; and the version of your record's format (`1`) |
-| `authors`, `license` | a list of one to ten names; `{ "code": "MIT" }` |
+| `authors`, `license` | a list of one to ten names of at most 40 characters; `{ "code": "MIT" }` |
 | `fps`, `atlas` | optional: a frame-rate hint from 5 to 30; `null` for a scene drawn in code |
 | `capabilities` | what you ask for (section 4 below) |
 | `options` | your preferences (section 3 below) |

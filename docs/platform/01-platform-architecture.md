@@ -531,10 +531,10 @@ The host reads manifests without loading any scene code (the registry). `schema`
 | --- | --- | --- |
 | `id` | yes | lowercase-dash, 3 to 32 characters, same as the folder name, unique in the catalog, not on the reserved list |
 | `name` | yes | plain text, at most 40 characters, no `&` (a menu label drops it on macOS and turns it into an access key on Windows) |
-| `summary` | yes | one line, at most 100 characters, shown on the store card |
+| `summary` | yes | one line of plain text, at most 100 characters, no `&`, shown on the store card |
 | `version` | yes | semver; a catalog update must be higher than the published one |
 | `apiVersion`, `minHost` | yes | the contract version the scene was written for, and the oldest app that runs it |
-| `authors`, `license` | yes | at least one author; `code` and `assets` licenses from the allowed list (document 3, section 5) |
+| `authors`, `license` | yes | `authors`: a list of one to ten names, each plain text of at most 40 characters; `code` and `assets` licenses from the allowed list (document 3, section 5) |
 | `schema` | yes | version of the scene's record format (`migrate` handles older ones) |
 | `fps` | no | frame-rate hint (section 7.3), 5 to 30; default 30 |
 | `background.tickMs` | no | slow tick while drawing is stopped; default none |
