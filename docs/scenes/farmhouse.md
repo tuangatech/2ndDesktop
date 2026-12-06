@@ -160,7 +160,7 @@ First-user cost: this scene is why `host.time`, `host.place` and `host.data` exi
 
 ## 8. Offline behaviour and privacy
 
-- With no network, no consent, or in a simulated world, the weather is simulated from the seed, the date and the month's climate, and the menu says "Simulated weather". With no city chosen the scene gets an internal place (Atlanta's coordinates, never shown, DEC-110) for the season and the simulated weather, and the weather stays simulated: a yes to live weather needs a city.
+- With no network, no consent, or in a simulated world, the weather is simulated from the seed, the date and the month's climate, and the menu offers "Use live weather..." in place of a weather line (or says "Simulated time and weather" when the player chose a simulated world). With no city chosen the scene gets an internal place (Atlanta's coordinates, never shown, DEC-110) for the season and the simulated weather, and the weather stays simulated: a yes to live weather needs a city.
 - With consent: rounded coordinates (0.1 degree) go to the weather provider once an hour while the farm house is active; nothing else leaves the machine. The request is always for the chosen city's coordinates (a yes needs a city, DEC-110), never the player's own; it is still a request from the player's computer, so the consent applies. The place is a typed city, the most private way.
 - The scene never sees the IP address or the exact place. The provider, like any web server, sees the player's IP address; the consent text says so.
 
