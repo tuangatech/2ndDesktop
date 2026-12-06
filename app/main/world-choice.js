@@ -66,6 +66,44 @@ export function changedWorld(saved, patch, now) {
   return next;
 }
 
+const SEASON_LABELS = {
+  year: 'A year in 12 days',
+  spring: 'Spring',
+  summer: 'Summer',
+  autumn: 'Autumn',
+  winter: 'Winter',
+};
+const WEATHER_LABELS = {
+  auto: 'Changes by itself',
+  clear: 'Clear',
+  partly: 'Partly cloudy',
+  cloudy: 'Cloudy',
+  fog: 'Fog',
+  drizzle: 'Drizzle',
+  rain: 'Rain',
+  snow: 'Snow',
+  storm: 'Storm',
+};
+const labelled = (values, labels) => values.map((value) => ({ value, label: labels[value] }));
+
+/**
+ * What the section "Time and weather" of the Settings window draws: the saved choice and what may be chosen. A year in
+ * 12 days has no weather to pick (`weathers` is empty).
+ * @param {object|undefined} saved  `settings.world`
+ * @param {{shows?: boolean}} [options]  the scene selected now shows the season and the weather
+ */
+export function worldView(saved, { shows = true } = {}) {
+  const { mode, season, weather } = normalizeWorld(saved) ?? NOTHING_CHOSEN;
+  return {
+    mode,
+    season,
+    weather,
+    seasons: labelled(SEASONS, SEASON_LABELS),
+    weathers: season === 'year' ? [] : labelled(weathersOf(season), WEATHER_LABELS),
+    shows,
+  };
+}
+
 /** True when the player chose a simulated world: the city is not used and nothing is asked of the provider. */
 export const isSimulated = (settings) => settings?.world?.mode === 'simulated';
 

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { launch, makeDataDir } from './helpers.js';
 import { startWeatherStub } from './weather-stub.js';
 
-// The city (v0.3, V8b; docs/platform/02 section 11): the box in "Network and place", what it sends, the place that is saved and
+// The city (v0.3, V8b; docs/platform/02 section 11): the box in "Time and weather", what it sends, the place that is saved and
 // told to the scene and the provider, and the yes that a new place takes back. The provider is a stub server; a run without one
 // never turns the weather on, so nothing here reaches the network.
 async function start({ stub = null, settings = {} } = {}) {
@@ -30,10 +30,10 @@ const computerZone = ({ run }) =>
   run.page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
 async function openSection({ run }) {
   const opened = run.app.waitForEvent('window');
-  await run.app.evaluate(() => globalThis.__desktop2Test.settings('network'));
+  await run.app.evaluate(() => globalThis.__desktop2Test.settings('time'));
   const page = await opened;
   await page.waitForLoadState('domcontentloaded');
-  await expect(page.locator('h1')).toHaveText('Network and place');
+  await expect(page.locator('h1')).toHaveText('Time and weather');
   return page;
 }
 const searches = (stub) => stub.requests.filter((url) => url.pathname === '/v1/search');

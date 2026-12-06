@@ -64,14 +64,16 @@ describe('settingsView', () => {
     ]);
     // The consent words: asked while the scene is the selected one (covered too), by the switch only.
     expect(LEAVES[0].when).toMatch(/selected one, also when it is covered or paused/);
-    expect(LEAVES[0].when).toMatch(/only if you turned live weather on \(Network and place\)/);
+    expect(LEAVES[0].when).toMatch(
+      /only if you turned live weather on and chose Real time \(Time and weather\)/,
+    );
     expect(JSON.stringify(LEAVES)).not.toMatch(/Allow|Never/);
     expect(LEAVES[0].when).not.toMatch(/on screen/);
     // The city search (V8b): what is typed is listed, and its data is credited.
     expect(JSON.stringify(settingsView(input).credits)).toMatch(/GeoNames/);
   });
 
-  it('carries the section "Network and place" when it is given, and none when it is not', () => {
+  it('carries the section "Time and weather" when it is given, and none when it is not', () => {
     expect(settingsView(input).network).toBeNull();
     const network = { liveWeather: false, state: 'simulated' };
     expect(settingsView({ ...input, network }).network).toEqual(network);
@@ -176,6 +178,29 @@ describe('checkAnswer', () => {
   });
 });
 
+describe('the controls of the world', () => {
+  it('passes a word for the mode, the season or the weather, and nothing else', () => {
+    const setWorld = vi.fn();
+    expect(applySetting('worldMode', 'simulated', { setWorld })).toBe(true);
+    expect(applySetting('worldSeason', 'winter', { setWorld })).toBe(true);
+    expect(applySetting('worldWeather', 'snow', { setWorld })).toBe(true);
+    expect(setWorld.mock.calls).toEqual([
+      [{ mode: 'simulated' }],
+      [{ season: 'winter' }],
+      [{ weather: 'snow' }],
+    ]);
+    for (const [key, value] of [
+      ['worldMode', true],
+      ['worldSeason', null],
+      ['worldYearStartedAt', '0'],
+      ['world', 'simulated'],
+    ]) {
+      expect(applySetting(key, value, { setWorld })).toBe(false);
+    }
+    expect(setWorld).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe('the section "This scene"', () => {
   const described = describeOptions([
     { id: 'birds', type: 'toggle', label: 'Birds', default: true },
@@ -193,7 +218,7 @@ describe('the section "This scene"', () => {
     expect(SECTIONS.map((section) => section.id)).toEqual([
       'general',
       'scene',
-      'network',
+      'time',
       'updates',
       'about',
     ]);

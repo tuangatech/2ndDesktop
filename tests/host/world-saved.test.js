@@ -10,7 +10,13 @@ import {
   weatherAllowed,
   weatherMenuItems,
 } from '../../app/main/weather/allowance.js';
-import { changedWorld, pageWorld, SEASONS, weathersOf } from '../../app/main/world-choice.js';
+import {
+  changedWorld,
+  pageWorld,
+  SEASONS,
+  weathersOf,
+  worldView,
+} from '../../app/main/world-choice.js';
 import { SEASONS as PAGE_SEASONS } from '../../app/page/world/season.js';
 import { seasonKinds } from '../../app/page/world/weather.js';
 
@@ -74,6 +80,22 @@ describe('changedWorld', () => {
     ]) {
       expect(changedWorld(simulated('summer'), patch, NOW)).toBeNull();
     }
+  });
+});
+
+describe('worldView', () => {
+  it('offers every season, and the weather of a held one only, each with its words', () => {
+    const fresh = worldView(undefined);
+    expect(fresh).toMatchObject({ mode: 'real', season: 'year', weather: 'auto', shows: true });
+    expect(fresh.seasons.map((choice) => choice.value)).toEqual(SEASONS);
+    expect(fresh.weathers).toEqual([]);
+    for (const season of PAGE_SEASONS) {
+      const { weathers } = worldView(simulated(season), { shows: false });
+      expect(weathers.map((choice) => choice.value)).toEqual(weathersOf(season));
+      expect(weathers.every((choice) => choice.label.length > 0)).toBe(true);
+    }
+    expect(fresh.seasons[0].label).toBe('A year in 12 days');
+    expect(structuredClone(fresh)).toEqual(fresh);
   });
 });
 
