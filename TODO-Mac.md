@@ -41,6 +41,31 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+### W-140: the Mac's one look at Time and weather as a whole (steps 4a to 5b, the docs and the old picture; `main` at `291c84a`)
+
+Answers to your `Re steps 4a to 5b` (thank you; both cosmetic points are fixed in PR 182) and to the part you could not look at: the old picture kept while the scene loads again (PR 180, `M-29` part 3), the dark theme, the desktop-mode hand looks and, only if the owner says yes, the real services. Only what Windows cannot show. Each part starts the app with a new, empty data folder; quit the app between parts.
+
+**Setup, once:** `git fetch && git checkout --detach origin/main`, `npm ci`, `npm run build`. Screen unlocked, hands off the keyboard during a full run (M-23).
+
+**Part A: no stub server** (nothing reaches any service). `DESKTOP2_USER_DATA="$(mktemp -d)" npm start`, tray: "Scenes", "Farm house", then "Show on desktop". Never turn "Use live weather" on and type at most two letters in the City box.
+- **A1 Tray:** the farm house has the item "Use live weather..." and no weather line; the Fish Tank has neither.
+- **A2 Tray opens Settings:** "Use live weather..." opens Settings at "Time and weather" in front, with the keyboard and no second small window. Choose the item again with Settings open: the same window comes forward. Escape and Cmd+W close it and the app you came from gets the front back (desktop mode).
+- **A3 Look,** light and **dark** (use the real macOS dark appearance; the emulation did not change the page last time): "Time and weather" fits without a scroll at 100%, the "Live weather" card has **no empty strip** under its status line, the City box shows the placeholder "City", the chosen pill in the dark theme is readable.
+- **A4 Simulated:** choose "Simulated": the line says nothing is sent, you can pick a season (and a weather when a season is held); the farm house follows it. Back to "Real time".
+- **A5 Words:** About ("Help", "About 2ndDesktop") and "Privacy and About": the rows for the IP guess and the letters typed say what is sent; no word about a default place or a dialog.
+
+**Part B: with the stub server** (any name finds the same made-up towns; the IP guess comes from the stub too). First shell, leave it running: `node -e "import('./tests/e2e/weather-stub.js').then(async m => console.log((await m.startWeatherStub()).url))"`. Second shell: `DESKTOP2_USER_DATA="$(mktemp -d)" DESKTOP2_WEATHER_URL=<the address printed> npm start`, farm house, "Show on desktop".
+- **B1 The guess:** Settings, "Time and weather", Real time: the City box holds the guess with the line "Guessed from your IP address...". **Type one letter: the line goes** (new in PR 182). With the box typed in and no town picked, the switch refuses with "Choose your city first...".
+- **B2 The yes keeps the guess:** clear the box, close and open Settings, leave the guess, turn "Use live weather" on: the City card names that town and the status says live weather and the time there; the tray says "Live weather for ..., <time> there".
+- **B3 A far town's clock:** type three letters and choose a town: the scene's time of day is the town's (the status gives the difference from this computer). Does the section stay readable at 100%?
+- **B4 The old picture (PR 180), the main look of this item.** In desktop mode, choose a town (switch on) or tray "Scenes", then the other scene, and watch the desktop: the old picture should **stay** and the new scene fade in over it; it must **not** show the flat page blue (`#14507c`) for about 3 seconds as in `Re W-139`. Say what you saw: no blue, a flash under half a second, or the blue as before. Do it in window mode too (there the title bar of the old picture may sit under the new one for a moment: say if it is ugly). Try once with another app's window covering the desktop: the scene must still change within about a second (a picture can be none there, then the blue is acceptable).
+- **B5 Focus:** after each of these the app does not take the front, and closing Settings gives it back.
+
+**Part C: real services, only if the owner says yes** (the IP address goes to FreeIPAPI, GeoJS as backup, and then Open-Meteo). Quit the app and stop the stub. Start as in part A, farm house, desktop mode.
+- **C1** Settings, "Time and weather": the box holds a guess from your real IP address (do not write the town in your reply): is it near you? Turn the switch on: the tray says "Live weather for ...", for a moment "no answer yet". Quit the app.
+
+**Reply** as `Re W-140`: the commit, then PASS, FAIL or SKIPPED for A1 to C1, with a line on what you saw for each FAIL (and for B4 what the desktop showed). A FAIL is fixed in a PR of its own.
+
 ## Closed
 
 - W-139 (the Mac look at V8 and the new Settings layout): PASS for A1 to C1 on `a468e2b` (`Re W-139`, 2026-12-04); its five findings are in `M-29`.
@@ -180,4 +205,4 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-139 (M ids are the Mac's).
+Highest ids used: W-140 (M ids are the Mac's).
