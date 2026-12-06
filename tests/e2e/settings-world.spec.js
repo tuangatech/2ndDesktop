@@ -78,3 +78,27 @@ test('"Time and weather" switches to a simulated world and back, and fits the wi
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });
+
+test('a simulated world says so when the selected scene does not show the season or the weather', async () => {
+  const world = { mode: 'simulated', season: 'summer', weather: 'auto' };
+  const line = 'The scene selected now does not show the season or the weather.';
+  for (const [activeScene, shown] of [
+    ['fishtank', true],
+    ['farmhouse', false],
+  ]) {
+    const dir = makeDataDir();
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene, world }));
+    const run = await launch({ dataDir: dir });
+    try {
+      const opened = run.app.waitForEvent('window');
+      await run.app.evaluate(() => globalThis.__desktop2Test.settings('time'));
+      const settings = await opened;
+      await settings.waitForLoadState('domcontentloaded');
+      await expect(settings.locator('[data-key="world-season"]')).toHaveValue('summer');
+      await expect(settings.getByText(line)).toHaveCount(shown ? 1 : 0);
+    } finally {
+      await run.close();
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }
+});
