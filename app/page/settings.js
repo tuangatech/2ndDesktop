@@ -450,12 +450,14 @@ function placeRows(view) {
   draw();
   const box = [input];
   if (guessed) {
-    box.push(
-      el('p', {
-        class: 'muted',
-        text: 'Guessed from your IP address. Turn on live weather to use it, or type another city.',
-      }),
-    );
+    // The line is about the guess that fills the box: the first letter typed makes it untrue, so it goes (the box is not drawn
+    // again while typing).
+    const guessLine = el('p', {
+      class: 'muted',
+      text: 'Guessed from your IP address. Turn on live weather to use it, or type another city.',
+    });
+    input.addEventListener('input', () => guessLine.remove());
+    box.push(guessLine);
   }
   box.push(line, found);
   return where.length > 0 ? [where, box] : [box];

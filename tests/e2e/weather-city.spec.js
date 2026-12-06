@@ -87,9 +87,15 @@ test('the guess fills the box, is saved only by the switch, and a city typed ins
     expect(saved(ctx)).not.toHaveProperty('place');
     expect(stub.cookies.every((cookie) => cookie === null)).toBe(true);
 
-    // Typing another name, with no pick, keeps nothing of the guess: the switch refuses.
+    // The empty note under the status line of the "Live weather" card takes no room (the Mac saw a strip of a line there).
+    expect(
+      await page.evaluate(() => document.querySelector('p.status + p.status')?.offsetHeight),
+    ).toBe(0);
+
+    // Typing another name, with no pick, keeps nothing of the guess: the switch refuses, and the line about the guess goes.
     const live = page.locator('[data-key="liveWeather"]');
     await box.fill('Osl');
+    await expect(page.getByText(/Guessed from your IP address/)).toBeHidden();
     await live.click(); // a refused yes puts the switch back, which `check()` would call a failure
     await expect(live).not.toBeChecked();
     await expect(page.getByText(/Choose your city first/)).toBeVisible();
