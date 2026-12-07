@@ -65,6 +65,38 @@ describe('the trees', () => {
     expect(blobs(july).some((e) => e.fill === dogwood.berry)).toBe(false);
   });
 
+  it('lose their last clumps of leaves small and faint, and have every clump full and solid in summer', () => {
+    for (const tree of BACK_TREES) {
+      const at = (leaf) => blobs(backTreePicture(tree, { ...day(OCT), leaf }));
+      const full = at(1);
+      expect(full.every((e) => e.alpha === undefined)).toBe(true);
+      const radii = new Set(full.map((e) => e.rx));
+      // Late autumn: a few clumps are left, and each is smaller than its full size, and see-through.
+      const last = at(0.1);
+      expect(last.length).toBeGreaterThan(0);
+      expect(last.length).toBeLessThan(full.length);
+      for (const e of last) {
+        expect(e.alpha).toBeLessThan(1);
+        expect(e.rx).toBeLessThan(Math.max(...radii));
+      }
+      // Fewer leaves never means more clumps, and none is left at leaf 0.
+      let before = Infinity;
+      for (const leaf of [1, 0.8, 0.5, 0.3, 0.1, 0.04, 0]) {
+        expect(at(leaf).length).toBeLessThanOrEqual(before);
+        before = at(leaf).length;
+      }
+      expect(at(0)).toHaveLength(0);
+    }
+  });
+
+  it('give a flowering tree the same fade for its last clumps', () => {
+    const tree = FRONT_TREES.find((t) => t.id === 'dogwood');
+    const state = { ...floweringAt('dogwood', 295, ATLANTA), blossom: 0, leaf: 0.08 };
+    const leaves = blobs(frontTreePicture(tree, state)).filter((e) => e.fill !== tree.berry);
+    expect(leaves.length).toBeGreaterThan(0);
+    expect(leaves.every((e) => e.alpha < 1)).toBe(true);
+  });
+
   it('have a key that moves in steps of the look, not with every minute', () => {
     const state = (d) => floweringAt('cherry', d, ATLANTA);
     expect(treeKey(state(JUL), 0)).toBe(treeKey(state(JUL + 1), 0));
