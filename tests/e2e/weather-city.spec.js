@@ -220,7 +220,7 @@ test('a simulated world asks no service and searches nothing, and the main proce
   }
 });
 
-test('a typed city is searched once, saved rounded, told to the scene and the provider, and takes the yes back', async () => {
+test('a typed city is searched once, saved rounded, and told to the scene and the provider, and live weather stays on', async () => {
   const stub = await startWeatherStub();
   const ctx = await start({ stub, settings: { consent: { weather: true }, place: ATLANTA } });
   try {
@@ -289,10 +289,11 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
       longitude: 151.2,
       zone: 'Australia/Sydney',
     });
-    expect(saved(ctx)).not.toHaveProperty('consent');
-    await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
-    await expect(page.getByText(/Your yes was for the place before/)).toBeVisible();
-    // The scene is loaded again with the city, and the provider is asked for it (the stub of a test run counts as the yes).
+    // The yes to live weather stays (DEC-115): nothing is asked again, and nothing says so.
+    expect(saved(ctx).consent).toEqual({ weather: true });
+    await expect(page.locator('[data-key="liveWeather"]')).toBeChecked();
+    await expect(page.getByText(/Your yes was for the place before/)).toHaveCount(0);
+    // The scene is loaded again with the city, and the provider is asked for it.
     await expect.poll(async () => (await scenePlace(ctx))?.latitude).toBe(-33.9);
     expect((await scenePlace(ctx)).source).toBe('player');
     await expect.poll(() => forecasts(stub).at(-1).searchParams.get('latitude')).toBe('-33.9');
@@ -310,17 +311,13 @@ test('a typed city is searched once, saved rounded, told to the scene and the pr
       ),
     ).toBeVisible();
 
-    // The scene's clock is the city's own while live weather is on (the stub counts as the yes).
+    // The scene's clock is the city's own while live weather is on.
     await expect.poll(() => sceneZone(ctx)).toBe('Australia/Sydney');
 
-    // The note goes with the new yes, and does not come back when the player turns the weather off by hand.
-    const note = page.getByText(/Your yes was for the place before/);
-    await page.locator('[data-key="liveWeather"]').check();
-    await expect(note).toHaveCount(0);
+    // Turned off by hand, the switch stays off through another city.
     await page.locator('[data-key="liveWeather"]').uncheck();
     await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
     await expect.poll(() => saved(ctx).consent?.weather).toBe(false);
-    await expect(note).toHaveCount(0);
     // There is no way back to a default place: the city stays until another is chosen.
     await expect(page.locator('[data-key="city-default"]')).toHaveCount(0);
     await expect(page.getByText(/default/i)).toHaveCount(0);

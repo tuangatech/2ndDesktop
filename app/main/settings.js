@@ -7,7 +7,7 @@ import { normalizeWindowBounds } from './placement.js';
 import { isSceneId } from './scene-id.js';
 import { OPTION_ID_PATTERN } from './scene-options.js';
 import { readJson, writeJsonAtomic } from './store.js';
-import { normalizePlace, placeOf } from './weather/default-place.js';
+import { normalizePlace } from './weather/default-place.js';
 import { changedWorld, normalizeWorld } from './world-choice.js';
 
 // The settings that are one of a few known words: the display mode and the desktop attempt, and
@@ -163,21 +163,17 @@ export function createSettingsStore({ file }) {
       return save({ ...current, consent: { ...current.consent, weather: value } });
     },
     /**
-     * The city the player chose, or null for the default place. A yes to "Use live weather" covers one place: when the
-     * coordinates change it is withdrawn in the same write, so the new place is never sent on the old yes. A no stays.
-     * Returns false for anything that is not a place, or when the file cannot be written.
+     * The city the player chose, or null for the default place. The answer to "Use live weather" is kept: with the switch on,
+     * the connector asks for the new place (DEC-115). Returns false for anything that is not a place, or when the file cannot
+     * be written.
      */
     setPlace(raw) {
       const place = raw === null ? null : normalizePlace(raw);
       if (raw !== null && !place) return false;
       const current = cache ?? load();
-      const before = placeOf(current);
-      const after = placeOf({ place });
       const next = { ...current };
       if (place) next.place = place;
       else delete next.place;
-      const moved = before.latitude !== after.latitude || before.longitude !== after.longitude;
-      if (moved && next.consent?.weather === true) delete next.consent;
       return save(next);
     },
     /**
