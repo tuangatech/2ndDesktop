@@ -19,14 +19,12 @@ let state = null;
 let section = params.get('section') || 'general';
 // What the last "Check now" and "Copy diagnostics" said; shown in their section until the window closes.
 const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' };
-// The city box: what is typed (and whether anything was), what was found, the guess of the main process (from the IP address),
-// and whether the last choice took the yes to live weather back.
+// The city box: what is typed (and whether anything was), what was found, and the guess of the main process (from the IP address).
 const city = {
   query: '',
   results: [],
   resultsFor: '',
   line: '',
-  askAgain: false,
   touched: false,
   guess: '',
   guessAsked: false,
@@ -398,17 +396,6 @@ function placeRows(view) {
       ),
     );
   }
-  // The note is about the choice just made: once live weather is on again it is done with, also if it is turned off later.
-  if (view.liveWeather) city.askAgain = false;
-  if (city.askAgain) {
-    where.push(
-      el('p', {
-        class: 'status',
-        role: 'status',
-        text: 'Your yes was for the place before. Turn on “Use live weather” again to send the new one.',
-      }),
-    );
-  }
   askGuess(view);
   const guessed = !view.placeSaved && Boolean(city.guess) && !city.touched;
   const input = el('input', {
@@ -541,10 +528,8 @@ function dropSearch() {
 }
 
 async function changePlace(ask) {
-  const hadYes = state.network.liveWeather;
   state = await ask();
   dropSearch();
-  city.askAgain = hadYes && !state.network.liveWeather;
   render();
 }
 
@@ -694,8 +679,6 @@ api.onSection((id) => {
 });
 api.onState((next) => {
   state = next;
-  // A yes given outside this section (the tray item opens it here, but a change can come from anywhere) ends the note about the old one.
-  if (next.network?.liveWeather) city.askAgain = false;
   // Do not draw over a text box that is being typed in: the typing would be lost.
   if (document.activeElement?.dataset?.typing) return;
   render();

@@ -306,20 +306,19 @@ describe('the saved place', () => {
     }
   });
 
-  it('takes the yes to live weather back when the coordinates change, in the same write; a no stays', () => {
+  it('keeps the answer to live weather when the place changes (DEC-115): a yes stays a yes, a no stays a no', () => {
     const { file, saved } = store({ consent: { weather: true } });
     const settings = createSettingsStore({ file });
     expect(settings.setPlace(OSLO)).toBe(true);
     expect(saved().place.latitude).toBe(59.9);
-    expect(saved()).not.toHaveProperty('consent');
+    expect(saved().consent).toEqual({ weather: true });
 
-    settings.setWeatherConsent(true);
     expect(settings.setPlace({ ...OSLO, name: 'Oslo sentrum' })).toBe(true); // the same coordinates
     expect(saved().consent).toEqual({ weather: true });
 
-    expect(settings.setPlace(null)).toBe(true); // back to the default place: another place again
+    expect(settings.setPlace(null)).toBe(true); // back to the default place
     expect(saved()).not.toHaveProperty('place');
-    expect(saved()).not.toHaveProperty('consent');
+    expect(saved().consent).toEqual({ weather: true });
 
     settings.setWeatherConsent(false);
     settings.setPlace(OSLO);

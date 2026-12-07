@@ -103,6 +103,26 @@ export const treeKey = (state, snowCover) =>
     .join('.');
 
 const wood = (c, snowCover) => snowy(c, snowCover * 0.5);
+
+/** How far, in `leaf`, a clump of leaves shrinks and fades before it is gone (or after it comes), so the last ones do not stand as balls. */
+const FADE = 0.12;
+const SMALLEST = 0.4;
+/**
+ * How much of a clump is there, 0 (none) to 1 (full): a clump whose `order` the leaf has just passed is small and faint, and it
+ * grows to full and solid as the leaf goes on. The threshold is stretched by FADE, so every clump is full at leaf 1 (summer).
+ */
+export const clumpAt = (order, leaf) =>
+  Math.min(1, Math.max(0, (leaf * (1 + FADE) - order) / FADE));
+/** The ellipse of a clump of leaves at `k` of its presence (clumpAt): smaller and fainter below 1. */
+const clump = (x, y, rx, ry, fill, k) =>
+  ellipse(
+    x,
+    y,
+    rx * (SMALLEST + (1 - SMALLEST) * k),
+    ry * (SMALLEST + (1 - SMALLEST) * k),
+    fill,
+    k < 1 ? { alpha: n(k) } : {},
+  );
 const ellipse = (x, y, rx, ry, fill, extra = {}) => ({
   t: 'ellipse',
   x: n(x),
@@ -200,12 +220,12 @@ export function backTreePicture(tree, season, snowCover = 0, seed = 7) {
   blobs.sort((p, q) => q.by - p.by);
   const full = { ...season, leaf: 1 };
   for (const b of blobs) {
-    if (b.order >= season.leaf) continue; // this blob has no leaves yet (or no more)
+    const k = clumpAt(b.order, season.leaf);
+    if (k <= 0) continue; // this blob has no leaves yet (or no more)
     const c = snowy(crownColour(full, b.tone, b.jitter), snowCover * 0.6);
     const tone = b.up > 0 ? lighter(c, 0.18 * b.up) : darker(c, 0.22 * -b.up);
-    ops.push(ellipse(b.bx, b.by, b.r, b.r, tone));
+    ops.push(clump(b.bx, b.by, b.r, b.r, tone, k));
   }
-  // A few leaves hang on the bare branches in late autumn, and drop.
   return makePicture(frame(x, base, sc), ops);
 }
 
@@ -272,7 +292,8 @@ export function frontTreePicture(tree, state, snowCover = 0, seed = 8) {
   const presence = Math.max(state.leaf, state.blossom);
   const bloom = state.blossom * (1 - state.leaf * 0.6);
   for (const b of blobs) {
-    if (b.order >= presence) continue;
+    const k = clumpAt(b.order, presence);
+    if (k <= 0) continue;
     let c;
     if (b.mixBlossom < bloom) {
       c = tree.blossom[b.pickLeaf];
@@ -281,7 +302,7 @@ export function frontTreePicture(tree, state, snowCover = 0, seed = 8) {
     }
     c = snowy(c, snowCover * 0.6);
     const tone = b.up > 0 ? lighter(c, 0.16 * b.up) : darker(c, 0.2 * -b.up);
-    ops.push(ellipse(b.bx, b.by, b.rx, b.ry, tone));
+    ops.push(clump(b.bx, b.by, b.rx, b.ry, tone, k));
   }
   // Berries (dogwood) and fruit (peach) on the crown.
   const dots = tree.berry
