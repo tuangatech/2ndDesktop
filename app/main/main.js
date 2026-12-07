@@ -862,8 +862,8 @@ const cityLookupAllowed = () =>
 const citySearch = createCitySearch({ fetch: providerFetch, allowed: cityLookupAllowed, log });
 const ipGuess = createIpGuess({ fetch: providerFetch, allowed: cityLookupAllowed, log });
 /**
- * The city the player chose (null: the default place). The store takes a yes to live weather back when the place moves. The
- * connector looks again, and a scene that is told the place is loaded again, so everything it worked out starts from the new one.
+ * The city the player chose (null: the default place). A yes to live weather stays (DEC-115). The connector looks again,
+ * and a scene that is told the place is loaded again, so everything it worked out starts from the new one.
  */
 function choosePlace(place) {
   const before = placeOf(settingsStore.get());
