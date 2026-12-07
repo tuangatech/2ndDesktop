@@ -124,8 +124,12 @@ test('the sections: Updates checks now, Privacy and About lists what leaves and 
 
     await page.getByRole('button', { name: 'Privacy and About' }).click();
     await expect(page.locator('h1')).toHaveText('Privacy and About');
-    await expect(page.locator('tbody tr')).toHaveCount(5);
+    // A short list (DEC-116): the place for the weather and the guess of the city; the rest is in PRIVACY.md.
+    await expect(page.locator('tbody tr')).toHaveCount(2);
     await expect(page.locator('body')).toContainText('no telemetry');
+    await expect(page.locator('table')).not.toContainText(
+      /error report|version number|letters you type/i,
+    );
     await page.getByRole('button', { name: 'Copy diagnostics' }).click();
     await expect(page.getByRole('status')).toHaveText('Copied to the clipboard.');
     expect(await run.app.evaluate(({ clipboard }) => clipboard.readText())).toContain('2ndDesktop');
