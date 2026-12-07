@@ -52,7 +52,7 @@ Before a full run, say so to the owner (a stray key or a click on a macOS dialog
 - Node 24, Electron pinned exactly, `contextIsolation` on, `nodeIntegration` off, sandbox on. The main process is the security boundary; a scene is never trusted (`docs/platform/02`).
 - A scene never reads the clock (`host.clock`; ESLint enforces it) and never uses `Math.random` where a test needs the same result (`host.seed`).
 - Pause everything when the desktop is covered or hidden (setting "When the desktop is covered", default "Always pause"); 30 fps cap in desktop mode; memory 280 MB Windows (DEC-73), 375 MB macOS (DEC-63).
-- Desktop mode takes no clicks and shows no HTML: every one-shot action also lives in the tray menu; a preference may live only in the Settings window, which the tray opens (DEC-89).
+- Desktop mode takes no clicks and shows no HTML (one exception: the text label of a place just chosen, for a minute, DEC-114): every one-shot action also lives in the tray menu; a preference may live only in the Settings window, which the tray opens (DEC-89).
 - Cross-platform: LF, `path.join`/`app.getPath`, no shell-only commands in npm scripts, lowercase-dash asset names.
 - All art and sound are original (SVG drawn here, synthesized audio); fonts OFL. No downloaded assets.
 - A feature is not built before its version starts (`docs/platform/03`, 6.1). Nothing after 0.3 is backlog.

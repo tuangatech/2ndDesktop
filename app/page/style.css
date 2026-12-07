@@ -82,6 +82,38 @@ html[data-mode='desktop'] #hud {
   display: none;
 }
 
+/* The label of a place just chosen (placeLabel.js, DEC-114): a line of text in both modes, for a minute. It takes no clicks. */
+#place-label {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 5;
+  max-width: 60vw;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 24, 30, 0.62);
+  color: #f4fbff;
+  font:
+    500 14px/1.3 system-ui,
+    'Segoe UI',
+    sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#place-label.shown {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #place-label {
+    transition: none;
+  }
+}
+
 /* The dev kit (devKit.js): window mode with DESKTOP2_DEV=1 only, a tool and not part of the product. */
 #devkit {
   position: fixed;
