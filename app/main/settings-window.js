@@ -22,39 +22,26 @@ export const SECTIONS = Object.freeze([
 ]);
 
 /**
- * What leaves the computer in this build, in the words of the player (the table of docs/platform/02 section 11 and
- * PRIVACY.md; a row is added with the version that makes the request, so the list never promises what is not there).
+ * What leaves the computer in this build that the player may not expect, in a few plain words (DEC-116). It is short on purpose:
+ * the whole list, with the typed letters of the city box, the daily check for a new version and an error report (which the
+ * player sends by hand), is in PRIVACY.md and docs/platform/02 section 11. A row is added with the version that makes a
+ * request of this kind, so the list never promises what is not there.
  */
 export const LEAVES = Object.freeze([
   {
-    what: 'Your place, rounded to about 11 km, to ask for the weather',
-    to: 'the weather provider (Open-Meteo)',
-    when: 'once an hour while the computer is awake and a scene that shows the weather is the selected one, also when it is covered or paused; only if you turned live weather on and chose Real time (Time and weather). It also sees your IP address',
+    what: 'Your place, rounded to about 11 km',
+    to: 'Open-Meteo, the weather service',
+    when: 'about once an hour, while “Use live weather” is on',
   },
   {
-    what: 'The letters you type in the city box',
-    to: 'the weather provider’s city search (Open-Meteo)',
-    when: 'while you type in the city box of Time and weather, also before you turn live weather on; not while Simulated is chosen',
-  },
-  {
-    what: 'A request that guesses your city from your IP address (nothing else is sent: the services only see the address)',
-    to: 'a free lookup service (FreeIPAPI, or GeoJS when the first does not answer)',
-    when: 'once, when you open Time and weather in Real time, have not chosen a city and the selected scene shows the weather; the guess is only a suggestion and is kept only when you turn live weather on; not while Simulated is chosen',
-  },
-  {
-    what: 'A request for the newest version number',
-    to: 'this project’s download page (GitHub Pages)',
-    when: 'once a day and on “Check now”; “Tell me about updates” turns the daily one off. Only the version number is read',
-  },
-  {
-    what: 'An error report',
-    to: 'GitHub (a public issue) or the project’s mailbox',
-    when: 'only when you press a button in “Send error report...” and then send it yourself; the window shows the text first',
+    what: 'A guess of your city from your IP address',
+    to: 'FreeIPAPI, or GeoJS',
+    when: 'once, when you open “Time and weather” and no city is chosen yet',
   },
 ]);
 
 export const LEAVES_NOTE =
-  'Nothing else: no account, no telemetry, no analytics, no crash upload. Every server you reach sees your IP address, like any web server.';
+  'No account, no telemetry, no analytics. Like any website, these services see your IP address.';
 
 /** Credits of what is in this build (an entry is added with the version that uses the thing). */
 export const CREDITS = Object.freeze([

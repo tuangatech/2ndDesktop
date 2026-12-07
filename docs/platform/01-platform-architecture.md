@@ -750,7 +750,7 @@ Not settings, but in the same window: the scenes list (installed, get more, remo
 | **Updates** | "Tell me about updates", the version, Check now | v0.3 |
 | **Scenes** | The installed scenes: version, author, licence, memory budget, the permissions the player has given (**Revoke**), **Reset this scene's data**, **Remove** (never a bundled scene). From v0.5: the **Developer mode** switch with its plain warning and "Load a scene folder...". From v1.2: scene updates and the store | the list v0.3 (the two bundled scenes), Developer mode v0.5, the store v1.2 |
 | **Data sources** | The list the player builds (document 2, section 6) | P3, not scheduled |
-| **Privacy and About** | What leaves the machine (the table in document 2, section 11), the credits (Open-Meteo, fonts), Copy diagnostics, Send error report... | v0.3 |
+| **Privacy and About** | What leaves the machine, in a few plain words (two rows, DEC-116; the whole list is in `PRIVACY.md` and document 2, section 11), the credits (Open-Meteo, fonts), Copy diagnostics, Send error report... | v0.3 |
 
 **For scenes that are not ours.** A scene never draws its own settings and never sees these pages. It declares `options` (types: toggle, choice, number, text; 11.2) and the host draws them, so a downloaded or loaded scene gets its page for free, in the same look, and hears `onOption`. Its permissions are shown in words, from the manifest, in the Scenes section.
 

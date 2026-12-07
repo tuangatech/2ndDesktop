@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { describeOptions } from '../../app/main/scene-options.js';
 import {
   LEAVES,
+  LEAVES_NOTE,
   SECTIONS,
   TOGGLES,
   applySetting,
@@ -66,24 +67,20 @@ describe('settingsView', () => {
     expect(view.alwaysOnTop).toBe(false);
   });
 
-  it('lists what leaves the computer in this build: the weather (rounded place, if allowed), the version, an error report', () => {
+  it('lists in a few words what leaves the computer without the player asking: the rounded place, the guess of the city (DEC-116)', () => {
     expect(LEAVES.map((row) => row.what)).toEqual([
-      'Your place, rounded to about 11 km, to ask for the weather',
-      'The letters you type in the city box',
-      'A request that guesses your city from your IP address (nothing else is sent: the services only see the address)',
-      'A request for the newest version number',
-      'An error report',
+      'Your place, rounded to about 11 km',
+      'A guess of your city from your IP address',
     ]);
-    // The consent words: asked while the scene is the selected one (covered too), by the switch only.
-    expect(LEAVES[0].when).toMatch(/selected one, also when it is covered or paused/);
-    expect(LEAVES[0].when).toMatch(
-      /only if you turned live weather on and chose Real time \(Time and weather\)/,
-    );
+    expect(LEAVES[0].when).toMatch(/while “Use live weather” is on/);
+    expect(LEAVES[1].to).toMatch(/FreeIPAPI.*GeoJS/);
     expect(JSON.stringify(LEAVES)).not.toMatch(/Allow|Never/);
-    expect(LEAVES[0].when).not.toMatch(/on screen/);
-    // The guess of the city (DEC-110) is listed with its two services; the city search (V8b): what is typed is listed, its data credited.
-    expect(LEAVES[2].to).toMatch(/FreeIPAPI.*GeoJS/);
-    expect(LEAVES[2].when).toMatch(/only a suggestion/);
+    // Short: each cell fits a line or two.
+    for (const row of LEAVES) {
+      for (const cell of Object.values(row)) expect(cell.length).toBeLessThanOrEqual(70);
+    }
+    expect(LEAVES_NOTE.length).toBeLessThanOrEqual(100);
+    // The city search credits GeoNames (the typed letters are in PRIVACY.md).
     expect(JSON.stringify(settingsView(input).credits)).toMatch(/GeoNames/);
   });
 
