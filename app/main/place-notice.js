@@ -32,10 +32,12 @@ export function rowAt(rows, ms) {
     const span = next ? next.ms - row.ms : 0;
     if (!next && ms - row.ms >= 3_600_000) return null;
     const along = span > 0 ? Math.min(1, (ms - row.ms) / span) : 0;
+    // An hour may have no temperature (null in the table): then none is given, never one worked out from a null.
+    const here = Number.isFinite(row.tempC) ? row.tempC : null;
     const tempC =
-      next && Number.isFinite(next.tempC)
-        ? row.tempC + (next.tempC - row.tempC) * along
-        : row.tempC;
+      here !== null && next && Number.isFinite(next.tempC)
+        ? here + (next.tempC - here) * along
+        : here;
     return { kind: row.kind, tempC };
   }
   return null;
@@ -94,7 +96,10 @@ export function createPlaceNotice({ ttlMs = NOTICE_MS, now = Date.now } = {}) {
       return null;
     }
     const row = live ? rowAt(rows, now()) : null;
-    const weather = row ? `${kindWords(row.kind)}, ${formatTemperature(row.tempC, locale)}` : '';
+    // The pieces that exist, so that a missing kind or temperature leaves no dangling ", ".
+    const weather = row
+      ? [kindWords(row.kind), formatTemperature(row.tempC, locale)].filter(Boolean).join(', ')
+      : '';
     return {
       text: weather ? `${state.head} · ${weather}` : state.head,
       until: state.since + ttlMs,

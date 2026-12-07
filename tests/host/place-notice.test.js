@@ -80,6 +80,27 @@ describe('the words of the label', () => {
     );
   });
 
+  it('never invents a temperature or leaves a dangling comma when an hour has none (null in the table)', () => {
+    const words = (rows) => {
+      const notice = createPlaceNotice({ now: clock().now });
+      notice.show(withPlace(london), US);
+      return notice.get(withPlace(london), { rows, live: true, ...US })?.text;
+    };
+    // No temperature now: the kind alone, even when the next hour has one.
+    expect(words([hour(T0 - HOUR, 'clear', null), hour(T0 + HOUR, 'clear', 5)])).toBe(
+      'London 11:02 PM · Clear',
+    );
+    expect(words([hour(T0, 'clear', null)])).toBe('London 11:02 PM · Clear');
+    // No temperature in the next hour: this hour's own.
+    expect(words([hour(T0, 'clear', 5), hour(T0 + HOUR, 'clear', null)])).toBe(
+      'London 11:02 PM · Clear, 41 °F',
+    );
+    // No kind: the temperature alone.
+    expect(words([hour(T0, undefined, 5)])).toBe('London 11:02 PM · 41 °F');
+    // Neither: no weather part at all.
+    expect(words([hour(T0, undefined, null)])).toBe('London 11:02 PM');
+  });
+
   it('adds no weather while the table is not live, or does not reach the moment', () => {
     const notice = createPlaceNotice({ now: clock().now });
     notice.show(withPlace(london), US);
@@ -163,6 +184,17 @@ describe('rowAt and kindWords', () => {
     expect(rowAt(rows, 0)).toEqual({ kind: 'clear', tempC: 10 });
     expect(rowAt(rows, HOUR / 2)).toEqual({ kind: 'clear', tempC: 15 });
     expect(rowAt(rows, HOUR)).toEqual({ kind: 'rain', tempC: 20 });
+  });
+
+  it('gives no temperature for an hour without one, and works none out from it', () => {
+    expect(rowAt([hour(0, 'clear', null), hour(HOUR, 'clear', 20)], HOUR / 2)).toEqual({
+      kind: 'clear',
+      tempC: null,
+    });
+    expect(rowAt([hour(0, 'clear', 10), hour(HOUR, 'clear', null)], HOUR / 2)).toEqual({
+      kind: 'clear',
+      tempC: 10,
+    });
   });
 
   it('is null before the table, after its last hour, or for no table', () => {
