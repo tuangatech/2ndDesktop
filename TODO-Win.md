@@ -101,7 +101,7 @@ Findings (none blocks anything; all are in M-29): (1) the chosen pill in the dar
 - **Cosmetic, both optional:** (1) after a different city is typed, the "Guessed from your IP address. Turn on live weather to use it, or type another city." line stays under the box although the box no longer holds the guess; hide it once the text differs. (2) The "Live weather" card has an empty strip, about one line tall, below its status line.
 - **Not looked at:** the dark theme (the dark emulation did not change the page, so both pictures are light), the real Open-Meteo, FreeIPAPI and GeoJS, and the desktop-mode hand looks (the front after a tray click); `W-140` is the place for them once step 6 is merged.
 
-### Re W-140 (`main` at `969e4ad`, built app, Mac, 2026-12-06): PASS for A1 to B6, no FAIL; C1 not run (waits for the owner's yes); three notes
+### Re W-140 (`main` at `969e4ad`, built app, Mac, 2026-12-06; C1 on `9d439c1`, 2026-12-07): PASS for A1 to C1, no FAIL; three notes
 
 - **Automated, real focus:** `npm test` 104 files and 1268 tests; ten e2e specs (the nine of the last look plus `switch`) 65 tests passed in 1.7 minutes.
 - **A1 PASS** (script): the farm house tray has "Use live weather..."; note: it also has a weather line, "Winter, clear, 15 °C (simulated weather)", so "no weather line" in A1 must mean no "Live weather for ..." line (please correct the wording if that is not what you meant). The Fish Tank's tray was not read.
@@ -109,7 +109,7 @@ Findings (none blocks anything; all are in M-29): (1) the chosen pill in the dar
 - **B1 PASS** (script): the guess fills the box with its line, one letter removes the line, the switch refuses with "Choose your city first...". **B2 PASS** (script): the yes with the guess left in saves "Bergen, Westcoast, Testland" with its rounded coordinates and zone; the status says live weather and the time there; the tray line is "Live weather for Bergen, 12:26 AM there" (the weather line above it says "(live weather)").
 - **B3, B4, B5 PASS** (owner, by hand, desktop and window mode, with and without another window covering the desktop): the far town's clock, **no blue seen on a scene reload** and the front is not taken. One script note for B4 (window mode only, `capturePage` every 20 ms over six switches): in four of the six there was **one sample, about 150 ms after the click, in which 93 % of the window was the flat `#14507c`**, then none; the owner saw nothing by eye. Not a FAIL; it says the old picture is put on a moment after the new page's first paint.
 - **B6 PASS** (script, with a stub): Down goes to the first town and stops at the last; Up from the first goes back to the box with its text; Escape on a town goes back to the box and the window stays (the test with a real Escape also passes); Enter in the box chooses the first town. Not tried by hand, and "Enter right after one more letter does nothing" only by the spec.
-- **C1: not run.** It needs the owner's yes (the IP address goes to the real services).
+- **C1 PASS** (owner, by hand, real FreeIPAPI, GeoJS and Open-Meteo, on `9d439c1`, desktop mode, an empty data folder): the box held a guess from the real IP address and the owner says the town is near; the yes was taken and the tray named the live weather. The town is not written here.
 
 ## Requests
 
