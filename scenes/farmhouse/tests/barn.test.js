@@ -4,6 +4,7 @@ import { animalsAt, HERD } from '../game/animals.js';
 import {
   BARN,
   ORDER,
+  barnDoorX,
   hayAllowed,
   progressOf,
   shelterAt,
@@ -201,5 +202,14 @@ describe('R13 the animals and the barn', () => {
     expect(calm.every((a) => a.alpha === 1 && a.inside === 0)).toBe(true);
     expect(night.every((a) => a.pose === 'stand' && a.alpha === 1)).toBe(true);
     expect(previewWeather('storm', 10).wind).toBeGreaterThan(0.8);
+  });
+});
+
+describe('the size of the barn', () => {
+  it('is drawn a bit bigger than its picture (1.25 times), and the animals go in at the door as it is drawn', () => {
+    expect(BARN.scale).toBe(1.25);
+    // The door's centre is the picture's doorX times the scale from the barn's left edge.
+    expect(barnDoorX(30)).toBe(30 + BARN.doorX * 1.25);
+    expect(barnDoorX(0)).toBeGreaterThan(BARN.doorX);
   });
 });

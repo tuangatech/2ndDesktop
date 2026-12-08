@@ -11,6 +11,12 @@ import { clamp01, smooth } from './hash.js';
 export const BARN = Object.freeze({
   width: 250,
   height: 196,
+  /**
+   * How much bigger the barn is drawn than its own picture (the owner, 2026-12-07: it stands in the field, nearer to us than
+   * the house, so it is a bit bigger). Everything in the barn's own space (the picture, the door, the lantern, the roof) is
+   * multiplied by this when the scene places it.
+   */
+  scale: 1.25,
   /** The gap between the left edge of the screen and the barn. */
   inset: 30,
   /** The depth of its base in the field (0 is the fence line): the back of the field. */
@@ -20,6 +26,9 @@ export const BARN = Object.freeze({
   /** Where an animal stands to go in: a little in front of the door. */
   doorDepth: 0.1,
 });
+
+/** Where the centre of the animals' door is along the field, for a barn whose left edge is at `left` (design units). */
+export const barnDoorX = (left) => left + BARN.doorX * BARN.scale;
 
 /**
  * Who goes in first: the sheep, then the cows, the horses last (and the horses come out first in the morning). A share

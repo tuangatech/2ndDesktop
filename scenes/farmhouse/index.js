@@ -4,7 +4,7 @@
 // Everything the scene shows is a function of the clock (R1), computed by the pure rules in `game/`.
 import { Container, Graphics } from 'pixi.js';
 import { canScatter, HAY, hayWeight, HERD } from './game/animals.js';
-import { BARN } from './game/barn.js';
+import { BARN, barnDoorX } from './game/barn.js';
 import { motionAt, slowAt } from './game/view.js';
 import { DESIGN, coverFit, toDesign, visibleDesign } from './layout.js';
 import { seen, startState } from './state.js';
@@ -114,7 +114,7 @@ export default async function create(host) {
   // animals go in. The screen's shape moves it, so it is placed on a resize, and the animals' door follows.
   let edgeLeft = visibleDesign(1, 1).left;
   const barnLeft = () => edgeLeft + BARN.inset;
-  const barnDoor = () => [(barnLeft() + BARN.doorX) / DESIGN.width, BARN.doorDepth];
+  const barnDoor = () => [barnDoorX(barnLeft()) / DESIGN.width, BARN.doorDepth];
   /** The part of the field's width the animals keep out of: the strip of desktop icons (rule R6), in design shares. */
   const bounds = () => {
     // The animals keep to the part of the field that is on the screen (about an animal's length in from each side), and out of the
@@ -241,8 +241,10 @@ export default async function create(host) {
   // The barn: its picture (in `barnBox`, under the animals) and, over the grade, the warm glow of its open door and its
   // lantern at night, with the light of the house's door lamp (rule R3: it stays on all night).
   const barnBox = new Container();
+  barnBox.scale.set(BARN.scale);
   layers.animals.addChild(barnBox);
   const barnGlow = new Container();
+  barnGlow.scale.set(BARN.scale);
   barnGlow.visible = false;
   {
     const g = new Graphics();
@@ -274,7 +276,7 @@ export default async function create(host) {
     const y = fieldY(BARN.depth);
     barnBox.position.set(barnLeft(), y);
     barnGlow.position.set(barnLeft(), y);
-    extras.placeBarn(barnLeft(), y);
+    extras.placeBarn(barnLeft(), y, BARN.scale);
   }
 
   // The animals: one texture for each coat (five for seven animals), one box for each animal (placed, mirrored and scaled
