@@ -4,8 +4,8 @@
 // the same as the page's.
 
 export const MODES = Object.freeze(['real', 'simulated']);
-/** 'year' is a year in 12 days; the others are one season held. */
-export const SEASONS = Object.freeze(['year', 'spring', 'summer', 'autumn', 'winter']);
+/** 'year' is a year in 12 days, 'yearday' a year in a day (DEC-119); the others are one season held. */
+export const SEASONS = Object.freeze(['year', 'yearday', 'spring', 'summer', 'autumn', 'winter']);
 const KINDS = ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm'];
 
 /**
@@ -14,11 +14,14 @@ const KINDS = ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 's
  * @returns {string[]}
  */
 export function weathersOf(season) {
-  if (season === 'year') return ['auto'];
+  if (isQuickYear(season)) return ['auto'];
   const fits = (kind) => (season === 'winter' ? kind !== 'storm' : kind !== 'snow');
   return ['auto', ...KINDS.filter(fits)];
 }
 
+/** A year that runs by itself (no season held): in 12 days or in a day. Its weather is always simulated. */
+const isQuickYear = (season) => season === 'year' || season === 'yearday';
+/** The year in 12 days is the one that starts at the moment it comes on (a year in a day starts at each midnight). */
 const quickYear = (world) => world.mode === 'simulated' && world.season === 'year';
 
 /**
@@ -68,6 +71,7 @@ export function changedWorld(saved, patch, now) {
 
 const SEASON_LABELS = {
   year: 'A year in 12 days',
+  yearday: 'A year in a day',
   spring: 'Spring',
   summer: 'Summer',
   autumn: 'Autumn',
@@ -88,7 +92,7 @@ const labelled = (values, labels) => values.map((value) => ({ value, label: labe
 
 /**
  * What the section "Time and weather" of the Settings window draws: the saved choice and what may be chosen. A year in
- * 12 days has no weather to pick (`weathers` is empty).
+ * 12 days and a year in a day have no weather to pick (`weathers` is empty).
  * @param {object|undefined} saved  `settings.world`
  * @param {{shows?: boolean}} [options]  the scene selected now shows the season and the weather
  */
@@ -99,7 +103,7 @@ export function worldView(saved, { shows = true } = {}) {
     season,
     weather,
     seasons: labelled(SEASONS, SEASON_LABELS),
-    weathers: season === 'year' ? [] : labelled(weathersOf(season), WEATHER_LABELS),
+    weathers: isQuickYear(season) ? [] : labelled(weathersOf(season), WEATHER_LABELS),
     shows,
   };
 }
