@@ -103,6 +103,7 @@ export function createExtrasView({ layers, barnBox, fieldY }) {
         minuteOfDay: parts.minuteOfDay,
         nightness: slow.nightness,
         weather,
+        leaf: slow.season.leaf,
       });
       const [px, py] =
         o.perch === 'barn'
