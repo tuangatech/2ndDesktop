@@ -241,7 +241,7 @@ async function boot() {
     app.stage.addChild(big);
   }
 
-  // Window mode: a click goes to the scene (the tank: an egg or pellet, then a fish, then the water) and the
+  // Window mode: a click goes to the scene (the tank: an egg, then a fish, then a crab, then the water) and the
   // pointer moves the fish. Desktop mode takes no clicks; the main process sends the pointer position.
   if (mode === 'window') {
     app.canvas.addEventListener('pointerdown', (event) => {
@@ -331,7 +331,7 @@ async function boot() {
 
   // Pause when nobody can see the tank. Chromium reports minimized and covered windows as hidden; the main
   // process also pauses it (a covered desktop, a locked screen). When it shows again the scene catches up on the
-  // time that passed (the tank settles pellets and hunger from the clock).
+  // time that passed (the tank settles the meals from the clock).
   let documentHidden = document.visibilityState === 'hidden';
   let mainPaused = false;
   let devPaused = false; // the dev kit's "paused (as if covered)" box

@@ -9,7 +9,6 @@ import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
 import { EggField } from './Egg.js';
 import { Fish } from './Fish.js';
 import { FoodSystem } from './Food.js';
-import { FloatingPellets } from './Pellet.js';
 import { PointerTracker } from './pointer.js';
 import { SwayMesh } from './SwayMesh.js';
 import { ART_SCALE, makeSandTexture } from './textures.js';
@@ -22,9 +21,6 @@ import { visual } from './visualConfig.js';
 /** What the player is told when something cannot be done. */
 export const MESSAGES = {
   enough_today: 'The fish have eaten enough for today. Come back later!',
-  stash_empty: 'No food in the stash',
-  stash_full: 'Stash is full',
-  none_available: 'No pellets waiting',
   tank_full: 'The tank is full',
 };
 
@@ -131,9 +127,8 @@ export class TankScene {
     this.bubbles = new BubbleSystem(art.textures.bubble);
     this.water.bubbles.addChild(this.bubbles.container);
     this.eggs = new EggField(art.textures.egg);
-    this.floating = new FloatingPellets(art.textures.pellet);
-    this.food = new FoodSystem(art.textures.pellet);
-    this.water.pellets.addChild(this.eggs.container, this.floating.container, this.food.container);
+    this.food = new FoodSystem(art.textures.flake);
+    this.water.pellets.addChild(this.eggs.container, this.food.container);
     // The event says what changed (a fed or hatched fish), so the picture follows the repository without
     // side flags, and the same code works when a Phase 3 repository reports a change later than the call.
     repository.subscribe((event) => this.syncAll(event));
@@ -142,13 +137,7 @@ export class TankScene {
   /** @param {import('../game/repo/TankRepository.js').TankEvent} [event]  what changed, when known */
   syncAll(event) {
     this.syncFish(event);
-    this.syncPellets();
     this.syncEggs();
-  }
-
-  /** The floating pellets follow the number the repository holds. */
-  syncPellets() {
-    this.floating.sync(this.repository.getState().tank.floatingPellets, { animate: this.visible });
   }
 
   syncEggs() {
@@ -174,7 +163,6 @@ export class TankScene {
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
     if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
     this.food.setLayout(layout);
-    this.floating.setLayout(layout);
     this.eggs.setLayout(layout);
     this.syncAll();
   }
@@ -221,11 +209,6 @@ export class TankScene {
 
   say(text) {
     this.onMessage?.(text);
-  }
-
-  /** Where collected pellets fly to: the stash counter, in pixels of the tank (or null in desktop mode). */
-  setCollectTarget(point) {
-    this.floating.setCollectTarget(point);
   }
 
   /** Called when the tank becomes visible or hidden. Hiding stops the feed loop; showing catches up. */
@@ -277,14 +260,12 @@ export class TankScene {
   }
 
   /**
-   * A click at (x, y) in window mode. The order is fixed: an egg or a floating pellet first,
-   * then a fish, then a crab (it scuttles away), then the water, where the click drops a pellet.
+   * A click at (x, y) in window mode. The order is fixed: an egg first, then a fish, then a crab (it scuttles
+   * away), then the water, where the click drops a flake of food.
    */
   click(x, y) {
     const egg = this.eggs.hit(x, y);
     if (egg) return this.hatch(egg);
-    const pellet = this.floating.hit(x, y);
-    if (pellet) return this.collectPellet(pellet);
     const fish = this.fishAt(x, y);
     if (fish) {
       fish.poke();
@@ -298,33 +279,10 @@ export class TankScene {
     return this.dropAt(x, y);
   }
 
-  /** The player clicked a floating pellet: it goes to the stash, unless the stash is full. */
-  collectPellet(entity) {
-    // The clicked pellet is the one that flies to the stash when the count goes down.
-    this.floating.pick(entity);
-    const result = this.repository.collect(1);
-    if (!result.ok) {
-      this.floating.unpick(entity);
-      this.floating.shake(entity);
-      this.say(MESSAGES[result.reason] ?? '');
-    } else if (this.visible) this.sound?.play('pop');
-    return result;
-  }
-
-  /** The tray item "Collect pellets": every waiting pellet, as far as the stash has room. */
-  collectAll() {
-    const waiting = this.repository.getState().tank.floatingPellets;
-    const result = this.repository.collect(Infinity);
-    if (!result.ok) this.say(MESSAGES[result.reason] ?? '');
-    else if (result.collected < waiting) this.say(MESSAGES.stash_full);
-    if (result.ok && result.collected > 0 && this.visible) this.sound?.play('pop');
-    return result;
-  }
-
   /**
-   * A pellet from the stash at (x, y) for the nearest fish that may still eat. The numbers change in the
-   * repository right now; the pellet then sinks and the fish eats it. Nothing happens on the sand, with no
-   * fish, when no fish may eat or with an empty stash. `fish` gives the pellet to that fish instead, when it
+   * A flake of food at (x, y) for the nearest fish that may still eat. The numbers change in the
+   * repository right now; the flake then sinks and the fish eats it. Nothing happens on the sand, with no
+   * fish or when no fish may eat. `fish` gives the pellet to that fish instead, when it
    * may eat (the tray). Returns the result of the repository, or `{ ok: false, reason }`.
    */
   dropAt(x, y, { animate = this.visible, quiet = false, fish: target = null } = {}) {
@@ -371,7 +329,7 @@ export class TankScene {
   }
 
   /**
-   * The tray items "Feed a pellet" and "Feed everyone": the player cannot aim, so the pellet goes to
+   * The tray items "Feed fish" and "Feed everyone": the player cannot aim, so the flake goes to
    * the fish that has waited longest (not one of `skip`) and is dropped just under the surface above it.
    */
   feedOne(options = {}, skip = null) {
@@ -391,7 +349,7 @@ export class TankScene {
 
   /**
    * "Feed everyone": one pellet for each fish that may still eat, the one that has waited longest first, about every
-   * 2 seconds of scene time. It ends when each of them has had one or the stash is empty.
+   * 2 seconds of scene time. It ends when each of them has had one.
    */
   startFeeding() {
     if (this.feeding) return;
@@ -432,7 +390,7 @@ export class TankScene {
     return result;
   }
 
-  /** The once-a-second tick: pellets and meals by the clock, and the drowsy look. */
+  /** The once-a-second tick: the meals by the clock, and the drowsy look. */
   tick() {
     this.repository.tick();
     for (const fish of this.fishes.values()) fish.setDrowsy(this.repository.isDrowsy(fish.id));
@@ -604,7 +562,7 @@ export class TankScene {
       this.feeding.timer -= dt;
       if (this.feeding.timer <= 0) {
         this.feeding.timer = visual.food.feedLoopSeconds;
-        // It ends when a drop fails: every fish has had one, the stash is empty, or there is no fish.
+        // It ends when a drop fails: every fish has had one, or there is no fish.
         // The loop runs from the tick, so it makes no sound (sounds only answer a click or a menu action).
         const result = this.feedOne({ quiet: true }, this.feeding.served);
         if (result.ok) this.feeding.served.add(result.fish.id);
@@ -624,7 +582,6 @@ export class TankScene {
     env.time = this.time;
     for (let i = 0; i < fishList.length; i++) fishList[i].update(dt, env);
     this.crabs.update(dt);
-    this.floating.update(dt);
     this.eggs.update(dt, this.onEggHatched);
     this.food.update(dt);
     this.bubbles.update(dt);

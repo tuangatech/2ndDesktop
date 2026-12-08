@@ -10,9 +10,6 @@ import {
 import { menuItems, statusLine } from '../../scenes/fishtank/menu.js';
 
 const base = {
-  waiting: 3,
-  stash: 5,
-  stashFull: false,
   canFeed: true,
   fishCount: 2,
   eggs: 0,
@@ -29,15 +26,15 @@ const labels = (items) => items.filter((i) => i.type !== 'separator').map((i) =>
 const find = (items, label) => items.find((i) => i.label === label);
 
 describe('statusLine', () => {
-  it('lists what is waiting and what is in the stash', () => {
-    expect(statusLine(base)).toBe('3 pellets waiting · 5 in the stash');
-    expect(statusLine({ ...base, waiting: 1 })).toBe('1 pellet waiting · 5 in the stash');
-    expect(statusLine({ ...base, waiting: 0 })).toBe('5 in the stash');
+  it('says that the fish can eat and how many eggs are waiting', () => {
+    expect(statusLine(base)).toBe('The fish can eat');
+    expect(statusLine({ ...base, eggs: 1 })).toBe('The fish can eat · An egg is waiting');
+    expect(statusLine({ ...base, eggs: 3, canFeed: false })).toBe('3 eggs are waiting');
   });
 
   it('has no word about hunger or fullness, and says when nothing is left to do', () => {
     expect(statusLine(base)).not.toMatch(/hungry|full/i);
-    expect(statusLine({ ...base, waiting: 0, stash: 0 })).toBe('Nothing to do right now');
+    expect(statusLine({ ...base, canFeed: false })).toBe('Nothing to do right now');
   });
 });
 
@@ -45,9 +42,8 @@ describe('the tray template with the items of the tank', () => {
   it('has the normal items when there is something to do', () => {
     const items = tray(base, { mode: 'desktop' }, null, handlers());
     expect(labels(items)).toEqual([
-      '3 pellets waiting · 5 in the stash',
-      'Collect pellets',
-      'Feed a pellet',
+      'The fish can eat',
+      'Feed fish',
       'Feed everyone',
       'Show in a window',
       'Sound',
@@ -60,30 +56,25 @@ describe('the tray template with the items of the tank', () => {
   it('sends each action through the handlers', () => {
     const h = handlers();
     const items = tray(base, { mode: 'window' }, null, h);
-    find(items, 'Collect pellets').click();
-    find(items, 'Feed a pellet').click();
+    find(items, 'Feed fish').click();
     find(items, 'Feed everyone').click();
     find(items, 'Show on desktop').click();
     find(items, 'Quit').click();
-    expect(h.action.mock.calls.map((c) => c[0])).toEqual(['collect', 'feed', 'feedEveryone']);
+    expect(h.action.mock.calls.map((c) => c[0])).toEqual(['feed', 'feedEveryone']);
     expect(h.setMode).toHaveBeenCalledWith('desktop');
     expect(h.quit).toHaveBeenCalled();
   });
 
-  it('greys collecting with the reason', () => {
-    const full = tray({ ...base, stashFull: true }, { mode: 'window' }, null, handlers());
-    expect(find(full, 'Stash is full').enabled).toBe(false);
-    const none = tray({ ...base, waiting: 0 }, { mode: 'window' }, null, handlers());
-    expect(find(none, 'No pellets waiting').enabled).toBe(false);
+  it('has no item to collect food (DEC-120)', () => {
+    const items = tray(base, { mode: 'window' }, null, handlers());
+    expect(labels(items).join('|')).not.toMatch(/collect|pellet|stash/i);
   });
 
-  it('greys feeding with the reason: every fish has had its meals, or an empty stash', () => {
+  it('greys feeding with the reason: every fish has had its meals', () => {
     const full = tray({ ...base, canFeed: false }, { mode: 'window' }, null, handlers());
     expect(find(full, 'The fish have eaten enough for today').enabled).toBe(false);
-    expect(find(full, 'Feed a pellet')).toBeUndefined();
-    const empty = tray({ ...base, stash: 0 }, { mode: 'window' }, null, handlers());
-    expect(find(empty, 'No pellets in the stash').enabled).toBe(false);
-    expect(find(empty, 'Feed everyone')).toBeUndefined();
+    expect(find(full, 'Feed fish')).toBeUndefined();
+    expect(find(full, 'Feed everyone')).toBeUndefined();
   });
 
   it('offers Stop feeding instead of Feed until full while the loop runs', () => {
@@ -129,19 +120,14 @@ describe('the tray template with the items of the tank', () => {
     const items = tray(null, { mode: 'window' }, null, handlers());
     expect(labels(items)).toContain('Show on desktop');
     expect(labels(items)).toContain('Quit');
-    expect(find(items, 'Collect pellets')).toBeUndefined(); // nothing from the scene: the host's items only
+    expect(find(items, 'Feed fish')).toBeUndefined(); // nothing from the scene: the host's items only
     expect(labels(items)[0]).toBe('2ndDesktop');
   });
 });
 
 describe('the menu when no fish may eat', () => {
   it('says "The fish have eaten enough for today" only once', () => {
-    const items = tray(
-      { ...base, waiting: 0, stash: 0, canFeed: false },
-      { mode: 'window' },
-      null,
-      handlers(),
-    );
+    const items = tray({ ...base, canFeed: false }, { mode: 'window' }, null, handlers());
     expect(items.filter((i) => i.label === 'The fish have eaten enough for today')).toHaveLength(1);
   });
 });

@@ -4,17 +4,16 @@ Status: the first scene and the default one; bundled. This is the short overview
 
 ## What it is
 
-A small, calm aquarium on the desktop (behind the icons, or in a small window). Fish swim, bubbles rise, food sinks. The player looks after the fish from the tray menu about once a day: collect the pellets that appeared, then feed the fish. Nothing dies; there are no scores, streaks, names or notifications. The calm is the tank's own identity, not a rule of the platform.
+A small, calm aquarium on the desktop (behind the icons, or in a small window). Fish swim, bubbles rise, food sinks. The player looks after the fish from the tray menu about once a day: feed the fish. Nothing dies; there are no scores, streaks, names or notifications. The calm is the tank's own identity, not a rule of the platform.
 
 ## How it plays
 
 | | |
 | --- | --- |
-| Start | 2 fry of different species, 4 floating pellets |
-| Pellets | one appears every hour, also while the app is closed; only as many wait in the water as the fish and the stash need (8 for two fish with an empty stash, 2 with a full one; at most 32); collecting moves them to a stash of at most 30 |
-| Feeding | tray: Feed a pellet, or Feed everyone (one pellet for each fish, longest-waiting first; choose it twice for the day's two meals); window mode: click the water. A fish takes at most 2 pellets in any 24 hours, at any hour |
-| Growth | 20 points a pellet; juvenile at 100, adult at 400; size and colour follow |
-| Eggs | one for every 12 pellets fed; a hatched egg is a new fry, up to 8 fish |
+| Start | 4 fry, the first of a random species, the others not of the first |
+| Feeding | tray: Feed fish, or Feed everyone (one flake for each fish, longest-waiting first; choose it twice for the day's two meals); window mode: click the water. No food is collected or stored. A fish takes at most 2 flakes in any 24 hours, at any hour |
+| Growth | 20 points a meal; juvenile at 100, adult at 400; size and colour follow |
+| Eggs | one for every 12 meals fed; a hatched egg is a new fry, up to 8 fish |
 | Drowsy | no food for 36 hours: slower and low in the water; recovers at the first meal; fish never die |
 | Pointer | in both modes about 6 in 10 fish are curious and swim toward it, the others are shy and swim away |
 | Species | clownfish, blue tang, angelfish (DEC-120) |

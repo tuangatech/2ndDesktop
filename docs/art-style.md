@@ -62,7 +62,7 @@ Species palettes (fry, juvenile and adult) are chosen in `species.json` from the
 
 ## Small things
 
-- **Pellet:** a small round brown-gold drop (`#d9a441`) with a lighter top highlight. Readable on water and sand.
+- **Flake (DEC-120, replaces the pellet):** a small uneven flake of fish food, amber with a pale top edge (`flake.svg`). Readable on water and sand.
 - **Egg:** a soft off-white oval with a pale speckle, resting on the sand.
 - **Bubbles:** a thin lighter ring with a small highlight, white at 60% opacity. Sizes from 3 to 10 px.
 - **Tray icon:** a one-color fish silhouette on a 16 px grid, drawn with simple shapes. On macOS it is a template image (black on transparent, the system colors it). On Windows it is a two-tone water-blue version (mid and dark blue) that reads on dark and light taskbars.

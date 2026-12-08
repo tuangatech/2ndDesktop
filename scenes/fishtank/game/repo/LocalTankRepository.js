@@ -12,7 +12,7 @@ const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
  * Repairs a loaded state instead of throwing it away: losing the player's fish is the worst thing a save can do.
  * Counts are clamped into their caps (a later build or tuning.json may have lowered a cap), missing values get a
  * neutral default, and a fish of a species that no longer exists keeps its growth but gets a species
- * that does. The `name`, `fullness` and `fullnessUpdatedAt` of a record saved by an older build (DEC-71) are dropped without a message, and
+ * that does. The `name`, `fullness` and `fullnessUpdatedAt` of a record saved by an older build (DEC-71), and the `floatingPellets`, `pelletsUpdatedAt` and `stash` of the tank (DEC-120: food is no longer collected), are dropped without a message, and
  * a fish with no `mealsAt` starts with none. Only a fish without a usable id is dropped. Returns `{ state, fixes }`, where `fixes` lists what was
  * changed (empty for a clean state), or null when there is no tank to repair.
  * @param {unknown} state
@@ -39,14 +39,12 @@ export function repairState(state, { config, speciesIds, now, rng }) {
   const t = state.tank;
   const tank = {
     ...t,
-    floatingPellets: count(t.floatingPellets, config.pellets.maxFloating, 'floatingPellets'),
-    pelletsUpdatedAt: time(t.pelletsUpdatedAt, 'pelletsUpdatedAt'),
-    stash: count(t.stash, config.pellets.maxStash, 'stash'),
     totalFed: count(t.totalFed, 1e9, 'totalFed'),
     eggsClaimed: count(t.eggsClaimed, 1e9, 'eggsClaimed'),
     decorSeed: isNumber(t.decorSeed) ? t.decorSeed : rng.int(1, 0x7fffffff),
     hintShown: typeof t.hintShown === 'boolean' ? t.hintShown : false,
   };
+  for (const old of ['floatingPellets', 'pelletsUpdatedAt', 'stash']) delete tank[old];
   if (!isNumber(t.decorSeed)) fixes.push('decorSeed missing');
   if (typeof t.hintShown !== 'boolean') fixes.push('hintShown missing');
 
@@ -176,7 +174,7 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
         storage.keepCopy?.(loaded.data);
         return startNew('damaged');
       }
-      // The catch-up: while the app was closed, pellets appeared and meals aged out.
+      // The catch-up: while the app was closed, meals aged out.
       state = rules.settleState(repaired.state, clock.now(), config);
       status.source = 'saved';
       status.fixes = repaired.fixes;
@@ -189,7 +187,6 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
 
     getState: () => state,
     getFish: () => state.fish,
-    getStash: () => state.tank.stash,
     getSummary: () => rules.summarize(state, clock.now(), config),
     canEat: (id) => {
       const fish = state.fish.find((f) => f.id === id);
@@ -200,12 +197,12 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
       return fish ? rules.isDrowsy(fish, clock.now(), config) : false;
     },
 
-    /** Settles pellets and meals by the clock. Returns true (and notifies) when the numbers changed. */
+    /** Settles the meals by the clock. Returns true (and notifies) when the numbers changed. */
     tick() {
       const settled = rules.settleState(state, clock.now(), config);
-      const changed =
-        settled.tank.floatingPellets !== state.tank.floatingPellets ||
-        settled.fish.some((f, i) => f.mealsAt.length !== state.fish[i].mealsAt.length);
+      const changed = settled.fish.some(
+        (f, i) => f.mealsAt.length !== state.fish[i].mealsAt.length,
+      );
       // The settled values are what the stored values mean at this time, so they replace them either way
       // (nothing needs saving: loading settles again from the same numbers).
       state = settled;
@@ -213,11 +210,6 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
       return changed;
     },
 
-    collect: (count = Infinity) =>
-      apply(rules.collect(state, count, clock.now(), config), (r) => ({
-        type: 'collect',
-        collected: r.collected,
-      })),
     feed: (fishId) =>
       apply(rules.feed(state, fishId, clock.now(), config), (r) => ({
         type: 'feed',
@@ -275,10 +267,6 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
       setPoints(id, points) {
         const fish = state.fish.map((f) => (f.id === id ? { ...f, growthPoints: points } : f));
         apply(devResult({ ...state, fish }), devEvent);
-      },
-      addStash(count) {
-        const stash = Math.min(config.pellets.maxStash, state.tank.stash + count);
-        apply(devResult({ ...state, tank: { ...state.tank, stash } }), devEvent);
       },
       addFed(count) {
         const tank = { ...state.tank, totalFed: state.tank.totalFed + count };

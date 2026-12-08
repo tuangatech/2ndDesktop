@@ -1,25 +1,4 @@
 /* The HTML of the tank (window mode only). The host's #hud lets clicks through. */
-#stash {
-  position: absolute;
-  top: 28px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px 2px 6px;
-  border-radius: 11px;
-  background: rgba(14, 47, 85, 0.45);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-#stash .dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f2cd7a, #d9a441 55%, #a97626);
-}
-
 #toast {
   position: absolute;
   left: 50%;

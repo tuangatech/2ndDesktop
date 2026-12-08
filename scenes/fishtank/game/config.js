@@ -5,46 +5,31 @@
 const HOUR = 60 * 60 * 1000;
 
 export const config = {
-  pellets: {
-    spawnIntervalMs: HOUR, // a new floating pellet appears this often
-    maxFloating: 32, // the most that may float; `floatingCap` gives the cap for the fish and the stash (DEC-78)
-    stockDays: 2, // the stash and the floating pellets together feed the fish this many days (DEC-78)
-    floatingDays: 1, // the floating pellets alone feed the fish this many days, however full the stash is
-    fullStashFloating: 2, // with a full stash, this many pellets may float
-    maxStash: 30,
-    startFloating: 4, // a new tank starts with this many floating pellets
-  },
   growth: {
-    pointsPerPellet: 20,
+    pointsPerPellet: 20, // points a fish gets for each meal (a flake of food)
     juvenileAt: 100, // points at which a fry becomes a juvenile
     adultAt: 400, // points at which a juvenile becomes an adult
     fryScale: 0.5, // a fry is this fraction of the adult size
   },
   meals: {
-    perFishPerDay: 2, // a fish takes at most this many pellets in any `windowMs` (DEC-71; there is no fullness)
+    perFishPerDay: 2, // a fish takes at most this many meals in any `windowMs` (DEC-71, DEC-120; there is no fullness)
     windowMs: 24 * HOUR,
   },
   drowsy: {
     afterMs: 36 * HOUR, // no food for this long makes a fish drowsy
   },
   eggs: {
-    pelletsPerEgg: 12, // one egg for every 12 pellets fed in total
+    pelletsPerEgg: 12, // one egg for every 12 meals fed in total
     maxFish: 8,
   },
   start: {
-    fish: 2, // a new tank starts with 2 fry of different species
+    fish: 4, // a new tank starts with 4 fry (DEC-120): the first of a random species, the others not of the first
   },
 };
 
 // The numbers a test build may change through tuning.json, each with a sane range.
 // Anything not listed here, or outside its range, is ignored.
 const TUNABLE = {
-  'pellets.spawnIntervalMs': [60 * 1000, 24 * HOUR],
-  'pellets.maxFloating': [1, 64],
-  'pellets.maxStash': [1, 200],
-  'pellets.stockDays': [1, 10],
-  'pellets.floatingDays': [1, 10],
-  'pellets.fullStashFloating': [0, 16],
   'growth.pointsPerPellet': [1, 200],
   'growth.juvenileAt': [10, 1000],
   'growth.adultAt': [20, 5000],
@@ -56,7 +41,7 @@ const TUNABLE = {
 };
 
 /**
- * Merges a tuning object such as `{ "pellets.spawnIntervalMs": 600000 }` into a copy of the config.
+ * Merges a tuning object such as `{ "meals.perFishPerDay": 3 }` into a copy of the config.
  * Returns the new config and which keys were applied or ignored (for the diagnostics text).
  * @param {typeof config} base
  * @param {Record<string, unknown>} [override]

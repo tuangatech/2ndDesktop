@@ -1,4 +1,4 @@
-// The development panel: points slider, spawn buttons, stash, and time travel by moving the
+// The development panel: points slider, spawn buttons, and time travel by moving the
 // dev clock, so the pacing and the thresholds can be tested without waiting. Shown only in window mode with
 // DESKTOP2_DEV=1. It is a tool and is not part of the product.
 
@@ -9,7 +9,7 @@ const HOUR = 60 * 60 * 1000;
  *          repository: ReturnType<typeof import('../game/repo/LocalTankRepository.js').createLocalRepository>,
  *          clock: {offset: number}, speciesIds?: string[]}} options
  */
-export function createDevPanel({ scene, repository, clock, speciesIds = ['tetra'] }) {
+export function createDevPanel({ scene, repository, clock, speciesIds = ['clownfish'] }) {
   const panel = document.createElement('div');
   panel.id = 'dev';
 
@@ -56,21 +56,20 @@ export function createDevPanel({ scene, repository, clock, speciesIds = ['tetra'
     button('8 fish', () => spawn(8)),
   );
 
-  const stash = document.createElement('span');
+  const info = document.createElement('span');
   const clockLabel = document.createElement('span');
   const refresh = () => {
     const summary = repository.getSummary();
-    stash.textContent = `stash ${summary.stash}, waiting ${summary.waiting}, eggs ${summary.eggs}`;
+    info.textContent = `fish ${summary.fishCount}, can eat ${summary.canFeed}, eggs ${summary.eggs}`;
     clockLabel.textContent = `clock +${(clock.offset / HOUR).toFixed(1)} h`;
   };
   repository.subscribe(refresh);
   refresh();
   row(
-    button('drop pellet', () => scene.feedOne()),
-    button('stash +10', () => repository.dev.addStash(10)),
+    button('feed fish', () => scene.feedOne()),
     button('12 fed', () => repository.dev.addFed(12)),
   );
-  row(stash);
+  row(info);
 
   // Time travel: the dev clock moves forward, then the tank settles at once.
   const travel = (ms) => () => {

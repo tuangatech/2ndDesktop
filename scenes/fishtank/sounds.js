@@ -26,7 +26,7 @@ export const recipes = {
     });
   },
 
-  /** A pellet collected: one small, bright bubble that rises. */
+  /** A small, bright bubble that rises (the tank no longer uses it since DEC-120: food is not collected). */
   pop(voice, at) {
     voice.bubble(SCALE[voice.pick('pop', 3, 5)], at, {
       peak: 0.45,

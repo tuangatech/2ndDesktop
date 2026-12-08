@@ -1,21 +1,18 @@
 // Pacing simulator: plays 30 days of the game for several visit patterns with the
 // shared rules, to check that the numbers keep the promises of `scenes/fishtank/DESIGN.md` section 4 (Pacing).
 // Usage: npm run sim
-// A visit collects every waiting pellet, gives every fish as many pellets as it may take now (the limit of meals in
-// 24 hours, DEC-71), and hatches every egg.
+// A visit gives every fish as many meals (flakes of food) as it may take now (the limit of meals in 24 hours, DEC-71,
+// DEC-120), and hatches every egg.
 import { pathToFileURL } from 'node:url';
 import { config } from '../scenes/fishtank/game/config.js';
 import { makeRng } from '../shared/rng.js';
 import {
   canEat,
-  collect,
   eggsAvailable,
   feed,
-  floatingCap,
   hatchEgg,
   newFish,
   newTankState,
-  settlePellets,
   settleState,
   stageOf,
 } from '../scenes/fishtank/game/rules.js';
@@ -48,8 +45,7 @@ export function simulate(visitHours, { days = 30, seed = 1, cfg = config } = {})
     adultVisit: null,
     firstEggVisit: null,
     eighthFishDay: null,
-    pelletsLost: 0,
-    pelletsFedToOriginals: 0,
+    mealsFedToOriginals: 0,
     visitsFoundEveryoneFed: 0,
   };
 
@@ -57,18 +53,15 @@ export function simulate(visitHours, { days = 30, seed = 1, cfg = config } = {})
     if (hours > days * 24) return;
     const now = start + hours * HOUR;
     result.visits = index + 1;
-    result.pelletsLost += settlePellets(state.tank, now, cfg, floatingCap(state, cfg)).lost;
     state = settleState(state, now, cfg);
     if (state.fish.every((fish) => !canEat(fish, now, cfg))) result.visitsFoundEveryoneFed++;
 
-    const collected = collect(state, Infinity, now, cfg);
-    if (collected.ok) state = collected.state;
     for (const fish of state.fish) {
       for (;;) {
         const fed = feed(state, fish.id, now, cfg);
         if (!fed.ok) break;
         state = fed.state;
-        if (original.includes(fish.id)) result.pelletsFedToOriginals++;
+        if (original.includes(fish.id)) result.mealsFedToOriginals++;
       }
     }
 
@@ -102,7 +95,7 @@ export function simulate(visitHours, { days = 30, seed = 1, cfg = config } = {})
     ...result,
     fishCount: state.fish.length,
     finalPoints: state.fish.filter((f) => original.includes(f.id)).map((f) => f.growthPoints),
-    pelletsPerOriginalFishPerDay: result.pelletsFedToOriginals / original.length / days,
+    mealsPerOriginalFishPerDay: result.mealsFedToOriginals / original.length / days,
   };
 }
 
@@ -117,9 +110,8 @@ function table() {
       dash(r.adultVisit),
       dash(r.firstEggVisit),
       dash(r.eighthFishDay),
-      r.pelletsLost,
       r.visitsFoundEveryoneFed,
-      r.pelletsPerOriginalFishPerDay.toFixed(2),
+      r.mealsPerOriginalFishPerDay.toFixed(2),
     ];
   });
   const head = [
@@ -129,14 +121,13 @@ function table() {
     'adult (visit)',
     'first egg (visit)',
     '8th fish (day)',
-    'pellets lost',
     'visits all fed',
     'fed/fish/day',
   ];
   const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
   const line = (cells) => cells.map((c, i) => String(c).padEnd(widths[i])).join('  ');
   console.log(
-    ['30 days, the two starting fish, eggs hatched at the next visit', '', line(head)].join('\n'),
+    ['30 days, the four starting fish, eggs hatched at the next visit', '', line(head)].join('\n'),
   );
   for (const row of rows) console.log(line(row));
 }

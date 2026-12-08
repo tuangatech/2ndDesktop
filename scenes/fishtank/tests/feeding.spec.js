@@ -37,7 +37,6 @@ test('three pellets dropped quickly are all eaten before they reach the sand, ro
         for (const round of places) {
           const dropped = [];
           for (const fx of round) {
-            repository.dev.addStash(1);
             dropped.push(scene.dropAt(layout.width * fx, layout.dropBand.y + 2).ok);
             step(0.35);
           }
@@ -156,7 +155,6 @@ test('a fish never shrinks back when it eats its pellets in another order than t
       const species = Object.keys(scene.art.species)[0];
       // One fry 40 points short of a juvenile: two pellets make it one.
       repository.dev.setFish([{ species, seed: 6200, points: 60 }]);
-      repository.dev.addStash(2);
       const layout = scene.layout;
       const fish = [...scene.fishes.values()][0];
       // First high in the water, then low, near the sand: the low one is eaten first.
@@ -200,7 +198,6 @@ test('the tray feeds the hungriest fish first, so a fish that swims deep is not 
       fish[0].placeAt(scene.layout.width / 2, scene.layout.swim.y);
       fish[1].placeAt(scene.layout.width * 0.2, scene.layout.sandTop);
       fish[2].placeAt(scene.layout.width * 0.8, scene.layout.sandTop);
-      repository.dev.addStash(3);
       const fed = [1, 2, 3].map(() => scene.feedOne({ animate: false }).fish.id);
       return { fed: [...fed].sort(), ids: fish.map((f) => f.id).sort() };
     });
@@ -236,7 +233,6 @@ test('fish chasing food keep a little apart', async () => {
         for (let round = 0; round < 3; round++) {
           // Eight pellets close together in the middle, so the whole crowd swims to the same place.
           for (let i = 0; i < 8; i++) {
-            repository.dev.addStash(1);
             scene.dropAt(layout.width * (0.45 + (i % 3) * 0.05), layout.dropBand.y + 2);
           }
           for (let t = 0; t < 15 && scene.food.pellets.length > 0; t += 1 / 30) {

@@ -15,12 +15,10 @@ test.describe('the first-launch hint', () => {
       const first = await launch({ dataDir });
       const hint = first.page.locator('#hint');
       await expect(hint).toHaveClass(/show/);
-      await expect(hint).toContainText('Click food to collect it, then click the water to feed');
+      await expect(hint).toContainText('Click the water to feed the fish');
       await expect(hint).toContainText('Launch at login');
 
-      // Collecting alone does not end it; the first successful feed does.
-      await first.page.evaluate(() => window.__scene.scene.collectAll());
-      await expect(hint).toHaveClass(/show/);
+      // Only the first successful feed ends it.
       await first.page.evaluate(() => window.__scene.scene.feedOne());
       await expect(hint).not.toHaveClass(/show/);
       await first.close(); // the save is written on quit
@@ -43,7 +41,6 @@ test.describe('the first-launch hint', () => {
     try {
       await expect(page.locator('#hint')).toHaveClass(/show/);
       await page.evaluate(() => {
-        window.__scene.fishtank.onMenu('collect');
         window.__scene.fishtank.onMenu('feed');
       });
       await expect(page.locator('#hint')).not.toHaveClass(/show/);
@@ -79,27 +76,22 @@ test.describe('sounds', () => {
         step(60);
         const idle = plays.length;
 
-        scene.collectAll();
-        const afterCollect = [...plays];
         scene.feedOne();
         const afterFeed = [...plays];
 
-        // Feed everyone is a loop that runs from the tick: it drops several pellets and makes no sound.
-        repository.dev.addStash(10);
+        // Feed everyone is a loop that runs from the tick: it drops several flakes and makes no sound.
         const before = plays.length;
         scene.startFeeding();
         step(40);
         return {
           idle,
-          afterCollect,
           afterFeed,
           loopSounds: plays.length - before,
           loopFed: repository.getState().tank.totalFed,
         };
       })()`);
       expect(result.idle).toBe(0);
-      expect(result.afterCollect).toEqual(['pop']);
-      expect(result.afterFeed).toEqual(['pop', 'splash']);
+      expect(result.afterFeed).toEqual(['splash']);
       expect(result.loopFed).toBeGreaterThan(2);
       expect(result.loopSounds).toBe(0);
     } finally {
@@ -115,7 +107,6 @@ test.describe('sounds', () => {
         const plays = [];
         scene.sound = { play: (name) => plays.push(name) };
         scene.setVisible(false); // covered: the economy is applied at once, without animation
-        scene.collectAll();
         scene.feedOne();
         scene.setVisible(true);
         return plays;
