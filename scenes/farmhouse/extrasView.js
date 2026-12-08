@@ -5,10 +5,11 @@ import { Container, Graphics } from 'pixi.js';
 import { BACK_TREES } from './art/trees.js';
 import { HERD } from './game/animals.js';
 import { breathAmount, owlAt, puffProgress, vaneHeading, vaneWidth } from './game/extras.js';
+import { HORSE_LIFT } from './game/gait.js';
 import { DESIGN } from './layout.js';
 
 /** Where the nose is, in an animal's own picture (nose to the right, the origin at the hooves). */
-const NOSE = { horse: [84, -86], cow: [68, -56] };
+const NOSE = { horse: [84, -86 - HORSE_LIFT], cow: [68, -56] };
 /**
  * Where the owl sits (DEC-75), as the middle of its body. On the barn: the right slope of the roof, in the barn's own space
  * (the roof's edge is at y = -157 there). On a tree: a limb of its crown, in design units.

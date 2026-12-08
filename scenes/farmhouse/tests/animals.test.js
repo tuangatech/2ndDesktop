@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD, HAY, HERD, animalsAt, canScatter, depthScale, hayWeight } from '../game/animals.js';
+import { HORSE_LIFT } from '../game/gait.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +45,7 @@ describe('R6 the horses and cows do not stand on each other on any screen shape'
   // The homes are shares of the width that is on the screen (`bounds`), so the same spacing holds on 16:9, 4:3 and 21:9.
   // Half widths and heights of the pictures at scale 1, and how much of them may touch before it counts as an overlap.
   const HALF = { horse: 80, cow: 75 };
-  const TALL = { horse: 120, cow: 95 };
+  const TALL = { horse: 120 + HORSE_LIFT, cow: 95 };
   const SHAPES = [
     { xMin: 0.186, xMax: 0.814 },
     { xMin: 0.3, xMax: 0.7 },

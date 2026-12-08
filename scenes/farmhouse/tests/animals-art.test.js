@@ -8,7 +8,7 @@ import {
   legKey,
   legPieces,
 } from '../art/animals.js';
-import { RIGS } from '../game/gait.js';
+import { HORSE_LIFT, RIGS, legLength } from '../game/gait.js';
 
 describe('the animal art', () => {
   it('has a picture for every animal of the herd, and five coats for the seven animals', () => {
@@ -113,5 +113,20 @@ describe('the animal art', () => {
     expect(hay).toEqual(hayPicture());
     expect(hay.ops.filter((op) => op.t === 'ellipse')).toHaveLength(3);
     expect(hay.ops.filter((op) => op.t === 'path').length).toBeGreaterThan(10);
+  });
+
+  it('has a horse with long legs (the hips 12 units higher than in the first drawing) whose body sits on them', () => {
+    expect(HORSE_LIFT).toBe(12);
+    expect(RIGS.horse.hipRest).toBe(38 + HORSE_LIFT);
+    expect(legLength(RIGS.horse)).toBeGreaterThan(50);
+    // The hips are inside the body picture, so no gap shows between the body and the legs.
+    const [body] = animalParts('horse', 'brown').body.ops;
+    expect(-RIGS.horse.hipRest).toBeGreaterThan(body.y - body.ry);
+    expect(-RIGS.horse.hipRest).toBeLessThan(body.y + body.ry);
+    // The head, the ear and the tail turn about points of the same lifted body.
+    const { joints } = animalParts('horse', 'brown');
+    expect(joints.head[1]).toBe(-62 - HORSE_LIFT);
+    expect(joints.ear[1]).toBe(-103 - HORSE_LIFT);
+    expect(joints.tail[1]).toBe(-58 - HORSE_LIFT);
   });
 });

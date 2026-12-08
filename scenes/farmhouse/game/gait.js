@@ -38,9 +38,15 @@
  * @property {Leg[]} legs
  */
 
+/**
+ * How much longer the legs of a horse are than in the first drawing (hips at 38 units): the owner asked for longer legs and a
+ * somewhat taller horse. The art lifts the whole horse by this much (`art/animals.js`), so the body stays on its legs.
+ */
+export const HORSE_LIFT = 12;
+
 const SPEC = {
   horse: {
-    hipRest: 38,
+    hipRest: 38 + HORSE_LIFT,
     stride: 44,
     stance: 0.64,
     lift: 6.5,

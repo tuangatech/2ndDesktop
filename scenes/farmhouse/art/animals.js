@@ -4,7 +4,7 @@
 // (rule R7), so there are five pictures for seven animals. Drawn at 1.5 times the design's resolution because an animal at
 // the bottom of the screen is shown at 1.5 times its size.
 import { makeRng } from '../../../shared/rng.js';
-import { RIGS } from '../game/gait.js';
+import { HORSE_LIFT, RIGS } from '../game/gait.js';
 import { darker, mix, n } from './colour.js';
 import { gradient, makePicture } from './draw.js';
 
@@ -43,19 +43,26 @@ const tube = (x0, y0, r0, x1, y1, r1, fill) =>
 // tail about where it grows. All of it is in the animal's own space, like the legs.
 function horse(coat) {
   const [c1, c2, mane] = COATS[coat];
-  const g = gradient(-80, -30, c1, c2);
+  const up = HORSE_LIFT;
+  const g = gradient(-80 - up, -30 - up, c1, c2);
   return {
-    body: [oval(0, -52, 49, 21, g)],
+    body: [oval(0, -52 - up, 49, 21, g)],
     head: [
-      tilted(36, -82, 7, 26, 35, mane),
-      tilted(43, -76, 12, 26, 35, g),
-      tilted(69, -93, 17, 9, 38, g),
-      tilted(81, -85, 6.5, 5.5, 38, darker(c2, 0.25)),
-      oval(67, -96, 1.9, 1.9, '#3a312b'),
+      tilted(36, -82 - up, 7, 26, 35, mane),
+      tilted(43, -76 - up, 12, 26, 35, g),
+      tilted(69, -93 - up, 17, 9, 38, g),
+      tilted(81, -85 - up, 6.5, 5.5, 38, darker(c2, 0.25)),
+      oval(67, -96 - up, 1.9, 1.9, '#3a312b'),
     ],
-    ear: [tilted(60, -108, 3, 6.5, 12, c2)],
+    ear: [tilted(60, -108 - up, 3, 6.5, 12, c2)],
     tail: [
-      { t: 'path', d: 'M -48 -58 C -66 -56 -70 -34 -64 -14', stroke: mane, width: 9, cap: 'round' },
+      {
+        t: 'path',
+        d: `M -48 ${-58 - up} C -66 ${-56 - up} -70 ${-34 - up} -64 ${-14 - up}`,
+        stroke: mane,
+        width: 9,
+        cap: 'round',
+      },
     ],
   };
 }
@@ -129,7 +136,11 @@ function cow(patch) {
 
 /** Where each part turns, in the animal's space, and the frame of its picture. */
 export const JOINTS = {
-  horse: { head: [32, -62], ear: [60, -103], tail: [-48, -58] },
+  horse: {
+    head: [32, -62 - HORSE_LIFT],
+    ear: [60, -103 - HORSE_LIFT],
+    tail: [-48, -58 - HORSE_LIFT],
+  },
   cow: { head: [30, -62], ear: [55, -78], tail: [-50, -70] },
   sheep: { head: [24, -34], ear: [30, -37], tail: null },
 };
@@ -204,10 +215,10 @@ export function legPieces(kind, coat) {
 
 const FRAMES = {
   horse: {
-    body: { x: -54, y: -76, width: 108, height: 84 },
-    head: { x: 12, y: -122, width: 82, height: 78 },
-    ear: { x: 54, y: -117, width: 12, height: 18 },
-    tail: { x: -78, y: -66, width: 38, height: 58 },
+    body: { x: -54, y: -76 - HORSE_LIFT, width: 108, height: 84 + HORSE_LIFT },
+    head: { x: 12, y: -122 - HORSE_LIFT, width: 82, height: 78 },
+    ear: { x: 54, y: -117 - HORSE_LIFT, width: 12, height: 18 },
+    tail: { x: -78, y: -66 - HORSE_LIFT, width: 38, height: 58 },
   },
   cow: {
     body: { x: -56, y: -88, width: 114, height: 96 },
