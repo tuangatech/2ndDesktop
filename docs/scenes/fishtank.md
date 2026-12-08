@@ -1,6 +1,6 @@
 # Scene: Fish tank (`fishtank`)
 
-Status: the first scene and the default one; bundled. This is the short overview. **The full design is `scenes/fishtank/DESIGN.md`** (next to the code, as `platform/01` section 8.1 asks); when the two differ, `DESIGN.md` is right and this page is brought into line with it. Decision DEC-71 (2026-11-28) describes the rules below; **DEC-120 (2026-12-08) turns the tank into a reef** (new decor and fish, a crab, flakes instead of pellets), built in six pull requests, and this page follows each one when it merges.
+Status: the first scene and the default one; bundled. This is the short overview. **The full design is `scenes/fishtank/DESIGN.md`** (next to the code, as `platform/01` section 8.1 asks); when the two differ, `DESIGN.md` is right and this page is brought into line with it. Decision DEC-71 (2026-11-28) describes the rules below; **DEC-120 (2026-12-08) turns the tank into a reef** (new decor and fish, a crab, flakes instead of pellets), built in five pull requests, and this page follows each one when it merges.
 
 ## What it is
 
