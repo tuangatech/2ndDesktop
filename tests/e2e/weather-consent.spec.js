@@ -67,6 +67,8 @@ test('the farm house offers "Use live weather...", the fish tank does not, and t
     await expect(page.getByText(/rounded to about 11 km/).first()).toBeVisible();
     await expect(page.getByText(/sees your IP address/).first()).toBeVisible();
     await expect(page.getByText(/while a scene that shows the weather is chosen/)).toBeVisible();
+    // ...and that turning it on also moves the scene to the time of the city (DEC-105).
+    await expect(page.getByText(/follows the time of day in your city/)).toBeVisible();
     // The window is already open: asking for it again at another section makes no second window.
     await page.locator('[data-key="section-general"]').click();
     await expect(page.locator('h1')).toHaveText('General');

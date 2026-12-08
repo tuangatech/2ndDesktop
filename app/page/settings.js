@@ -370,7 +370,7 @@ function realRows(view) {
       'Use live weather',
       el('span', {
         class: 'muted hint',
-        text: 'Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your city, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days.',
+        text: 'Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your city, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days. The scene also follows the time of day in your city.',
       }),
     ),
   );
