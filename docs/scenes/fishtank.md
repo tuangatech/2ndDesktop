@@ -17,7 +17,7 @@ A small, calm aquarium on the desktop (behind the icons, or in a small window). 
 | Eggs | one for every 12 pellets fed; a hatched egg is a new fry, up to 8 fish |
 | Drowsy | no food for 36 hours: slower and low in the water; recovers at the first meal; fish never die |
 | Pointer | in both modes about 6 in 10 fish are curious and swim toward it, the others are shy and swim away |
-| Species | tetra, guppy, angelfish |
+| Species | clownfish, blue tang, angelfish (DEC-120) |
 | Names | none; a click on a fish in window mode is only a wiggle |
 
 ## What it asks of the platform

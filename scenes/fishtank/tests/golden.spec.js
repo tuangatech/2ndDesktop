@@ -24,13 +24,17 @@ const GOLDEN = {
   // GOLDEN_DUMP on both builds: the two dumps are identical once the keys fullness, fullnessUpdatedAt, mealsAt, hungry,
   // allFull and canFeed are removed from them, and the scene graph is identical. The time stamps of the meals (mealsAt)
   // are in TIME_KEYS below, because they follow the real clock.
-  state: 'ed0f26e9232cd6f0',
+  // 2026-12-08 (DEC-120, the reef fish): the state hash changed to e5590c3f61a69d97 on purpose: the species are now
+  // clownfish, bluetang and angelfish (their ids are in the state), still three species, so the draws of the random
+  // numbers are the same.
+  state: 'e5590c3f61a69d97',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
   // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
   // far reef is now grey sprites (scenes/fishtank/view/backdrop.js) in place of three drawn ridges, so `background` has other
   // children. Nothing else in the graph moved.
-  graph: 'f12ac19f6feccc86',
+  // The same step moved the graph hash again, to e7482a3448d17e96: the new species have two layers, not three.
+  graph: 'e7482a3448d17e96',
 };
 
 const snapshot = `(steps) => {

@@ -21,7 +21,7 @@ import {
 } from '../scenes/fishtank/game/rules.js';
 
 const HOUR = 60 * 60 * 1000;
-const SPECIES = ['tetra', 'guppy', 'angelfish'];
+const SPECIES = ['clownfish', 'bluetang', 'angelfish'];
 
 /** Visit times in hours since the start, for each pattern. */
 export const PATTERNS = {

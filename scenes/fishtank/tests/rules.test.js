@@ -21,11 +21,11 @@ import { makeRng } from '../../../shared/rng.js';
 
 const H = 60 * 60 * 1000;
 const T0 = 1_790_000_000_000;
-const SPECIES = ['tetra', 'guppy', 'angelfish'];
+const SPECIES = ['clownfish', 'bluetang', 'angelfish'];
 
 const fishAt = (overrides = {}) => ({
   id: 'f1',
-  species: 'tetra',
+  species: 'clownfish',
   seed: 1,
   growthPoints: 0,
   mealsAt: [],

@@ -61,7 +61,7 @@ All game numbers are in `game/config.js`; the visual numbers (bubbles, sway, dec
 | Drowsy | no food for more than 36 hours (a never-fed fish counts from its creation); recovers at the first meal; fish never die |
 | Egg | one for every 12 pellets fed in total; waits while 8 fish are in the tank |
 | Start | 2 fry of different species, 4 floating pellets, an empty stash |
-| Species | tetra, guppy, angelfish (`data/species.json`): length, swim speed, depth band, a colour set per stage |
+| Species | clownfish, blue tang, angelfish (DEC-120; the tetra and the guppy are retired, their fish are given a new species and keep their growth) (`data/species.json`): length, swim speed, depth band, a colour set per stage |
 
 **A meal.** `feed(fishId)` fails with `unknown_fish`, `stash_empty` or `enough_today` (the fish already has 2 meals in its last 24 hours). Otherwise the stash goes down by one, the fish gets 20 points, its time of this meal is added to `mealsAt`, `lastFedAt` is set and `totalFed` goes up. A meal leaves `mealsAt` 24 hours after it was taken; a fish therefore never has to wait for a particular hour, only for its oldest meal to age out. The pellet then sinks for about 6 seconds from the top to the sand, swaying a little, and the fish it was given to heads for where the pellet will be, turns, opens its mouth and eats it before it reaches the sand; no other fish takes it. The points are shown when the pellet is eaten, and pellets eaten out of drop order never move a fish's growth backwards. If no fish may eat, no pellet is dropped and nothing is spent.
 
