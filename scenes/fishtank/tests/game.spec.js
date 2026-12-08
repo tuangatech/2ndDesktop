@@ -183,6 +183,8 @@ test('a click goes to a fish first, then the water, and the sand drops nothing',
       for (const f of fish) f.placeAt(scene.layout.width, scene.layout.swim.y);
       const water = scene.click(scene.layout.width * 0.6, scene.layout.height * 0.5);
       const afterWater = total();
+      // The crabs walk on the sand: put them out of the way so the click is on the bare sand.
+      for (const crab of scene.crabs.crabs) crab.sprite.x = -1000;
       const sand = scene.click(scene.layout.width * 0.3, scene.layout.sandTop + 5);
       return { onFish, afterFish, water, afterWater, sand, afterSand: total() };
     });
