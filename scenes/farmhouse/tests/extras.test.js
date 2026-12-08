@@ -4,6 +4,7 @@ import {
   BREATH,
   OWL,
   PERCHES,
+  TREE_LEAF,
   breathAmount,
   owlAt,
   puffProgress,
@@ -103,6 +104,39 @@ describe('R16 the owl: where it sits (DEC-75)', () => {
       }
     }
     expect([...seen].sort()).toEqual([...PERCHES].sort());
+  });
+
+  it('keeps to the barn while the trees are bare, and uses the trees again once they are in leaf', () => {
+    const perches = (leaf) => {
+      const seen = new Set();
+      let shown = 0;
+      for (let day = 20000; day < 20200; day++) {
+        for (let minute = 15; minute < 1440; minute += 30) {
+          const o = owl(day, minute, { leaf });
+          if (o.amount > 0.99) {
+            seen.add(o.perch);
+            shown++;
+          }
+        }
+      }
+      return { seen: [...seen].sort(), shown };
+    };
+    const bare = perches(0);
+    const justBare = perches(TREE_LEAF - 0.01);
+    const full = perches(TREE_LEAF);
+    expect(bare.seen).toEqual(['barn']);
+    expect(justBare.seen).toEqual(['barn']);
+    expect(full.seen).toEqual([...PERCHES].sort());
+    // The nights are the same: only the place changes.
+    expect(bare.shown).toBe(full.shown);
+    // A stay that was on the barn stays on the barn when the leaves go.
+    for (let day = 20000; day < 20050; day++) {
+      for (let minute = 15; minute < 1440; minute += 30) {
+        if (owl(day, minute, { leaf: 1 }).perch === 'barn') {
+          expect(owl(day, minute, { leaf: 0 }).perch).toBe('barn');
+        }
+      }
+    }
   });
 
   it('stays where it sat for as long as it stays: one perch for a run of half hours, across midnight too', () => {
