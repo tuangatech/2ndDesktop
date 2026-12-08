@@ -2,6 +2,8 @@
 
 Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness, and a fish can eat at any hour up to a daily limit. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. The contract gaps are in `docs/platform/01` section 13, point 4.
 
+> **Reef update (DEC-120, 2026-12-08), built in six pull requests.** Where this page differs from DEC-120, DEC-120 wins until the page is edited by the pull request that builds the part: **art and decor** (staghorn, sea fan, two rocks, two weeds, a grey far background; no brain or table coral), **fish** (clownfish, blue tang, angelfish; 4 at the start), **crab** (scenery on the sand, claws never raised), **feeding** (no floating pellets, no stash; flakes; still 2 meals per fish in 24 hours). The plan is `implementation-plan/fishtank-reef.md`.
+
 ## 1. Summary and vibe
 
 A small, calm aquarium on the desktop. Fish swim, bubbles rise, food sinks, and the player looks after the fish from the tray menu about once a day. Nothing dies, there are no scores, no streaks, no names, no notifications. When a choice is unclear, the calmer, simpler, quieter option wins. **This calm is the tank's own identity, not a rule of the platform.**
@@ -194,7 +196,7 @@ ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `sc
 - Which Phase 2 effects are worth their battery (measure the ripple at 4K on an integrated GPU).
 - The contract gaps of the tank (`docs/platform/01` section 13, point 4): where a diagnostics line goes, how a scene gets its atlas, the manifest name ("Fish Tank", DEC-83) and author, `budget.memoryMB` for two systems, the thumbnail encoder.
 - The daily limit is 2 meals; 3 would bring adults in about a week instead of 10 days. It is one number in `config.js`.
-- A second tank layout or theme (a reef, a pond): out of scope. Moving decorations in Edit mode: later.
+- A second tank layout or theme (a pond): out of scope; the reef look is DEC-120. Moving decorations in Edit mode: later.
 - Out of scope for the tank, for now (from the old specification): fish swimming over other windows (a transparent click-through overlay); the tank on every display (desktop mode shows the main display only); clicks on the desktop itself and fish that avoid the icons (a global mouse hook and, on macOS, an Accessibility permission; macOS does not give the icon positions); breeding with colour mixing; more species or creatures than the three fish, the snails and the crabs.
 - Open design questions: a way to release or swap a fish once the tank holds 8; whether a species should change behaviour (fast, shy, schooling) or only looks (the pointer reactions use a per-fish character, not the species); whether the crabs and snails should ever react to food or the pointer (they stay quiet scenery now).
 - Out of scope for good: fish death, penalties, paid items, competition, trading, accounts, a server, naming fish.
