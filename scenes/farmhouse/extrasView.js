@@ -72,11 +72,13 @@ export function createExtrasView({ layers, barnBox, fieldY }) {
   layers.weather.addChild(breath);
 
   let barnAt = [0, 0];
+  let barnScale = 1;
   const seen = { owl: 0, perch: 'barn', vane: 0, breath: 0 };
   return {
     /** Puts the barn's small things where the barn is (design units, the barn's ground line at its left edge). */
-    placeBarn(x, y) {
+    placeBarn(x, y, scale = 1) {
       barnAt = [x, y];
+      barnScale = scale;
     },
     /**
      * @param {object} frame
@@ -101,10 +103,11 @@ export function createExtrasView({ layers, barnBox, fieldY }) {
         minuteOfDay: parts.minuteOfDay,
         nightness: slow.nightness,
         weather,
+        leaf: slow.season.leaf,
       });
       const [px, py] =
         o.perch === 'barn'
-          ? [barnAt[0] + ROOF_PERCH[0], barnAt[1] + ROOF_PERCH[1]]
+          ? [barnAt[0] + ROOF_PERCH[0] * barnScale, barnAt[1] + ROOF_PERCH[1] * barnScale]
           : TREE_PERCHES[o.perch];
       owl.position.set(px, py);
       eyes.position.set(px, py - 3);

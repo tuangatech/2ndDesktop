@@ -104,7 +104,7 @@ export function barnPicture(snowCover = 0) {
     );
   }
   return makePicture(
-    { x: 0, y: -BARN.height, width: BARN.width, height: BARN.height + 10, resolution: 1 },
+    { x: 0, y: -BARN.height, width: BARN.width, height: BARN.height + 10, resolution: 1.5 },
     ops,
   );
 }

@@ -15,6 +15,13 @@ export const OWL = Object.freeze({
 /** Where the owl sits (DEC-75): on the barn's roof or on a limb of one of the two trees beside the house. */
 export const PERCHES = Object.freeze(['barn', 'oak', 'maple']);
 
+/**
+ * The trees hold the owl only while their crowns are full: below this leaf amount (`season.leaf`, 0 to 1) a bare tree has no
+ * branch where the owl sits (it hung in the air beside the trunk), so it keeps to the barn's roof. A stay that was on a tree
+ * moves to the barn; the place of the stay is still drawn from the same chance, so the nights do not change.
+ */
+export const TREE_LEAF = 0.6;
+
 const presentIn = (seed, dayIndex, block) => unit(seed, dayIndex, block, 90) < OWL.chance;
 
 /** Day and block of `block` steps from a block, across midnight. */
@@ -27,7 +34,7 @@ function neighbour(dayIndex, block, step) {
 }
 
 /** The perch of the run of half hours that this block belongs to: the owl stays where it sat the first half hour. */
-function perchOf(seed, dayIndex, block) {
+function perchOf(seed, dayIndex, block, leaf) {
   let day = dayIndex;
   let at = block;
   for (let i = 0; i < 1440 / OWL.blockMinutes; i++) {
@@ -36,18 +43,20 @@ function perchOf(seed, dayIndex, block) {
     day = pd;
     at = pb;
   }
-  return PERCHES[Math.floor(unit(seed, day, at, 93) * PERCHES.length)];
+  const perch = PERCHES[Math.floor(unit(seed, day, at, 93) * PERCHES.length)];
+  return perch !== 'barn' && leaf < TREE_LEAF ? 'barn' : perch;
 }
 
 /**
  * Whether the owl is on its perch, which perch, and how closed its eyes are.
  * @param {number} ms
- * @param {{seed: number, dayIndex: number, minuteOfDay: number, nightness: number,
+ * @param {{seed: number, dayIndex: number, minuteOfDay: number, nightness: number, leaf?: number,
  *          weather: {cloud: number, precipitation: number, wind?: number, kind?: string}}} context
+ *   `leaf` is `season.leaf`; left out, the trees count as in leaf
  * @returns {{amount: number, blink: number, perch: string}}  `amount` 0 to 1 (a ramp), `blink` 0 (open) to 1 (shut), `perch`
  *   one of `PERCHES` (it stays the same for as long as the owl stays, so it never jumps from one place to another)
  */
-export function owlAt(ms, { seed, dayIndex, minuteOfDay, nightness, weather }) {
+export function owlAt(ms, { seed, dayIndex, minuteOfDay, nightness, weather, leaf = 1 }) {
   const block = Math.floor(minuteOfDay / OWL.blockMinutes);
   const inBlock = minuteOfDay - block * OWL.blockMinutes;
   let amount = presentIn(seed, dayIndex, block) ? 1 : 0;
@@ -66,7 +75,7 @@ export function owlAt(ms, { seed, dayIndex, minuteOfDay, nightness, weather }) {
   const t = ms / 1000;
   const u = (t / OWL.blinkEvery + unit(seed, 91)) % 1;
   const blink = u < 0.04 ? Math.sin((u / 0.04) * Math.PI) : 0;
-  return { amount: amount * dark * clear, blink, perch: perchOf(seed, dayIndex, block) };
+  return { amount: amount * dark * clear, blink, perch: perchOf(seed, dayIndex, block, leaf) };
 }
 
 /**
