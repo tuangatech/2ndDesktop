@@ -27,7 +27,10 @@ const GOLDEN = {
   state: 'ed0f26e9232cd6f0',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
-  graph: '5be771c4e5cb12a9',
+  // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
+  // far reef is now grey sprites (scenes/fishtank/view/backdrop.js) in place of three drawn ridges, so `background` has other
+  // children. Nothing else in the graph moved.
+  graph: 'f12ac19f6feccc86',
 };
 
 const snapshot = `(steps) => {

@@ -13,7 +13,7 @@ import { FloatingPellets } from './Pellet.js';
 import { PointerTracker } from './pointer.js';
 import { SwayMesh } from './SwayMesh.js';
 import { ART_SCALE, makeSandTexture } from './textures.js';
-import { backdropShapes } from './backdrop.js';
+import { backdropPieces, FAR_FRAMES } from './backdrop.js';
 import { computeLayout, layoutDecor } from './layout.js';
 import { bubbleLevel } from './options.js';
 import { visual } from './visualConfig.js';
@@ -446,12 +446,20 @@ export class TankScene {
     const { width, height } = layout;
     const background = this.layers.background;
     background.addChild(new Graphics().rect(0, 0, width, height).fill(this.gradients.water));
-    // The far reef: one Graphics, flat fills (no gradient textures to leak on resize).
-    const reef = new Graphics();
-    for (const shape of backdropShapes(this.seed, layout)) {
-      reef.poly(shape.points, true).fill({ color: shape.color, alpha: shape.alpha });
+    // The far reef: grey rocks and corals that stand behind everything.
+    const farWidths = {};
+    for (const frame of FAR_FRAMES)
+      farWidths[frame] = (this.art.textures[frame]?.width ?? 0) / ART_SCALE;
+    for (const piece of backdropPieces(this.seed, layout, farWidths)) {
+      const sprite = new Sprite(this.art.textures[piece.frame]);
+      sprite.anchor.set(0.5, 1);
+      sprite.position.set(piece.x, piece.y);
+      sprite.scale.set(
+        (piece.flip ? -piece.scale : piece.scale) / ART_SCALE,
+        piece.scale / ART_SCALE,
+      );
+      background.addChild(sprite);
     }
-    background.addChild(reef);
     // The same gradient as the water over the full height, so it only changes the pixels of the back decor.
     this.water.backHaze.addChild(
       new Graphics()
