@@ -1,69 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { backdropShapes } from '../view/backdrop.js';
+import { backdropPieces, FAR_FRAMES } from '../view/backdrop.js';
 import { computeLayout } from '../view/layout.js';
-import { visual } from '../view/visualConfig.js';
 
 const layoutFor = (width, height) => computeLayout({ width, height });
+const widths = { 'far-rock-a': 234, 'far-rock-b': 160, 'far-coral': 129, 'far-fan': 108 };
 
-describe('backdropShapes (the far reef)', () => {
-  it('gives the same shapes for the same seed and size', () => {
+describe('backdropPieces (the far reef)', () => {
+  it('gives the same pieces for the same seed and size', () => {
     const layout = layoutFor(480, 320);
-    expect(backdropShapes(7, layout)).toEqual(backdropShapes(7, layout));
+    expect(backdropPieces(7, layout, widths)).toEqual(backdropPieces(7, layout, widths));
   });
 
   it('differs between seeds', () => {
     const layout = layoutFor(480, 320);
-    expect(backdropShapes(7, layout)).not.toEqual(backdropShapes(8, layout));
+    expect(backdropPieces(7, layout, widths)).not.toEqual(backdropPieces(8, layout, widths));
   });
 
-  it('makes one ridge per layer, then the blades, back to front', () => {
-    const shapes = backdropShapes(1, layoutFor(480, 320));
-    const ridges = shapes.filter((s) => s.kind === 'ridge');
-    expect(ridges).toHaveLength(visual.backdrop.layers.length);
-    expect(shapes.some((s) => s.kind === 'blade')).toBe(true);
-    // Each layer is drawn after the one behind it, so the colours get darker toward the front.
-    expect(ridges.map((r) => r.color)).toEqual(visual.backdrop.layers.map((l) => l.color));
-  });
-
-  it('stays above the sand and inside the water, and covers the full width', () => {
+  it('uses only the far frames, left to right, and fills the tank', () => {
     const layout = layoutFor(1920, 1080);
-    for (const shape of backdropShapes(3, layout)) {
-      const xs = shape.points.map((p) => p.x);
-      if (shape.kind === 'ridge') {
-        expect(Math.min(...xs)).toBeLessThanOrEqual(0);
-        expect(Math.max(...xs)).toBeGreaterThanOrEqual(layout.width);
-      }
-      for (const p of shape.points) {
-        expect(p.y).toBeGreaterThan(0);
-        expect(p.y).toBeLessThanOrEqual(layout.sandTop + 3 * layout.unit);
-      }
+    const pieces = backdropPieces(3, layout, widths);
+    expect(pieces.length).toBeGreaterThan(4);
+    for (const piece of pieces) expect(FAR_FRAMES).toContain(piece.frame);
+    const xs = pieces.map((p) => p.x);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    // No stretch of the tank is left empty: the gap between neighbours stays below one frame width.
+    for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeLessThan(300 * layout.unit);
+    expect(xs[xs.length - 1]).toBeGreaterThan(layout.width * 0.8);
+  });
+
+  it('stands on the sand line, at most a few units off it', () => {
+    const layout = layoutFor(960, 640);
+    for (const piece of backdropPieces(5, layout, widths)) {
+      expect(Math.abs(piece.y - layout.sandTop)).toBeLessThanOrEqual(5 * layout.unit);
     }
   });
 
-  it('keeps the reef in the lower part of the water (it never reaches the fish at the top)', () => {
-    const layout = layoutFor(480, 320);
-    const top = Math.min(...backdropShapes(5, layout).flatMap((s) => s.points.map((p) => p.y)));
-    expect(top).toBeGreaterThan(layout.height * 0.3);
-  });
-
-  it('a wider tank shows the same reef further right (nothing stretches)', () => {
-    const narrow = backdropShapes(9, layoutFor(480, 320)).filter((s) => s.kind === 'ridge');
-    const wide = backdropShapes(9, layoutFor(960, 320)).filter((s) => s.kind === 'ridge');
-    narrow.forEach((ridge, i) => {
-      for (const p of ridge.points.filter((q) => q.x >= 0 && q.x <= 480)) {
-        const same = wide[i].points.find((q) => q.x === p.x);
-        expect(same?.y).toBeCloseTo(p.y, 6);
-      }
-    });
-  });
-
-  it('a wider tank keeps every blade of the narrow one in the same place (weeds do not slide when a window is resized)', () => {
+  it('a wider tank keeps every piece of the narrow one in the same place (the reef does not slide when a window is resized)', () => {
     for (const seed of [4, 9]) {
-      const narrow = backdropShapes(seed, layoutFor(480, 320)).filter((s) => s.kind === 'blade');
-      const wide = backdropShapes(seed, layoutFor(570, 320)).filter((s) => s.kind === 'blade');
+      const narrow = backdropPieces(seed, layoutFor(480, 320), widths);
+      const wide = backdropPieces(seed, layoutFor(570, 320), widths);
       expect(narrow.length).toBeGreaterThan(0);
-      const wideBlades = new Set(wide.map((s) => JSON.stringify(s)));
-      for (const blade of narrow) expect(wideBlades.has(JSON.stringify(blade))).toBe(true);
+      const wideSet = new Set(wide.map((p) => JSON.stringify(p)));
+      for (const piece of narrow) expect(wideSet.has(JSON.stringify(piece))).toBe(true);
       expect(wide.length).toBeGreaterThanOrEqual(narrow.length);
     }
   });

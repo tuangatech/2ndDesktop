@@ -99,7 +99,7 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 
 ## 5. Look and sound
 
-**Layers, back to front (the order does not change between versions):** `background` (the water gradient: lighter at the top, `#9be8e4` to `#14507c`; the far reef of three flat layers), `water` (surface, light shafts, back decor, haze, sand, floor light, shadows, bubbles, fish, pellets and eggs, front decor), `sandLip`, `depthShading`, `ui`. The surface, light shafts, floor light, shadows and depth shading are empty until Phase 2 fills them. Everything in `water` is one container so that one ripple filter can cover it later.
+**Layers, back to front (the order does not change between versions):** `background` (the water gradient: lighter at the top, `#9be8e4` to `#14507c`; the far reef: grey rocks and corals, DEC-120), `water` (surface, light shafts, back decor, haze, sand, floor light, shadows, bubbles, fish, pellets and eggs, front decor), `sandLip`, `depthShading`, `ui`. The surface, light shafts, floor light, shadows and depth shading are empty until Phase 2 fills them. Everything in `water` is one container so that one ripple filter can cover it later.
 
 **Decor.** Weeds and corals sway (tops move more than bases); rocks and sand stay still. The layout comes from the tank's seed: slots are made for the widest tank and a narrower one uses the first of them, so nothing moves when the window changes shape, and a wider tank only adds slots (about 6 at 3:2, up to 14 at 32:9). The first slots are fixed in kind (a rock, a coral, a weed), so every tank has all three; each item is in the back row (paler and bluer, under one veil of water colour) or the front row. Bubble chains rise from two to four spots on rocks and corals (5 to 12 bubbles, then a pause of 4 to 15 seconds), wobble, grow by 20% and pop at the surface.
 
@@ -173,7 +173,7 @@ scenes/fishtank/
     layout.js backdrop.js palette.js pointer.js steering.js textures.js visualConfig.js
   data/            species.json, decor.json
   ui/              hud.js, hud.css, devPanel.js (window mode only; the dev panel needs the `dev` option)
-  art/             SVG sources; gen-decor-art.mjs makes the rocks, corals and weeds
+  art/             SVG sources; gen-reef-art.mjs (with art-gen/) makes the rocks, corals, weeds and the far reef
   tests/           see section 10
 ```
 

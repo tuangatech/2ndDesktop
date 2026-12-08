@@ -28,34 +28,6 @@ export const visual = {
     lipFraction: 0.2, // height of the front sand lip, as a fraction of the sand height
     grainScale: 0.5, // tile scale in units
   },
-  // The far reef behind the decor (backdrop.js). Heights are in units above the sand; the colours are the Water
-  // family, darker and bluer with each layer, so the shapes read as distance and never compete with the fish.
-  backdrop: {
-    layers: [
-      // swells: how many bumps per cell of the profile; base + swell + tower is the tallest the layer can get.
-      { color: 0x2b86a8, alpha: 0.42, base: 34, swell: 44, tower: 52, swells: 0.55, blades: 0 },
-      {
-        color: 0x1c6b93,
-        alpha: 0.5,
-        base: 16,
-        swell: 30,
-        tower: 30,
-        swells: 0.8,
-        blades: 1.6,
-        bladeHeight: [28, 52],
-      },
-      {
-        color: 0x124f7a,
-        alpha: 0.58,
-        base: 5,
-        swell: 16,
-        tower: 14,
-        swells: 1.1,
-        blades: 2.2,
-        bladeHeight: [18, 36],
-      },
-    ],
-  },
   decor: {
     // The back row is paler and bluer than the front row: one veil of water colour over the whole row (so a back
     // coral never shows through a back rock, which per-piece transparency did).
