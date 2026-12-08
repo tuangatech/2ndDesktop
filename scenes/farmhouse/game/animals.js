@@ -12,6 +12,7 @@
 // brown horse overlapped on a 16:9 screen, `Re W-47`).
 
 import { progressOf, visibility, walked } from './barn.js';
+import { HORSE_LIFT } from './gait.js';
 import { clamp, lerp, smooth, unit } from './hash.js';
 import { NOMINAL, roam } from './roam.js';
 
@@ -196,7 +197,7 @@ function hayGuests(from) {
 const RANK = { horse: 0, sheep: 1, cow: 2 };
 /** Half the width and the height of each kind's picture, in design units at scale 1. */
 const HALF = { horse: 80, sheep: 36, cow: 75 };
-const TALL = { horse: 120, sheep: 62, cow: 95 };
+const TALL = { horse: 120 + HORSE_LIFT, sheep: 62, cow: 95 };
 
 /**
  * A horse, a cow and a sheep do not stand on each other: when two of different kinds are side by side (in x), the one that
