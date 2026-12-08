@@ -39,17 +39,20 @@ const GOLDEN = {
   // 2026-12-08 (DEC-120, the crab): the graph hash changed again, to 538e48bc8de86b64, and the state hash did not: a layer
   // for the crabs and one or two crab sprites (placed and moved from the seed, not from the clock) are in the graph.
   // The graph hash changed to 5a4f5ea0cb813d32: 4 fish, no floating pellets, a flake in place of the pellet picture, no
-  // stash counter. The script now stops the wall clock (see snapshot) so that the order of the meals is the same every run.
-  graph: '5a4f5ea0cb813d32',
+  // stash counter. The script now stops the tank's clock (see snapshot) so that the order of the meals is the same every run.
+  // 2026-12-08 (DEC-120): that script still let the meals tie on the real clock under load (Date.now is not what the host clock
+  // reads), so the graph hash was 5a4f5ea0cb813d32 or 5920f5b3bdb15e9f from run to run. The script now stops the host clock
+  // (setSpeed(0)); the graph hash is aff261bf15a965e9 in 40 runs out of 40 with 4 workers at once, the state hash did not move.
+  graph: 'aff261bf15a965e9',
 };
 
 const snapshot = `(steps) => {
   const { fishtank, scene, repository, clock } = window.__scene;
-  // The wall clock stands still during the script (the clock is the wall clock plus clock.offset). Meals now come
-  // within the same millisecond in a run and the fish that has waited longest is chosen by their time stamps, so with a
-  // running clock a tie in one run and none in the next made the order of the meals, and the graph, differ (DEC-120).
-  const frozen = Date.now();
-  Date.now = () => frozen;
+  // The tank's clock stands still during the script (speed 0; adding to clock.offset still jumps it). Meals now come within
+  // the same millisecond in a run, and the fish that has waited longest is chosen by their time stamps, so with a running
+  // clock a tie in one run and none in the next made the order of the meals, and the graph, differ (DEC-120).
+  // Replacing Date.now does not help: the host clock keeps its own reference to the wall clock.
+  clock.setSpeed(0);
   const step = (seconds) => {
     for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
   };
