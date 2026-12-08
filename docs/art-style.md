@@ -34,6 +34,8 @@ Species palettes (fry, juvenile and adult) are chosen in `species.json` from the
 
 ## Fish
 
+- **Crab (2026-12-08, DEC-120).** Drawn by `scenes/fishtank/art-gen/crab.mjs` (a mottled shell with granules, eight jointed legs, two arms, stalked eyes, claws held low and forward), one picture for both directions because it walks sideways; about 43 units wide before the scene scales it by 0.9.
+
 - **Update 2026-12-08 (DEC-120, the reef).** The tetra and the guppy are retired. The clownfish and the blue tang are drawn in full colour by `scenes/fishtank/art-gen/fish.mjs` (overlapping lit scales, translucent ray fins, a dark glossy eye; a thin dark edge on the clownfish fins): two layers each, `tail` (tail and the fins behind the body) and `body`, on one canvas as wide as the fish is long (its `artLength` in `data/species.json`). They are not tinted by hue: the multiplier of an adult is white, a juvenile is a little duller and a fry greyer and paler, and the per-fish hue shift is off for them (`fixedColors`). The angelfish keeps its old tinted three-layer art. Adults are about 37 to 38 px long in the default window. The rules below about flat fish and the 200-unit canvas describe the older art; where they differ, this update wins.
 
 - **Three pieces per species:** `body`, `tail` and `accent` (fins, stripes or spots). One shape for all three growth stages. Size and color change in code.

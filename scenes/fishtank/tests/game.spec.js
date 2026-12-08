@@ -556,3 +556,34 @@ test.describe('the saved record', () => {
     }
   });
 });
+
+test('the reef has a crab on the sand; a click on it makes it scuttle away and changes no game number (DEC-120)', async () => {
+  const { page, close } = await launch();
+  try {
+    const result = await page.evaluate(`(async () => {
+      const { fishtank, scene, repository } = window.__scene;
+      const before = JSON.stringify(repository.getState().tank);
+      const crab = scene.crabs.crabs[0];
+      const start = crab.sprite.x;
+      const hit = scene.crabs.hit(crab.sprite.x, crab.sprite.y - 3);
+      const click = scene.click(crab.sprite.x, crab.sprite.y - 3);
+      for (let t = 0; t < 2.5; t += 1 / 30) fishtank.update(1 / 30);
+      return {
+        count: scene.crabs.crabs.length,
+        hit: hit === crab,
+        click,
+        moved: Math.abs(crab.sprite.x - start),
+        tankSame: JSON.stringify(repository.getState().tank) === before,
+        onSand: crab.sprite.y > scene.layout.sandTop,
+      };
+    })()`);
+    expect([1, 2]).toContain(result.count);
+    expect(result.hit).toBe(true);
+    expect(result.click).toMatchObject({ ok: true, touched: 'crab' });
+    expect(result.moved).toBeGreaterThan(10);
+    expect(result.tankSame).toBe(true);
+    expect(result.onSand).toBe(true);
+  } finally {
+    await close();
+  }
+});
