@@ -286,7 +286,7 @@ test('an egg hatches into a new fish; a full tank keeps the egg', async () => {
       const afterHatch = { fish: repository.getState().fish.length, eggs: scene.eggs.entities.length, sprites: scene.fishes.size };
 
       // A tank of 8 fish: the egg waits.
-      repository.dev.setFish(Array.from({ length: 8 }, () => ({ species: 'tetra', points: 150 })));
+      repository.dev.setFish(Array.from({ length: 8 }, () => ({ species: 'clownfish', points: 150 })));
       repository.dev.addFed(12);
       const waiting = scene.eggs.resting[0];
       const refused = scene.click(waiting.sprite.x, waiting.sprite.y - 8 * scene.layout.unit);
@@ -348,11 +348,11 @@ test('a curious fish comes over to a moving pointer and a shy fish swims away', 
       // Find one seed of each personality.
       const seeds = { curious: null, shy: null };
       for (let seed = 1; seed < 60 && (!seeds.curious || !seeds.shy); seed++) {
-        repository.dev.setFish([{ species: 'tetra', seed, points: 150 }]);
+        repository.dev.setFish([{ species: 'clownfish', seed, points: 150 }]);
         seeds[[...scene.fishes.values()][0].personality] ??= seed;
       }
       const trial = (seed) => {
-        repository.dev.setFish([{ species: 'tetra', seed, points: 150 }]);
+        repository.dev.setFish([{ species: 'clownfish', seed, points: 150 }]);
         const fish = [...scene.fishes.values()][0];
         const c = { x: scene.layout.width * 0.5, y: scene.layout.height * 0.4 };
         fish.placeAt(c.x, c.y);

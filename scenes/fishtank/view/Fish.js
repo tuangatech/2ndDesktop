@@ -1,6 +1,6 @@
 // One fish.
-// Three MeshRope layers (tail and fins, body, accent stripe) share one array of points, so each can take its
-// own tint. A sine wave runs along the points from head to tail; the whole fish pitches towards its direction.
+// Two or three MeshRope layers (tail and fins, body, and for some species an accent stripe) share one array of points,
+// so each can take its own tint. A sine wave runs along the points from head to tail; the whole fish pitches towards its direction.
 import { Container, MeshRope, Point } from 'pixi.js';
 import { makeRng } from '../../../shared/rng.js';
 import { sizeOf, stageOf } from '../game/rules.js';
@@ -63,13 +63,10 @@ export class Fish {
     this.ropeLength = species.artLength * ART_SCALE;
     this.ropePoints = Array.from({ length: species.ropePoints }, () => new Point(0, 0));
     const make = (frame) => new MeshRope({ texture: textures[frame], points: this.ropePoints });
-    this.layers = {
-      tail: make(species.frames.tail),
-      body: make(species.frames.body),
-      accent: make(species.frames.accent),
-    };
+    this.layers = { tail: make(species.frames.tail), body: make(species.frames.body) };
+    if (species.frames.accent) this.layers.accent = make(species.frames.accent);
     this.flip = new Container();
-    this.flip.addChild(this.layers.tail, this.layers.body, this.layers.accent);
+    this.flip.addChild(...Object.values(this.layers));
     this.container = new Container();
     this.container.addChild(this.flip);
     this.container.eventMode = 'none';
@@ -121,17 +118,18 @@ export class Fish {
   /** The tints on screen now: the old palette blending into the new one. */
   currentTints() {
     const t = smooth(this.blend);
-    return {
+    const tints = {
       body: mixColor(this.from.body, this.to.body, t),
       fin: mixColor(this.from.fin, this.to.fin, t),
-      accent: mixColor(this.from.accent, this.to.accent, t),
     };
+    if (this.to.accent !== undefined) tints.accent = mixColor(this.from.accent, this.to.accent, t);
+    return tints;
   }
 
   applyTints(tints) {
     this.layers.body.tint = tints.body;
     this.layers.tail.tint = tints.fin;
-    this.layers.accent.tint = tints.accent;
+    if (this.layers.accent) this.layers.accent.tint = tints.accent;
   }
 
   /** Points changed. A stage change blends the palette over 2 seconds and plays the bubbles when `animate`. */

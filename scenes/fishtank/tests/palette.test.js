@@ -19,10 +19,10 @@ describe('palette', () => {
   });
 
   it('gives the same fish the same colors, and different stages different colors', () => {
-    const tetra = species.tetra;
-    expect(paletteFor(tetra, 'adult', 42)).toEqual(paletteFor(tetra, 'adult', 42));
-    expect(paletteFor(tetra, 'fry', 42)).not.toEqual(paletteFor(tetra, 'juvenile', 42));
-    expect(paletteFor(tetra, 'juvenile', 42)).not.toEqual(paletteFor(tetra, 'adult', 42));
+    const angelfish = species.angelfish;
+    expect(paletteFor(angelfish, 'adult', 42)).toEqual(paletteFor(angelfish, 'adult', 42));
+    expect(paletteFor(angelfish, 'fry', 42)).not.toEqual(paletteFor(angelfish, 'juvenile', 42));
+    expect(paletteFor(angelfish, 'juvenile', 42)).not.toEqual(paletteFor(angelfish, 'adult', 42));
   });
 
   it('mixes colors', () => {

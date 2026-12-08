@@ -10,7 +10,7 @@ import {
 
 const H = 60 * 60 * 1000;
 const T0 = 1_790_000_000_000;
-const speciesIds = ['tetra', 'guppy', 'angelfish'];
+const speciesIds = ['clownfish', 'bluetang', 'angelfish'];
 
 /** An in-memory stand-in for the main process: keeps the last record that was saved. */
 function fakeStorage(initial = { status: 'missing' }) {
@@ -226,7 +226,7 @@ describe('repairState and migrate', () => {
     fish: [
       {
         id: 'a',
-        species: 'tetra',
+        species: 'clownfish',
         seed: 1,
         growthPoints: 120,
         mealsAt: [],
@@ -276,6 +276,17 @@ describe('repairState and migrate', () => {
       expect(result.fixes.length, String(mutate)).toBeGreaterThan(0);
       expect(check(result.state), String(mutate)).toBe(true);
       expect(result.state.fish[0]).toMatchObject({ id: 'a', growthPoints: expect.any(Number) });
+    }
+  });
+
+  it('a fish of a retired species (tetra, guppy; DEC-120) keeps its growth and gets one of the reef species', () => {
+    for (const old of ['tetra', 'guppy']) {
+      const state = good();
+      state.fish[0].species = old;
+      state.fish[0].growthPoints = 250;
+      const { state: fixed } = repair(state);
+      expect(speciesIds).toContain(fixed.fish[0].species);
+      expect(fixed.fish[0].growthPoints).toBe(250);
     }
   });
 
