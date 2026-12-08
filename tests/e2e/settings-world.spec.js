@@ -50,6 +50,11 @@ test('"Time and weather" switches to a simulated world and back, and fits the wi
     await expect(settings.locator('[data-key="liveWeather"]')).toHaveCount(0);
     // A year in 12 days has no weather to pick; a held season has what fits it.
     await expect(settings.locator('[data-key="world-weather"]')).toHaveCount(0);
+    // A year in a day (DEC-119) is a choice of the same list and has no weather to pick either.
+    const seasons = settings.locator('[data-key="world-season"]');
+    await expect(seasons.locator('option').nth(1)).toHaveText('A year in a day');
+    await seasons.selectOption('yearday');
+    await expect(settings.locator('[data-key="world-weather"]')).toHaveCount(0);
     await settings.locator('[data-key="world-season"]').selectOption('winter');
     const weather = settings.locator('[data-key="world-weather"]');
     await expect(weather.locator('option', { hasText: 'Storm' })).toHaveCount(0);

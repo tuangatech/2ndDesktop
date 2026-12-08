@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../app/page/time.js';
 import { createWorld } from '../../app/page/world.js';
-import { chosenDay, chosenSunDay, heldKind } from '../../app/page/world/choice.js';
+import { chosenDay, chosenSunDay, dayYearElapsed, heldKind } from '../../app/page/world/choice.js';
 import { previewDay } from '../../app/page/world/preview.js';
 import { SEASONS } from '../../app/page/world/season.js';
 import { seasonKinds } from '../../app/page/world/weather.js';
@@ -15,6 +15,9 @@ const NOON = Date.UTC(2026, 10, 20, 12, 0);
 
 const year = (startedAt = NOON) => ({ season: 'year', weather: 'auto', startedAt });
 const held = (season, weather = 'auto') => ({ season, weather, startedAt: null });
+const yearday = { season: 'yearday', weather: 'auto', startedAt: null };
+/** A moment on this computer's own wall clock (the year in a day follows it). */
+const local = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s).getTime();
 
 function make({ choice = null, ms = NOON, rows = null } = {}) {
   const state = { now: ms };
@@ -159,5 +162,80 @@ describe('host.world in a simulated world', () => {
       last = next;
     }
     expect(widest).toBeLessThan(0.1);
+  });
+});
+
+describe('the year in a day (DEC-119)', () => {
+  it('starts on 1 January at midnight, changes month about every two hours and is bare winter again at the next midnight', () => {
+    expect(dayYearElapsed(local(2026, 11, 20, 0, 0))).toBe(0);
+    expect(chosenDay(yearday, local(2026, 11, 20, 0, 1), ATLANTA)).toBe(1);
+    expect(dayYearElapsed(local(2026, 11, 20, 12, 0))).toBeCloseTo(182.5, 6);
+    // The first day of each month is on the real clock about two hours apart: 1 February at about 2:02, 1 July at about 11:54.
+    const firstOf = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+    firstOf.forEach((day, month) => {
+      const ms = local(2026, 11, 20, 0, 0) + ((day - 1) / 365) * DAY + 1;
+      expect(chosenDay(yearday, ms, ATLANTA)).toBe(day);
+      expect(month).toBeGreaterThanOrEqual(0);
+    });
+    expect(chosenDay(yearday, local(2026, 11, 20, 23, 59), ATLANTA)).toBe(365);
+    expect(chosenDay(yearday, local(2026, 11, 21, 0, 1), ATLANTA)).toBe(1);
+    // The same on every real day, and the same whatever happened before.
+    expect(chosenDay(yearday, local(2027, 3, 3, 15, 0), ATLANTA)).toBe(
+      chosenDay(yearday, local(2026, 11, 20, 15, 0), ATLANTA),
+    );
+  });
+
+  it('shows the season of the real hour: winter at night, spring in the morning, summer at noon, autumn at dusk', () => {
+    const at = (h) =>
+      make({ choice: yearday, ms: local(2026, 11, 20, h, 0) }).world.now().season.name;
+    expect([at(1), at(7), at(13), at(19), at(23)]).toEqual([
+      'winter',
+      'spring',
+      'summer',
+      'autumn',
+      'winter',
+    ]);
+  });
+
+  it('has no step in the sun at any minute of the day, and none at midnight where the year starts again', () => {
+    const { time } = make({ choice: yearday });
+    const midnight = local(2026, 11, 21, 0, 0);
+    const length = (ms) => time.sun(ms).dayLengthMinutes;
+    // A day passes in five minutes here, so the day length changes most at the equinoxes (about half a minute of day length for each
+    // real minute); a step would be many times that.
+    let last = length(midnight - 12 * 60 * MINUTE);
+    let widest = 0;
+    for (let m = 1; m <= 24 * 60; m++) {
+      const next = length(midnight - 12 * 60 * MINUTE + m * MINUTE);
+      widest = Math.max(widest, Math.abs(next - last));
+      last = next;
+    }
+    expect(widest).toBeLessThan(0.7);
+    // At the turn of the year, the solstice, the day length is nearly flat: no step where the year starts again.
+    expect(Math.abs(length(midnight + 1) - length(midnight - 1))).toBeLessThan(0.01);
+    expect(chosenSunDay(yearday, local(2026, 11, 20, 6, 0), ATLANTA)).toBeCloseTo(92.25, 6);
+  });
+
+  it('counts a day of 23 or 25 hours (the clocks changing) as one year with no step in it', () => {
+    // The days the clocks change in the computer's zone (a zone with no change gives two ordinary days: the test is the same).
+    for (const [y, mo, d] of [
+      [2026, 3, 8],
+      [2026, 11, 1],
+    ]) {
+      const midnight = local(y, mo, d);
+      const next = local(y, mo, d + 1);
+      let last = dayYearElapsed(midnight);
+      for (let ms = midnight + 10 * MINUTE; ms < next; ms += 10 * MINUTE) {
+        const here = dayYearElapsed(ms);
+        expect(here - last).toBeLessThan(365 / 20); // never more than a twentieth of a year in 10 minutes
+        expect(here).toBeGreaterThanOrEqual(last);
+        last = here;
+      }
+      expect(dayYearElapsed(next - 1)).toBeGreaterThan(364.9);
+    }
+  });
+
+  it('holds no weather: it is simulated by the season showing', () => {
+    expect(heldKind(yearday, 'summer')).toBeNull();
   });
 });

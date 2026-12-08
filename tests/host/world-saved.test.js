@@ -33,11 +33,12 @@ const simulated = (season = 'year', weather = 'auto', yearStartedAt = null) => (
 
 describe('the lists of the main process', () => {
   it('are those of the page, which trusts what it is given', () => {
-    expect(SEASONS).toEqual(['year', ...PAGE_SEASONS]);
+    expect(SEASONS).toEqual(['year', 'yearday', ...PAGE_SEASONS]);
     for (const season of PAGE_SEASONS) {
       expect(weathersOf(season)).toEqual(['auto', ...seasonKinds(season)]);
     }
     expect(weathersOf('year')).toEqual(['auto']);
+    expect(weathersOf('yearday')).toEqual(['auto']);
   });
 });
 
@@ -95,6 +96,7 @@ describe('worldView', () => {
       expect(weathers.every((choice) => choice.label.length > 0)).toBe(true);
     }
     expect(fresh.seasons[0].label).toBe('A year in 12 days');
+    expect(fresh.seasons[1].label).toBe('A year in a day');
     expect(structuredClone(fresh)).toEqual(fresh);
   });
 });
