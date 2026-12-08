@@ -218,6 +218,8 @@ test('a click goes to a pellet first, then a fish, then the water, and the sand 
       const third = scene.click(scene.layout.width * 0.6, scene.layout.height * 0.5);
       const dropCost = stashBeforeDrop - repository.getStash();
       const stashBeforeSand = repository.getStash();
+      // The crabs walk on the sand: put them out of the way so the click is on the bare sand.
+      for (const crab of scene.crabs.crabs) crab.sprite.x = -1000;
       const sand = scene.click(scene.layout.width * 0.3, scene.layout.sandTop + 5);
       const sandCost = stashBeforeSand - repository.getStash();
       return {
