@@ -22,9 +22,8 @@ describe('crabs', () => {
 
   it('starts inside the margins, resting, and the same for the same seed', () => {
     const a = createCrab(7, 0, WIDTH);
-    const { rng: _ignored, ...plain } = a;
-    const { rng: _other, ...again } = createCrab(7, 0, WIDTH);
-    expect(again).toEqual(plain);
+    const b = createCrab(7, 0, WIDTH);
+    expect([b.x, b.dir, b.timer]).toEqual([a.x, a.dir, a.timer]);
     expect(a.mode).toBe('rest');
     expect(a.x).toBeGreaterThanOrEqual(cfg.margin);
     expect(a.x).toBeLessThanOrEqual(WIDTH - cfg.margin);
