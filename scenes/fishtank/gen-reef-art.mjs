@@ -6,6 +6,7 @@
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { crabPieces } from './art-gen/crab.mjs';
 import { decorPieces } from './art-gen/decor.mjs';
 import { fishPieces } from './art-gen/fish.mjs';
 import { resetIds } from './art-gen/kit.mjs';
@@ -57,7 +58,7 @@ for (const piece of fishPieces) {
     console.log(`${piece.name}-${layer}`, svg.length, 'artLength', length);
   }
 }
-for (const piece of decorPieces) {
+for (const piece of [...decorPieces, ...crabPieces]) {
   if (only && only !== 'all' && only !== piece.group) continue;
   resetIds();
   const svg = frame(piece.name, piece.draw(), piece.note);

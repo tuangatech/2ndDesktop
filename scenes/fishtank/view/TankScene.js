@@ -14,6 +14,7 @@ import { PointerTracker } from './pointer.js';
 import { SwayMesh } from './SwayMesh.js';
 import { ART_SCALE, makeSandTexture } from './textures.js';
 import { backdropPieces, FAR_FRAMES } from './backdrop.js';
+import { Crabs } from './Crabs.js';
 import { computeLayout, layoutDecor } from './layout.js';
 import { bubbleLevel } from './options.js';
 import { visual } from './visualConfig.js';
@@ -116,6 +117,7 @@ export class TankScene {
       sand: new Container(),
       floorLight: new Container(),
       shadows: new Container(),
+      crabs: new Container(),
       bubbles: new Container(),
       fish: new Container(),
       pellets: new Container(),
@@ -124,6 +126,8 @@ export class TankScene {
     for (const layer of Object.values(this.water)) water.addChild(layer);
     for (const layer of Object.values(this.layers)) this.root.addChild(layer);
 
+    this.crabs = new Crabs(art.textures.crab);
+    this.water.crabs.addChild(this.crabs.container);
     this.bubbles = new BubbleSystem(art.textures.bubble);
     this.water.bubbles.addChild(this.bubbles.container);
     this.eggs = new EggField(art.textures.egg);
@@ -166,6 +170,7 @@ export class TankScene {
     this.drawBackground(layout);
     this.drawSand(layout);
     this.buildDecor(layout);
+    this.crabs.setLayout(layout, this.seed);
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
     if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
     this.food.setLayout(layout);
@@ -273,7 +278,7 @@ export class TankScene {
 
   /**
    * A click at (x, y) in window mode. The order is fixed: an egg or a floating pellet first,
-   * then a fish, then the water, where the click drops a pellet.
+   * then a fish, then a crab (it scuttles away), then the water, where the click drops a pellet.
    */
   click(x, y) {
     const egg = this.eggs.hit(x, y);
@@ -284,6 +289,11 @@ export class TankScene {
     if (fish) {
       fish.poke();
       return { ok: true, touched: fish.id };
+    }
+    const crab = this.crabs.hit(x, y);
+    if (crab) {
+      this.crabs.poke(crab, x);
+      return { ok: true, touched: 'crab' };
     }
     return this.dropAt(x, y);
   }
@@ -613,6 +623,7 @@ export class TankScene {
     env.restY = this.food.restY;
     env.time = this.time;
     for (let i = 0; i < fishList.length; i++) fishList[i].update(dt, env);
+    this.crabs.update(dt);
     this.floating.update(dt);
     this.eggs.update(dt, this.onEggHatched);
     this.food.update(dt);

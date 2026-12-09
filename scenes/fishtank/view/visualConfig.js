@@ -88,6 +88,23 @@ export const visual = {
     hatchSeconds: 0.9,
     slots: [0.42, 0.58, 0.3, 0.7], // where on the sand they rest, as fractions of the width
   },
+  // The crabs (DEC-120): scenery that walks sideways on the sand. Times in seconds, distances and speeds in units.
+  crab: {
+    scale: 0.9, // of the picture (about 43 units wide at 1)
+    sandRow: 0.38, // where its feet are in the sand band (a fraction of the band): in front of the back decor
+    walkSeconds: [0.8, 1.6], // one burst of walking
+    restSeconds: [2, 8],
+    speed: [10, 16],
+    keepDirection: 0.6, // the chance that a burst goes the same way as the last one
+    margin: 36, // the crab turns round this far from the sides
+    secondCrab: 0.4, // the chance of a second crab
+    scuttleSteps: 3, // a click makes it run this many bursts away from the pointer
+    scuttleSeconds: 0.5,
+    scuttleSpeed: 1.8, // times its walking speed
+    bobUnits: 0.5, // the body rises and falls this much while it walks
+    bobHz: 5,
+    hitPadding: 6,
+  },
   touch: {
     pokeSeconds: 0.5, // a click on a fish makes it wiggle this long (no label since DEC-71)
   },

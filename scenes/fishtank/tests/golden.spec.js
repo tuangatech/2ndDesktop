@@ -34,7 +34,9 @@ const GOLDEN = {
   // far reef is now grey sprites (scenes/fishtank/view/backdrop.js) in place of three drawn ridges, so `background` has other
   // children. Nothing else in the graph moved.
   // The same step moved the graph hash again, to e7482a3448d17e96: the new species have two layers, not three.
-  graph: 'e7482a3448d17e96',
+  // 2026-12-08 (DEC-120, the crab): the graph hash changed again, to 538e48bc8de86b64, and the state hash did not: a layer
+  // for the crabs and one or two crab sprites (placed and moved from the seed, not from the clock) are in the graph.
+  graph: '538e48bc8de86b64',
 };
 
 const snapshot = `(steps) => {
