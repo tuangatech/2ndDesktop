@@ -53,6 +53,19 @@ The owner's long run is **5 hours, not 24**. Read section 10 first (it has the p
 
 **Reply** as `Re W-141`: the commit or version, then PASS, FAIL or SKIPPED for X2, X3, X4 (with the four readings) and X5, one line each. A FAIL is fixed in a PR of its own.
 
+### W-142: the Mac look at the reef (DEC-120, `main` at `ab48405`, before the tag)
+
+Windows is done: `npm run verify` green, CI green on both runners. `git pull`, `npm ci`, `npm run build && npm start`.
+
+- **A1 desktop mode:** the corals, sea fan, rocks and weeds look right at your screen size; the Dock does not hide the crabs; clownfish, blue tang and angelfish are easy to tell apart.
+- **A2 window mode:** a click on the water drops flakes and the fish eat them; a click on a crab makes it scuttle away; a click on bare sand does nothing.
+- **A3 menu bar:** "Feed fish" and "Feed everyone" drop flakes in desktop mode; once every fish has had two meals the line reads "The fish have eaten enough for today".
+- **A4 old save:** start with the data folder you already have (do not delete it first): the fish are kept (tetra and guppy become another species), no error.
+- **A5 memory:** `npm run measure:switch` (leave the window open while it runs); under 375 MB.
+- **A6 pictures:** the two `npm run shot` commands of `docs/STATUS.md`, twice each; send the `shasum -a 256` values.
+
+**Reply** as `Re W-142`: PASS, FAIL or SKIPPED for A1 to A6, one line each.
+
 ## Closed
 
 - W-140 (the Mac look at Time and weather as a whole): PASS for A1 to C1 (`Re W-140`, 2026-12-06 and 2026-12-07). Notes taken: A1 meant no "Live weather for" line (the farm house tray has a simulated weather line); the one-frame `#14507c` sample at B4 in window mode is a follow-up if the owner wants it, not a fail.
@@ -193,4 +206,4 @@ The owner's long run is **5 hours, not 24**. Read section 10 first (it has the p
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-140 (M ids are the Mac's).
+Highest ids used: W-142 (M ids are the Mac's).
