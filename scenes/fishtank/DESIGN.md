@@ -16,10 +16,10 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, food sinks, and 
 
 ## 2. The player's experience
 
-- **First minute:** the scene opens in a window with two small fry of different species, four pellets floating in the water, and a short hint in the window that the tank can be moved onto the desktop from the tray icon. The hint stays until the first successful feed.
-- **A normal day:** open the tray menu, read the status line ("2 pellets waiting · 5 in the stash"), choose Collect pellets, then Feed everyone, and watch each fish take a pellet. A fish takes two meals a day, so choosing Feed everyone again later (or at once) gives each fish its second; after that the rest of the day is just watching.
-- **After a week away:** pellets have piled up (up to the cap below: 8 for two fish with an empty stash), the fish are drowsy (slower, low in the water) but fine, and recover at the first meal. Nothing is lost except pellets beyond the cap.
-- **Growth:** a fry becomes a juvenile at 100 points (5 pellets) and an adult at 400 points (20 pellets); the size grows smoothly between them, the colours change at the stage thresholds, and a short burst of bubbles marks a new stage. Every 12 pellets fed to the tank give an egg, and a hatched egg is a new fry, up to 8 fish.
+- **First minute:** the scene opens in a window with four small fry (the first of a random species, the others not of the first), and a short hint in the window that the tank can be moved onto the desktop from the tray icon. The hint stays until the first successful feed.
+- **A normal day:** open the tray menu, choose Feed everyone, and watch each fish take a flake of food. A fish takes two meals a day, so choosing Feed everyone again later (or at once) gives each fish its second; after that the rest of the day is just watching. Nothing waits for the player and nothing has to be collected (DEC-120).
+- **After a week away:** nothing has piled up; the fish are drowsy (slower, low in the water) but fine, and recover at the first meal. Nothing is lost.
+- **Growth:** a fry becomes a juvenile at 100 points (5 meals) and an adult at 400 points (20 meals); the size grows smoothly between them, the colours change at the stage thresholds, and a short burst of bubbles marks a new stage. Every 12 meals fed to the tank give an egg, and a hatched egg is a new fry, up to 8 fish.
 - **What the player never sees:** a fish's name, a hunger bar or a "hungry" count. The fish are told apart by species, size and colour.
 
 ## 3. Interaction
@@ -28,69 +28,54 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, food sinks, and 
 
 | Item | What it does |
 | --- | --- |
-| Status line | "2 pellets waiting · 5 in the stash"; "Nothing to do right now" when both are zero |
-| Collect pellets | moves all waiting pellets into the stash (it holds at most 30) |
-| Feed a pellet | drops one pellet from the stash just under the surface above the fish that has waited longest since its last meal |
-| Feed everyone | one pellet for each fish that may still eat, the one that has waited longest first, one pellet about every 2 seconds; it ends when every such fish has had one or the stash is empty (a second choice gives each fish its second meal); while it runs the item is Stop feeding |
+| Status line | "The fish can eat · An egg is waiting"; "Nothing to do right now" when neither is true |
+| Feed fish | drops one flake just under the surface above the fish that has waited longest since its last meal |
+| Feed everyone | one flake for each fish that may still eat, the one that has waited longest first, one flake about every 2 seconds; it ends when every such fish has had one (a second choice gives each fish its second meal); while it runs the item is Stop feeding |
 | Hatch egg | only while an egg is waiting |
 
-An item that cannot be used is a grey line that says why: "The fish have eaten enough for today", "No pellets in the stash", "Stash is full", "No pellets waiting", "An egg is waiting (the tank is full)". When the tank is not visible, an action changes the numbers at once without animation.
+An item that cannot be used is a grey line that says why: "The fish have eaten enough for today", "An egg is waiting (the tank is full)". When the tank is not visible, an action changes the numbers at once without animation.
 
 **Fish react to the pointer in both modes.** In desktop mode the host reads the pointer position from the system about 10 times a second while drawing (`pointer(x, y)`); in window mode it comes from the window. About 6 in 10 fish are curious (they swim slowly toward the pointer and hover about 40 units away; they give up after 8 seconds, or when the pointer has been still for 3), the others are shy (they swim away, faster when the pointer is fast). A fish notices the pointer within 120 units if it moved in the last 2 seconds, and after reacting it ignores the pointer for 20 seconds. A fish going to eat ignores the pointer. Whether a fish is curious or shy comes from its seed. Reactions change no game numbers.
 
-**Window mode only (clicks).** A click goes, in this fixed order, to an egg (it hatches), a floating pellet (it is collected), a fish, then the water.
+**Window mode only (clicks).** A click goes, in this fixed order, to an egg (it hatches), a fish, a crab, then the water.
 - A fish wiggles for half a second. Nothing else happens: no label, no name.
-- The water drops a pellet from the stash for the nearest fish that may still eat (the way it has to swim for pellets it already has queued counts); nothing happens on the sand.
-- The window's HTML (`ui/hud.js`, mounted in `host.ui`) holds the stash counter, a toast line that fades after 2 seconds, and the first-launch hint. Messages: "No food in the stash", "Stash is full", "No pellets waiting", "The tank is full", "The fish have eaten enough for today. Come back later!".
+- A crab scuttles away from the click to the nearest wall (DEC-120); it changes no game number.
+- The water drops a flake for the nearest fish that may still eat (the way it has to swim for flakes it already has queued counts); nothing happens on the sand.
+- The window's HTML (`ui/hud.js`, mounted in `host.ui`) holds a toast line that fades after 2 seconds and the first-launch hint. Messages: "The tank is full", "The fish have eaten enough for today. Come back later!".
 
 **Edit mode** (moving decorations) is a later platform feature and not part of the tank.
 
 ## 4. Rules and state
 
-All game numbers are in `game/config.js`; the visual numbers (bubbles, sway, decor, swimming, pointer) are in `view/visualConfig.js`. The rules in `game/rules.js` are pure functions of a state and a time; every action returns `{ ok, state }` or `{ ok: false, reason }` and never changes a state in place. The economy is committed when a pellet is **dropped**: animations show it but never decide it. The clock rule holds: nothing reads `Date.now()`; time comes in as an argument from `host.clock`.
+All game numbers are in `game/config.js`; the visual numbers (bubbles, sway, decor, swimming, pointer) are in `view/visualConfig.js`. The rules in `game/rules.js` are pure functions of a state and a time; every action returns `{ ok, state }` or `{ ok: false, reason }` and never changes a state in place. The economy is committed when a flake is **dropped**: animations show it but never decide it. The clock rule holds: nothing reads `Date.now()`; time comes in as an argument from `host.clock`.
 
 | Rule | Value |
 | --- | --- |
-| Pellet spawn | one every 60 minutes, whether or not the app runs, while fewer float than the cap below; a full tank banks nothing (the timer restarts) |
-| Floating cap | `floatingCap(state)`: the stash and the floating pellets together feed the fish for 2 days, the floating pellets alone for at least 1 day, never more than 32, and only 2 more than the free places of the stash; pellets that already float are never removed (DEC-78; the table below) |
-| Stash | up to 30 |
-| Growth per pellet | 20 points |
+| Growth per meal | 20 points |
 | Stages | fry 0 to 99, juvenile 100 to 399, adult 400 and up (growth stops); the stage is derived from the points and never stored |
 | Size | 50% of the adult size at 0 points to 100% at 400, smooth |
-| Meals | **a fish may take at most 2 pellets in any 24 hours** (`meals.perFishPerDay`, `meals.windowMs`), at any hour; there is no fullness level and no hunger |
+| Meals | **a fish may take at most 2 flakes in any 24 hours** (`meals.perFishPerDay`, `meals.windowMs`), at any hour; there is no fullness level and no hunger; food is never limited, never collected and never stored (DEC-120) |
 | Drowsy | no food for more than 36 hours (a never-fed fish counts from its creation); recovers at the first meal; fish never die |
-| Egg | one for every 12 pellets fed in total; waits while 8 fish are in the tank |
-| Start | 2 fry of different species, 4 floating pellets, an empty stash |
+| Egg | one for every 12 meals fed in total; waits while 8 fish are in the tank |
+| Start | 4 fry, the first of a random species, the others not of the first |
 | Species | clownfish, blue tang, angelfish (DEC-120; the tetra and the guppy are retired, their fish are given a new species and keep their growth) (`data/species.json`): length, swim speed, depth band, a colour set per stage |
 
-**A meal.** `feed(fishId)` fails with `unknown_fish`, `stash_empty` or `enough_today` (the fish already has 2 meals in its last 24 hours). Otherwise the stash goes down by one, the fish gets 20 points, its time of this meal is added to `mealsAt`, `lastFedAt` is set and `totalFed` goes up. A meal leaves `mealsAt` 24 hours after it was taken; a fish therefore never has to wait for a particular hour, only for its oldest meal to age out. The pellet then sinks for about 6 seconds from the top to the sand, swaying a little, and the fish it was given to heads for where the pellet will be, turns, opens its mouth and eats it before it reaches the sand; no other fish takes it. The points are shown when the pellet is eaten, and pellets eaten out of drop order never move a fish's growth backwards. If no fish may eat, no pellet is dropped and nothing is spent.
+**A meal.** `feed(fishId)` fails with `unknown_fish` or `enough_today` (the fish already has 2 meals in its last 24 hours). Otherwise the fish gets 20 points, its time of this meal is added to `mealsAt`, `lastFedAt` is set and `totalFed` goes up. A meal leaves `mealsAt` 24 hours after it was taken; a fish therefore never has to wait for a particular hour, only for its oldest meal to age out. The flake then sinks for about 6 seconds from the top to the sand, swaying a little, and the fish it was given to heads for where the flake will be, turns, opens its mouth and eats it before it reaches the sand; no other fish takes it. The points are shown when the flake is eaten, and flakes eaten out of drop order never move a fish's growth backwards. If no fish may eat, no flake is dropped.
 
-**Who gets a pellet.** Click on the water and Feed a pellet differ: a click gives it to the nearest fish that may eat; the tray gives it to the fish that has waited longest since its last meal (or since it hatched), because the player cannot aim from the tray.
+**Who gets a flake.** Click on the water and Feed fish differ: a click gives it to the nearest fish that may eat; the tray gives it to the fish that has waited longest since its last meal (or since it hatched), because the player cannot aim from the tray.
 
-**Time.** Everything that changes over time is computed from `host.clock`, never from the sum of frame times: the pellets that appeared while the app was closed, the meals that have aged out, drowsiness, and the catch-up at the next start. A once-a-second tick settles the numbers. A clock that goes backwards re-anchors to now.
+**Time.** Everything that changes over time is computed from `host.clock`, never from the sum of frame times: the meals that have aged out, drowsiness, and the catch-up at the next start. A once-a-second tick settles the numbers. A clock that goes backwards re-anchors to now.
 
-**Edge cases.** The app closes while a pellet is still sinking: the meal already counts (the economy is committed at the drop), so nothing is lost or repeated. The window is resized while food sinks: the pellet and the fish keep their relative positions and the fish still eats it. A very small window gets fewer bubbles (the number scales with the window's area). The computer sleeps and wakes: drawing resumes and the next tick settles the pellets, meals and drowsiness that changed meanwhile. A tray action while the tank is covered or paused changes the numbers at once, without animation. In desktop mode the desktop icons are drawn over the fish, which is expected; if the player hides the icons the whole tank shows, and the tank stays on top of the system wallpaper if that changes.
+**Edge cases.** The app closes while a flake is still sinking: the meal already counts (the economy is committed at the drop), so nothing is lost or repeated. The window is resized while food sinks: the flake and the fish keep their relative positions and the fish still eats it. A very small window gets fewer bubbles (the number scales with the window's area). The computer sleeps and wakes: drawing resumes and the next tick settles the meals and drowsiness that changed meanwhile. A tray action while the tank is covered or paused changes the numbers at once, without animation. In desktop mode the desktop icons are drawn over the fish, which is expected; if the player hides the icons the whole tank shows, and the tank stays on top of the system wallpaper if that changes.
 
-**Floating cap, by fish and stash** (2 meals a day per fish; `wanted = max(fish × 2, fish × 4 − stash)`, `room = 32 − stash`, cap = the least of `wanted`, `room` and 32):
-
-| Stash | 2 fish | 3 fish | 4 fish | 8 fish |
-| --- | --- | --- | --- | --- |
-| 0 | 8 | 12 | 16 | 32 |
-| 5 | 4 | 7 | 11 | 27 |
-| 10 | 4 | 6 | 8 | 22 |
-| 20 | 4 | 6 | 8 | 12 |
-| 30 (full) | 2 | 2 | 2 | 2 |
-
-With a full stash and 15 floating pellets nothing new appears; the 15 stay, and the count falls as pellets are collected and fed.
-
-**Pacing.** The pellet supply (24 a day) is always larger than the fish may eat (2 each a day, 16 for 8 fish), so the daily limit sets the pace and a visit rarely finds the fish short of food. It is held by `tests/pacing.test.js` and checked with `npm run sim` (30 days, several visit patterns): a visit gives every fish the meals it may take now (two presses of Feed everyone); a player who visits daily at the same hour sees juvenile fish at visit 3 and adults at visit 10, and 8 fish within 20 days (10 in the simulator); one who visits at a different hour each day needs 15 or 16 visits for adults (the test allows 17); one who visits every 12 hours still feeds each fish 2 pellets a day at most; one who presses Feed everyone only once a day gives each fish one meal and takes about twice as long; a player who never visits gets no growth and no eggs; visiting every 3 days still makes progress, only slower.
+**Pacing.** Food is never short, so the daily limit (2 meals per fish in 24 hours) sets the pace. It is held by `tests/pacing.test.js` and checked with `npm run sim` (30 days, several visit patterns): a visit gives every fish the meals it may take now (two presses of Feed everyone); a player who visits daily at the same hour sees juvenile fish at visit 3 and adults at visit 10; with 4 fish at the start the tank reaches 8 fish by about day 5 (the egg rule is unchanged, DEC-120); one who visits at a different hour each day needs 15 or 16 visits for adults (the test allows 17); one who visits every 12 hours still feeds each fish 2 meals a day at most; one who presses Feed everyone only once a day gives each fish one meal and takes about twice as long; a player who never visits gets no growth and no eggs; visiting every 3 days still makes progress, only slower.
 
 **Record** (`records/fishtank.json`, `schemaVersion` 1, written through `host.record`; the id and the version never change, so the owner's saved tank always loads):
 
 | Part | Fields |
 | --- | --- |
 | `localPlayerId` | a random id (a leftover of the old online plan; only the rules and the repository touch it) |
-| `tank` | `floatingPellets`, `pelletsUpdatedAt`, `stash`, `totalFed`, `eggsClaimed`, `decorSeed`, `hintShown` |
+| `tank` | `totalFed`, `eggsClaimed`, `decorSeed`, `hintShown` (the old fields `floatingPellets`, `pelletsUpdatedAt` and `stash` are dropped silently when an older record loads) |
 | `fish[]` | `id`, `species`, `seed`, `growthPoints`, `mealsAt` (up to 2 epoch times), `lastFedAt`, `createdAt` |
 
 Loading repairs a damaged record field by field (clamps counts, gives an unknown species a known one, drops a fish with a duplicate id, adds the first fry if none is left), keeps a copy of the original before a repair is saved, and refuses to overwrite a record written by a newer version (the tank then shows a fresh, unsaved tank and says so in window mode). A record from before DEC-71 loads: the fields `name`, `fullness` and `fullnessUpdatedAt` are dropped without a message, and a fish with no `mealsAt` has no meals counted. A test build can change a few numbers through `tuning.json`; each has a range (`applyTuning` in `config.js`).
@@ -99,24 +84,24 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 
 ## 5. Look and sound
 
-**Layers, back to front (the order does not change between versions):** `background` (the water gradient: lighter at the top, `#9be8e4` to `#14507c`; the far reef: grey rocks and corals, DEC-120), `water` (surface, light shafts, back decor, haze, sand, floor light, shadows, bubbles, fish, pellets and eggs, front decor), `sandLip`, `depthShading`, `ui`. The surface, light shafts, floor light, shadows and depth shading are empty until Phase 2 fills them. Everything in `water` is one container so that one ripple filter can cover it later.
+**Layers, back to front (the order does not change between versions):** `background` (the water gradient: lighter at the top, `#9be8e4` to `#14507c`; the far reef: grey rocks and corals, DEC-120), `water` (surface, light shafts, back decor, haze, sand, floor light, shadows, bubbles, fish, flakes, crabs and eggs, front decor), `sandLip`, `depthShading`, `ui`. The surface, light shafts, floor light, shadows and depth shading are empty until Phase 2 fills them. Everything in `water` is one container so that one ripple filter can cover it later.
 
 **Decor.** Weeds and corals sway (tops move more than bases); rocks and sand stay still. The layout comes from the tank's seed: slots are made for the widest tank and a narrower one uses the first of them, so nothing moves when the window changes shape, and a wider tank only adds slots (about 6 at 3:2, up to 14 at 32:9). The first slots are fixed in kind (a rock, a coral, a weed), so every tank has all three; each item is in the back row (paler and bluer, under one veil of water colour) or the front row. Bubble chains rise from two to four spots on rocks and corals (5 to 12 bubbles, then a pause of 4 to 15 seconds), wobble, grow by 20% and pop at the surface.
 
-**Fish** (`view/Fish.js`) are three drawn pieces (tail and fins, body, accent stripe) on one rope of points, tinted from a palette per species and stage. A sine wave runs from head to tail (more swing at the tail, faster when the fish swims faster, bigger after a meal); the body tilts up and down by up to 25 degrees; a turn eases through zero over a quarter of a second. A wandering fish picks a new spot in its species' depth band every 4 to 10 seconds, keeps a little apart from the others and away from the walls. A fish that has a pellet queued swims to where the pellet will be at 1.4 times its normal speed, and faster, up to 3.2 times, to catch one that is about to land; it eats when its mouth is within reach, with a small wiggle, a swell, and two or three bubbles. A drowsy fish swims at 55% speed and stays in the lower third. A hatched fish fades in where its egg lay. Fish are drawn in front of or behind decorations by the layers, never by their own depth.
+**Fish** (`view/Fish.js`) are three drawn pieces (tail and fins, body, accent stripe) on one rope of points, tinted from a palette per species and stage. A sine wave runs from head to tail (more swing at the tail, faster when the fish swims faster, bigger after a meal); the body tilts up and down by up to 25 degrees; a turn eases through zero over a quarter of a second. A wandering fish picks a new spot in its species' depth band every 4 to 10 seconds, keeps a little apart from the others and away from the walls. A fish that has a flake queued swims to where the flake will be at 1.4 times its normal speed, and faster, up to 3.2 times, to catch one that is about to land; it eats when its mouth is within reach, with a small wiggle, a swell, and two or three bubbles. A drowsy fish swims at 55% speed and stays in the lower third. A hatched fish fades in where its egg lay. Fish are drawn in front of or behind decorations by the layers, never by their own depth.
 
-**Food and eggs.** Floating pellets are bigger than dropped ones so they are easy to click; they bob and drift, never in the top strip, and fly to the stash counter when collected in window mode. Up to four eggs are drawn on the sand; the rest wait. A hatch makes a few bubbles.
+**Food and eggs.** Flakes are small and pale; they sink slowly, swaying, and a fish eats each before it reaches the sand. Up to four eggs are drawn on the sand; the rest wait. A hatch makes a few bubbles.
 
 **Art:** original SVG drawn in this project (19 files in `art/`), rendered by `npm run assets` into one atlas; rocks, corals and weeds come from a generator script whose output is committed; the sand texture is made in code. The style guide is `docs/art-style.md`. Stage colours are easy to tell apart, and depth shading never exceeds 15% on fish.
 
-**Sound** (`sounds.js`): three short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands), a pop (a pellet is collected) and a chime (a new fish). They play only as an answer to a click or a menu action; the feed loop and the tick make no sound, and a test checks that.
+**Sound** (`sounds.js`): three short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands), a pop (kept in the recipes, not played since DEC-120) and a chime (a new fish). They play only as an answer to a click or a menu action; the feed loop and the tick make no sound, and a test checks that.
 
 **Phase 2 effects (planned, not built).** From the old specification, kept here because the numbers are the design:
 
 - **Water and light:** a ripple and shimmer over the `water` container (the only full-area filter); soft light shafts slanting from the surface, brightest at the top, whose width and brightness change over a cycle of 10 to 30 seconds; slow moving light patterns on the sand and on the upper faces of rocks and corals; a bright, softly waving surface line seen from underneath; a faint shadow under each fish, smaller and lighter the higher the fish is. Depth shading exists already (never above 15% on fish).
 - **Fish life:** every 10 to 30 seconds (random) each fish lets out 1 to 3 small bubbles from its mouth, bigger from bigger fish.
 - **Day and night** from `host.time` (the computer's local time): day about 07:00 to 18:00 is bright with warm shafts, 18:00 to 20:00 and 05:00 to 07:00 blend, night 20:00 to 05:00 is darker and bluer with dim cool shafts and softer floor light. Changes are gradual and updated about once a minute, fish colours stay clear at night (the same 15% limit), and no game timer, growth or drowsiness ever reads it. A menu item "Day/night lighting" (on by default) keeps the tank in daylight.
-- **Crabs (DEC-120):** one crab, or two (decided from the decor seed, so a tank has the same ones on every launch). A crab is scenery: not saved, named, fed or counted, it ignores food, fish and the pointer and changes no game numbers. It walks sideways on the sand, in front of the back-row decor and behind the fish, in bursts of 0.8 to 1.6 seconds with rests of 2 to 8 seconds, and turns round at the sides (`view/crabWalk.js`, pure; `view/Crabs.js`). Its claws are never raised (a walking crab does not raise them). A click on it (window mode) makes it scuttle three quick steps away from the click; it has no tray item, because it is not a game action. A click goes to an egg or a pellet first, then a fish, then a crab, then the water. Snails (planned before DEC-120) are not built.
+- **Crabs (DEC-120):** one crab, or two (decided from the decor seed, so a tank has the same ones on every launch). A crab is scenery: not saved, named, fed or counted, it ignores food, fish and the pointer and changes no game numbers. It walks sideways on the sand, in front of the back-row decor and behind the fish, in bursts of 0.8 to 1.6 seconds with rests of 2 to 8 seconds, and turns round at the sides (`view/crabWalk.js`, pure; `view/Crabs.js`). Its claws are never raised (a walking crab does not raise them). A click on it (window mode) makes it scuttle three quick steps away from the click; it has no tray item, because it is not a game action. A click goes to an egg first, then a fish, then a crab, then the water. Snails (planned before DEC-120) are not built.
 - **Reduced effects** (a host setting): turns off the ripple, the moving light and the surface wave, and cuts bubbles to a third; fish, shadows, food, day and night, pointer reactions and everything the player does stay the same, and the budgets of section 7 still hold. If time gets tight, cut fish shadows first, then the surface wave.
 
 ## 6. What it needs from the platform
@@ -164,12 +149,12 @@ scenes/fishtank/
   menu.js          tray status line and items (pure)
   sounds.js        the three sound recipes
   game/            PURE: no Pixi, no DOM, no Node
-    rules.js         the rules (collect, feed, hatch, settle, summarize)
+    rules.js         the rules (feed, hatch, settle, summarize)
     config.js        the game numbers and the tuning ranges
     repo/            TankRepository.js (the interface), LocalTankRepository.js (state, saving, repair, migrate)
   view/            everything drawn with Pixi
     TankScene.js     layers, update loop, clicks, drop and feed logic
-    Fish.js Food.js Pellet.js Egg.js Bubbles.js SwayMesh.js
+    Fish.js Food.js Egg.js Bubbles.js SwayMesh.js
     layout.js backdrop.js palette.js pointer.js steering.js textures.js visualConfig.js
   data/            species.json, decor.json
   ui/              hud.js, hud.css, devPanel.js (window mode only; the dev panel needs the `dev` option)
@@ -183,13 +168,13 @@ ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `sc
 
 ## 10. Tests
 
-- The **golden state hash** (`tests/golden.spec.js`): a scripted session (collect, three drops, Feed everyone, six hours on the clock, hatch if an egg waits) and 900 `update` steps with a fixed seed, the manual clock and a seeded `Math.random`; one hash of the saved state and one of the scene graph. It must not change when the tank is moved or refactored. A change of the rules on purpose, like DEC-71, changes it: the new values are recorded in the same commit with the reason, as the header of the test says.
+- The **golden state hash** (`tests/golden.spec.js`): a scripted session (three drops, Feed everyone, six hours on the clock, hatch if an egg waits) and 900 `update` steps with a fixed seed, the manual clock and a seeded `Math.random`; one hash of the saved state and one of the scene graph. It must not change when the tank is moved or refactored. A change of the rules on purpose, like DEC-71, changes it: the new values are recorded in the same commit with the reason, as the header of the test says.
 - Unit tests in the scene (10 files): rules (including the meal limit and the 24-hour window), repository (repair, loading a record from before DEC-71), pacing, species, steering, layout, palette, backdrop, pointer, sounds.
-- End-to-end tests in the scene (4 files): feeding, the game (a new player's first day, Feed everyone, the meal limit message, eggs, the stash), the golden hash, and sounds and menu details (`step6`).
+- End-to-end tests in the scene (4 files): feeding, the game (a new player's first day, Feed everyone, the meal limit message, eggs), the golden hash, and sounds and menu details (`step6`).
 - The platform's contract test and capability test run on the tank like every scene.
 - `npm run sim` (the pacing table), `npm run shot` (the reproducible picture), `npm run measure:switch` (memory and frame time).
-- A test never depends on `Math.random` or on where a fish or a pellet happens to be: one macOS CI flake (a floating pellet under the fish took the click) took three runs to find. Park the objects, or use the seed and the manual clock.
-- Hand checks, the acceptance list of the tank (most of it is also an e2e test): a new player can collect food, feed a fish and see it grow, with no sign-up; a fish changes colour at 100 and 400 points and keeps it after a restart; pellets that appeared while the app was closed are there at the next launch, up to the cap; a dropped pellet sinks slowly and is eaten by the chosen fish before it reaches the sand, and none is left uneaten; bubble chains rise from at least 2 spots and fish swim up and down; clicking a fish wiggles it, curious fish come to the pointer, shy ones move away, and a fish going for food ignores it; the same scene looks right at 16:9, ultrawide, 4K and in the 3:2 window; a covered desktop pauses; a greyed tray item says why; the tray text on both systems; the pointer reactions on the real desktop.
+- A test never depends on `Math.random` or on where a fish or a flake happens to be: one macOS CI flake (a floating object under the fish took the click) took three runs to find. Park the objects, or use the seed and the manual clock.
+- Hand checks, the acceptance list of the tank (most of it is also an e2e test): a new player can feed a fish and see it grow, with no sign-up; a fish changes colour at 100 and 400 points and keeps it after a restart; an old record with a stash or floating pellets loads without a message; a dropped flake sinks slowly and is eaten by the chosen fish before it reaches the sand, and none is left uneaten; bubble chains rise from at least 2 spots and fish swim up and down; clicking a fish wiggles it, curious fish come to the pointer, shy ones move away, and a fish going for food ignores it; the same scene looks right at 16:9, ultrawide, 4K and in the 3:2 window; a covered desktop pauses; a greyed tray item says why; the tray text on both systems; the pointer reactions on the real desktop.
 
 ## 11. Open questions and out of scope
 

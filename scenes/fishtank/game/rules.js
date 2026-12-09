@@ -18,10 +18,7 @@ import { config } from './config.js';
  */
 /**
  * @typedef {object} Tank
- * @property {number} floatingPellets
- * @property {number} pelletsUpdatedAt
- * @property {number} stash
- * @property {number} totalFed
+ * @property {number} totalFed  meals fed in total
  * @property {number} eggsClaimed
  * @property {number} decorSeed
  * @property {boolean} hintShown
@@ -42,41 +39,6 @@ export function sizeOf(points, cfg = config) {
   return fryScale + (1 - fryScale) * p;
 }
 
-/**
- * How many pellets may float before no new one appears (DEC-78). The stash and the floating pellets together
- * feed the fish for `stockDays` (each fish takes `meals.perFishPerDay` a day); the floating ones alone always feed
- * them for `floatingDays`; a nearly full stash leaves room for only `fullStashFloating` more than its free places;
- * never more than `maxFloating`. Pellets that already float are never removed.
- */
-export function floatingCap(state, cfg = config) {
-  const { stockDays, floatingDays, fullStashFloating, maxStash, maxFloating } = cfg.pellets;
-  const perDay = state.fish.length * cfg.meals.perFishPerDay;
-  const { stash } = state.tank;
-  const wanted = Math.max(perDay * floatingDays, perDay * stockDays - stash);
-  const room = Math.max(0, maxStash - stash) + fullStashFloating;
-  return Math.max(0, Math.min(wanted, room, maxFloating));
-}
-
-/**
- * Pellets that appeared since `pelletsUpdatedAt`. None appear while `cap` pellets or more float
- * (`floatingCap`; `maxFloating` when not given). A full tank banks nothing: when the tank is full afterwards the
- * timer restarts at `now`. A clock that went backwards re-anchors to `now`. `lost` counts the pellets that
- * did not fit.
- */
-export function settlePellets(tank, now, cfg = config, cap = cfg.pellets.maxFloating) {
-  const { spawnIntervalMs } = cfg.pellets;
-  if (now < tank.pelletsUpdatedAt) {
-    return { floatingPellets: tank.floatingPellets, pelletsUpdatedAt: now, spawned: 0, lost: 0 };
-  }
-  const due = Math.floor((now - tank.pelletsUpdatedAt) / spawnIntervalMs);
-  const room = Math.max(0, cap - tank.floatingPellets);
-  const spawned = Math.min(due, room);
-  const floatingPellets = tank.floatingPellets + spawned;
-  const pelletsUpdatedAt =
-    floatingPellets >= cap ? now : tank.pelletsUpdatedAt + due * spawnIntervalMs;
-  return { floatingPellets, pelletsUpdatedAt, spawned, lost: due - spawned };
-}
-
 /** The meals of the last window: a meal ages out `windowMs` after it was taken; one stamped later than now is dropped. */
 export function recentMeals(fish, now, cfg = config) {
   const { windowMs } = cfg.meals;
@@ -94,61 +56,29 @@ export function isDrowsy(fish, now, cfg = config) {
   return now - (fish.lastFedAt ?? fish.createdAt) > cfg.drowsy.afterMs;
 }
 
-/** True when the fish may take another pellet: fewer than `perFishPerDay` meals in the last window (DEC-71). */
+/** True when the fish may take another meal: fewer than `perFishPerDay` meals in the last window (DEC-71). */
 export function canEat(fish, now, cfg = config) {
   return recentMeals(fish, now, cfg).length < cfg.meals.perFishPerDay;
 }
 
-/** Eggs waiting: one for every 12 pellets fed, minus the ones already hatched. */
+/** Eggs waiting: one for every 12 meals fed, minus the ones already hatched. */
 export function eggsAvailable(tank, cfg = config) {
   return Math.max(0, Math.floor(tank.totalFed / cfg.eggs.pelletsPerEgg) - tank.eggsClaimed);
 }
 
-/** The whole state brought up to date with the clock. */
+/** The whole state brought up to date with the clock: the meals that have aged out are removed. */
 export function settleState(state, now, cfg = config) {
-  const pellets = settlePellets(state.tank, now, cfg, floatingCap(state, cfg));
-  return {
-    ...state,
-    tank: {
-      ...state.tank,
-      floatingPellets: pellets.floatingPellets,
-      pelletsUpdatedAt: pellets.pelletsUpdatedAt,
-    },
-    fish: state.fish.map((fish) => settleFish(fish, now, cfg)),
-  };
-}
-
-/** Moves up to `count` floating pellets to the stash. */
-export function collect(state, count, now, cfg = config) {
-  const settled = settleState(state, now, cfg);
-  const { floatingPellets, stash } = settled.tank;
-  if (stash >= cfg.pellets.maxStash) return { ok: false, reason: 'stash_full' };
-  if (floatingPellets <= 0) return { ok: false, reason: 'none_available' };
-  const moved = Math.min(
-    Math.max(0, Math.floor(count)),
-    floatingPellets,
-    cfg.pellets.maxStash - stash,
-  );
-  if (moved <= 0) return { ok: false, reason: 'none_available' };
-  return {
-    ok: true,
-    collected: moved,
-    state: {
-      ...settled,
-      tank: { ...settled.tank, floatingPellets: floatingPellets - moved, stash: stash + moved },
-    },
-  };
+  return { ...state, fish: state.fish.map((fish) => settleFish(fish, now, cfg)) };
 }
 
 /**
- * Feeds one pellet from the stash to a fish. The economy is committed here. Fails with
- * `unknown_fish`, `stash_empty`, or `enough_today` when the fish has had its meals for the last 24 hours.
+ * Feeds a fish one meal (a flake of food; there is no stash, DEC-120). The economy is committed here. Fails with
+ * `unknown_fish` or `enough_today` when the fish has had its meals for the last 24 hours.
  */
 export function feed(state, fishId, now, cfg = config) {
   const settled = settleState(state, now, cfg);
   const index = settled.fish.findIndex((fish) => fish.id === fishId);
   if (index < 0) return { ok: false, reason: 'unknown_fish' };
-  if (settled.tank.stash < 1) return { ok: false, reason: 'stash_empty' };
   const fish = settled.fish[index];
   if (!canEat(fish, now, cfg)) return { ok: false, reason: 'enough_today' };
   const fed = {
@@ -165,7 +95,7 @@ export function feed(state, fishId, now, cfg = config) {
     state: {
       ...settled,
       fish: fishList,
-      tank: { ...settled.tank, stash: settled.tank.stash - 1, totalFed: settled.tank.totalFed + 1 },
+      tank: { ...settled.tank, totalFed: settled.tank.totalFed + 1 },
     },
   };
 }
@@ -203,7 +133,7 @@ export function newFish(now, rng, speciesIds, species = rng.pick(speciesIds)) {
   };
 }
 
-/** The first-launch state: 2 fry of different species, 4 floating pellets, an empty stash. */
+/** The first-launch state: 4 fry (the first of a random species, the others not of the first one). */
 export function newTankState(now, rng, speciesIds, cfg = config) {
   const first = rng.pick(speciesIds);
   const others = speciesIds.filter((id) => id !== first);
@@ -214,9 +144,6 @@ export function newTankState(now, rng, speciesIds, cfg = config) {
   return {
     localPlayerId: newId(rng),
     tank: {
-      floatingPellets: cfg.pellets.startFloating,
-      pelletsUpdatedAt: now,
-      stash: 0,
       totalFed: 0,
       eggsClaimed: 0,
       decorSeed: rng.int(1, 0x7fffffff),
@@ -232,9 +159,6 @@ export function summarize(state, now, cfg = config) {
   const eaters = settled.fish.filter((fish) => canEat(fish, now, cfg)).length;
   const eggs = eggsAvailable(settled.tank, cfg);
   return {
-    waiting: settled.tank.floatingPellets,
-    stash: settled.tank.stash,
-    stashFull: settled.tank.stash >= cfg.pellets.maxStash,
     canFeed: eaters > 0,
     fishCount: settled.fish.length,
     eggs,

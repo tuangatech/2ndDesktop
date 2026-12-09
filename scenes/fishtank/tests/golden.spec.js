@@ -5,7 +5,7 @@ import { seededRandomScript } from '../../../scripts/seeded-random.mjs';
 import { launch } from '../../../tests/e2e/helpers.js';
 
 // The golden state hash: the gate for moving the tank into `scenes/fishtank/` (Step 1). With a
-// fixed seed, the manual clock and a seeded Math.random, a scripted session is run (collect, drop three pellets, Feed
+// fixed seed, the manual clock and a seeded Math.random, a scripted session is run (drop three flakes, Feed
 // everyone, six hours pass, hatch an egg if one is waiting) and the scene is stepped 900 more times (30 seconds of
 // 1/30). Two hashes are taken: one of the saved state and the actions' results (without the time stamps, which follow
 // the real clock) and one of the whole scene graph (the PixiJS type, position, scale, rotation, alpha and visibility
@@ -27,7 +27,9 @@ const GOLDEN = {
   // 2026-12-08 (DEC-120, the reef fish): the state hash changed to e5590c3f61a69d97 on purpose: the species are now
   // clownfish, bluetang and angelfish (their ids are in the state), still three species, so the draws of the random
   // numbers are the same.
-  state: 'e5590c3f61a69d97',
+  // 2026-12-08 (DEC-120, flakes): the state hash changed again, to e6de8638a5ff93ac, on purpose: 4 fry at the start, a tank
+  // without floatingPellets, pelletsUpdatedAt and stash, and a script that no longer collects pellets.
+  state: 'e6de8638a5ff93ac',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
   // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
@@ -36,18 +38,27 @@ const GOLDEN = {
   // The same step moved the graph hash again, to e7482a3448d17e96: the new species have two layers, not three.
   // 2026-12-08 (DEC-120, the crab): the graph hash changed again, to 538e48bc8de86b64, and the state hash did not: a layer
   // for the crabs and one or two crab sprites (placed and moved from the seed, not from the clock) are in the graph.
-  graph: '538e48bc8de86b64',
+  // The graph hash changed to 5a4f5ea0cb813d32: 4 fish, no floating pellets, a flake in place of the pellet picture, no
+  // stash counter. The script now stops the tank's clock (see snapshot) so that the order of the meals is the same every run.
+  // 2026-12-08 (DEC-120): that script still let the meals tie on the real clock under load (Date.now is not what the host clock
+  // reads), so the graph hash was 5a4f5ea0cb813d32 or 5920f5b3bdb15e9f from run to run. The script now stops the host clock
+  // (setSpeed(0)); the graph hash is aff261bf15a965e9 in 40 runs out of 40 with 4 workers at once, the state hash did not move.
+  graph: 'aff261bf15a965e9',
 };
 
 const snapshot = `(steps) => {
   const { fishtank, scene, repository, clock } = window.__scene;
+  // The tank's clock stands still during the script (speed 0; adding to clock.offset still jumps it). Meals now come within
+  // the same millisecond in a run, and the fish that has waited longest is chosen by their time stamps, so with a running
+  // clock a tie in one run and none in the next made the order of the meals, and the graph, differ (DEC-120).
+  // Replacing Date.now does not help: the host clock keeps its own reference to the wall clock.
+  clock.setSpeed(0);
   const step = (seconds) => {
     for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
   };
-  // A scripted session first, so that the rules and the repository are touched, not only the swimming: collect the
-  // floating pellets, drop three, Feed everyone, let six hours pass, hatch an egg if one is waiting.
+  // A scripted session first, so that the rules and the repository are touched, not only the swimming: drop three
+  // flakes, Feed everyone, let six hours pass, hatch an egg if one is waiting.
   const trace = {};
-  trace.collected = scene.collectAll();
   step(3);
   const { width, height } = scene.layout;
   trace.drops = [0.3, 0.5, 0.7].map((fx) => scene.dropAt(width * fx, height * 0.3).ok);
@@ -73,7 +84,7 @@ const snapshot = `(steps) => {
   // Game numbers are integers and are compared exactly; floats are rounded to 0.01.
   // The time stamps follow the real clock and differ from run to run; they are listed by name, so that a new game
   // field is never dropped by accident.
-  const TIME_KEYS = ['createdAt', 'mealsAt', 'pelletsUpdatedAt', 'lastFedAt', 'savedAt'];
+  const TIME_KEYS = ['createdAt', 'mealsAt', 'lastFedAt', 'savedAt'];
   const strip = (value) => {
     if (Array.isArray(value)) return value.map(strip);
     if (value && typeof value === 'object') {

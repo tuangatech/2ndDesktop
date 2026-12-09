@@ -63,12 +63,8 @@ export default async function create(host) {
   markHint();
 
   // Window mode has HTML over the canvas; desktop mode shows none.
-  let hud = null;
-  let aimCollect = () => {};
   if (host.mode === 'window' && host.ui?.root) {
-    hud = createHud({ scene, repository, config, root: host.ui.root });
-    aimCollect = () => scene.setCollectTarget(hud.stashTarget());
-    aimCollect();
+    createHud({ scene, repository, root: host.ui.root });
     if (problem === 'damaged') scene.say('The saved tank was damaged, so a new one was started');
     // A repair is quiet unless the player could notice it: a fish that was dropped or changed species.
     if (problem === 'repaired' && fixes.some((fix) => /dropped|species|no fish/.test(fix))) {
@@ -83,7 +79,6 @@ export default async function create(host) {
 
   // The tray menu's actions. Each one ends in the same repository calls as a click.
   const actions = {
-    collect: () => scene.collectAll(),
     feed: () => scene.feedOne(),
     feedEveryone: () => scene.startFeeding(),
     stopFeeding: () => scene.stopFeeding(),
@@ -93,15 +88,12 @@ export default async function create(host) {
   return {
     id: FISHTANK_ID,
     root: scene.root,
-    resize: (width, height) => {
-      scene.resize(width, height);
-      aimCollect();
-    },
+    resize: (width, height) => scene.resize(width, height),
     update: (dt) => scene.update(dt),
     setVisible: (visible) => scene.setVisible(visible),
     // The pointer is over the scene at (x, y); `pointer(null)` says it left.
     pointer: (x, y) => (x == null ? scene.clearPointer() : scene.setPointer(x, y)),
-    // Window mode only: a click goes to an egg or pellet, then a fish, then the water.
+    // Window mode only: a click goes to an egg, then a fish, then a crab, then the water.
     click: (x, y) => scene.click(x, y),
     // One line for the tray and one for the diagnostics text (nothing personal in either).
     status: () => {
@@ -109,7 +101,7 @@ export default async function create(host) {
       const fed = repository.getState().tank.totalFed;
       return {
         line: statusLine(summary),
-        diagnostics: `Fish: ${summary.fishCount}, pellets fed in total: ${Number.isFinite(fed) ? fed : 'n/a'}`,
+        diagnostics: `Fish: ${summary.fishCount}, meals fed in total: ${Number.isFinite(fed) ? fed : 'n/a'}`,
       };
     },
     menuItems: () => menuItems(scene.getSummary()),

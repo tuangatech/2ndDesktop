@@ -62,24 +62,11 @@ export const visual = {
     startArea: 0.6, // new fish start inside the middle part of the tank
   },
   food: {
-    pelletDiameter: 3.4, // units (an adult tetra is 44 units long)
+    pelletDiameter: 3.4, // units, the size of a flake of food (an adult clownfish is 38 units long)
     sinkSeconds: 6, // from the top of the water to the sand
     swayAmplitude: 1.6, // units
     swaySpeed: 1.9, // radians per second
-    feedLoopSeconds: 2, // "Feed everyone" drops a pellet this often, in scene time
-  },
-  // Pellets that float in the tank and are collected by a click.
-  floating: {
-    diameter: 7, // units; bigger than a dropped pellet so it is easy to click
-    hitRadius: 10, // units
-    topMargin: 30, // units; pellets never appear in the top strip
-    bobAmplitude: 2.2, // units
-    bobSpeed: 1.1, // radians per second
-    driftAmplitude: 3, // units
-    driftSpeed: 0.55,
-    fadeInSeconds: 1.2,
-    flySeconds: 0.45, // from the water to the stash counter
-    flyStagger: 0.06, // seconds between pellets when several are collected at once
+    feedLoopSeconds: 2, // "Feed everyone" drops a flake this often, in scene time
   },
   eggs: {
     width: 13, // units

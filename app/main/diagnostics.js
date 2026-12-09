@@ -125,7 +125,7 @@ export function buildText(data, who) {
       : null,
     windowSize ? `Window: ${windowSize.width} x ${windowSize.height}` : null,
     `Always on top: ${settings.alwaysOnTop ? 'on' : 'off'}, sound: ${settings.sound === false ? 'off' : 'on'}`,
-    sceneLine || null, // a line from the scene, for example "Fish: 2, pellets fed in total: 4"
+    sceneLine || null, // a line from the scene, for example "Fish: 4, meals fed in total: 4"
     tuningKeys && tuningKeys.length ? `Tuning overrides: ${tuningKeys.join(', ')}` : null,
     '',
     ...usage,

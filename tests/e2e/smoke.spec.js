@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { launch } from './helpers.js';
 
-test('first launch: the window opens with 2 fry of different species, 4 floating pellets and an empty stash', async () => {
+test('first launch: the window opens with 4 fry, no pellets and no stash (DEC-120)', async () => {
   const { page, close } = await launch();
   try {
     await page.waitForSelector('canvas');
@@ -19,18 +19,18 @@ test('first launch: the window opens with 2 fry of different species, 4 floating
       return {
         species: fish.map((f) => f.species),
         points: fish.map((f) => f.growthPoints),
-        floating: tank.floatingPellets,
-        pelletSprites: scene.floating.active.length,
+        tankKeys: Object.keys(tank).sort(),
         fishSprites: scene.fishes.size,
-        stash: tank.stash,
-        hud: document.getElementById('stash-count').textContent,
+        stashCounter: document.getElementById('stash'),
+        crabs: scene.crabs.crabs.length,
       };
     });
-    expect(result.species).toHaveLength(2);
-    expect(result.species[0]).not.toBe(result.species[1]);
-    expect(result.points).toEqual([0, 0]);
-    expect(result).toMatchObject({ floating: 4, pelletSprites: 4, fishSprites: 2, stash: 0 });
-    expect(result.hud).toBe('0 / 30');
+    expect(result.species).toHaveLength(4);
+    expect(result.species[1]).not.toBe(result.species[0]);
+    expect(result.points).toEqual([0, 0, 0, 0]);
+    expect(result.tankKeys).toEqual(['decorSeed', 'eggsClaimed', 'hintShown', 'totalFed']);
+    expect(result).toMatchObject({ fishSprites: 4, stashCounter: null });
+    expect(result.crabs).toBeGreaterThanOrEqual(1);
   } finally {
     await close();
   }
@@ -56,7 +56,7 @@ test('a lost graphics context reloads the page, and the tank draws again', async
     await page.waitForFunction(
       () => window.__ready === true && window.__beforeReload === undefined,
     );
-    expect(await page.evaluate(() => window.__scene.scene.fishes.size)).toBe(2);
+    expect(await page.evaluate(() => window.__scene.scene.fishes.size)).toBe(4);
   } finally {
     await close();
   }
