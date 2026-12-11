@@ -57,7 +57,9 @@ test.describe('the diagnostics log', () => {
         }, 0);
       });
       // Wait until the main process has the error, not only until it answers: it writes the line to its text log
-      // (synchronously) and then adds the error to the diagnostics log, which is written on quit.
+      // (synchronously) and then adds the error to the diagnostics log, which is written on quit. Wait for the
+      // "renderer error:" line of the error report itself: the page's console line ("renderer console:") carries the
+      // same words and can arrive first, before the report, and then the app would quit without the error.
       await expect
         .poll(
           () => {
@@ -69,7 +71,7 @@ test.describe('the diagnostics log', () => {
           },
           { timeout: 15_000 },
         )
-        .toContain('test error from the page');
+        .toMatch(/renderer error: .*test error from the page/);
       await app.close();
       const log = readLog(dataDir);
       expect(log.errors.some((e) => e.msg.includes('test error from the page'))).toBe(true);
