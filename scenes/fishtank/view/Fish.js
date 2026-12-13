@@ -337,7 +337,13 @@ export class Fish {
         steps[1] = baseSpeed * 1.9;
         steps[2] = baseSpeed * 2.5;
         steps[3] = baseSpeed * cfg.chaseSpeedMax;
-        const speed = chaseSpeedFor(virtualMouth, steps, this.foodQueue, env.restY, 0.8);
+        const speed = chaseSpeedFor(
+          virtualMouth,
+          steps,
+          this.foodQueue,
+          env.restY,
+          this.heading ? cfg.turningMargin : 0.8,
+        );
         maxSpeed = speed;
         const aim = predictInterceptPoint(virtualMouth, speed, food, food.velocity);
         // The mouth, not the middle of the fish, has to arrive; and the fish stays above the sand.
@@ -443,7 +449,11 @@ export class Fish {
       wantedX = sidewaysSpeed(this.heading, desired.x, this.faceSign);
     }
 
-    const follow = Math.min(1, dt * cfg.acceleration);
+    // A 3D fish loses time in its turns, so while it chases its speed follows its wish more quickly.
+    const follow = Math.min(
+      1,
+      dt * (this.heading && food ? cfg.turningAcceleration : cfg.acceleration),
+    );
     this.vel.x += (wantedX - this.vel.x) * follow;
     this.vel.y += (desired.y - this.vel.y) * follow;
     limit(this.vel, maxSpeed, this.vel);
