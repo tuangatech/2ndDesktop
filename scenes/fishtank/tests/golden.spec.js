@@ -52,7 +52,9 @@ const GOLDEN = {
   // shafts are two new meshes, each in a container. The state hash did not move.
   // 2026-12-13 (DEC-122): the graph hash changed to 1b572e318a87d0fb on purpose: the stingray swims up into the water, so
   // it is at another place at the end of the script. The state hash did not move.
-  graph: '1b572e318a87d0fb',
+  // 2026-12-13 (DEC-122): the graph hash changed to 0953ffe133529095 on purpose: a crab is a container with its shadow and
+  // one mesh, where it was a sprite. The state hash did not move.
+  graph: '0953ffe133529095',
 };
 
 const snapshot = `(steps) => {

@@ -133,7 +133,7 @@ export class TankScene {
     this.water.fish.sortableChildren = true;
     // The stingray lies on the sand, behind the crabs.
     this.ray = new Stingray();
-    this.crabs = new Crabs(art.textures.crab);
+    this.crabs = new Crabs();
     this.water.crabs.addChild(this.ray.container, this.crabs.container);
     this.bubbles = new BubbleSystem(art.textures.bubble);
     this.water.bubbles.addChild(this.bubbles.container);
@@ -622,6 +622,7 @@ export class TankScene {
     for (const fish of this.fishes.values()) fish.destroy();
     this.fishes.clear();
     this.ray.destroy();
+    this.crabs.destroy();
     this.light.destroy();
     this.root.destroy({ children: true });
     for (const gradient of Object.values(this.gradients)) gradient.destroy();

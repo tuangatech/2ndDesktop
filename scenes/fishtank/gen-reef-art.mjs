@@ -1,13 +1,12 @@
 // Draws the reef art of the fish tank (DEC-120) into scenes/fishtank/art/: the decor (rocks, staghorn coral, sea fan,
-// weeds), the grey far background and the crab. (The fish and the
-// stingray are not art files: they are shapes drawn by shaders, view/fish3d/.) The pieces are drawn by code from a seed (see art-gen/), cropped to their
+// weeds), and the grey far background. (The fish, the stingray and
+// the crab are not art files: they are shapes drawn by shaders, view/fish3d/.) The pieces are drawn by code from a seed (see art-gen/), cropped to their
 // own size and written as SVG; `npm run assets` renders them into the atlas like all art.
 // Run: node scenes/fishtank/gen-reef-art.mjs   Then: npm run assets
 // The generated .svg files are committed; they are the source for the spritesheet like any other art.
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { crabPieces } from './art-gen/crab.mjs';
 import { decorPieces } from './art-gen/decor.mjs';
 import { resetIds } from './art-gen/kit.mjs';
 
@@ -30,7 +29,7 @@ function frame(name, inner, note) {
 }
 
 const only = process.argv[2];
-for (const piece of [...decorPieces, ...crabPieces]) {
+for (const piece of decorPieces) {
   if (only && only !== 'all' && only !== piece.group) continue;
   resetIds();
   const svg = frame(piece.name, piece.draw(), piece.note);

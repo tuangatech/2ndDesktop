@@ -86,7 +86,7 @@ export const visual = {
   },
   // The crabs (DEC-120): scenery that walks sideways on the sand. Times in seconds, distances and speeds in units.
   crab: {
-    scale: 0.9, // of the picture (about 43 units wide at 1)
+    size: 27, // units, the width of the shell; with the legs about 42
     sandRow: 0.38, // where its feet are in the sand band (a fraction of the band): in front of the back decor
     walkSeconds: [0.8, 1.6], // one burst of walking
     restSeconds: [2, 8],
@@ -97,8 +97,6 @@ export const visual = {
     scuttleSteps: 3, // a click makes it run this many bursts away from the pointer
     scuttleSeconds: 0.5,
     scuttleSpeed: 1.8, // times its walking speed
-    bobUnits: 0.5, // the body rises and falls this much while it walks
-    bobHz: 5,
     hitPadding: 6,
   },
   // The stingray (DEC-121, DEC-122): scenery that lies on the sand and swims up into the water and down again.

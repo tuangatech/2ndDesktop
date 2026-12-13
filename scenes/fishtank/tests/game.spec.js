@@ -184,7 +184,7 @@ test('a click goes to a fish first, then the water, and the sand drops nothing',
       const water = scene.click(scene.layout.width * 0.6, scene.layout.height * 0.5);
       const afterWater = total();
       // The crabs walk on the sand: put them out of the way so the click is on the bare sand.
-      for (const crab of scene.crabs.crabs) crab.sprite.x = -1000;
+      for (const crab of scene.crabs.crabs) crab.view.node.x = -1000;
       const sand = scene.click(scene.layout.width * 0.3, scene.layout.sandTop + 5);
       return { onFish, afterFish, water, afterWater, sand, afterSand: total() };
     });
@@ -486,17 +486,22 @@ test('the reef has a crab on the sand; a click on it makes it scuttle away and c
       const { fishtank, scene, repository } = window.__scene;
       const before = JSON.stringify(repository.getState().tank);
       const crab = scene.crabs.crabs[0];
-      const start = crab.sprite.x;
-      const hit = scene.crabs.hit(crab.sprite.x, crab.sprite.y - 3);
-      const click = scene.click(crab.sprite.x, crab.sprite.y - 3);
-      for (let t = 0; t < 2.5; t += 1 / 30) fishtank.update(1 / 30);
+      const start = crab.view.node.x;
+      const still = crab.view.shape.positions.slice();
+      const hit = scene.crabs.hit(crab.view.node.x, crab.view.node.y - 3);
+      const click = scene.click(crab.view.node.x, crab.view.node.y - 3);
+      // Looked at while it runs: standing still, its legs are where they were.
+      for (let t = 0; t < 0.3; t += 1 / 30) fishtank.update(1 / 30);
+      const legsMoved = crab.view.shape.positions.some((v, i) => Math.abs(v - still[i]) > 0.05);
+      for (let t = 0; t < 2.2; t += 1 / 30) fishtank.update(1 / 30);
       return {
         count: scene.crabs.crabs.length,
         hit: hit === crab,
         click,
-        moved: Math.abs(crab.sprite.x - start),
+        moved: Math.abs(crab.view.node.x - start),
         tankSame: JSON.stringify(repository.getState().tank) === before,
-        onSand: crab.sprite.y > scene.layout.sandTop,
+        legsMoved,
+        onSand: crab.view.node.y > scene.layout.sandTop,
       };
     })()`);
     expect([1, 2]).toContain(result.count);
@@ -505,6 +510,7 @@ test('the reef has a crab on the sand; a click on it makes it scuttle away and c
     expect(result.moved).toBeGreaterThan(10);
     expect(result.tankSame).toBe(true);
     expect(result.onSand).toBe(true);
+    expect(result.legsMoved).toBe(true);
   } finally {
     await close();
   }

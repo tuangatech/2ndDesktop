@@ -94,5 +94,5 @@ export function scuttle(crab, fromX) {
   crab.speed = (cfg.speed[0] + cfg.speed[1]) * 0.5 * cfg.scuttleSpeed;
 }
 
-/** True while the legs are moving (the picture bobs). */
+/** True while the legs are moving. */
 export const isMoving = (crab) => crab.mode !== 'rest';

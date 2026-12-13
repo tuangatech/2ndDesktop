@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crabCountFor, createCrab, isMoving, scuttle, stepCrab } from '../view/crabWalk.js';
+import { createCrabShape, legPose, LOWER, STRIDE, UPPER } from '../view/fish3d/crabShape.js';
 import { visual } from '../view/visualConfig.js';
 
 const cfg = visual.crab;
@@ -106,5 +107,74 @@ describe('crabs', () => {
     run(a, 120);
     run(b, 120);
     expect(a.x).toBe(b.x);
+  });
+});
+
+const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+describe('the legs of the crab (DEC-122)', () => {
+  // Every pose of two whole cycles of steps, walking and coming to a stop.
+  const poses = [];
+  for (let amp = 0; amp <= 1; amp += 0.25)
+    for (let cycle = -1; cycle <= 1; cycle += 0.01) poses.push(legPose(cycle, amp));
+
+  it('has eight legs whose bones keep their length and whose knees point up', () => {
+    expect(poses[0]).toHaveLength(8);
+    let worst = 0;
+    let lowestKnee = Infinity;
+    for (const leg of poses.flat()) {
+      worst = Math.max(worst, Math.abs(length(leg.hip, leg.knee) - UPPER));
+      worst = Math.max(worst, Math.abs(length(leg.knee, leg.foot) - LOWER));
+      lowestKnee = Math.min(lowestKnee, leg.knee[1] - leg.hip[1]);
+    }
+    expect(worst).toBeLessThan(1e-3);
+    expect(lowestKnee).toBeGreaterThan(0);
+  });
+
+  it('keeps at least four feet on the sand and never one under it', () => {
+    for (const legs of poses) {
+      expect.soft(legs.filter((l) => l.foot[1] < 1e-9).length >= 4).toBe(true);
+    }
+    expect(Math.min(...poses.flat().map((l) => l.foot[1]))).toBeGreaterThanOrEqual(-1e-9);
+    expect(Math.max(...poses.flat().map((l) => l.foot[1]))).toBeGreaterThan(0.08);
+  });
+
+  it('does not slide a foot that is down, whichever way it walks', () => {
+    // A cycle of steps covers 4 strides of ground: the foot goes back under the body as fast as the body goes on.
+    const step = 0.01;
+    for (const way of [1, -1]) {
+      let worst = 0;
+      for (let cycle = 0; cycle < 1; cycle += step) {
+        const before = legPose(cycle, 1);
+        const after = legPose(cycle + way * step, 1);
+        const travelled = way * step * 4 * STRIDE;
+        before.forEach((leg, i) => {
+          if (leg.foot[1] > 1e-9 || after[i].foot[1] > 1e-9) return;
+          const slid = after[i].foot[0] + travelled - leg.foot[0];
+          // At the two ends of a step the foot turns, so only whole steps on the ground count.
+          if (Math.abs(after[i].foot[0] - leg.foot[0]) > 3 * STRIDE * step)
+            worst = Math.max(worst, Math.abs(slid));
+        });
+      }
+      expect(worst).toBeLessThan(1e-9);
+    }
+  });
+
+  it('stands still when it does not walk', () => {
+    expect(legPose(0.13, 0).map((l) => l.foot)).toEqual(legPose(0.71, 0).map((l) => l.foot));
+  });
+
+  it('has a mesh of whole triangles that is posed in place', () => {
+    const shape = createCrabShape();
+    const count = shape.parts.length;
+    expect(shape.positions.length).toBe(count * 3);
+    expect(shape.indices.every((i) => i < count)).toBe(true);
+    const { positions } = shape;
+    const before = positions.slice();
+    shape.pose(0.3, 1, 1);
+    expect(shape.positions).toBe(positions);
+    expect(positions.length).toBe(before.length);
+    expect(positions.every(Number.isFinite) && shape.normals.every(Number.isFinite)).toBe(true);
+    expect(positions.some((v, i) => Math.abs(v - before[i]) > 0.05)).toBe(true);
   });
 });

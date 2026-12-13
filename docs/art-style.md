@@ -37,7 +37,7 @@ Species palettes (fry, juvenile and adult) are chosen in `species.json` from the
 - **Fish and the stingray (2026-12-13, DEC-121).** They are drawn by code in `scenes/fishtank/view/fish3d/` (a mesh and a shader), not from SVG: pattern, scales, fin rays and eyes are made per pixel, and the light changes as the fish turns. They may be brighter and more detailed than the scenery; the rules above about gradients and three tones are for the SVG art. A species is a profile (`profiles.js`, curves seen from the side and from above) and a skin (`skins.js`); the colours of a stage come from `species.json` as a tint. An adult is about 37 to 38 px long in the default window.
 - **Readable in grayscale:** the three species have different silhouettes (the clownfish stout with rounded fins, the blue tang an oval with a long back fin, the angelfish tall with long streamers).
 
-- **Crab (2026-12-08, DEC-120).** Drawn by `scenes/fishtank/art-gen/crab.mjs` (a mottled shell with granules, eight jointed legs, two arms, stalked eyes, claws held low and forward), one picture for both directions because it walks sideways; about 43 units wide before the scene scales it by 0.9.
+- **Crab (2026-12-13, DEC-122).** No art file: a shape with depth built by `scenes/fishtank/view/fish3d/crabShape.js` (a shell, eight two-part legs, two claws held low, stalked eyes) and coloured by `crabShader.js` (a mottled red-orange shell with pale granules, banded legs, pale claw tips). About 42 units wide with its legs.
 
 
 ## Scenery
