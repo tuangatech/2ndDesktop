@@ -46,7 +46,12 @@ test('with the 3D switch on, the fish are drawn by their shaders, without an err
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
-      if (['error', 'warning'].includes(message.type())) errors.push(message.text());
+      // The driver's note that reading the pixels back for a screenshot is slow is not about the app.
+      if (
+        ['error', 'warning'].includes(message.type()) &&
+        !/GL Driver Message \(OpenGL, Performance/.test(message.text())
+      )
+        errors.push(message.text());
     });
     for (const id of species) {
       const bodies = await page.evaluate((id) => {
