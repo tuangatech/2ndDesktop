@@ -127,7 +127,7 @@ function table() {
   const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
   const line = (cells) => cells.map((c, i) => String(c).padEnd(widths[i])).join('  ');
   console.log(
-    ['30 days, the four starting fish, eggs hatched at the next visit', '', line(head)].join('\n'),
+    ['30 days, the six starting fish, eggs hatched at the next visit', '', line(head)].join('\n'),
   );
   for (const row of rows) console.log(line(row));
 }

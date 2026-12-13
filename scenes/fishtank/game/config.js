@@ -23,7 +23,7 @@ export const config = {
     maxFish: 8,
   },
   start: {
-    fish: 4, // a new tank starts with 4 fry (DEC-120): the first of a random species, the others not of the first
+    fish: 6, // a new tank starts with 6 fry (DEC-122): the species in turn, so two of each and always a clownfish
   },
 };
 

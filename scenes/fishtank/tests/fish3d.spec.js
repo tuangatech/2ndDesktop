@@ -127,8 +127,9 @@ test('fish catch flakes dropped anywhere, in quick succession', async () => {
     }, species);
     expect(result.dropped).toBeGreaterThan(500);
     expect(result.left).toBe(0);
-    // Harsher than anything a player does; 8 of 624 reach the sand here (the flat fish before them let 9).
-    expect(result.landed / result.dropped).toBeLessThan(0.02);
+    // Harsher than anything a player does. 7 to 14 of 624 reach the sand, by the random draws (nine seeds, DEC-122;
+    // the flat fish let 9), so the limit is above that spread.
+    expect(result.landed / result.dropped).toBeLessThan(0.03);
   } finally {
     await close();
   }

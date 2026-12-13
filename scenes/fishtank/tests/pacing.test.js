@@ -24,7 +24,7 @@ describe('pacing promises', () => {
     }
   });
 
-  // With 4 fish at the start (DEC-120) an egg comes every day and a half, so the tank is full early (day 5).
+  // With 6 fish at the start (DEC-122) an egg comes every day, so the tank is full early.
   it('a daily visitor reaches 8 fish within about 10 days of the first egg', () => {
     const r = run('daily, same hour');
     expect(r.eighthFishDay).not.toBeNull();
@@ -33,9 +33,9 @@ describe('pacing promises', () => {
 
   it('a player who never visits gets no growth and no eggs', () => {
     const r = run('never');
-    expect(r.finalPoints).toEqual([0, 0, 0, 0]);
+    expect(r.finalPoints).toEqual(Array(6).fill(0));
     expect(r.firstEggVisit).toBeNull();
-    expect(r.fishCount).toBe(4);
+    expect(r.fishCount).toBe(6);
   });
 
   it('visiting every 12 hours feeds a fish about 2 meals a day at most', () => {

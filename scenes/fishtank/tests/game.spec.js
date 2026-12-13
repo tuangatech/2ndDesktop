@@ -9,21 +9,21 @@ const stepScene = `(seconds) => {
   for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
 }`;
 
-test('a new player feeds all four fish up to their daily limit and is told they have eaten enough', async () => {
+test('a new player feeds all six fish up to their daily limit and is told they have eaten enough', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(`(async () => {
       const step = ${stepScene};
       const { scene, repository } = window.__scene;
       const layout = scene.layout;
-      // Eight clicks on the water feed four fish up to their limit (DEC-71, DEC-120): a fish takes two flakes a day.
+      // Twelve clicks on the water feed six fish up to their limit (DEC-71, DEC-122): a fish takes two flakes a day.
       // dropAt, not click: a fish may be at that spot, and a click on a fish only touches it.
-      const drops = Array.from({ length: 8 }, (_, i) => scene.dropAt(layout.width * (0.15 + 0.1 * i), layout.height * 0.3).ok);
+      const drops = Array.from({ length: 12 }, (_, i) => scene.dropAt(layout.width * (0.15 + 0.06 * i), layout.height * 0.3).ok);
       step(40);
-      const ninth = scene.dropAt(layout.width * 0.5, layout.height * 0.3);
+      const extra = scene.dropAt(layout.width * 0.5, layout.height * 0.3);
       return {
         drops,
-        ninth,
+        extra,
         toast: document.getElementById('toast').textContent,
         meals: repository.getState().fish.map((f) => f.mealsAt.length),
         points: repository.getState().fish.map((f) => f.growthPoints),
@@ -32,12 +32,12 @@ test('a new player feeds all four fish up to their daily limit and is told they 
         summary: scene.getSummary(),
       };
     })()`);
-    expect(result.drops).toEqual(Array(8).fill(true));
-    expect(result.ninth).toMatchObject({ ok: false, reason: 'enough_today' });
+    expect(result.drops).toEqual(Array(12).fill(true));
+    expect(result.extra).toMatchObject({ ok: false, reason: 'enough_today' });
     expect(result.toast).toBe('The fish have eaten enough for today. Come back later!');
-    expect(result.meals).toEqual([2, 2, 2, 2]);
-    expect(result.points).toEqual([40, 40, 40, 40]);
-    expect(result.shown).toEqual([40, 40, 40, 40]);
+    expect(result.meals).toEqual(Array(6).fill(2));
+    expect(result.points).toEqual(Array(6).fill(40));
+    expect(result.shown).toEqual(Array(6).fill(40));
     expect(result.flakes).toBe(0);
     expect(result.summary).toMatchObject({ canFeed: false });
   } finally {
@@ -65,10 +65,10 @@ test('Feed everyone gives each fish one flake a round and never goes over the da
     })()`);
     expect(result.first.running).toBe(true);
     expect(result.first.summary).toMatchObject({ feeding: false, canFeed: true });
-    expect(result.first.meals).toEqual([1, 1, 1, 1]); // one flake for each fish, not two for the first
-    expect(result.second.meals).toEqual([2, 2, 2, 2]);
+    expect(result.first.meals).toEqual(Array(6).fill(1)); // one flake for each fish, not two for the first
+    expect(result.second.meals).toEqual(Array(6).fill(2));
     expect(result.second.summary).toMatchObject({ canFeed: false });
-    expect(result.meals).toEqual([2, 2, 2, 2]);
+    expect(result.meals).toEqual(Array(6).fill(2));
   } finally {
     await close();
   }
@@ -90,10 +90,10 @@ test('a paused tank ends a tray feed with the same numbers as a visible one', as
       scene.setVisible(true);
       return out;
     })()`);
-    // One flake for each of the four fish; each may still take one more.
+    // One flake for each of the six fish; each may still take one more.
     expect(result.summary).toMatchObject({ canFeed: true });
-    expect(result.points).toEqual([20, 20, 20, 20]);
-    expect(result.shown).toEqual([20, 20, 20, 20]);
+    expect(result.points).toEqual(Array(6).fill(20));
+    expect(result.shown).toEqual(Array(6).fill(20));
     expect(result.flakes).toBe(0);
   } finally {
     await close();
@@ -116,19 +116,19 @@ test('the tray protocol: the scene menu on request and an action from the menu',
       name: 'Fish Tank',
       line: 'The fish can eat',
     });
-    expect(first.diagnostics).toBe('Fish: 4, meals fed in total: 0');
+    expect(first.diagnostics).toBe('Fish: 6, meals fed in total: 0');
     expect(first.items.map((item) => item.id)).toEqual(['feed', 'feedEveryone']);
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.send('scene:action', 'feed'),
     );
     await page.waitForFunction(() => window.__scene.repository.getState().tank.totalFed === 1);
-    expect(await ask()).toMatchObject({ diagnostics: 'Fish: 4, meals fed in total: 1' });
+    expect(await ask()).toMatchObject({ diagnostics: 'Fish: 6, meals fed in total: 1' });
   } finally {
     await close();
   }
 });
 
-test('once a day: juvenile on day 3, adult on day 10, the first egg on day 2', async () => {
+test('once a day: juvenile on day 3, adult on day 10, an egg every day', async () => {
   const { page, close } = await launch();
   try {
     const days = await page.evaluate(
@@ -160,10 +160,10 @@ test('once a day: juvenile on day 3, adult on day 10, the first egg on day 2', a
     expect(at(3).points.every((p) => p >= 100 && p < 400)).toBe(true);
     expect(at(9).points.every((p) => p < 400)).toBe(true);
     expect(at(10).points.every((p) => p >= 400)).toBe(true);
-    // Four fish take 8 meals a day and an egg comes for every 12: none after day 1, one on day 2, two on day 3.
-    expect(at(1).eggs).toBe(0);
-    expect(at(2).eggs).toBe(1);
-    expect(at(3).eggs).toBe(2);
+    // Six fish take 12 meals a day and an egg comes for every 12: one a day.
+    expect(at(1).eggs).toBe(1);
+    expect(at(2).eggs).toBe(2);
+    expect(at(3).eggs).toBe(3);
   } finally {
     await close();
   }
@@ -226,7 +226,7 @@ test('an egg hatches into a new fish; a full tank keeps the egg', async () => {
     expect(result.eggsBefore).toBe(1);
     expect(result.hit).toBe(true);
     expect(result.clicked.ok).toBe(true);
-    expect(result.afterHatch).toEqual({ fish: 5, eggs: 0, sprites: 5 });
+    expect(result.afterHatch).toEqual({ fish: 7, eggs: 0, sprites: 7 });
     expect(result.refused).toMatchObject({ ok: false, reason: 'tank_full' });
     expect(result.toast).toBe('The tank is full');
     expect(result.stillThere).toBe(1);

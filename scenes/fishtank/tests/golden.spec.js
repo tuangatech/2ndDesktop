@@ -29,7 +29,9 @@ const GOLDEN = {
   // numbers are the same.
   // 2026-12-08 (DEC-120, flakes): the state hash changed again, to e6de8638a5ff93ac, on purpose: 4 fry at the start, a tank
   // without floatingPellets, pelletsUpdatedAt and stash, and a script that no longer collects pellets.
-  state: 'e6de8638a5ff93ac',
+  // 2026-12-13 (DEC-122): the state hash changed to de7c6d07418bdf12 on purpose: a new tank has 6 fry, two of each species,
+  // and no random draw picks their species any more. The graph hash moved with it (two more fish).
+  state: 'de7c6d07418bdf12',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
   // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
@@ -48,7 +50,7 @@ const GOLDEN = {
   // state hash did not move.
   // 2026-12-13 (DEC-121, step 7): the graph hash changed to 513efd8577dc05ee on purpose: the light on the sand and the
   // shafts are two new meshes, each in a container. The state hash did not move.
-  graph: '513efd8577dc05ee',
+  graph: 'a9fbb350e8338bc4',
 };
 
 const snapshot = `(steps) => {
