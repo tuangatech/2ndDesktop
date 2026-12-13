@@ -66,6 +66,18 @@ Windows is done: `npm run verify` green, CI green on both runners. `git pull`, `
 
 **Reply** as `Re W-142`: PASS, FAIL or SKIPPED for A1 to A6, one line each.
 
+### W-143: the Mac look at the 3D fish and the stingray (DEC-121, branch `fish3d-7-light`, PRs 217 and 218; before the switch-on is merged)
+
+Windows is done: `npm run verify` green. `git fetch`, `git switch fish3d-7-light`, `npm ci`, `npm run build && npm start`. This branch has the switch on and the light in (not on `main` yet).
+
+- **A1 window mode:** the three species and the stingray draw (no missing or black shapes); fish turn in arcs and pass in front of and behind each other; a click on the water drops flakes and they are eaten; a click on the stingray makes it take off.
+- **A2 desktop mode:** the same, on a Retina screen; say if the fish edges look jagged (edges are not smoothed, on purpose, for memory).
+- **A3 light:** the light on the sand and the faint rays; say if either is too strong, too weak or looks like a pattern.
+- **A4 memory:** `npm run measure:switch -- --switches 0 --mode desktop --settle 30` twice; under 375 MB. Then `npm run measure:switch` (leave the window open).
+- **A5 heat:** 10 minutes in desktop mode; CPU and GPU percentages from Activity Monitor for the app, and the same on `main` for comparison.
+
+**Reply** as `Re W-143`: PASS, FAIL or SKIPPED for A1 to A5, one line each. Do not push a change to the branch.
+
 ## Closed
 
 - W-140 (the Mac look at Time and weather as a whole): PASS for A1 to C1 (`Re W-140`, 2026-12-06 and 2026-12-07). Notes taken: A1 meant no "Live weather for" line (the farm house tray has a simulated weather line); the one-frame `#14507c` sample at B4 in window mode is a follow-up if the owner wants it, not a fail.
