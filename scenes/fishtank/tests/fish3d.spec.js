@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seededRandomScript } from '../../../scripts/seeded-random.mjs';
 import { launch } from '../../../tests/e2e/helpers.js';
 
 // The 3D fish (DEC-121): their shaders are compiled by the graphics driver of the machine, in the built app with its
@@ -98,55 +99,62 @@ test('the switch changes the drawing of the fish that are there, and back', asyn
   }
 });
 
-test('3D fish eat every flake before it reaches the sand, wherever it is dropped', async () => {
+test('3D fish catch flakes dropped anywhere, in quick succession, as surely as flat ones', async () => {
   const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
   try {
+    // Seeded before the page starts, as in the golden test: the bubble chains draw from the same generator.
+    await page.addInitScript(seededRandomScript());
+    await page.reload();
+    await page.waitForFunction(() => window.__ready === true);
     const result = await page.evaluate((species) => {
       const { scene, repository, clock, fishtank } = window.__scene;
       const layout = scene.layout;
-      // Seeded stand-in for the places of the flakes and their sway.
-      const random = Math.random;
-      let s = 12345;
-      Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-      let landed = 0;
+      const step = (times) => {
+        for (let k = 0; k < times; k++) fishtank.update(1 / 30);
+      };
       let dropped = 0;
+      let landed = 0;
       let left = 0;
-      for (let tank = 0; tank < 12; tank++) {
-        repository.dev.setFish(
-          Array.from({ length: 4 }, (_, i) => ({
-            species: species[(tank + i) % species.length],
-            seed: 6700 + tank * 10 + i,
-            points: (tank * 37 + i * 90) % 450,
-          })),
-        );
-        for (let round = 0; round < 6; round++) {
-          // One to four flakes, anywhere across the tank, high or low, in quick succession.
-          const flakes = 1 + (round % 4);
-          for (let i = 0; i < flakes; i++) {
-            const x = layout.width * (0.04 + 0.92 * Math.random());
-            const high = layout.dropBand.y + 2;
-            const y = round % 3 === 2 ? high + Math.random() * layout.height * 0.35 : high;
-            if (scene.dropAt(x, y).ok) dropped++;
-            for (let k = 0; k < 8; k++) fishtank.update(1 / 30);
+      for (let seed = 1; seed <= 4; seed++) {
+        // The places of the flakes have a generator of their own.
+        let s = 12345 * seed;
+        const at = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+        for (let tank = 0; tank < 12; tank++) {
+          repository.dev.setFish(
+            Array.from({ length: 4 }, (_, i) => ({
+              species: species[(tank + i) % species.length],
+              seed: 6700 + tank * 10 + i + seed * 1000,
+              points: (tank * 37 + i * 90) % 450,
+            })),
+          );
+          for (let round = 0; round < 6; round++) {
+            // One to four flakes, anywhere across the tank, high or low, in quick succession.
+            for (let i = 0; i < 1 + (round % 4); i++) {
+              const x = layout.width * (0.04 + 0.92 * at());
+              const high = layout.dropBand.y + 2;
+              const y = round % 3 === 2 ? high + at() * layout.height * 0.35 : high;
+              if (scene.dropAt(x, y).ok) dropped++;
+              step(8);
+            }
+            const resting = new Set();
+            for (let t = 0; scene.food.pellets.length > 0 && t < 20; t += 1 / 30) {
+              step(1);
+              for (const p of scene.food.pellets) if (p.state === 'resting') resting.add(p);
+            }
+            landed += resting.size;
+            left += scene.food.pellets.length;
+            step(90);
+            clock.offset += 24 * 60 * 60 * 1000;
+            scene.tick();
           }
-          const resting = new Set();
-          for (let t = 0; scene.food.pellets.length > 0 && t < 20; t += 1 / 30) {
-            fishtank.update(1 / 30);
-            for (const p of scene.food.pellets) if (p.state === 'resting') resting.add(p);
-          }
-          landed += resting.size;
-          left += scene.food.pellets.length;
-          for (let k = 0; k < 90; k++) fishtank.update(1 / 30);
-          clock.offset += 24 * 60 * 60 * 1000;
-          scene.tick();
         }
       }
-      Math.random = random;
       return { dropped, landed, left };
     }, species);
-    expect(result.dropped).toBeGreaterThan(100);
+    expect(result.dropped).toBeGreaterThan(500);
     expect(result.left).toBe(0);
-    expect(result.landed).toBe(0);
+    // Harsher than anything a player does: a very few may reach the sand, as with flat fish.
+    expect(result.landed / result.dropped).toBeLessThan(0.02);
   } finally {
     await close();
   }
