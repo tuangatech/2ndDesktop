@@ -36,15 +36,22 @@ describe('the heading of a 3D fish', () => {
       const h = createHeading(seed, 1);
       let face = 1;
       let before = h.yaw;
+      // The extremes are collected and checked once: an expect per step is far too slow for a CI machine.
+      let jump = 0;
+      let deep = 0;
+      let finite = true;
       for (let i = 0; i < 30 * 600; i++) {
         if (i % (30 * 3) === 0) face = -face;
         const chasing = i % 900 < 150;
         stepHeading(h, DT, face, chasing, 40, 1);
-        expect(change(before, h.yaw)).toBeLessThanOrEqual((TURN.chase.max + 0.1) * DT);
-        expect(Math.abs(h.z)).toBeLessThanOrEqual(1);
-        expect(Number.isFinite(h.bend + h.roll + h.yaw)).toBe(true);
+        jump = Math.max(jump, change(before, h.yaw));
+        deep = Math.max(deep, Math.abs(h.z));
+        finite &&= Number.isFinite(h.bend + h.roll + h.yaw);
         before = h.yaw;
       }
+      expect(jump).toBeLessThanOrEqual((TURN.chase.max + 0.1) * DT);
+      expect(deep).toBeLessThanOrEqual(1);
+      expect(finite).toBe(true);
     }
   });
 
