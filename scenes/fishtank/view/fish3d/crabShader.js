@@ -35,8 +35,8 @@ void main() {
   float perspective = 3.0 / (3.0 - p.z);
   vec2 local = vec2(p.x, -p.y) * perspective;
   vec3 clip = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(local, 1.0);
-  // Behind every fish, in front of the stingray.
-  gl_Position = vec4(clip.xy, 0.87 - p.z * 0.02, 1.0);
+  // Behind every fish and behind the stingray.
+  gl_Position = vec4(clip.xy, 0.95 - p.z * 0.02, 1.0);
 
   vObject = aPosition;
   vNormal = n;

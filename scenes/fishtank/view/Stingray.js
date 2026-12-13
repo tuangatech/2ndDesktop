@@ -68,7 +68,7 @@ void main() {
   float perspective = 3.0 / (3.0 - p.z);
   vec2 local = vec2(p.x, -p.y) * perspective;
   vec3 clip = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(local, 1.0);
-  gl_Position = vec4(clip.xy, 0.92 - p.z * 0.03, 1.0);
+  gl_Position = vec4(clip.xy, 0.87 - p.z * 0.03, 1.0);
 
   vRest = aPosition;
   vNormal = n;

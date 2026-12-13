@@ -54,7 +54,9 @@ const GOLDEN = {
   // it is at another place at the end of the script. The state hash did not move.
   // 2026-12-13 (DEC-122): the graph hash changed to 141260ef3a6bf529 on purpose: a crab is a container with its shadow and
   // one mesh, where it was a sprite. The state hash did not move.
-  graph: '141260ef3a6bf529',
+  // 2026-12-13 (DEC-122): the graph hash changed to 7837250297b94b4e on purpose: the crab is smaller, farther back on
+  // the sand, and the stingray is added after it, so it is drawn in front. The state hash did not move.
+  graph: '7837250297b94b4e',
 };
 
 const snapshot = `(steps) => {
