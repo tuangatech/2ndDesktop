@@ -1,5 +1,5 @@
 // How one 3D fish is drawn (DEC-121): one mesh with depth, bent and turned by the vertex shader and coloured per
-// pixel. The same calls as RopeBody.js, so Fish.js does not care which of the two it has.
+// pixel. Fish.js says what the fish does; this file only draws it.
 import { Container, Geometry, Mesh, Shader } from 'pixi.js';
 import { profiles } from './profiles.js';
 import { buildShape } from './shape.js';
@@ -105,7 +105,14 @@ export class Body3D {
     u.uHaze = HAZE * (1 - (z + 1) / 2);
   }
 
-  /** The same numbers as RopeBody.place. */
+  /**
+   * @param {number} x
+   * @param {number} y  the middle of the fish, in pixels of the tank
+   * @param {number} pitch  the tilt on screen, in radians
+   * @param {number} faceScale  the cosine of the heading: its sign says which way it faces
+   * @param {number} lengthPx  the length of the fish on screen
+   * @param {number} swell  1, or a little more just after a meal
+   */
   place(x, y, pitch, faceScale, lengthPx, swell) {
     this.container.position.set(x, y);
     this.mesh.scale.set(lengthPx * swell);

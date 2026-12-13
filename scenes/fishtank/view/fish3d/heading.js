@@ -19,7 +19,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * @param {number} seed  the fish's seed: its depths come from a generator of their own, so that what the fish does
- *   draws the same random numbers with and without 3D
+ *   draws the same random numbers as it did before there were headings
  * @param {1|-1} faceSign
  */
 export function createHeading(seed, faceSign) {

@@ -1,71 +1,66 @@
 import { expect, test } from '@playwright/test';
 import { HOUR, launch } from '../../../tests/e2e/helpers.js';
 
-for (const [name, env] of [
-  ['flat', {}],
-  ['3D', { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' }],
-]) {
-  test(`three pellets dropped quickly are all eaten before they reach the sand, round after round (${name})`, async () => {
-    const { page, close } = await launch({ env });
-    try {
-      // Simulated time and fixed drop places and fish, so every run and every system sees the same thing.
-      const result = await page.evaluate(
-        ({ HOUR }) => {
-          const { scene, repository, clock, fishtank } = window.__scene;
-          // Four grown fish of mixed species, so each round of three pellets finds fish that may eat (a fish takes two a day).
-          const species = Object.keys(scene.art.species);
-          repository.dev.setFish(
-            Array.from({ length: 4 }, (_, i) => ({
-              species: species[i % species.length],
-              seed: 6100 + i,
-              points: 150 + i,
-            })),
-          );
-          const layout = scene.layout;
-          let landed = false;
-          const step = (seconds) => {
-            for (let t = 0; t < seconds; t += 1 / 30) {
-              fishtank.update(1 / 30);
-              if (scene.food.pellets.some((p) => p.state === 'resting')) landed = true;
-            }
-          };
-          // Three pellets in the middle part of the tank, about 0.35 seconds apart, at spread-out places.
-          const places = [
-            [0.25, 0.5, 0.7],
-            [0.6, 0.3, 0.45],
-            [0.8, 0.2, 0.5],
-            [0.35, 0.65, 0.2],
-            [0.5, 0.75, 0.3],
-          ];
-          const rounds = [];
-          for (const round of places) {
-            const dropped = [];
-            for (const fx of round) {
-              dropped.push(scene.dropAt(layout.width * fx, layout.dropBand.y + 2).ok);
-              step(0.35);
-            }
-            for (let waited = 0; scene.food.pellets.length > 0 && waited < 20; waited += 0.5)
-              step(0.5);
-            rounds.push({ dropped, remaining: scene.food.pellets.length });
-            step(1.5);
-            // A day later the meals have aged out.
-            clock.offset += 24 * HOUR;
-            scene.tick();
+test('three pellets dropped quickly are all eaten before they reach the sand, round after round', async () => {
+  const { page, close } = await launch();
+  try {
+    // Simulated time and fixed drop places and fish, so every run and every system sees the same thing.
+    const result = await page.evaluate(
+      ({ HOUR }) => {
+        const { scene, repository, clock, fishtank } = window.__scene;
+        // Four grown fish of mixed species, so each round of three pellets finds fish that may eat (a fish takes two a day).
+        const species = Object.keys(scene.art.species);
+        repository.dev.setFish(
+          Array.from({ length: 4 }, (_, i) => ({
+            species: species[i % species.length],
+            seed: 6100 + i,
+            points: 150 + i,
+          })),
+        );
+        const layout = scene.layout;
+        let landed = false;
+        const step = (seconds) => {
+          for (let t = 0; t < seconds; t += 1 / 30) {
+            fishtank.update(1 / 30);
+            if (scene.food.pellets.some((p) => p.state === 'resting')) landed = true;
           }
-          return { rounds, landed };
-        },
-        { HOUR },
-      );
-      for (const round of result.rounds) {
-        expect(round.dropped).toEqual([true, true, true]);
-        expect(round.remaining).toBe(0);
-      }
-      expect(result.landed).toBe(false);
-    } finally {
-      await close();
+        };
+        // Three pellets in the middle part of the tank, about 0.35 seconds apart, at spread-out places.
+        const places = [
+          [0.25, 0.5, 0.7],
+          [0.6, 0.3, 0.45],
+          [0.8, 0.2, 0.5],
+          [0.35, 0.65, 0.2],
+          [0.5, 0.75, 0.3],
+        ];
+        const rounds = [];
+        for (const round of places) {
+          const dropped = [];
+          for (const fx of round) {
+            dropped.push(scene.dropAt(layout.width * fx, layout.dropBand.y + 2).ok);
+            step(0.35);
+          }
+          for (let waited = 0; scene.food.pellets.length > 0 && waited < 20; waited += 0.5)
+            step(0.5);
+          rounds.push({ dropped, remaining: scene.food.pellets.length });
+          step(1.5);
+          // A day later the meals have aged out.
+          clock.offset += 24 * HOUR;
+          scene.tick();
+        }
+        return { rounds, landed };
+      },
+      { HOUR },
+    );
+    for (const round of result.rounds) {
+      expect(round.dropped).toEqual([true, true, true]);
+      expect(round.remaining).toBe(0);
     }
-  });
-}
+    expect(result.landed).toBe(false);
+  } finally {
+    await close();
+  }
+});
 
 test('fish never leave the tank and swim up and down over a minute of simulated time', async () => {
   const { page, close } = await launch();

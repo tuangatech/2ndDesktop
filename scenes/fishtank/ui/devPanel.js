@@ -68,7 +68,6 @@ export function createDevPanel({ scene, repository, clock, speciesIds = ['clownf
   row(
     button('feed fish', () => scene.feedOne()),
     button('12 fed', () => repository.dev.addFed(12)),
-    button('3D fish', () => scene.setThreeD(!scene.threeD)),
   );
   row(info);
 

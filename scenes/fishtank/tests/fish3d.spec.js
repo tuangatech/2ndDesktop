@@ -41,8 +41,8 @@ async function drawnBy(page) {
   );
 }
 
-test('with the 3D switch on, the fish are drawn by their shaders, without an error', async () => {
-  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+test('the fish are drawn by their shaders, without an error', async () => {
+  const { page, close } = await launch();
   try {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -68,34 +68,8 @@ test('with the 3D switch on, the fish are drawn by their shaders, without an err
   }
 });
 
-test('the switch changes the drawing of the fish that are there, and back', async () => {
+test('fish catch flakes dropped anywhere, in quick succession', async () => {
   const { page, close } = await launch();
-  try {
-    const result = await page.evaluate(() => {
-      const { scene, repository, fishtank } = window.__scene;
-      repository.dev.setFish([{ species: 'clownfish', seed: 6600, points: 200 }]);
-      const fish = [...scene.fishes.values()][0];
-      const kinds = [];
-      const look = () => {
-        fishtank.update(1 / 30);
-        kinds.push(Boolean(fish.body.mesh));
-      };
-      look();
-      scene.setThreeD(true);
-      look();
-      scene.setThreeD(false);
-      look();
-      return { kinds, children: scene.water.fish.children.length };
-    });
-    expect(result.kinds).toEqual([false, true, false]);
-    expect(result.children).toBe(1);
-  } finally {
-    await close();
-  }
-});
-
-test('3D fish catch flakes dropped anywhere, in quick succession, as surely as flat ones', async () => {
-  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
   try {
     // Seeded before the page starts, as in the golden test: the bubble chains draw from the same generator.
     await page.addInitScript(seededRandomScript());
@@ -148,15 +122,15 @@ test('3D fish catch flakes dropped anywhere, in quick succession, as surely as f
     }, species);
     expect(result.dropped).toBeGreaterThan(500);
     expect(result.left).toBe(0);
-    // Harsher than anything a player does: flat fish let 9 of 624 reach the sand here, 3D fish 8.
+    // Harsher than anything a player does; 8 of 624 reach the sand here (the flat fish before them let 9).
     expect(result.landed / result.dropped).toBeLessThan(0.02);
   } finally {
     await close();
   }
 });
 
-test('3D fish stay in the tank, swim up and down, and are mostly seen from the side', async () => {
-  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+test('fish stay in the tank, swim up and down, and are mostly seen from the side', async () => {
+  const { page, close } = await launch();
   try {
     const result = await page.evaluate((species) => {
       const { scene, repository } = window.__scene;
@@ -216,14 +190,12 @@ test('3D fish stay in the tank, swim up and down, and are mostly seen from the s
   }
 });
 
-test('the 3D switch brings a stingray that takes off when clicked and changes no game number', async () => {
+test('the stingray takes off when clicked and changes no game number', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(async () => {
       const { scene, repository, fishtank } = window.__scene;
       const record = () => JSON.stringify(repository.getState());
-      const without = Boolean(scene.ray);
-      scene.setThreeD(true);
       // The fish are moved out of the way of the click.
       repository.dev.setFish([]);
       fishtank.update(1 / 30);
@@ -234,10 +206,9 @@ test('the 3D switch brings a stingray that takes off when clicked and changes no
       const moved = Math.abs(scene.ray.mesh.x - x);
       const lifted = y - scene.ray.mesh.y;
       const same = record() === before;
-      scene.setThreeD(false);
-      return { without, touched, moved, lifted, same, left: Boolean(scene.ray) };
+      return { touched, moved, lifted, same };
     });
-    expect(result).toMatchObject({ without: false, touched: 'stingray', same: true, left: false });
+    expect(result).toMatchObject({ touched: 'stingray', same: true });
     expect(result.moved).toBeGreaterThan(20);
     expect(result.lifted).toBeGreaterThan(5);
   } finally {
