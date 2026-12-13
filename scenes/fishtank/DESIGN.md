@@ -4,6 +4,8 @@ Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish 
 
 > **Reef update (DEC-120, 2026-12-08), built in five pull requests.** Where this page differs from DEC-120, DEC-120 wins until the page is edited by the pull request that builds the part: **art and decor** (staghorn, sea fan, two rocks, two weeds, a grey far background; no brain or table coral), **fish** (clownfish, blue tang, angelfish; 4 at the start), **crab** (scenery on the sand, claws never raised), **feeding** (no floating pellets, no stash; flakes; still 2 meals per fish in 24 hours). The plan is `implementation-plan/fishtank-reef.md`.
 
+> **3D fish (DEC-121, 2026-12-13), being built.** The three species become shapes with depth that turn in arcs, and a small stingray joins the crab as scenery. Until the switch is on, the tank is as described below. Where this page differs from DEC-121, DEC-121 wins. The plan is `implementation-plan/fishtank-3d.md`.
+
 ## 1. Summary and vibe
 
 A small, calm aquarium on the desktop. Fish swim, bubbles rise, food sinks, and the player looks after the fish from the tray menu about once a day. Nothing dies, there are no scores, no streaks, no names, no notifications. When a choice is unclear, the calmer, simpler, quieter option wins. **This calm is the tank's own identity, not a rule of the platform.**
