@@ -4,7 +4,7 @@ Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish 
 
 > **Reef update (DEC-120, 2026-12-08), built in five pull requests.** Where this page differs from DEC-120, DEC-120 wins until the page is edited by the pull request that builds the part: **art and decor** (staghorn, sea fan, two rocks, two weeds, a grey far background; no brain or table coral), **fish** (clownfish, blue tang, angelfish; 4 at the start), **crab** (scenery on the sand, claws never raised), **feeding** (no floating pellets, no stash; flakes; still 2 meals per fish in 24 hours). The plan is `implementation-plan/fishtank-reef.md`.
 
-> **3D fish (DEC-121, 2026-12-13), being built.** The three species become shapes with depth that turn in arcs, and a small stingray joins the crab as scenery. Until the switch is on, the tank is as described below. Where this page differs from DEC-121, DEC-121 wins. The plan is `implementation-plan/fishtank-3d.md`.
+> **3D fish and a stingray (DEC-121, 2026-12-13).** The three species are shapes with depth that turn in arcs, and a small stingray joins the crab as scenery. Sections 3, 5, 9 and 10 say so; where an older line differs from DEC-121, DEC-121 wins. The plan is `implementation-plan/fishtank-3d.md`.
 
 ## 1. Summary and vibe
 
@@ -39,9 +39,10 @@ An item that cannot be used is a grey line that says why: "The fish have eaten e
 
 **Fish react to the pointer in both modes.** In desktop mode the host reads the pointer position from the system about 10 times a second while drawing (`pointer(x, y)`); in window mode it comes from the window. About 6 in 10 fish are curious (they swim slowly toward the pointer and hover about 40 units away; they give up after 8 seconds, or when the pointer has been still for 3), the others are shy (they swim away, faster when the pointer is fast). A fish notices the pointer within 120 units if it moved in the last 2 seconds, and after reacting it ignores the pointer for 20 seconds. A fish going to eat ignores the pointer. Whether a fish is curious or shy comes from its seed. Reactions change no game numbers.
 
-**Window mode only (clicks).** A click goes, in this fixed order, to an egg (it hatches), a fish, a crab, then the water.
+**Window mode only (clicks).** A click goes, in this fixed order, to an egg (it hatches), a fish, a crab, the stingray, then the water.
 - A fish wiggles for half a second. Nothing else happens: no label, no name.
 - A crab scuttles away from the click to the nearest wall (DEC-120); it changes no game number.
+- The stingray takes off from the sand, away from the click (DEC-121); it changes no game number.
 - The water drops a flake for the nearest fish that may still eat (the way it has to swim for flakes it already has queued counts); nothing happens on the sand.
 - The window's HTML (`ui/hud.js`, mounted in `host.ui`) holds a toast line that fades after 2 seconds and the first-launch hint. Messages: "The tank is full", "The fish have eaten enough for today. Come back later!".
 
@@ -90,11 +91,13 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 
 **Decor.** Weeds and corals sway (tops move more than bases); rocks and sand stay still. The layout comes from the tank's seed: slots are made for the widest tank and a narrower one uses the first of them, so nothing moves when the window changes shape, and a wider tank only adds slots (about 6 at 3:2, up to 14 at 32:9). The first slots are fixed in kind (a rock, a coral, a weed), so every tank has all three; each item is in the back row (paler and bluer, under one veil of water colour) or the front row. Bubble chains rise from two to four spots on rocks and corals (5 to 12 bubbles, then a pause of 4 to 15 seconds), wobble, grow by 20% and pop at the surface.
 
-**Fish** (`view/Fish.js`) are three drawn pieces (tail and fins, body, accent stripe) on one rope of points, tinted from a palette per species and stage. A sine wave runs from head to tail (more swing at the tail, faster when the fish swims faster, bigger after a meal); the body tilts up and down by up to 25 degrees; a turn eases through zero over a quarter of a second. A wandering fish picks a new spot in its species' depth band every 4 to 10 seconds, keeps a little apart from the others and away from the walls. A fish that has a flake queued swims to where the flake will be at 1.4 times its normal speed, and faster, up to 3.2 times, to catch one that is about to land; it eats when its mouth is within reach, with a small wiggle, a swell, and two or three bubbles. A drowsy fish swims at 55% speed and stays in the lower third. A hatched fish fades in where its egg lay. Fish are drawn in front of or behind decorations by the layers, never by their own depth.
+**Fish** (`view/Fish.js` says what a fish does, `view/fish3d/` draws it, DEC-121) are solid shapes made in code: one mesh per species, bent and turned by a vertex shader and coloured per pixel (pattern, scales, fin rays, eyes; no textures), tinted from a palette per species and stage. The tail beats from side to side, more at the tail, faster when the fish swims faster, bigger after a meal. A fish does not flip: it turns in an arc through the depth of the tank (`fish3d/heading.js`, pure), looks a little smaller and hazier farther back (at most 15%), and the nearer of two fish hides the farther. The body tilts up and down by up to 25 degrees. A wandering fish picks a new spot in its species' depth band every 4 to 10 seconds, keeps a little apart from the others and away from the walls. A fish that has a flake queued turns more sharply and swims to where the flake will be at 1.4 times its normal speed, and faster, up to 3.2 times, to catch one that is about to land; it eats when its mouth is within reach, with a small wiggle, a swell, and two or three bubbles. A drowsy fish swims at 55% speed and stays in the lower third. A hatched fish fades in where its egg lay. Fish are drawn in front of or behind decorations by the layers, not by their depth.
+
+**Stingray** (`view/Stingray.js`, `view/rayWalk.js`, DEC-121). One small blue-spotted stingray lies on the sand beside the crab's ground, rests for 6 to 18 seconds, then glides a little above the sand to another place with a wave along its wings. It is scenery: not saved, fed or counted, and it changes no game numbers.
 
 **Food and eggs.** Flakes are small and pale; they sink slowly, swaying, and a fish eats each before it reaches the sand. Up to four eggs are drawn on the sand; the rest wait. A hatch makes a few bubbles.
 
-**Art:** original SVG drawn in this project (19 files in `art/`), rendered by `npm run assets` into one atlas; rocks, corals and weeds come from a generator script whose output is committed; the sand texture is made in code. The style guide is `docs/art-style.md`. Stage colours are easy to tell apart, and depth shading never exceeds 15% on fish.
+**Art:** the fish and the stingray are drawn by code at run time (`view/fish3d/`); the rest is original SVG drawn in this project (15 files in `art/`), rendered by `npm run assets` into one atlas; rocks, corals and weeds come from a generator script whose output is committed; the sand texture is made in code. The style guide is `docs/art-style.md`. Stage colours are easy to tell apart, and depth shading never exceeds 15% on fish.
 
 **Sound** (`sounds.js`): three short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands), a pop (kept in the recipes, not played since DEC-120) and a chime (a new fish). They play only as an answer to a click or a menu action; the feed loop and the tick make no sound, and a test checks that.
 
@@ -136,7 +139,7 @@ Measured in the old project, 8 fish, one hour (`docs/platform/05`):
 | Desktop mode, CPU and frames | about 0.6% of a core, 30 fps | about 1.2%, 30 fps |
 | Start (first frame) | not recorded | 290 to 370 ms |
 
-The platform limits are 250 MB on Windows and 375 MB on macOS (DEC-63), 30 fps in desktop mode, and drawing stops when the desktop is covered (by default). Memory work that mattered: no multisampling in desktop mode (about 70 MB less), a drawing cap of 1600 x 900, the decoded atlas closed once it is on the graphics card, gradient textures made once and not on every resize, no garbage made per frame in the fish update. The tank asks for 30 fps in desktop mode and 60 in an active window. Removing names and fullness changes none of these.
+The platform limits are 250 MB on Windows and 375 MB on macOS (DEC-63), 30 fps in desktop mode, and drawing stops when the desktop is covered (by default). Memory work that mattered: no multisampling in desktop mode (about 70 MB less), a drawing cap of 1600 x 900, the decoded atlas closed once it is on the graphics card, gradient textures made once and not on every resize, no garbage made per frame in the fish update. The tank asks for 30 fps in desktop mode and 60 in an active window. Removing names and fullness changes none of these. The 3D fish and the stingray (2026-12-13, Windows) add about 6 MB in desktop mode (231 to 237 MB with the default tank, 238 MB with 12 fish, against the 280 MB limit of DEC-73); the Mac is not measured yet.
 
 ## 8. Offline behaviour and privacy
 
@@ -156,7 +159,9 @@ scenes/fishtank/
     repo/            TankRepository.js (the interface), LocalTankRepository.js (state, saving, repair, migrate)
   view/            everything drawn with Pixi
     TankScene.js     layers, update loop, clicks, drop and feed logic
-    Fish.js (what a fish does) fish3d/ (how the fish and the stingray are drawn) Stingray.js rayWalk.js Food.js Egg.js Bubbles.js SwayMesh.js
+    Fish.js (what a fish does) Food.js Egg.js Bubbles.js SwayMesh.js
+    fish3d/          how a fish turns (heading.js) and is drawn (shapes, skins, shader, Body3D.js); the stingray's shape
+    Stingray.js      the stingray's mesh; rayWalk.js (pure) says where it goes
     layout.js backdrop.js palette.js pointer.js steering.js textures.js visualConfig.js
   data/            species.json, decor.json
   ui/              hud.js, hud.css, devPanel.js (window mode only; the dev panel needs the `dev` option)
@@ -171,8 +176,8 @@ ESLint keeps `game/` free of Pixi, the DOM and Node. The rule is a glob over `sc
 ## 10. Tests
 
 - The **golden state hash** (`tests/golden.spec.js`): a scripted session (three drops, Feed everyone, six hours on the clock, hatch if an egg waits) and 900 `update` steps with a fixed seed, the manual clock and a seeded `Math.random`; one hash of the saved state and one of the scene graph. It must not change when the tank is moved or refactored. A change of the rules on purpose, like DEC-71, changes it: the new values are recorded in the same commit with the reason, as the header of the test says.
-- Unit tests in the scene (10 files): rules (including the meal limit and the 24-hour window), repository (repair, loading a record from before DEC-71), pacing, species, steering, layout, palette, backdrop, pointer, sounds.
-- End-to-end tests in the scene (4 files): feeding, the game (a new player's first day, Feed everyone, the meal limit message, eggs), the golden hash, and sounds and menu details (`step6`).
+- Unit tests in the scene (10 files): rules (including the meal limit and the 24-hour window), repository (repair, loading a record from before DEC-71), pacing, species, steering, layout, palette, backdrop, pointer, sounds, and the pure parts of the 3D fish (shapes, turning) and of the stingray's walk.
+- End-to-end tests in the scene (4 files): feeding, the game (a new player's first day, Feed everyone, the meal limit message, eggs), the golden hash, and sounds and menu details (`step6`), and the drawing, feeding and swimming of the 3D fish (`fish3d`: the shaders are compiled by the machine's graphics driver, so only the running app can tell that they draw).
 - The platform's contract test and capability test run on the tank like every scene.
 - `npm run sim` (the pacing table), `npm run shot` (the reproducible picture), `npm run measure:switch` (memory and frame time).
 - A test never depends on `Math.random` or on where a fish or a flake happens to be: one macOS CI flake (a floating object under the fish took the click) took three runs to find. Park the objects, or use the seed and the manual clock.

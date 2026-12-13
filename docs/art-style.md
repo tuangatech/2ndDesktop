@@ -34,19 +34,11 @@ Species palettes (fry, juvenile and adult) are chosen in `species.json` from the
 
 ## Fish
 
-- **3D fish and the stingray (2026-12-13, DEC-121; being built).** They are drawn by code in `scenes/fishtank/view/` (a mesh and a shader), not from SVG: pattern, scales, fin rays and eyes are made per pixel, and the light changes as the fish turns. They may be brighter and more detailed than the scenery; the rules above about gradients and three tones are for the SVG art. Once the switch is on, the fish SVGs described below are removed.
+- **Fish and the stingray (2026-12-13, DEC-121).** They are drawn by code in `scenes/fishtank/view/fish3d/` (a mesh and a shader), not from SVG: pattern, scales, fin rays and eyes are made per pixel, and the light changes as the fish turns. They may be brighter and more detailed than the scenery; the rules above about gradients and three tones are for the SVG art. A species is a profile (`profiles.js`, curves seen from the side and from above) and a skin (`skins.js`); the colours of a stage come from `species.json` as a tint. An adult is about 37 to 38 px long in the default window.
+- **Readable in grayscale:** the three species have different silhouettes (the clownfish stout with rounded fins, the blue tang an oval with a long back fin, the angelfish tall with long streamers).
 
 - **Crab (2026-12-08, DEC-120).** Drawn by `scenes/fishtank/art-gen/crab.mjs` (a mottled shell with granules, eight jointed legs, two arms, stalked eyes, claws held low and forward), one picture for both directions because it walks sideways; about 43 units wide before the scene scales it by 0.9.
 
-- **Update 2026-12-08 (DEC-120, the reef).** The tetra and the guppy are retired. The clownfish and the blue tang are drawn in full colour by `scenes/fishtank/art-gen/fish.mjs` (overlapping lit scales, translucent ray fins, a dark glossy eye; a thin dark edge on the clownfish fins): two layers each, `tail` (tail and the fins behind the body) and `body`, on one canvas as wide as the fish is long (its `artLength` in `data/species.json`). They are not tinted by hue: the multiplier of an adult is white, a juvenile is a little duller and a fry greyer and paler, and the per-fish hue shift is off for them (`fixedColors`). The angelfish keeps its old tinted three-layer art. Adults are about 37 to 38 px long in the default window. The rules below about flat fish and the 200-unit canvas describe the older art; where they differ, this update wins.
-
-- **Three pieces per species:** `body`, `tail` and `accent` (fins, stripes or spots). One shape for all three growth stages. Size and color change in code.
-- **Tintable parts are neutral.** `body`, `tail` and `accent` are drawn in the Fish neutral tones (light grays, 75% to 100% brightness) so a tint from the palette multiplies cleanly. A tint of any palette color must still look good.
-- **Eye:** a small dark round dot with a tiny light highlight, part of `body`. No mouth line; the mouth point is an anchor in `species.json`.
-- **Facing:** every fish faces right, with its center at the middle of the artwork. Body length is 200 SVG units, and the tail overlaps the body slightly so the `MeshRope` wave never shows a gap.
-- **Readable in grayscale:** the three species have different silhouettes (tetra slim, guppy round with a fan tail, angelfish tall and diamond shaped). Check the contact sheet in grayscale.
-- **Canvas per species (2026-11-21):** the art is always 200 units long, but the height follows the shape: the tetra 64, the guppy 80 and the angelfish 150 (tall body with long dorsal and anal fins). Accent bands may extend onto the fins (clipped to body and fins). Keep the canvas tight, because the atlas is video memory.
-- **Size in the default window (480 × 320):** an adult is about 44 px (tetra), 48 px (guppy) and 52 px (angelfish) long. Art is rendered at 3 times that, so it stays sharp on a 1080p desktop.
 
 ## Scenery
 

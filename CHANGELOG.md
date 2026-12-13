@@ -2,6 +2,13 @@
 
 What changed in each version, for the people who download it. The text under a version is the first thing its Release page shows (`scripts/release-files.mjs notes`), so write it for a player, not for a developer. Versions before 0.3 were never published.
 
+## [Unreleased]
+
+**Fish Tank**
+
+- The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other. Your tank, its fish and their growth are as they were.
+- A small blue-spotted stingray lives on the sand. Click it and it takes off.
+
 ## [0.3.0] - 2026-12-10
 
 The first public preview, for Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later). It is not signed, so each system warns once when it is first opened.
