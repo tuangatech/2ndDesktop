@@ -74,6 +74,27 @@ describe('the walk of the stingray', () => {
     expect(steepest).toBeLessThanOrEqual(cfg.pitchMax);
   });
 
+  it('always comes down to rest, at any frame time and when the tank gets narrower', () => {
+    // Each of these once hung just above the sand, or at the side of a narrowed tank, until it was clicked.
+    const cases = [
+      { seed: 3, width: 569, dt: DT },
+      { seed: 9, width: 240, dt: DT },
+      { seed: 1, width: 569, dt: 0.1 },
+      { seed: 4, width: 900, dt: DT, narrowTo: 320 },
+    ];
+    for (const { seed, width, dt, narrowTo } of cases) {
+      const ray = createRay(seed, width);
+      let glide = 0;
+      let longest = 0;
+      for (let i = 0; i < 1200 / dt; i++) {
+        stepRay(ray, dt, narrowTo && i * dt > 40 ? narrowTo : width, 190);
+        glide = ray.mode === 'rest' ? 0 : glide + dt;
+        longest = Math.max(longest, glide);
+      }
+      expect(longest, `seed ${seed}, width ${width}, dt ${dt}`).toBeLessThan(120);
+    }
+  });
+
   it('takes off away from a click, and the other way when a side is in the way', () => {
     const run = (x, fromX) => {
       const ray = createRay(4, WIDTH);

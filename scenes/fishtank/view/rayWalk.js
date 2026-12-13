@@ -114,10 +114,13 @@ export function stepRay(ray, dt, widthUnits, ceiling = Infinity) {
     }
   } else {
     const fleeing = ray.mode === 'flee';
+    // A tank that got narrower may have left the spot outside it.
+    ray.target = clamp(ray.target, left, right);
     // Measured along the way it goes, so a long step that passes the spot still ends the glide.
     const toGo = (ray.target - ray.x) * ray.dir;
-    // The higher it is, the sooner it starts down, so that it arrives at the sand and not above it.
-    const near = clamp(toGo / Math.max(cfg.settle, ray.lift * 1.2), 0, 1);
+    // The higher it is, the sooner it starts down, so that it arrives at the sand and not above it. Once there, the
+    // height it wants is nothing: it stops here, and any share of its aim would hold it above the sand for good.
+    const near = toGo < cfg.arrive ? 0 : clamp(toGo / Math.max(cfg.settle, ray.lift * 1.2), 0, 1);
     ray.aimTimer -= dt;
     if (ray.aimTimer <= 0 && near === 1) chooseHeight(ray);
     wantedSpeed =
