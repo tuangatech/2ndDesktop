@@ -1,6 +1,7 @@
-// One fish: what it wants and where it is. How it is drawn is its body (RopeBody.js).
+// One fish: what it wants and where it is. How it is drawn is its body: flat (RopeBody.js) or 3D (fish3d/Body3D.js).
 import { makeRng } from '../../../shared/rng.js';
 import { sizeOf, stageOf } from '../game/rules.js';
+import { Body3D, has3D } from './fish3d/Body3D.js';
 import { mixColor, paletteFor } from './palette.js';
 import { NO_REACTION, chooseReaction, personalityOf, reactionVelocity } from './pointer.js';
 import { RopeBody } from './RopeBody.js';
@@ -29,9 +30,9 @@ export class Fish {
   /**
    * @param {{record: {id:string, seed:number, growthPoints:number}, species: object,
    *          textures: Record<string, import('pixi.js').Texture>, bubbles: import('./Bubbles.js').BubbleSystem,
-   *          layout: object, fadeIn?: boolean}} options
+   *          layout: object, fadeIn?: boolean, threeD?: boolean}} options
    */
-  constructor({ record, species, textures, bubbles, layout, fadeIn = false }) {
+  constructor({ record, species, textures, bubbles, layout, fadeIn = false, threeD = false }) {
     this.id = record.id;
     this.species = species;
     this.seed = record.seed;
@@ -56,7 +57,8 @@ export class Fish {
     this.from = this.to;
     this.blend = 1;
 
-    this.body = new RopeBody(species, textures);
+    this.textures = textures;
+    this.body = this.makeBody(threeD);
     this.container = this.body.container;
     this.container.alpha = this.fade;
     this.body.setTints(this.to);
@@ -97,6 +99,28 @@ export class Fish {
       },
     };
     this.applyTransform();
+  }
+
+  /** A species without a 3D shape stays flat. */
+  makeBody(threeD) {
+    return threeD && has3D(this.species.id)
+      ? new Body3D(this.species)
+      : new RopeBody(this.species, this.textures);
+  }
+
+  /** Draws the fish flat or in 3D (DEC-121); what it is doing goes on. */
+  useBody(threeD) {
+    if (this.body instanceof Body3D === (threeD && has3D(this.species.id))) return;
+    const old = this.body;
+    this.body = this.makeBody(threeD);
+    this.container = this.body.container;
+    this.container.alpha = this.fade;
+    this.body.setTints(this.currentTints());
+    this.body.wave(this.phase, 1, this.time);
+    this.applyTransform();
+    const parent = old.container.parent;
+    if (parent) parent.addChildAt(this.container, parent.getChildIndex(old.container));
+    old.destroy();
   }
 
   get adultLengthPx() {
@@ -161,6 +185,17 @@ export class Fish {
     this.hop = { x: placed.x, y: placed.y };
     this.hopTimer = 0;
     this.applyTransform();
+  }
+
+  /** How near the viewer it swims: -1 at the back to 1 at the front. */
+  get depth() {
+    return 0;
+  }
+
+  /** Its place from the back of the tank (0) in the order of drawing. */
+  setOrder(index) {
+    this.container.zIndex = index;
+    this.body.setSlot?.(Math.max(-0.9, 0.8 - index * 0.12));
   }
 
   /** A click on the fish (window mode): a short wiggle. It changes no game numbers. */
@@ -411,7 +446,7 @@ export class Fish {
     const wiggle = this.wiggleTimer > 0 ? 1 : 0;
     this.pulse = Math.max(0, this.pulse - dt * 2.5);
     this.phase += dt * (wave.idleSpeed + wave.speed * speedRatio + wiggle * wave.speed * 0.9);
-    this.body.wave(this.phase, wiggle ? 2.3 : 0.6 + 0.4 * Math.min(1, speedRatio));
+    this.body.wave(this.phase, wiggle ? 2.3 : 0.6 + 0.4 * Math.min(1, speedRatio), this.time);
     this.applyTransform();
   }
 
