@@ -32,6 +32,9 @@ function shapeOf(id) {
   return entry;
 }
 
+// Depth shading never exceeds 15% on fish (DEC-121).
+const HAZE = 0.15;
+
 const f32 = (value) => ({ value, type: 'f32' });
 const vec3 = (values) => ({ value: new Float32Array(values), type: 'vec3<f32>' });
 
@@ -93,13 +96,21 @@ export class Body3D {
     u.uTime = time % (Math.PI * 200);
   }
 
-  /** The same numbers as RopeBody.place: the turn from left to right goes round through the depth. */
+  /** Which way it points and how deep it is (heading.js); farther back it is a little hazier. */
+  turn(yaw, bend, roll, z) {
+    const u = this.uniforms;
+    u.uYaw = yaw;
+    u.uBend = bend;
+    u.uRoll = roll;
+    u.uHaze = HAZE * (1 - (z + 1) / 2);
+  }
+
+  /** The same numbers as RopeBody.place. */
   place(x, y, pitch, faceScale, lengthPx, swell) {
     this.container.position.set(x, y);
     this.mesh.scale.set(lengthPx * swell);
-    const u = this.uniforms;
-    u.uYaw = Math.acos(Math.max(-1, Math.min(1, faceScale)));
-    u.uPitch = faceScale >= 0 ? -pitch : pitch;
+    // The pitch of the screen turns the other way for a fish that faces left.
+    this.uniforms.uPitch = faceScale >= 0 ? -pitch : pitch;
   }
 
   /** Which of two overlapping fish is in front: -0.9 (nearest) to 0.9 (farthest). */

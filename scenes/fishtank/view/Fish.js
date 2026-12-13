@@ -2,6 +2,7 @@
 import { makeRng } from '../../../shared/rng.js';
 import { sizeOf, stageOf } from '../game/rules.js';
 import { Body3D, has3D } from './fish3d/Body3D.js';
+import { createHeading, depthScale, sidewaysSpeed, stepHeading } from './fish3d/heading.js';
 import { mixColor, paletteFor } from './palette.js';
 import { NO_REACTION, chooseReaction, personalityOf, reactionVelocity } from './pointer.js';
 import { RopeBody } from './RopeBody.js';
@@ -57,13 +58,6 @@ export class Fish {
     this.from = this.to;
     this.blend = 1;
 
-    this.textures = textures;
-    this.body = this.makeBody(threeD);
-    this.container = this.body.container;
-    this.container.alpha = this.fade;
-    this.body.setTints(this.to);
-    this.body.wave(0, 1);
-
     // Movement state.
     const swim = layout.swim;
     this.pos = {
@@ -74,6 +68,12 @@ export class Fish {
     this.faceSign = this.rng.next() < 0.5 ? -1 : 1;
     this.faceScale = this.faceSign;
     this.pitch = 0;
+    this.textures = textures;
+    this.body = this.makeBody(threeD);
+    this.container = this.body.container;
+    this.container.alpha = this.fade;
+    this.body.setTints(this.to);
+    this.body.wave(0, 1);
     this.hop = { x: this.pos.x, y: this.pos.y };
     this.hopTimer = 0;
     // Objects that update() writes into instead of making new ones every frame (it runs for every fish 30 to
@@ -101,11 +101,15 @@ export class Fish {
     this.applyTransform();
   }
 
-  /** A species without a 3D shape stays flat. */
+  /**
+   * A species without a 3D shape stays flat. A 3D fish also has a heading: it turns in arcs through the depth of
+   * the tank, while a flat one flips.
+   */
   makeBody(threeD) {
-    return threeD && has3D(this.species.id)
-      ? new Body3D(this.species)
-      : new RopeBody(this.species, this.textures);
+    const solid = threeD && has3D(this.species.id);
+    this.heading = solid ? createHeading(this.seed, this.faceSign) : null;
+    if (!solid) this.faceScale = this.faceSign;
+    return solid ? new Body3D(this.species) : new RopeBody(this.species, this.textures);
   }
 
   /** Draws the fish flat or in 3D (DEC-121); what it is doing goes on. */
@@ -187,9 +191,14 @@ export class Fish {
     this.applyTransform();
   }
 
-  /** How near the viewer it swims: -1 at the back to 1 at the front. */
+  /** How near the viewer it swims: -1 at the back to 1 at the front. A flat fish has no depth. */
   get depth() {
-    return 0;
+    return this.heading?.z ?? 0;
+  }
+
+  /** The length on screen: a 3D fish farther back looks a little smaller. */
+  get lengthPx() {
+    return this.adultLengthPx * this.size * (this.heading ? depthScale(this.heading.z) : 1);
   }
 
   /** Its place from the back of the tank (0) in the order of drawing. */
@@ -205,7 +214,7 @@ export class Fish {
 
   /** True when (x, y) is on the fish: an ellipse around the body, a little generous so it is easy to hit. */
   hitTest(x, y) {
-    const len = this.adultLengthPx * this.size;
+    const len = this.lengthPx;
     const margin = 3 * this.layout.unit;
     const cos = Math.cos(-this.pitch);
     const sin = Math.sin(-this.pitch);
@@ -234,7 +243,7 @@ export class Fish {
 
   /** Where the mouth is, relative to the middle of the fish, in pixels of the tank. */
   mouthOffset(out = { x: 0, y: 0 }) {
-    const len = this.adultLengthPx * this.size;
+    const len = this.lengthPx;
     const lx = this.faceScale * this.species.mouth.x * len;
     const ly = this.species.mouth.y * len;
     const cos = Math.cos(this.pitch);
@@ -315,7 +324,7 @@ export class Fish {
         const side =
           Math.abs(food.x - this.pos.x) > 4 * u ? Math.sign(food.x - this.pos.x) : this.faceSign;
         this.faceSign = side;
-        const len = this.adultLengthPx * this.size;
+        const len = this.lengthPx;
         const offset = s.offset;
         offset.x = side * this.species.mouth.x * len;
         offset.y = this.species.mouth.y * len;
@@ -328,7 +337,13 @@ export class Fish {
         steps[1] = baseSpeed * 1.9;
         steps[2] = baseSpeed * 2.5;
         steps[3] = baseSpeed * cfg.chaseSpeedMax;
-        const speed = chaseSpeedFor(virtualMouth, steps, this.foodQueue, env.restY, 0.8);
+        const speed = chaseSpeedFor(
+          virtualMouth,
+          steps,
+          this.foodQueue,
+          env.restY,
+          this.heading ? cfg.turningMargin : 0.8,
+        );
         maxSpeed = speed;
         const aim = predictInterceptPoint(virtualMouth, speed, food, food.velocity);
         // The mouth, not the middle of the fish, has to arrive; and the fish stays above the sand.
@@ -416,8 +431,30 @@ export class Fish {
       limit(desired, maxSpeed, desired);
     }
 
-    const follow = Math.min(1, dt * cfg.acceleration);
-    this.vel.x += (desired.x - this.vel.x) * follow;
+    let wantedX = desired.x;
+    if (this.heading) {
+      // A 3D fish faces the way it wants to go (a chase has already chosen), turns there in an arc and swims
+      // where its nose points. Up and down it moves with its fins as well, so a flake below is not missed.
+      if (!food && Math.abs(desired.x) > baseSpeed * cfg.turnAt)
+        this.faceSign = Math.sign(desired.x);
+      stepHeading(
+        this.heading,
+        dt,
+        this.faceSign,
+        Boolean(food),
+        length(desired),
+        u,
+        this.drowsy ? cfg.drowsySpeed : 1,
+      );
+      wantedX = sidewaysSpeed(this.heading, desired.x, this.faceSign);
+    }
+
+    // A 3D fish loses time in its turns, so while it chases its speed follows its wish more quickly.
+    const follow = Math.min(
+      1,
+      dt * (this.heading && food ? cfg.turningAcceleration : cfg.acceleration),
+    );
+    this.vel.x += (wantedX - this.vel.x) * follow;
     this.vel.y += (desired.y - this.vel.y) * follow;
     limit(this.vel, maxSpeed, this.vel);
     this.pos.x += this.vel.x * dt;
@@ -428,14 +465,20 @@ export class Fish {
     if (this.pos.y < area.y || this.pos.y > area.y + area.height) this.vel.y = 0;
     clampToArea(this.pos, area, this.pos);
 
-    // Facing: turn only when the fish clearly swims the other way, then ease the flip through zero.
-    if (!food && Math.abs(this.vel.x) > baseSpeed * 0.12) this.faceSign = Math.sign(this.vel.x);
-    const flipStep = (2 / cfg.flipSeconds) * dt;
-    this.faceScale += clamp(this.faceSign - this.faceScale, -flipStep, flipStep);
+    if (this.heading) {
+      this.faceScale = Math.cos(this.heading.yaw);
+    } else {
+      // Facing: turn only when the fish clearly swims the other way, then ease the flip through zero.
+      if (!food && Math.abs(this.vel.x) > baseSpeed * 0.12) this.faceSign = Math.sign(this.vel.x);
+      const flipStep = (2 / cfg.flipSeconds) * dt;
+      this.faceScale += clamp(this.faceSign - this.faceScale, -flipStep, flipStep);
+    }
 
     // Tilt up when climbing and down when diving, limited and smoothed.
     const limitAngle = (cfg.pitchMaxDegrees * Math.PI) / 180;
-    const angle = Math.atan2(this.vel.y, Math.max(Math.abs(this.vel.x), baseSpeed * 0.05));
+    // (A 3D fish in the middle of a turn has hardly any sideways speed; it does not stand on its nose for that.)
+    const least = baseSpeed * (this.heading ? 0.5 : 0.05);
+    const angle = Math.atan2(this.vel.y, Math.max(Math.abs(this.vel.x), least));
     const pitchTarget = clamp(this.faceSign * angle, -limitAngle, limitAngle);
     this.pitch += (pitchTarget - this.pitch) * Math.min(1, dt * cfg.pitchSmoothing);
 
@@ -478,14 +521,9 @@ export class Fish {
 
   applyTransform() {
     const swell = 1 + 0.14 * Math.sin(Math.min(1, this.pulse) * Math.PI);
-    this.body.place(
-      this.pos.x,
-      this.pos.y,
-      this.pitch,
-      this.faceScale,
-      this.adultLengthPx * this.size,
-      swell,
-    );
+    const h = this.heading;
+    if (h) this.body.turn(h.yaw, h.bend, h.roll, h.z);
+    this.body.place(this.pos.x, this.pos.y, this.pitch, this.faceScale, this.lengthPx, swell);
   }
 
   destroy() {

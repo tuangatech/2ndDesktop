@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seededRandomScript } from '../../../scripts/seeded-random.mjs';
 import { launch } from '../../../tests/e2e/helpers.js';
 
 // The 3D fish (DEC-121): their shaders are compiled by the graphics driver of the machine, in the built app with its
@@ -93,6 +94,128 @@ test('the switch changes the drawing of the fish that are there, and back', asyn
     });
     expect(result.kinds).toEqual([false, true, false]);
     expect(result.children).toBe(1);
+  } finally {
+    await close();
+  }
+});
+
+test('3D fish catch flakes dropped anywhere, in quick succession, as surely as flat ones', async () => {
+  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+  try {
+    // Seeded before the page starts, as in the golden test: the bubble chains draw from the same generator.
+    await page.addInitScript(seededRandomScript());
+    await page.reload();
+    await page.waitForFunction(() => window.__ready === true);
+    const result = await page.evaluate((species) => {
+      const { scene, repository, clock, fishtank } = window.__scene;
+      const layout = scene.layout;
+      const step = (times) => {
+        for (let k = 0; k < times; k++) fishtank.update(1 / 30);
+      };
+      let dropped = 0;
+      let landed = 0;
+      let left = 0;
+      for (let seed = 1; seed <= 4; seed++) {
+        // The places of the flakes have a generator of their own.
+        let s = 12345 * seed;
+        const at = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+        for (let tank = 0; tank < 12; tank++) {
+          repository.dev.setFish(
+            Array.from({ length: 4 }, (_, i) => ({
+              species: species[(tank + i) % species.length],
+              seed: 6700 + tank * 10 + i + seed * 1000,
+              points: (tank * 37 + i * 90) % 450,
+            })),
+          );
+          for (let round = 0; round < 6; round++) {
+            // One to four flakes, anywhere across the tank, high or low, in quick succession.
+            for (let i = 0; i < 1 + (round % 4); i++) {
+              const x = layout.width * (0.04 + 0.92 * at());
+              const high = layout.dropBand.y + 2;
+              const y = round % 3 === 2 ? high + at() * layout.height * 0.35 : high;
+              if (scene.dropAt(x, y).ok) dropped++;
+              step(8);
+            }
+            const resting = new Set();
+            for (let t = 0; scene.food.pellets.length > 0 && t < 20; t += 1 / 30) {
+              step(1);
+              for (const p of scene.food.pellets) if (p.state === 'resting') resting.add(p);
+            }
+            landed += resting.size;
+            left += scene.food.pellets.length;
+            step(90);
+            clock.offset += 24 * 60 * 60 * 1000;
+            scene.tick();
+          }
+        }
+      }
+      return { dropped, landed, left };
+    }, species);
+    expect(result.dropped).toBeGreaterThan(500);
+    expect(result.left).toBe(0);
+    // Harsher than anything a player does: a very few may reach the sand, as with flat fish.
+    expect(result.landed / result.dropped).toBeLessThan(0.02);
+  } finally {
+    await close();
+  }
+});
+
+test('3D fish stay in the tank, swim up and down, and are mostly seen from the side', async () => {
+  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+  try {
+    const result = await page.evaluate((species) => {
+      const { scene, repository } = window.__scene;
+      repository.dev.setFish(
+        Array.from({ length: 6 }, (_, i) => ({
+          species: species[i % species.length],
+          seed: 5100 + i,
+          points: 100 + i * 60,
+        })),
+      );
+      const layout = scene.layout;
+      const swim = layout.swim;
+      const fishList = [...scene.fishes.values()];
+      const env = { layout, others: fishList, restY: scene.food.restY, eat: () => {} };
+      let outside = 0;
+      let sideOn = 0;
+      let frames = 0;
+      let turns = 0;
+      let maxPitch = 0;
+      const facing = fishList.map((f) => f.faceSign);
+      const diagonal = { 'up-left': 0, 'up-right': 0, 'down-left': 0, 'down-right': 0 };
+      for (let t = 0; t < 180; t += 1 / 30) {
+        fishList.forEach((fish, i) => {
+          fish.update(1 / 30, env);
+          frames++;
+          if (Math.abs(Math.cos(fish.heading.yaw)) > 0.7) sideOn++;
+          if (fish.faceSign !== facing[i]) turns++;
+          facing[i] = fish.faceSign;
+          maxPitch = Math.max(maxPitch, Math.abs(fish.pitch));
+          if (Math.abs(fish.vel.y) > 0.3 * Math.abs(fish.vel.x) && Math.abs(fish.vel.x) > 2) {
+            diagonal[`${fish.vel.y < 0 ? 'up' : 'down'}-${fish.vel.x < 0 ? 'left' : 'right'}`]++;
+          }
+          const { x, y } = fish.pos;
+          if (x < swim.x - 0.01 || x > swim.x + swim.width + 0.01) outside++;
+          if (y < swim.y - 0.01 || y > swim.y + swim.height + 0.01) outside++;
+        });
+      }
+      return {
+        outside,
+        sideOn: sideOn / frames,
+        // Turns per fish and minute.
+        turns: turns / fishList.length / 3,
+        maxPitch: (maxPitch * 180) / Math.PI,
+        diagonal,
+      };
+    }, species);
+    expect(result.outside).toBe(0);
+    expect(result.maxPitch).toBeLessThanOrEqual(25.01);
+    expect(result.sideOn).toBeGreaterThan(0.85);
+    expect(result.turns).toBeGreaterThan(2);
+    expect(result.turns).toBeLessThan(20);
+    for (const [direction, count] of Object.entries(result.diagonal)) {
+      expect(count, direction).toBeGreaterThan(150);
+    }
   } finally {
     await close();
   }
