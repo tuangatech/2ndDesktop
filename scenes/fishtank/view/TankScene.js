@@ -178,7 +178,7 @@ export class TankScene {
     for (const [id, fish] of this.fishes) {
       if (ids.has(id)) continue;
       this.water.fish.removeChild(fish.container);
-      fish.container.destroy({ children: true });
+      fish.destroy();
       this.fishes.delete(id);
     }
     for (const record of records) {
