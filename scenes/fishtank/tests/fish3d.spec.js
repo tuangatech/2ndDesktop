@@ -220,3 +220,32 @@ test('3D fish stay in the tank, swim up and down, and are mostly seen from the s
     await close();
   }
 });
+
+test('the 3D switch brings a stingray that takes off when clicked and changes no game number', async () => {
+  const { page, close } = await launch();
+  try {
+    const result = await page.evaluate(async () => {
+      const { scene, repository, fishtank } = window.__scene;
+      const record = () => JSON.stringify(repository.getState());
+      const without = Boolean(scene.ray);
+      scene.setThreeD(true);
+      // The fish are moved out of the way of the click.
+      repository.dev.setFish([]);
+      fishtank.update(1 / 30);
+      const before = record();
+      const { x, y } = scene.ray.mesh;
+      const touched = scene.click(x, y).touched;
+      for (let i = 0; i < 45; i++) fishtank.update(1 / 30);
+      const moved = Math.abs(scene.ray.mesh.x - x);
+      const lifted = y - scene.ray.mesh.y;
+      const same = record() === before;
+      scene.setThreeD(false);
+      return { without, touched, moved, lifted, same, left: Boolean(scene.ray) };
+    });
+    expect(result).toMatchObject({ without: false, touched: 'stingray', same: true, left: false });
+    expect(result.moved).toBeGreaterThan(20);
+    expect(result.lifted).toBeGreaterThan(5);
+  } finally {
+    await close();
+  }
+});

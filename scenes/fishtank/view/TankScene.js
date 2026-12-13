@@ -10,6 +10,7 @@ import { EggField } from './Egg.js';
 import { Fish } from './Fish.js';
 import { FoodSystem } from './Food.js';
 import { PointerTracker } from './pointer.js';
+import { Stingray } from './Stingray.js';
 import { SwayMesh } from './SwayMesh.js';
 import { ART_SCALE, makeSandTexture } from './textures.js';
 import { backdropPieces, FAR_FRAMES } from './backdrop.js';
@@ -58,6 +59,8 @@ export class TankScene {
     /** Fish drawn in 3D (DEC-121), and the same fish from back to front. */
     this.threeD = false;
     this.depthOrder = [];
+    /** The stingray, only with the 3D fish. */
+    this.ray = null;
     this.onEggHatched = (x, y) => this.hatchBurst(x, y);
     /** What every fish gets in update(); one object, refreshed each frame. */
     this.env = {
@@ -144,6 +147,15 @@ export class TankScene {
     // In 3D the order of the fish follows their depth.
     this.water.fish.sortableChildren = this.threeD;
     for (const fish of this.fishes.values()) fish.useBody(this.threeD);
+    if (this.threeD && !this.ray) {
+      // In the crabs' layer, behind them: it lies on the sand.
+      this.ray = new Stingray();
+      this.water.crabs.addChildAt(this.ray.container, 0);
+      if (this.layout) this.ray.setLayout(this.layout, this.seed);
+    } else if (!this.threeD && this.ray) {
+      this.ray.destroy();
+      this.ray = null;
+    }
   }
 
   /** The nearer of two 3D fish hides the farther: that one is drawn first and gets a farther depth slot. */
@@ -182,6 +194,7 @@ export class TankScene {
     this.drawSand(layout);
     this.buildDecor(layout);
     this.crabs.setLayout(layout, this.seed);
+    this.ray?.setLayout(layout, this.seed);
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
     if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
     this.food.setLayout(layout);
@@ -284,7 +297,7 @@ export class TankScene {
 
   /**
    * A click at (x, y) in window mode. The order is fixed: an egg first, then a fish, then a crab (it scuttles
-   * away), then the water, where the click drops a flake of food.
+   * away), then the stingray (it takes off), then the water, where the click drops a flake of food.
    */
   click(x, y) {
     const egg = this.eggs.hit(x, y);
@@ -298,6 +311,10 @@ export class TankScene {
     if (crab) {
       this.crabs.poke(crab, x);
       return { ok: true, touched: 'crab' };
+    }
+    if (this.ray?.hit(x, y)) {
+      this.ray.poke(x);
+      return { ok: true, touched: 'stingray' };
     }
     return this.dropAt(x, y);
   }
@@ -606,6 +623,7 @@ export class TankScene {
     for (let i = 0; i < fishList.length; i++) fishList[i].update(dt, env);
     if (this.threeD) this.orderFish();
     this.crabs.update(dt);
+    this.ray?.update(dt);
     this.eggs.update(dt, this.onEggHatched);
     this.food.update(dt);
     this.bubbles.update(dt);
@@ -613,6 +631,8 @@ export class TankScene {
 
   /** Frees everything the scene made, including the textures that are not children of the root. */
   destroy() {
+    this.ray?.destroy();
+    this.ray = null;
     this.root.destroy({ children: true });
     for (const gradient of Object.values(this.gradients)) gradient.destroy();
     this.sandTexture.destroy(true);
