@@ -4,14 +4,16 @@ Your desktop, alive, and quiet about it.
 
 2ndDesktop puts one living scene on the desktop of a Windows or macOS computer: behind the icons like a living wallpaper, or in a small window. A scene is a picture with its own rules and its own saved progress. The app does everything that is the same for every scene (attaching to the desktop, the tray menu, pausing, saving, settings), so that a scene is just a folder anyone can write.
 
-> **Work in progress.** There is no release to download yet. The first public release is planned as version 0.3. Today the repository holds the platform and one scene, the fish tank.
+> **An early preview.** Downloads are on the [Releases page](https://github.com/tuangatech/2ndDesktop/releases); until version 0.6 every release is an unsigned pre-release. If the page is empty, the first one (0.3) is not out yet. What changed is in [`CHANGELOG.md`](CHANGELOG.md).
+
+The installers carry everything the app needs: there is nothing else to install.
 
 ## Scenes
 
 | Scene | State |
 | --- | --- |
-| Fish tank (`scenes/fishtank/`) | Built. A small tank you feed once a day; the fish grow and lay eggs. Calm and quiet by design. |
-| Farm house | Planned for 0.2: a house under a forested mountain that shows the real season and weather. |
+| Farm house (`scenes/farmhouse/`) | A house under a forested mountain, with its animals, that shows the real day, season and weather, or a simulated world. |
+| Fish tank (`scenes/fishtank/`) | A small reef you feed about once a day; the fish grow and lay eggs. Calm and quiet by design. |
 
 More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the roadmap in [`docs/platform/03-distribution-and-roadmap.md`](docs/platform/03-distribution-and-roadmap.md).
 
@@ -19,14 +21,14 @@ More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the road
 
 - **Desktop mode** shows the scene behind your icons and takes no clicks. **Window mode** is a small window you can move and resize. Everything you can do also lives in the tray menu.
 - **Polite by default:** it pauses when the desktop is covered or hidden, runs at no more than 30 frames per second on the desktop, and stays within a memory budget.
-- **Private:** no account, no telemetry, no server. Your saved progress stays on your computer. The app sends nothing by itself: a bug report is text you copy from the tray menu and post yourself.
-- **Offline first.** By design, a scene that wants the network must ask through the app, with your consent (scenes from outside come later; today there is no network use).
+- **Private:** no account, no telemetry, no server of our own. Your saved progress stays on your computer. A bug report is shown to you first and only you send it.
+- **Works offline.** The network is used for live weather (off until you turn it on), the city box and its guess of your city, and a daily check for a newer version (you can turn it off). [`PRIVACY.md`](PRIVACY.md) lists each request.
 
-## Trying a build that is not signed yet
+## Install
 
-Until version 0.6 a build that is shared with a few testers is not signed, so each system warns once, the first time it is opened. The warning is expected; it does not mean the file is damaged. Open the file only if you got it from the person who made it.
+Until version 0.6 the app is not signed, so each system warns once, the first time it is opened. The warning is expected; it does not mean the file is damaged. Get the file from this repository's [Releases page](https://github.com/tuangatech/2ndDesktop/releases): the `.exe` for Windows, the `.dmg` for a Mac.
 
-**Windows 10 or 11.** Run the installer. If it says "Windows protected your PC", click **More info**, then **Run anyway**. The app installs for the current user, adds a Start menu entry and shows an icon in the tray.
+**Windows 10 or 11.** Run the installer. If it says "Windows protected your PC", click **More info**, then **Run anyway**. The app installs for the current user (no administrator password), adds a Start menu entry and shows an icon in the tray. A computer with Windows 11 "Smart App Control" turned on may block an unsigned app with no way to allow it.
 
 **macOS 13 or later, Apple silicon.** Open the disk image and drag 2ndDesktop to Applications, then open it from Applications.
 
