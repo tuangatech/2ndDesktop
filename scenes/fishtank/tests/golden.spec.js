@@ -50,7 +50,9 @@ const GOLDEN = {
   // state hash did not move.
   // 2026-12-13 (DEC-121, step 7): the graph hash changed to 513efd8577dc05ee on purpose: the light on the sand and the
   // shafts are two new meshes, each in a container. The state hash did not move.
-  graph: 'a9fbb350e8338bc4',
+  // 2026-12-13 (DEC-122): the graph hash changed to 4e49d6cda6af984f on purpose: the stingray swims up into the water, so
+  // it is at another place at the end of the script. The state hash did not move.
+  graph: '4e49d6cda6af984f',
 };
 
 const snapshot = `(steps) => {

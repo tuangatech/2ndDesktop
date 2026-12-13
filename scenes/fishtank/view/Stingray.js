@@ -22,6 +22,7 @@ uniform vec4 uColor;
 uniform float uPhase;
 uniform float uFlap;
 uniform float uYaw;
+uniform float uPitch;
 
 out vec3 vRest;
 out vec3 vNormal;
@@ -56,6 +57,9 @@ void main() {
     p.y += 0.05 * t * sin(2.0 * t - uPhase) * uFlap;
   }
 
+  // The nose up or down, before it is turned to the way it goes.
+  p.xy = turnBy(p.xy, uPitch);
+  n.xy = turnBy(n.xy, uPitch);
   p.xz = turnBy(p.xz, uYaw);
   n.xz = turnBy(n.xz, uYaw);
   p.yz = turnBy(p.yz, TILT);
@@ -161,6 +165,7 @@ export class Stingray {
           uPhase: { value: 0, type: 'f32' },
           uFlap: { value: 0, type: 'f32' },
           uYaw: { value: 0, type: 'f32' },
+          uPitch: { value: 0, type: 'f32' },
         },
       },
     });
@@ -191,21 +196,22 @@ export class Stingray {
   update(dt) {
     if (!this.layout) return;
     const { unit, sandTop, height, width } = this.layout;
-    const ray = stepRay(this.state, dt, width / unit);
+    const ground = sandTop + (height - sandTop) * cfg.sandRow;
+    const ray = stepRay(this.state, dt, width / unit, (ground / unit) * cfg.ceiling);
     const size = cfg.length * unit;
     const x = ray.x * unit;
-    const ground = sandTop + (height - sandTop) * cfg.sandRow;
     this.mesh.position.set(x, ground - ray.lift * unit);
     this.mesh.scale.set(size);
     // The shadow stays on the sand: smaller and fainter the higher the ray is.
-    const high = Math.min(1, ray.lift / cfg.fleeLift);
+    const high = Math.min(1, ray.lift / cfg.lift[1]);
     this.shadow.position.set(x, ground + 2 * unit);
-    this.shadow.scale.set(size * (1 - 0.3 * high));
-    this.shadow.alpha = 0.28 * (1 - 0.6 * high);
+    this.shadow.scale.set(size * (1 - 0.5 * high));
+    this.shadow.alpha = 0.28 * (1 - 0.75 * high);
     const u = this.shader.resources.ray.uniforms;
     u.uPhase = ray.phase;
     u.uFlap = ray.flap;
     u.uYaw = ray.yaw;
+    u.uPitch = ray.pitch;
   }
 
   /** True when (x, y) in pixels is on the disc. */
