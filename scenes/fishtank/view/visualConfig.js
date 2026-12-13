@@ -96,6 +96,23 @@ export const visual = {
     bobHz: 5,
     hitPadding: 6,
   },
+  // The stingray (DEC-121): scenery that lies on the sand and glides over it. Comes with the 3D fish.
+  ray: {
+    length: 32, // units, the disc; with the tail about twice that (an adult clownfish is 38 units long)
+    sandRow: 0.42, // where it lies in the sand band (a fraction of the band): beside the crab
+    margin: 44, // it turns back this far from the sides
+    lift: 9, // how high above the sand it glides
+    fleeLift: 24,
+    speed: 15,
+    fleeSpeed: 48,
+    turn: 1.5, // radians per second
+    fleeTurn: 3.5,
+    restSeconds: [6, 18],
+    settle: 40, // it starts to slow and sink this far from where it will rest
+    arrive: 4,
+    fleeRoom: 70, // a click sends it at least this far
+    hitPadding: 6,
+  },
   touch: {
     pokeSeconds: 0.5, // a click on a fish makes it wiggle this long (no label since DEC-71)
   },
