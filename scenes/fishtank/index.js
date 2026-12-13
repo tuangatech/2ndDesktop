@@ -40,6 +40,8 @@ export default async function create(host) {
   // (the measurement switches below). The host's tests build hosts without `settings`, so it may be missing.
   scene.setBubbles(host.settings?.options?.bubbles);
   scene.setFollowPointer(host.settings?.options?.followPointer);
+  // The 3D fish while they are being built (DEC-121): DESKTOP2_SCENE_OPTIONS='{"threeD":true}'.
+  if (host.options?.threeD) scene.setThreeD(true);
 
   // Measurements only (DESKTOP2_SCENE_OPTIONS='{"fish":8}'): a tank of mixed species and stages that is never saved.
   const fishCount = host.options?.fish ?? 0;

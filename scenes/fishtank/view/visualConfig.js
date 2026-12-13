@@ -41,6 +41,7 @@ export const visual = {
     verticesY: 8,
   },
   fish: {
+    threeD: false, // the 3D fish of DEC-121; off until all three species are ready
     flipSeconds: 0.25, // the left/right turn eases through zero over this time
     pitchMaxDegrees: 25, // the body tilts up when climbing and down when diving
     pitchSmoothing: 5, // per second

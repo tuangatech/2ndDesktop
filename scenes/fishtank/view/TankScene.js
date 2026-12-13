@@ -55,6 +55,9 @@ export class TankScene {
     this.emitters = [];
     this.sizeKey = null;
     this.fishList = [];
+    /** Fish drawn in 3D (DEC-121), and the same fish from back to front. */
+    this.threeD = false;
+    this.depthOrder = [];
     this.onEggHatched = (x, y) => this.hatchBurst(x, y);
     /** What every fish gets in update(); one object, refreshed each frame. */
     this.env = {
@@ -132,6 +135,25 @@ export class TankScene {
     // The event says what changed (a fed or hatched fish), so the picture follows the repository without
     // side flags, and the same code works when a Phase 3 repository reports a change later than the call.
     repository.subscribe((event) => this.syncAll(event));
+    this.setThreeD(visual.fish.threeD);
+  }
+
+  /** Draws the fish in 3D or flat, also the ones already in the tank. */
+  setThreeD(value) {
+    this.threeD = Boolean(value);
+    // In 3D the order of the fish follows their depth.
+    this.water.fish.sortableChildren = this.threeD;
+    for (const fish of this.fishes.values()) fish.useBody(this.threeD);
+  }
+
+  /** The nearer of two 3D fish hides the farther: that one is drawn first and gets a farther depth slot. */
+  orderFish() {
+    const order = this.depthOrder;
+    let n = 0;
+    for (const fish of this.fishes.values()) order[n++] = fish;
+    order.length = n;
+    order.sort((a, b) => a.depth - b.depth);
+    for (let i = 0; i < n; i++) order[i].setOrder(i);
   }
 
   /** @param {import('../game/repo/TankRepository.js').TankEvent} [event]  what changed, when known */
@@ -200,6 +222,7 @@ export class TankScene {
         layout: this.layout,
         // A hatched fish fades in where its egg was (hatch() places it); fish at load time are just there.
         fadeIn: event?.type === 'hatch' && event.fishId === record.id && this.visible,
+        threeD: this.threeD,
       });
       fish.setDrowsy(this.repository.isDrowsy(record.id));
       this.fishes.set(record.id, fish);
@@ -581,6 +604,7 @@ export class TankScene {
     env.restY = this.food.restY;
     env.time = this.time;
     for (let i = 0; i < fishList.length; i++) fishList[i].update(dt, env);
+    if (this.threeD) this.orderFish();
     this.crabs.update(dt);
     this.eggs.update(dt, this.onEggHatched);
     this.food.update(dt);
