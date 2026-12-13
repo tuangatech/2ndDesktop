@@ -23,6 +23,13 @@ export const visual = {
     popSeconds: 0.3,
     alpha: 0.85,
   },
+  // Light from the surface (DEC-121). The strengths are how much of the light is laid over what is there, at most.
+  light: {
+    sand: 0.2,
+    cell: 17, // units, the size of a mesh of the net of light
+    shafts: 0.11,
+    shaftDepth: 0.95, // of the water above the sand: where the shafts have faded out
+  },
   sand: {
     waveAmplitude: 2, // units
     lipFraction: 0.2, // height of the front sand lip, as a fraction of the sand height

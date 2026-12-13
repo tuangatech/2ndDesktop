@@ -9,6 +9,7 @@ import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
 import { EggField } from './Egg.js';
 import { Fish } from './Fish.js';
 import { FoodSystem } from './Food.js';
+import { Light } from './Light.js';
 import { PointerTracker } from './pointer.js';
 import { Stingray } from './Stingray.js';
 import { SwayMesh } from './SwayMesh.js';
@@ -125,6 +126,9 @@ export class TankScene {
     for (const layer of Object.values(this.water)) water.addChild(layer);
     for (const layer of Object.values(this.layers)) this.root.addChild(layer);
 
+    this.light = new Light();
+    this.water.shafts.addChild(this.light.shafts.container);
+    this.water.floorLight.addChild(this.light.sand.container);
     // The order of the fish follows their depth.
     this.water.fish.sortableChildren = true;
     // The stingray lies on the sand, behind the crabs.
@@ -178,6 +182,7 @@ export class TankScene {
     this.buildDecor(layout);
     this.crabs.setLayout(layout, this.seed);
     this.ray.setLayout(layout, this.seed);
+    this.light.setLayout(layout);
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
     if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
     this.food.setLayout(layout);
@@ -605,6 +610,7 @@ export class TankScene {
     this.orderFish();
     this.crabs.update(dt);
     this.ray.update(dt);
+    this.light.update(this.time);
     this.eggs.update(dt, this.onEggHatched);
     this.food.update(dt);
     this.bubbles.update(dt);
@@ -616,6 +622,7 @@ export class TankScene {
     for (const fish of this.fishes.values()) fish.destroy();
     this.fishes.clear();
     this.ray.destroy();
+    this.light.destroy();
     this.root.destroy({ children: true });
     for (const gradient of Object.values(this.gradients)) gradient.destroy();
     this.sandTexture.destroy(true);

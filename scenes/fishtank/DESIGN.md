@@ -87,7 +87,7 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 
 ## 5. Look and sound
 
-**Layers, back to front (the order does not change between versions):** `background` (the water gradient: lighter at the top, `#9be8e4` to `#14507c`; the far reef: grey rocks and corals, DEC-120), `water` (surface, light shafts, back decor, haze, sand, floor light, shadows, bubbles, fish, flakes, crabs and eggs, front decor), `sandLip`, `depthShading`, `ui`. The surface, light shafts, floor light, shadows and depth shading are empty until Phase 2 fills them. Everything in `water` is one container so that one ripple filter can cover it later.
+**Layers, back to front (the order does not change between versions):** `background` (the water gradient: lighter at the top, `#9be8e4` to `#14507c`; the far reef: grey rocks and corals, DEC-120), `water` (surface, light shafts, back decor, haze, sand, floor light, shadows, bubbles, fish, flakes, crabs and eggs, front decor), `sandLip`, `depthShading`, `ui`. Light from the surface (`view/Light.js`, DEC-121) is in two of them: a few faint slanting shafts that drift (`shafts`) and a slow net of light on the sand (`floorLight`), both drawn by shaders from the scene's own time, so they stand still while the tank is paused. The surface, shadows and depth shading are empty until Phase 2 fills them. Everything in `water` is one container so that one ripple filter can cover it later.
 
 **Decor.** Weeds and corals sway (tops move more than bases); rocks and sand stay still. The layout comes from the tank's seed: slots are made for the widest tank and a narrower one uses the first of them, so nothing moves when the window changes shape, and a wider tank only adds slots (about 6 at 3:2, up to 14 at 32:9). The first slots are fixed in kind (a rock, a coral, a weed), so every tank has all three; each item is in the back row (paler and bluer, under one veil of water colour) or the front row. Bubble chains rise from two to four spots on rocks and corals (5 to 12 bubbles, then a pause of 4 to 15 seconds), wobble, grow by 20% and pop at the surface.
 
@@ -101,7 +101,7 @@ Loading repairs a damaged record field by field (clamps counts, gives an unknown
 
 **Sound** (`sounds.js`): three short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands), a pop (kept in the recipes, not played since DEC-120) and a chime (a new fish). They play only as an answer to a click or a menu action; the feed loop and the tick make no sound, and a test checks that.
 
-**Phase 2 effects (planned, not built).** From the old specification, kept here because the numbers are the design:
+**Phase 2 effects (planned; of these only the shafts and the light on the sand are built).** From the old specification, kept here because the numbers are the design:
 
 - **Water and light:** a ripple and shimmer over the `water` container (the only full-area filter); soft light shafts slanting from the surface, brightest at the top, whose width and brightness change over a cycle of 10 to 30 seconds; slow moving light patterns on the sand and on the upper faces of rocks and corals; a bright, softly waving surface line seen from underneath; a faint shadow under each fish, smaller and lighter the higher the fish is. Depth shading exists already (never above 15% on fish).
 - **Fish life:** every 10 to 30 seconds (random) each fish lets out 1 to 3 small bubbles from its mouth, bigger from bigger fish.
@@ -162,7 +162,7 @@ scenes/fishtank/
     Fish.js (what a fish does) Food.js Egg.js Bubbles.js SwayMesh.js
     fish3d/          how a fish turns (heading.js) and is drawn (shapes, skins, shader, Body3D.js); the stingray's shape
     Stingray.js      the stingray's mesh; rayWalk.js (pure) says where it goes
-    layout.js backdrop.js palette.js pointer.js steering.js textures.js visualConfig.js
+    layout.js backdrop.js Light.js palette.js pointer.js steering.js textures.js visualConfig.js
   data/            species.json, decor.json
   ui/              hud.js, hud.css, devPanel.js (window mode only; the dev panel needs the `dev` option)
   art/             SVG sources; gen-reef-art.mjs (with art-gen/) makes the rocks, corals, weeds and the far reef

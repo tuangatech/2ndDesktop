@@ -46,7 +46,9 @@ const GOLDEN = {
   // 2026-12-13 (DEC-121, the 3D fish and the stingray): the graph hash changed to 1bf3df525c908f8c on purpose: a fish is one
   // mesh in a container where it was a container of two or three rope meshes, and the stingray and its shadow are new. The
   // state hash did not move.
-  graph: '1bf3df525c908f8c',
+  // 2026-12-13 (DEC-121, step 7): the graph hash changed to 513efd8577dc05ee on purpose: the light on the sand and the
+  // shafts are two new meshes, each in a container. The state hash did not move.
+  graph: '513efd8577dc05ee',
 };
 
 const snapshot = `(steps) => {
