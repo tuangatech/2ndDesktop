@@ -79,3 +79,28 @@ test('the light on the sand and the shafts are drawn, and move with the tank', a
     await close();
   }
 });
+
+test('the light has no jump where its time wraps round', async () => {
+  const { page, close } = await launch();
+  try {
+    const result = await page.evaluate(() => {
+      const { scene, app } = window.__scene;
+      app.ticker.stop();
+      // Only the light, so that the picture is its own.
+      for (const [name, layer] of Object.entries(scene.layers))
+        if (name !== 'water') layer.visible = false;
+      for (const [name, layer] of Object.entries(scene.water))
+        layer.visible = name === 'shafts' || name === 'floorLight';
+      const at = (time) => {
+        scene.light.update(time);
+        app.render();
+        return app.canvas.toDataURL();
+      };
+      const period = 200 * Math.PI;
+      return { same: at(3) === at(3 + period), differs: at(3) !== at(9) };
+    });
+    expect(result).toEqual({ same: true, differs: true });
+  } finally {
+    await close();
+  }
+});

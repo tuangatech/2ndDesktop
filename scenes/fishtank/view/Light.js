@@ -5,6 +5,9 @@ import { Container, Geometry, Mesh, Shader } from 'pixi.js';
 import { visual } from './visualConfig.js';
 
 const cfg = visual.light;
+// Every speed in the shaders is a whole number of hundredths, so the whole pattern repeats after this many seconds
+// and the time can be wrapped without a jump.
+const REPEAT = 200 * Math.PI;
 
 const vertex = `#version 300 es
 in vec2 aPosition;
@@ -52,7 +55,7 @@ float net(vec2 p, float t) {
     for (int j = -1; j <= 1; j++) {
       vec2 at = cell + vec2(float(i), float(j));
       vec2 h = hash2(at);
-      vec2 point = at + 0.5 + 0.38 * sin(t * (0.6 + h) + 6.2831 * h.yx);
+      vec2 point = at + 0.5 + 0.38 * sin(t * (0.6 + floor(h * 100.0) / 100.0) + 6.2831 * h.yx);
       float d = length(p - point);
       if (d < near) {
         next = near;
@@ -153,8 +156,8 @@ export class Light {
 
   /** @param {number} time  the scene's time in seconds */
   update(time) {
-    // Wrapped, so the numbers in the shader stay small; the jump once an hour is not noticed.
-    const t = time % 3600;
+    // Wrapped, so the numbers in the shader stay small.
+    const t = time % REPEAT;
     this.sand.uniforms.uTime = t;
     this.shafts.uniforms.uTime = t;
   }
