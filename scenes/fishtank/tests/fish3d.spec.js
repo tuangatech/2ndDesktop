@@ -4,7 +4,7 @@ import { launch } from '../../../tests/e2e/helpers.js';
 // The 3D fish (DEC-121): their shaders are compiled by the graphics driver of the machine, in the built app with its
 // Content-Security-Policy, so only a run of the app can tell that they draw.
 
-const species = ['clownfish'];
+const species = ['clownfish', 'bluetang'];
 
 /** How many pixels of the window change when the fish are hidden: what the fish draw. */
 async function drawnBy(page) {
