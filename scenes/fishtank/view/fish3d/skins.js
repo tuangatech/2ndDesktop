@@ -39,4 +39,51 @@ vec4 finSkin(int part, float a, float b) {
   return vec4(albedo * uFin, mix(alpha, 0.35, rim));
 }
 `,
+  bluetang: `
+const float LENGTH = 0.8;
+const vec3 IRIS = vec3(0.72, 0.6, 0.18);
+const vec3 BLUE = vec3(0.13, 0.33, 0.85);
+const vec3 INK = vec3(0.02, 0.045, 0.16);
+const vec3 GOLD = vec3(1.0, 0.82, 0.08);
+
+float oval(float u, float y, vec2 centre, vec2 radius) {
+  return length(vec2(u, y) / radius - centre / radius) - 1.0;
+}
+
+vec3 bodySkin(float u, float y, inout vec3 n) {
+  vec3 albedo = mix(BLUE * vec3(1.6, 1.35, 1.1), BLUE * vec3(0.75, 0.72, 0.86), smoothstep(-0.18, 0.16, y));
+  // The black marking: from the eye along the back to the tail, with a blue oval inside it.
+  float outer = max(oval(u, y, vec2(0.55, 0.055), vec2(0.37, 0.145)), -0.62 * (y + 0.05) / 0.1);
+  float inner = oval(u, y, vec2(0.55, 0.012), vec2(0.165, 0.058));
+  float mark = below(0.0, outer) * (1.0 - below(0.0, inner));
+  float stalk = below(0.02, abs(y - 0.012)) * (1.0 - below(0.82, u));
+  albedo = mix(albedo, INK, max(mark, stalk));
+  scales(vec2(62.0, 56.0), 0.24, u, albedo, n);
+  // Gill cover and mouth.
+  float gill = abs(u - (0.33 - 1.8 * y * y));
+  albedo *= 1.0 - 0.35 * below(0.004, gill) * (1.0 - smoothstep(0.05, 0.1, y)) * smoothstep(-0.17, -0.1, y);
+  albedo = mix(albedo, INK, below(0.004, abs(y + 0.012 - u * 0.08)) * below(0.055, u) * 0.8);
+  // The yellow wedge at the tail root.
+  albedo = mix(albedo, GOLD, (1.0 - below(0.9, u)) * below(0.05 * (u - 0.86) / 0.14 + 0.004, abs(y)));
+  return albedo * uBody;
+}
+
+vec4 finSkin(int part, float a, float b) {
+  float ray = rays(a, part == 1 ? 19.0 : part == 2 ? 26.0 : part == 3 ? 17.0 : 9.0);
+  vec3 albedo;
+  float alpha = mix(0.93, 0.99, ray);
+  if (part == 1) {
+    // A yellow tail with a dark top and bottom edge.
+    albedo = mix(GOLD * vec3(0.95, 0.9, 1.0), GOLD, b);
+    albedo = mix(albedo, INK, below(0.11, min(a, 1.0 - a)) * smoothstep(0.15, 0.4, b));
+  } else if (part == 4) {
+    albedo = mix(BLUE * 1.3, GOLD, smoothstep(0.35, 0.75, b));
+    alpha *= mix(0.95, 0.8, b);
+  } else {
+    albedo = mix(BLUE * vec3(0.9, 0.9, 1.0), BLUE * vec3(1.5, 1.35, 1.15), b);
+    if (part == 2 || part == 3) albedo = mix(albedo, INK, 1.0 - below(0.84, b));
+  }
+  return vec4(albedo * (1.0 - 0.14 * ray) * uFin, alpha);
+}
+`,
 };
