@@ -1,11 +1,9 @@
-// One fish.
-// Two or three MeshRope layers (tail and fins, body, and for some species an accent stripe) share one array of points,
-// so each can take its own tint. A sine wave runs along the points from head to tail; the whole fish pitches towards its direction.
-import { Container, MeshRope, Point } from 'pixi.js';
+// One fish: what it wants and where it is. How it is drawn is its body (RopeBody.js).
 import { makeRng } from '../../../shared/rng.js';
 import { sizeOf, stageOf } from '../game/rules.js';
 import { mixColor, paletteFor } from './palette.js';
 import { NO_REACTION, chooseReaction, personalityOf, reactionVelocity } from './pointer.js';
+import { RopeBody } from './RopeBody.js';
 import {
   chooseDepth,
   chaseSpeedFor,
@@ -21,7 +19,6 @@ import {
   speedScale,
   wallForce,
 } from './steering.js';
-import { ART_SCALE } from './textures.js';
 import { visual } from './visualConfig.js';
 
 const cfg = visual.fish;
@@ -59,20 +56,11 @@ export class Fish {
     this.from = this.to;
     this.blend = 1;
 
-    // The rope: points from the tail (first) to the head (last), centred on the origin, in texture pixels.
-    this.ropeLength = species.artLength * ART_SCALE;
-    this.ropePoints = Array.from({ length: species.ropePoints }, () => new Point(0, 0));
-    const make = (frame) => new MeshRope({ texture: textures[frame], points: this.ropePoints });
-    this.layers = { tail: make(species.frames.tail), body: make(species.frames.body) };
-    if (species.frames.accent) this.layers.accent = make(species.frames.accent);
-    this.flip = new Container();
-    this.flip.addChild(...Object.values(this.layers));
-    this.container = new Container();
-    this.container.addChild(this.flip);
-    this.container.eventMode = 'none';
+    this.body = new RopeBody(species, textures);
+    this.container = this.body.container;
     this.container.alpha = this.fade;
-    this.applyTints(this.to);
-    this.layoutWave(0, 1);
+    this.body.setTints(this.to);
+    this.body.wave(0, 1);
 
     // Movement state.
     const swim = layout.swim;
@@ -126,12 +114,6 @@ export class Fish {
     return tints;
   }
 
-  applyTints(tints) {
-    this.layers.body.tint = tints.body;
-    this.layers.tail.tint = tints.fin;
-    if (this.layers.accent) this.layers.accent.tint = tints.accent;
-  }
-
   /** Points changed. A stage change blends the palette over 2 seconds and plays the bubbles when `animate`. */
   setPoints(points, animate = true) {
     this.points = points;
@@ -146,7 +128,7 @@ export class Fish {
     } else {
       this.blend = 1;
       this.from = this.to;
-      this.applyTints(this.to);
+      this.body.setTints(this.to);
     }
   }
 
@@ -220,8 +202,8 @@ export class Fish {
     const len = this.adultLengthPx * this.size;
     const lx = this.faceScale * this.species.mouth.x * len;
     const ly = this.species.mouth.y * len;
-    const cos = Math.cos(this.container.rotation);
-    const sin = Math.sin(this.container.rotation);
+    const cos = Math.cos(this.pitch);
+    const sin = Math.sin(this.pitch);
     out.x = lx * cos - ly * sin;
     out.y = lx * sin + ly * cos;
     return out;
@@ -262,7 +244,7 @@ export class Fish {
     }
     if (this.blend < 1) {
       this.blend = Math.min(1, this.blend + dt / cfg.stageBlendSeconds);
-      this.applyTints(this.currentTints());
+      this.body.setTints(this.currentTints());
     }
 
     const baseSpeed =
@@ -429,7 +411,7 @@ export class Fish {
     const wiggle = this.wiggleTimer > 0 ? 1 : 0;
     this.pulse = Math.max(0, this.pulse - dt * 2.5);
     this.phase += dt * (wave.idleSpeed + wave.speed * speedRatio + wiggle * wave.speed * 0.9);
-    this.layoutWave(this.phase, wiggle ? 2.3 : 0.6 + 0.4 * Math.min(1, speedRatio));
+    this.body.wave(this.phase, wiggle ? 2.3 : 0.6 + 0.4 * Math.min(1, speedRatio));
     this.applyTransform();
   }
 
@@ -459,29 +441,19 @@ export class Fish {
     }
   }
 
-  /** Writes the rope points: a sine wave from head to tail with more swing towards the tail. */
-  layoutWave(phase, strength) {
-    const { amplitude, wavelength, tailBoost } = this.species.wave;
-    const n = this.ropePoints.length;
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1); // 0 at the tail, 1 at the head
-      const weight = 0.12 + (tailBoost - 0.12) * (1 - t) * (1 - t);
-      const y =
-        Math.sin(phase - ((1 - t) * Math.PI * 2) / wavelength) *
-        amplitude *
-        this.ropeLength *
-        weight *
-        strength;
-      this.ropePoints[i].set((t - 0.5) * this.ropeLength, y);
-    }
+  applyTransform() {
+    const swell = 1 + 0.14 * Math.sin(Math.min(1, this.pulse) * Math.PI);
+    this.body.place(
+      this.pos.x,
+      this.pos.y,
+      this.pitch,
+      this.faceScale,
+      this.adultLengthPx * this.size,
+      swell,
+    );
   }
 
-  applyTransform() {
-    const px = (this.adultLengthPx * this.size) / this.ropeLength;
-    const swell = 1 + 0.14 * Math.sin(Math.min(1, this.pulse) * Math.PI);
-    this.container.position.set(this.pos.x, this.pos.y);
-    this.container.rotation = this.pitch;
-    this.container.scale.set(px * swell);
-    this.flip.scale.x = this.faceScale;
+  destroy() {
+    this.body.destroy();
   }
 }

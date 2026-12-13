@@ -156,7 +156,7 @@ scenes/fishtank/
     repo/            TankRepository.js (the interface), LocalTankRepository.js (state, saving, repair, migrate)
   view/            everything drawn with Pixi
     TankScene.js     layers, update loop, clicks, drop and feed logic
-    Fish.js Food.js Egg.js Bubbles.js SwayMesh.js
+    Fish.js (what a fish does) RopeBody.js (how it is drawn) Food.js Egg.js Bubbles.js SwayMesh.js
     layout.js backdrop.js palette.js pointer.js steering.js textures.js visualConfig.js
   data/            species.json, decor.json
   ui/              hud.js, hud.css, devPanel.js (window mode only; the dev panel needs the `dev` option)
