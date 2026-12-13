@@ -92,3 +92,118 @@ test('the switch changes the drawing of the fish that are there, and back', asyn
     await close();
   }
 });
+
+test('3D fish eat every flake before it reaches the sand, wherever it is dropped', async () => {
+  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+  try {
+    const result = await page.evaluate((species) => {
+      const { scene, repository, clock, fishtank } = window.__scene;
+      const layout = scene.layout;
+      // Seeded stand-in for the places of the flakes and their sway.
+      const random = Math.random;
+      let s = 12345;
+      Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+      let landed = 0;
+      let dropped = 0;
+      let left = 0;
+      for (let tank = 0; tank < 12; tank++) {
+        repository.dev.setFish(
+          Array.from({ length: 4 }, (_, i) => ({
+            species: species[(tank + i) % species.length],
+            seed: 6700 + tank * 10 + i,
+            points: (tank * 37 + i * 90) % 450,
+          })),
+        );
+        for (let round = 0; round < 6; round++) {
+          // One to four flakes, anywhere across the tank, high or low, in quick succession.
+          const flakes = 1 + (round % 4);
+          for (let i = 0; i < flakes; i++) {
+            const x = layout.width * (0.04 + 0.92 * Math.random());
+            const high = layout.dropBand.y + 2;
+            const y = round % 3 === 2 ? high + Math.random() * layout.height * 0.35 : high;
+            if (scene.dropAt(x, y).ok) dropped++;
+            for (let k = 0; k < 8; k++) fishtank.update(1 / 30);
+          }
+          const resting = new Set();
+          for (let t = 0; scene.food.pellets.length > 0 && t < 20; t += 1 / 30) {
+            fishtank.update(1 / 30);
+            for (const p of scene.food.pellets) if (p.state === 'resting') resting.add(p);
+          }
+          landed += resting.size;
+          left += scene.food.pellets.length;
+          for (let k = 0; k < 90; k++) fishtank.update(1 / 30);
+          clock.offset += 24 * 60 * 60 * 1000;
+          scene.tick();
+        }
+      }
+      Math.random = random;
+      return { dropped, landed, left };
+    }, species);
+    expect(result.dropped).toBeGreaterThan(100);
+    expect(result.left).toBe(0);
+    expect(result.landed).toBe(0);
+  } finally {
+    await close();
+  }
+});
+
+test('3D fish stay in the tank, swim up and down, and are mostly seen from the side', async () => {
+  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+  try {
+    const result = await page.evaluate((species) => {
+      const { scene, repository } = window.__scene;
+      repository.dev.setFish(
+        Array.from({ length: 6 }, (_, i) => ({
+          species: species[i % species.length],
+          seed: 5100 + i,
+          points: 100 + i * 60,
+        })),
+      );
+      const layout = scene.layout;
+      const swim = layout.swim;
+      const fishList = [...scene.fishes.values()];
+      const env = { layout, others: fishList, restY: scene.food.restY, eat: () => {} };
+      let outside = 0;
+      let sideOn = 0;
+      let frames = 0;
+      let turns = 0;
+      let maxPitch = 0;
+      const facing = fishList.map((f) => f.faceSign);
+      const diagonal = { 'up-left': 0, 'up-right': 0, 'down-left': 0, 'down-right': 0 };
+      for (let t = 0; t < 180; t += 1 / 30) {
+        fishList.forEach((fish, i) => {
+          fish.update(1 / 30, env);
+          frames++;
+          if (Math.abs(Math.cos(fish.heading.yaw)) > 0.7) sideOn++;
+          if (fish.faceSign !== facing[i]) turns++;
+          facing[i] = fish.faceSign;
+          maxPitch = Math.max(maxPitch, Math.abs(fish.pitch));
+          if (Math.abs(fish.vel.y) > 0.3 * Math.abs(fish.vel.x) && Math.abs(fish.vel.x) > 2) {
+            diagonal[`${fish.vel.y < 0 ? 'up' : 'down'}-${fish.vel.x < 0 ? 'left' : 'right'}`]++;
+          }
+          const { x, y } = fish.pos;
+          if (x < swim.x - 0.01 || x > swim.x + swim.width + 0.01) outside++;
+          if (y < swim.y - 0.01 || y > swim.y + swim.height + 0.01) outside++;
+        });
+      }
+      return {
+        outside,
+        sideOn: sideOn / frames,
+        // Turns per fish and minute.
+        turns: turns / fishList.length / 3,
+        maxPitch: (maxPitch * 180) / Math.PI,
+        diagonal,
+      };
+    }, species);
+    expect(result.outside).toBe(0);
+    expect(result.maxPitch).toBeLessThanOrEqual(25.01);
+    expect(result.sideOn).toBeGreaterThan(0.85);
+    expect(result.turns).toBeGreaterThan(2);
+    expect(result.turns).toBeLessThan(20);
+    for (const [direction, count] of Object.entries(result.diagonal)) {
+      expect(count, direction).toBeGreaterThan(150);
+    }
+  } finally {
+    await close();
+  }
+});

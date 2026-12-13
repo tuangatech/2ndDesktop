@@ -42,7 +42,8 @@ export const visual = {
   },
   fish: {
     threeD: false, // the 3D fish of DEC-121; off until all three species are ready
-    flipSeconds: 0.25, // the left/right turn eases through zero over this time
+    flipSeconds: 0.25, // the left/right turn of a flat fish eases through zero over this time
+    turnAt: 0.18, // a 3D fish turns round when it wants to go the other way this fast (times its swim speed)
     pitchMaxDegrees: 25, // the body tilts up when climbing and down when diving
     pitchSmoothing: 5, // per second
     acceleration: 2.2, // how fast the velocity follows the wanted velocity, in 1/second
