@@ -9,7 +9,12 @@ test('the light on the sand and the shafts are drawn, and move with the tank', a
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
-      if (['error', 'warning'].includes(message.type())) errors.push(message.text());
+      // The driver's note that reading the pixels back for a screenshot is slow is not about the app.
+      if (
+        ['error', 'warning'].includes(message.type()) &&
+        !/GL Driver Message \(OpenGL, Performance/.test(message.text())
+      )
+        errors.push(message.text());
     });
     const drawn = () =>
       page.evaluate(
