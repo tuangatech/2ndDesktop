@@ -33,13 +33,45 @@ describe('the walk of the stingray', () => {
       expect(seen.left).toBeGreaterThanOrEqual(cfg.margin);
       expect(seen.right).toBeLessThanOrEqual(WIDTH - cfg.margin);
       expect(seen.low).toBeGreaterThanOrEqual(0);
-      expect(seen.high).toBeLessThanOrEqual(cfg.fleeLift);
+      expect(seen.high).toBeLessThanOrEqual(cfg.lift[1]);
+      // It swims well up into the water, not only along the sand (DEC-122).
+      expect(seen.high).toBeGreaterThan(cfg.lift[1] * 0.6);
       expect(seen.turn).toBeLessThanOrEqual(cfg.fleeTurn * DT + 1e-9);
       // Both a good share of the ten minutes; and a glide ends, so it never pushes against a side for good.
       expect(resting).toBeGreaterThan(30 * 60);
       expect(resting).toBeLessThan(30 * 540);
       expect(longest).toBeLessThan(60);
     }
+  });
+
+  it('rises and sinks while it swims, no faster than it can, and rests on the sand', () => {
+    const ray = createRay(6, WIDTH);
+    let last = 0;
+    let way = 0;
+    let reversals = 0;
+    let fastest = 0;
+    let highestRest = 0;
+    let steepest = 0;
+    let over = 0;
+    for (let i = 0; i < 30 * 600; i++) {
+      stepRay(ray, DT, WIDTH, 120);
+      const moved = ray.lift - last;
+      last = ray.lift;
+      fastest = Math.max(fastest, Math.abs(moved) / DT);
+      steepest = Math.max(steepest, Math.abs(ray.pitch));
+      if (ray.mode === 'rest') highestRest = Math.max(highestRest, ray.lift);
+      else if (Math.abs(moved) > 0.1) {
+        if (way && Math.sign(moved) !== way) reversals++;
+        way = Math.sign(moved);
+      }
+      over = Math.max(over, ray.lift);
+    }
+    expect(over).toBeLessThanOrEqual(120);
+    expect(reversals).toBeGreaterThan(40);
+    expect(fastest).toBeLessThanOrEqual(cfg.climb + 1e-6);
+    expect(highestRest).toBeLessThan(1.5);
+    expect(steepest).toBeGreaterThan(0.1);
+    expect(steepest).toBeLessThanOrEqual(cfg.pitchMax);
   });
 
   it('takes off away from a click, and the other way when a side is in the way', () => {
@@ -52,7 +84,7 @@ describe('the walk of the stingray', () => {
     };
     const right = run(240, 230);
     expect(right.x).toBeGreaterThan(260);
-    expect(right.lift).toBeGreaterThan(cfg.lift);
+    expect(right.lift).toBeGreaterThan(cfg.lift[0]);
     expect(run(240, 250).x).toBeLessThan(220);
     // At the left side and clicked from the right: it goes right, past the click.
     expect(run(cfg.margin, cfg.margin + 5).x).toBeGreaterThan(cfg.margin + 20);

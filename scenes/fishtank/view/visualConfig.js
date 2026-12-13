@@ -101,18 +101,23 @@ export const visual = {
     bobHz: 5,
     hitPadding: 6,
   },
-  // The stingray (DEC-121): scenery that lies on the sand and glides over it.
+  // The stingray (DEC-121, DEC-122): scenery that lies on the sand and swims up into the water and down again.
   ray: {
     length: 32, // units, the disc; with the tail about twice that (an adult clownfish is 38 units long)
     sandRow: 0.42, // where it lies in the sand band (a fraction of the band): beside the crab
     margin: 44, // it turns back this far from the sides
-    lift: 9, // how high above the sand it glides
-    fleeLift: 24,
+    lift: [10, 170], // how high above where it rests it swims, lowest and highest
+    ceiling: 0.8, // but never higher than this share of the water above the sand
+    aimSeconds: [2.5, 5], // how often it picks another height while it swims
+    fleeLift: 60, // a click sends it at least this high
+    climb: 22, // units per second, the fastest it rises or sinks
+    fleeClimb: 45,
+    pitchMax: 0.45, // radians, the nose up or down
     speed: 15,
     fleeSpeed: 48,
     turn: 1.5, // radians per second
     fleeTurn: 3.5,
-    restSeconds: [6, 18],
+    restSeconds: [4, 12],
     settle: 40, // it starts to slow and sink this far from where it will rest
     arrive: 4,
     fleeRoom: 70, // a click sends it at least this far
