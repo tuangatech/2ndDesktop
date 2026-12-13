@@ -2,18 +2,9 @@
   "clownfish": {
     "id": "clownfish",
     "name": "Clownfish",
-    "frames": {
-      "body": "clownfish-body",
-      "tail": "clownfish-tail"
-    },
-    "artLength": 156,
     "adultLengthPx": 38,
-    "ropePoints": 10,
     "fixedColors": true,
     "wave": {
-      "amplitude": 0.045,
-      "wavelength": 1.15,
-      "tailBoost": 2.4,
       "speed": 7.5,
       "idleSpeed": 2.4
     },
@@ -41,18 +32,9 @@
   "bluetang": {
     "id": "bluetang",
     "name": "Blue tang",
-    "frames": {
-      "body": "bluetang-body",
-      "tail": "bluetang-tail"
-    },
-    "artLength": 137,
     "adultLengthPx": 37,
-    "ropePoints": 10,
     "fixedColors": true,
     "wave": {
-      "amplitude": 0.035,
-      "wavelength": 1.4,
-      "tailBoost": 2.2,
       "speed": 6,
       "idleSpeed": 1.8
     },
@@ -80,18 +62,8 @@
   "angelfish": {
     "id": "angelfish",
     "name": "Angelfish",
-    "frames": {
-      "body": "angelfish-body",
-      "tail": "angelfish-tail",
-      "accent": "angelfish-accent"
-    },
-    "artLength": 200,
     "adultLengthPx": 37,
-    "ropePoints": 10,
     "wave": {
-      "amplitude": 0.035,
-      "wavelength": 1.5,
-      "tailBoost": 2.2,
       "speed": 5,
       "idleSpeed": 1.6
     },

@@ -97,4 +97,4 @@ Contributions of code are not open yet: the platform and the contract are still 
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). The art is original: it was drawn by an AI tool (SVG written by Claude Code), the sounds are synthesized in code, and the font is OFL. The code started in the Fish Tank project by the same author; see [`NOTICE`](NOTICE).
+MIT, see [`LICENSE`](LICENSE). The art is original: it was drawn by an AI tool (SVG and, for the fish and the stingray, drawing code written by Claude Code), the sounds are synthesized in code, and the font is OFL. The code started in the Fish Tank project by the same author; see [`NOTICE`](NOTICE).

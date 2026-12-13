@@ -2,7 +2,7 @@
 // tip; u runs from the nose (0) to the root of the tail (1). `back`, `belly` and `width` are the half heights and
 // the half width of the body; a fin's `height` runs from its front (0) to its back (1) and `lean` is how far its
 // rays slant to the tail at those two ends, in radians; `tail` is the outline of the tail fin as [a, x, y], a from
-// the top ray to the bottom ray. A species without a profile is drawn flat (RopeBody.js).
+// the top ray to the bottom ray. Every species of data/species.json has a profile.
 
 export const profiles = {
   clownfish: {

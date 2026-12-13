@@ -43,7 +43,10 @@ const GOLDEN = {
   // 2026-12-08 (DEC-120): that script still let the meals tie on the real clock under load (Date.now is not what the host clock
   // reads), so the graph hash was 5a4f5ea0cb813d32 or 5920f5b3bdb15e9f from run to run. The script now stops the host clock
   // (setSpeed(0)); the graph hash is aff261bf15a965e9 in 40 runs out of 40 with 4 workers at once, the state hash did not move.
-  graph: 'aff261bf15a965e9',
+  // 2026-12-13 (DEC-121, the 3D fish and the stingray): the graph hash changed to 1bf3df525c908f8c on purpose: a fish is one
+  // mesh in a container where it was a container of two or three rope meshes, and the stingray and its shadow are new. The
+  // state hash did not move.
+  graph: '1bf3df525c908f8c',
 };
 
 const snapshot = `(steps) => {
