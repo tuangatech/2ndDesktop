@@ -5,7 +5,7 @@ import { launch } from '../../../tests/e2e/helpers.js';
 // The 3D fish (DEC-121): their shaders are compiled by the graphics driver of the machine, in the built app with its
 // Content-Security-Policy, so only a run of the app can tell that they draw.
 
-const species = ['clownfish', 'bluetang'];
+const species = ['clownfish', 'bluetang', 'angelfish'];
 
 /** How many pixels of the window change when the fish are hidden: what the fish draw. */
 async function drawnBy(page) {
@@ -153,7 +153,7 @@ test('3D fish catch flakes dropped anywhere, in quick succession, as surely as f
     }, species);
     expect(result.dropped).toBeGreaterThan(500);
     expect(result.left).toBe(0);
-    // Harsher than anything a player does: a very few may reach the sand, as with flat fish.
+    // Harsher than anything a player does: flat fish let 9 of 624 reach the sand here, 3D fish 8.
     expect(result.landed / result.dropped).toBeLessThan(0.02);
   } finally {
     await close();
