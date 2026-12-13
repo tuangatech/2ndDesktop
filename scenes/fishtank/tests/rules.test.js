@@ -190,12 +190,11 @@ describe('eggs', () => {
 });
 
 describe('newTankState', () => {
-  it('has 4 fry, the others of another species than the first, and no pellets or stash (DEC-120)', () => {
+  it('has 6 fry, two of each species, and no pellets or stash (DEC-122)', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const state = newTankState(T0, makeRng(seed), SPECIES);
-      expect(state.fish).toHaveLength(4);
-      for (const other of state.fish.slice(1))
-        expect(other.species).not.toBe(state.fish[0].species);
+      expect(state.fish).toHaveLength(6);
+      for (const id of SPECIES) expect(state.fish.filter((f) => f.species === id)).toHaveLength(2);
       expect(state.fish.every((f) => f.growthPoints === 0)).toBe(true);
       expect(Object.keys(state.tank).sort()).toEqual([
         'decorSeed',

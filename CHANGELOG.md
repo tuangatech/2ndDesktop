@@ -9,6 +9,7 @@ What changed in each version, for the people who download it. The text under a v
 - The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other. Your tank, its fish and their growth are as they were.
 - A small blue-spotted stingray lives on the sand. Click it and it takes off.
 - Light from the surface: a slow net of light on the sand and faint rays in the water.
+- A new tank starts with six fry, two of each kind, so there is always a clownfish.
 
 ## [0.3.0] - 2026-12-10
 

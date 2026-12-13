@@ -44,7 +44,7 @@ describe('load', () => {
     await repo.load();
     const state = repo.getState();
     expect(repo.status).toMatchObject({ source: 'new', problem: null });
-    expect(state.fish).toHaveLength(4);
+    expect(state.fish).toHaveLength(6);
     expect(state.tank).not.toHaveProperty('stash');
     expect(storage.box.saves).toHaveLength(1);
     expect(storage.box.saves[0].schemaVersion).toBe(SCHEMA_VERSION);
@@ -68,7 +68,7 @@ describe('load', () => {
     const { repo } = setup({ storage: fakeStorage({ status: 'corrupt', movedTo: 'x' }) });
     await repo.load();
     expect(repo.status).toMatchObject({ source: 'new', problem: 'damaged' });
-    expect(repo.getState().fish).toHaveLength(4);
+    expect(repo.getState().fish).toHaveLength(6);
   });
 
   it('treats a record of the wrong shape as damaged, and keeps a copy of it', async () => {
@@ -266,7 +266,7 @@ describe('repairState and migrate', () => {
     const empty = good();
     empty.fish = [null];
     const { state: refilled } = repair(empty);
-    expect(refilled.fish).toHaveLength(4);
+    expect(refilled.fish).toHaveLength(6);
     expect(refilled.fish.every((f) => f.growthPoints === 0)).toBe(true);
   });
 

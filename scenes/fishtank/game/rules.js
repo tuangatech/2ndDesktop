@@ -133,14 +133,11 @@ export function newFish(now, rng, speciesIds, species = rng.pick(speciesIds)) {
   };
 }
 
-/** The first-launch state: 4 fry (the first of a random species, the others not of the first one). */
+/** The first-launch state: `start.fish` fry, the species in turn (DEC-122), so each of them is in a new tank. */
 export function newTankState(now, rng, speciesIds, cfg = config) {
-  const first = rng.pick(speciesIds);
-  const others = speciesIds.filter((id) => id !== first);
-  const fish = [newFish(now, rng, speciesIds, first)];
-  for (let i = 1; i < cfg.start.fish; i++) {
-    fish.push(newFish(now, rng, speciesIds, others.length ? rng.pick(others) : first));
-  }
+  const fish = Array.from({ length: cfg.start.fish }, (_, i) =>
+    newFish(now, rng, speciesIds, speciesIds[i % speciesIds.length]),
+  );
   return {
     localPlayerId: newId(rng),
     tank: {

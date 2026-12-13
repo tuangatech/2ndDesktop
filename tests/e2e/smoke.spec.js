@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { launch } from './helpers.js';
 
-test('first launch: the window opens with 4 fry, no pellets and no stash (DEC-120)', async () => {
+test('first launch: the window opens with 6 fry, no pellets and no stash (DEC-122)', async () => {
   const { page, close } = await launch();
   try {
     await page.waitForSelector('canvas');
@@ -25,11 +25,11 @@ test('first launch: the window opens with 4 fry, no pellets and no stash (DEC-12
         crabs: scene.crabs.crabs.length,
       };
     });
-    expect(result.species).toHaveLength(4);
+    expect(result.species).toHaveLength(6);
     expect(result.species[1]).not.toBe(result.species[0]);
-    expect(result.points).toEqual([0, 0, 0, 0]);
+    expect(result.points).toEqual(Array(6).fill(0));
     expect(result.tankKeys).toEqual(['decorSeed', 'eggsClaimed', 'hintShown', 'totalFed']);
-    expect(result).toMatchObject({ fishSprites: 4, stashCounter: null });
+    expect(result).toMatchObject({ fishSprites: 6, stashCounter: null });
     expect(result.crabs).toBeGreaterThanOrEqual(1);
   } finally {
     await close();
@@ -56,7 +56,7 @@ test('a lost graphics context reloads the page, and the tank draws again', async
     await page.waitForFunction(
       () => window.__ready === true && window.__beforeReload === undefined,
     );
-    expect(await page.evaluate(() => window.__scene.scene.fishes.size)).toBe(4);
+    expect(await page.evaluate(() => window.__scene.scene.fishes.size)).toBe(6);
   } finally {
     await close();
   }
