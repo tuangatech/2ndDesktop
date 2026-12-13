@@ -66,17 +66,17 @@ Windows is done: `npm run verify` green, CI green on both runners. `git pull`, `
 
 **Reply** as `Re W-142`: PASS, FAIL or SKIPPED for A1 to A6, one line each.
 
-### W-143: the Mac look at the 3D fish and the stingray (DEC-121, branch `fish3d-7-light`, PRs 217 and 218; before the switch-on is merged)
+### W-143: the Mac look at the 3D fish and the stingray (DEC-121, `main`; PRs 217 and 218 are merged)
 
-Windows is done: `npm run verify` green. `git fetch`, `git switch fish3d-7-light`, `npm ci`, `npm run build && npm start`. This branch has the switch on and the light in (not on `main` yet).
+Windows is done: `npm run verify` green. `git switch main`, `git pull --rebase`, `npm ci`, `npm run build && npm start`. The switch-on and the light were merged on 2026-12-13 with the owner's yes, so this look comes after the merge; a FAIL gets its own fix.
 
 - **A1 window mode:** the three species and the stingray draw (no missing or black shapes); fish turn in arcs and pass in front of and behind each other; a click on the water drops flakes and they are eaten; a click on the stingray makes it take off.
 - **A2 desktop mode:** the same, on a Retina screen; say if the fish edges look jagged (edges are not smoothed, on purpose, for memory).
 - **A3 light:** the light on the sand and the faint rays; say if either is too strong, too weak or looks like a pattern.
 - **A4 memory:** `npm run measure:switch -- --switches 0 --mode desktop --settle 30` twice; under 375 MB. Then `npm run measure:switch` (leave the window open).
-- **A5 heat:** 10 minutes in desktop mode; CPU and GPU percentages from Activity Monitor for the app, and the same on `main` for comparison.
+- **A5 heat:** 10 minutes in desktop mode; CPU and GPU percentages from Activity Monitor for the app, and the same for the flat fish (`git switch --detach 33bd29b`, build, then back to `main`) for comparison.
 
-**Reply** as `Re W-143`: PASS, FAIL or SKIPPED for A1 to A5, one line each. Do not push a change to the branch.
+**Reply** as `Re W-143`: PASS, FAIL or SKIPPED for A1 to A5, one line each. Do not push a code change.
 
 ## Closed
 
