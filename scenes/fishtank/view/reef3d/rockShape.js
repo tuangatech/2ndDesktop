@@ -1,0 +1,276 @@
+// A rock with openings (DEC-123): thick limbs melted into one another, roughened with noise and
+// pitted, turned into a surface of triangles ("surface nets"), and coloured once, point by point. Pure, no drawing.
+import { LIGHT, clamp, lit, mix3, noise3, norm, quad, smooth, vertex } from './mesh.js';
+
+const CELL = 1.7; // rock units between two points of the grid
+const BLEND = 6; // how far two limbs melt into each other
+
+/** Distance to a limb: a capsule whose radius changes from one end to the other. `limb` is [a, b, ra, rb]. */
+function toLimb([a, b, ra, rb], x, y, z) {
+  const bx = b[0] - a[0];
+  const by = b[1] - a[1];
+  const bz = b[2] - a[2];
+  const px = x - a[0];
+  const py = y - a[1];
+  const pz = z - a[2];
+  const t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz || 1));
+  const dx = px - bx * t;
+  const dy = py - by * t;
+  const dz = pz - bz * t;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t);
+}
+
+function distance(limbs, offset, x, y, z) {
+  let d = 1e3;
+  for (let i = 0; i < limbs.length; i++) {
+    const e = toLimb(limbs[i], x, y, z);
+    const h = clamp(0.5 + (0.5 * (e - d)) / BLEND);
+    d = e + (d - e) * h - BLEND * h * (1 - h);
+  }
+  // The rough surface only matters near the surface.
+  if (d < 14 && d > -14) {
+    const o = offset;
+    d -= noise3((x + o) / 19, y / 19, z / 19) * 7 + noise3(x / 8.5, (y + o) / 8.5, z / 8.5) * 4;
+    // Sharp little ledges, as old reef stone has.
+    d -= (0.45 - Math.abs(noise3((x + o) / 5, y / 5, z / 5))) * 3.6;
+    const pit = noise3(x / 4.6, y / 4.6, (z + o) / 4.6);
+    if (pit > 0.24) d += (pit - 0.24) * 10;
+  }
+  // It sits unevenly in the sand.
+  return Math.max(d, -(y + 3 + 3.5 * noise3((x + offset) / 11, 0.5, z / 11)));
+}
+
+/**
+ * The noise breaks small chips off the rock, which would hang in the water. Everything but the largest piece is taken
+ * out of the grid.
+ */
+function dropChips(values, nx, ny) {
+  const steps = [1, -1, nx, -nx, nx * ny, -nx * ny];
+  const piece = new Int32Array(values.length);
+  let count = 0;
+  let largest = 0;
+  let most = 0;
+  for (let start = 0; start < values.length; start++) {
+    if (values[start] >= 0 || piece[start]) continue;
+    piece[start] = ++count;
+    const todo = [start];
+    let size = 0;
+    while (todo.length) {
+      const at = todo.pop();
+      size++;
+      for (const step of steps) {
+        const next = at + step;
+        if (values[next] < 0 && !piece[next]) {
+          piece[next] = count;
+          todo.push(next);
+        }
+      }
+    }
+    if (size > most) {
+      most = size;
+      largest = count;
+    }
+  }
+  for (let i = 0; i < values.length; i++) if (piece[i] && piece[i] !== largest) values[i] = 0.5;
+}
+
+/** The grid of distances around the limbs. */
+function sampleGrid(limbs, offset) {
+  const low = [1e9, -6, 1e9];
+  const high = [-1e9, -1e9, -1e9];
+  for (const [a, b, ra, rb] of limbs) {
+    const r = Math.max(ra, rb) + 10;
+    for (const p of [a, b]) {
+      low[0] = Math.min(low[0], p[0] - r);
+      low[2] = Math.min(low[2], p[2] - r);
+      high[0] = Math.max(high[0], p[0] + r);
+      high[1] = Math.max(high[1], p[1] + r);
+      high[2] = Math.max(high[2], p[2] + r);
+    }
+  }
+  const size = high.map((v, i) => Math.ceil((v - low[i]) / CELL) + 1);
+  const [nx, ny, nz] = size;
+  const values = new Float32Array(nx * ny * nz);
+  let n = 0;
+  for (let k = 0; k < nz; k++)
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++)
+        values[n++] = distance(
+          limbs,
+          offset,
+          low[0] + i * CELL,
+          low[1] + j * CELL,
+          low[2] + k * CELL,
+        );
+
+  dropChips(values, nx, ny);
+
+  /** The distance at any point, read from the grid. */
+  const at = (x, y, z) => {
+    const gx = clamp((x - low[0]) / CELL, 0, nx - 1.001);
+    const gy = clamp((y - low[1]) / CELL, 0, ny - 1.001);
+    const gz = clamp((z - low[2]) / CELL, 0, nz - 1.001);
+    const i = gx | 0;
+    const j = gy | 0;
+    const k = gz | 0;
+    const fx = gx - i;
+    const fy = gy - j;
+    const fz = gz - k;
+    const o = i + nx * (j + ny * k);
+    const s = nx * ny;
+    const a = values[o] + (values[o + 1] - values[o]) * fx;
+    const b = values[o + nx] + (values[o + nx + 1] - values[o + nx]) * fx;
+    const c = values[o + s] + (values[o + s + 1] - values[o + s]) * fx;
+    const d = values[o + s + nx] + (values[o + s + nx + 1] - values[o + s + nx]) * fx;
+    const e = a + (b - a) * fy;
+    return e + (c + (d - c) * fy - e) * fz;
+  };
+  return { low, high, size, values, at };
+}
+
+/** The colour of the rock at a point of its surface. */
+function rockColour(grid, offset, p, n) {
+  const [x, y, z] = p;
+  const at = grid.at;
+  const around = (h) =>
+    at(x + h, y, z) +
+    at(x - h, y, z) +
+    at(x, y + h, z) +
+    at(x, y - h, z) +
+    at(x, y, z + h) +
+    at(x, y, z - h) -
+    6 * at(x, y, z);
+  const ridge = clamp((around(3.4) / (3.4 * 3.4) - 0.1) * 2.2); // edges that stick out
+  const open = clamp(at(x + n[0] * 8, y + n[1] * 8, z + n[2] * 8) / 8); // not down in a hole
+  const near = clamp(at(x + n[0] * 3, y + n[1] * 3, z + n[2] * 3) / 3);
+  const sunny = clamp(at(x + LIGHT[0] * 16, y + LIGHT[1] * 16, z + LIGHT[2] * 16) / 12);
+
+  let c = mix3(
+    [0.27, 0.19, 0.12],
+    [0.55, 0.43, 0.25],
+    smooth(-0.35, 0.45, noise3(x / 27, y / 27, (z + offset) / 27)),
+  );
+  const olive = smooth(0.0, 0.45, noise3((x + offset) / 13, y / 13, z / 13));
+  c = mix3(c, [0.37, 0.35, 0.2], olive * 0.7);
+  const moss = smooth(0.12, 0.42, noise3(x / 9, (y + offset) / 9, z / 9) + n[1] * 0.18);
+  c = mix3(c, [0.22, 0.27, 0.13], moss * 0.75);
+  const rust = smooth(0.3, 0.6, noise3((x - offset) / 19, y / 19, z / 19));
+  c = mix3(c, [0.45, 0.2, 0.13], rust * 0.6);
+  c = mix3(c, [0.8, 0.7, 0.47], ridge * (0.35 + 0.45 * near));
+  const speck = noise3(x / 2.1, y / 2.1, z / 2.1);
+  c = c.map((v) => clamp(v * (1 + speck * 0.22)));
+  return lit(c, n, (0.35 + 0.65 * open) * (0.55 + 0.45 * near) * (0.72 + 0.28 * sunny));
+}
+
+/**
+ * Adds the rock of these limbs to the mesh.
+ * @param {ReturnType<typeof import('./mesh.js').createMesh>} mesh
+ * @param {Array<[number[], number[], number, number]>} limbs
+ * @param {number} offset  moves the noise, so two rocks are not alike
+ * @returns {ReturnType<typeof sampleGrid>}  the grid of distances, to place things on the rock
+ */
+export function addRock(mesh, limbs, offset) {
+  const grid = sampleGrid(limbs, offset);
+  const { low, size, values } = grid;
+  const [nx, ny, nz] = size;
+  const step = [1, nx, nx * ny];
+  const corner = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1];
+  const edges = [
+    [0, 1],
+    [2, 3],
+    [4, 5],
+    [6, 7],
+    [0, 2],
+    [1, 3],
+    [4, 6],
+    [5, 7],
+    [0, 4],
+    [1, 5],
+    [2, 6],
+    [3, 7],
+  ];
+  const points = []; // one for every cell the surface goes through
+  const cell = new Int32Array(values.length).fill(-1);
+  for (let k = 0; k < nz - 1; k++)
+    for (let j = 0; j < ny - 1; j++)
+      for (let i = 0; i < nx - 1; i++) {
+        const o = i + nx * (j + ny * k);
+        let inside = 0;
+        for (let c = 0; c < 8; c++) if (values[o + corner[c]] < 0) inside++;
+        if (inside === 0 || inside === 8) continue;
+        let sx = 0;
+        let sy = 0;
+        let sz = 0;
+        let count = 0;
+        for (const [a, b] of edges) {
+          const va = values[o + corner[a]];
+          const vb = values[o + corner[b]];
+          if (va < 0 === vb < 0) continue;
+          const t = va / (va - vb);
+          sx += (a & 1) + ((b & 1) - (a & 1)) * t;
+          sy += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t;
+          sz += (a >> 2) + ((b >> 2) - (a >> 2)) * t;
+          count++;
+        }
+        const p = [
+          low[0] + (i + sx / count) * CELL,
+          low[1] + (j + sy / count) * CELL,
+          low[2] + (k + sz / count) * CELL,
+        ];
+        const v = (dx, dy, dz) => values[o + dx + nx * dy + nx * ny * dz];
+        const n = norm([
+          v(1, 0, 0) +
+            v(1, 1, 0) +
+            v(1, 0, 1) +
+            v(1, 1, 1) -
+            v(0, 0, 0) -
+            v(0, 1, 0) -
+            v(0, 0, 1) -
+            v(0, 1, 1),
+          v(0, 1, 0) +
+            v(1, 1, 0) +
+            v(0, 1, 1) +
+            v(1, 1, 1) -
+            v(0, 0, 0) -
+            v(1, 0, 0) -
+            v(0, 0, 1) -
+            v(1, 0, 1),
+          v(0, 0, 1) +
+            v(1, 0, 1) +
+            v(0, 1, 1) +
+            v(1, 1, 1) -
+            v(0, 0, 0) -
+            v(1, 0, 0) -
+            v(0, 1, 0) -
+            v(1, 1, 0),
+        ]);
+        cell[o] = points.length;
+        points.push({ p, n, index: -1 });
+      }
+
+  const use = (point) => {
+    if (point.index < 0) {
+      const { p, n } = point;
+      point.index = vertex(mesh, p, rockColour(grid, offset, p, n), n[1], -1);
+    }
+    return point.index;
+  };
+  // A square of triangles for every edge of the grid that goes through the surface.
+  for (let axis = 0; axis < 3; axis++) {
+    const u = step[(axis + 1) % 3];
+    const w = step[(axis + 2) % 3];
+    for (let k = 1; k < nz - 1; k++)
+      for (let j = 1; j < ny - 1; j++)
+        for (let i = 1; i < nx - 1; i++) {
+          const o = i + nx * (j + ny * k);
+          if (values[o] < 0 === values[o + step[axis]] < 0) continue;
+          const ids = [cell[o - u - w], cell[o - w], cell[o], cell[o - u]];
+          if (ids.some((id) => id < 0)) continue;
+          const four = ids.map((id) => points[id]);
+          // The camera never moves, so what faces away is never seen and is left out.
+          if (four.reduce((sum, point) => sum + point.n[2], 0) < -1.6) continue;
+          quad(mesh, use(four[0]), use(four[1]), use(four[2]), use(four[3]));
+        }
+  }
+  return grid;
+}
