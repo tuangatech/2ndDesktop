@@ -13,7 +13,7 @@ A small, calm aquarium on the desktop (behind the icons, or in a small window). 
 | Start | 6 fry, two of each species (DEC-122) |
 | Feeding | tray: Feed fish, or Feed everyone (one flake for each fish, longest-waiting first; choose it twice for the day's two meals); window mode: click the water. No food is collected or stored. A fish takes at most 2 flakes in any 24 hours, at any hour |
 | Growth | 20 points a meal; juvenile at 100, adult at 400; size and colour follow |
-| Eggs | one for every 12 meals fed; a hatched egg is a new fry, up to 8 fish |
+| Fish | the six a tank starts with; no eggs and no new fish (DEC-124) |
 | Drowsy | no food for 36 hours: slower and low in the water; recovers at the first meal; fish never die |
 | Pointer | in both modes about 6 in 10 fish are curious and swim toward it, the others are shy and swim away |
 | Species | clownfish, blue tang, angelfish (DEC-120), drawn as solid fish that turn in arcs (DEC-121) |

@@ -6,11 +6,10 @@ import { makeRng } from '../../../shared/rng.js';
 const run = (name, seed = 1) => simulate(PATTERNS[name](30, makeRng(seed)), { seed });
 
 describe('pacing promises', () => {
-  it('a daily visitor: juvenile at visit 3, adult at visit 10, first egg by visit 3', () => {
+  it('a daily visitor: juvenile at visit 3, adult at visit 10', () => {
     const r = run('daily, same hour');
     expect(r.juvenileVisit).toBe(3);
     expect(r.adultVisit).toBe(10);
-    expect(r.firstEggVisit).toBeLessThanOrEqual(3);
   });
 
   // Finding from the simulator: a visit less than 24 hours after the last one finds a meal that has not aged out yet, so
@@ -24,17 +23,9 @@ describe('pacing promises', () => {
     }
   });
 
-  // With 6 fish at the start (DEC-122) an egg comes every day, so the tank is full early.
-  it('a daily visitor reaches 8 fish within about 10 days of the first egg', () => {
-    const r = run('daily, same hour');
-    expect(r.eighthFishDay).not.toBeNull();
-    expect(r.eighthFishDay).toBeLessThanOrEqual(20);
-  });
-
-  it('a player who never visits gets no growth and no eggs', () => {
+  it('a player who never visits gets no growth', () => {
     const r = run('never');
     expect(r.finalPoints).toEqual(Array(6).fill(0));
-    expect(r.firstEggVisit).toBeNull();
     expect(r.fishCount).toBe(6);
   });
 

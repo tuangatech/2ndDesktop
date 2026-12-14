@@ -28,7 +28,7 @@ test('first launch: the window opens with 6 fry, no pellets and no stash (DEC-12
     expect(result.species).toHaveLength(6);
     expect(result.species[1]).not.toBe(result.species[0]);
     expect(result.points).toEqual(Array(6).fill(0));
-    expect(result.tankKeys).toEqual(['decorSeed', 'eggsClaimed', 'hintShown', 'totalFed']);
+    expect(result.tankKeys).toEqual(['decorSeed', 'hintShown', 'totalFed']);
     expect(result).toMatchObject({ fishSprites: 6, stashCounter: null });
     expect(result.crabs).toBeGreaterThanOrEqual(1);
   } finally {

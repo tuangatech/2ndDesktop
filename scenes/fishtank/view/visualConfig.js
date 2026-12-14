@@ -67,7 +67,6 @@ export const visual = {
     chaseSpeedMax: 3.2, // never faster than this, even to catch a pellet that is about to land
     eatRadius: 7, // units, plus 4 per size
     wiggleSeconds: 0.9,
-    fadeInSeconds: 1, // a freshly hatched fish fades in
     startArea: 0.6, // new fish start inside the middle part of the tank
   },
   food: {
@@ -76,13 +75,6 @@ export const visual = {
     swayAmplitude: 1.6, // units
     swaySpeed: 1.9, // radians per second
     feedLoopSeconds: 2, // "Feed everyone" drops a flake this often, in scene time
-  },
-  eggs: {
-    width: 13, // units
-    hitRadius: 13,
-    maxShown: 4, // eggs drawn at once; the rest wait
-    hatchSeconds: 0.9,
-    slots: [0.42, 0.58, 0.3, 0.7], // where on the sand they rest, as fractions of the width
   },
   // The crabs (DEC-120): scenery that walks sideways on the sand. Times in seconds, distances and speeds in units.
   crab: {

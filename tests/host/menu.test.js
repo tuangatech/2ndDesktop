@@ -12,8 +12,6 @@ import { menuItems, statusLine } from '../../scenes/fishtank/menu.js';
 const base = {
   canFeed: true,
   fishCount: 2,
-  eggs: 0,
-  eggReady: false,
   feeding: false,
 };
 // What the tank reports for a summary, cleaned the way the main process cleans it, then the tray template.
@@ -26,10 +24,8 @@ const labels = (items) => items.filter((i) => i.type !== 'separator').map((i) =>
 const find = (items, label) => items.find((i) => i.label === label);
 
 describe('statusLine', () => {
-  it('says that the fish can eat and how many eggs are waiting', () => {
+  it('says that the fish can eat', () => {
     expect(statusLine(base)).toBe('The fish can eat');
-    expect(statusLine({ ...base, eggs: 1 })).toBe('The fish can eat · An egg is waiting');
-    expect(statusLine({ ...base, eggs: 3, canFeed: false })).toBe('3 eggs are waiting');
   });
 
   it('has no word about hunger or fullness, and says when nothing is left to do', () => {
@@ -93,22 +89,6 @@ describe('the tray template with the items of the tank', () => {
       handlers(),
     );
     expect(find(items, 'Stop feeding')).toBeDefined();
-  });
-
-  it('shows Hatch egg only while an egg is waiting', () => {
-    expect(find(tray(base, { mode: 'window' }, null, handlers()), 'Hatch egg')).toBeUndefined();
-    const h = handlers();
-    const items = tray({ ...base, eggs: 1, eggReady: true }, { mode: 'window' }, null, h);
-    find(items, 'Hatch egg').click();
-    expect(h.action).toHaveBeenCalledWith('hatch');
-    const crowded = tray(
-      { ...base, eggs: 1, eggReady: false },
-      { mode: 'window' },
-      null,
-      handlers(),
-    );
-    expect(find(crowded, 'Hatch egg')).toBeUndefined();
-    expect(find(crowded, 'An egg is waiting (the tank is full)').enabled).toBe(false);
   });
 
   it('shows the note under the status line', () => {

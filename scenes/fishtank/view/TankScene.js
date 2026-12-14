@@ -4,9 +4,7 @@
 // The scene shows the tank that the repository holds and sends the player's actions to it: it never decides a
 // number. Clicks, tray actions and the feed loop all end in the same repository calls.
 import { Container, FillGradient, Graphics, Sprite, TilingSprite } from 'pixi.js';
-import { eggsAvailable } from '../game/rules.js';
 import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
-import { EggField } from './Egg.js';
 import { Fish } from './Fish.js';
 import { FoodSystem } from './Food.js';
 import { Light } from './Light.js';
@@ -23,7 +21,6 @@ import { visual } from './visualConfig.js';
 /** What the player is told when something cannot be done. */
 export const MESSAGES = {
   enough_today: 'The fish have eaten enough for today. Come back later!',
-  tank_full: 'The tank is full',
 };
 
 export class TankScene {
@@ -59,7 +56,6 @@ export class TankScene {
     this.fishList = [];
     /** The fish from back to front, sorted every frame. */
     this.depthOrder = [];
-    this.onEggHatched = (x, y) => this.hatchBurst(x, y);
     /** What every fish gets in update(); one object, refreshed each frame. */
     this.env = {
       layout: null,
@@ -137,10 +133,9 @@ export class TankScene {
     this.water.crabs.addChild(this.crabs.container, this.ray.container);
     this.bubbles = new BubbleSystem(art.textures.bubble);
     this.water.bubbles.addChild(this.bubbles.container);
-    this.eggs = new EggField(art.textures.egg);
     this.food = new FoodSystem(art.textures.flake);
-    this.water.pellets.addChild(this.eggs.container, this.food.container);
-    // The event says what changed (a fed or hatched fish), so the picture follows the repository without
+    this.water.pellets.addChild(this.food.container);
+    // The event says what changed (a fed fish), so the picture follows the repository without
     // side flags, and the same code works when a Phase 3 repository reports a change later than the call.
     repository.subscribe((event) => this.syncAll(event));
   }
@@ -158,11 +153,6 @@ export class TankScene {
   /** @param {import('../game/repo/TankRepository.js').TankEvent} [event]  what changed, when known */
   syncAll(event) {
     this.syncFish(event);
-    this.syncEggs();
-  }
-
-  syncEggs() {
-    this.eggs.sync(eggsAvailable(this.repository.getState().tank, this.config));
   }
 
   /**
@@ -186,7 +176,6 @@ export class TankScene {
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
     if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
     this.food.setLayout(layout);
-    this.eggs.setLayout(layout);
     this.syncAll();
   }
 
@@ -220,8 +209,6 @@ export class TankScene {
         species: this.art.species[record.species],
         bubbles: this.bubbles,
         layout: this.layout,
-        // A hatched fish fades in where its egg was (hatch() places it); fish at load time are just there.
-        fadeIn: event?.type === 'hatch' && event.fishId === record.id && this.visible,
       });
       fish.setDrowsy(this.repository.isDrowsy(record.id));
       this.fishes.set(record.id, fish);
@@ -282,12 +269,10 @@ export class TankScene {
   }
 
   /**
-   * A click at (x, y) in window mode. The order is fixed: an egg first, then a fish, then the stingray (it takes
+   * A click at (x, y) in window mode. The order is fixed: a fish first, then the stingray (it takes
    * off), then a crab behind it (it scuttles away), then the water, where the click drops a flake of food.
    */
   click(x, y) {
-    const egg = this.eggs.hit(x, y);
-    if (egg) return this.hatch(egg);
     const fish = this.fishAt(x, y);
     if (fish) {
       fish.poke();
@@ -335,7 +320,7 @@ export class TankScene {
   }
 
   /**
-   * The fish that may eat and has waited longest since its last meal (or since it hatched), so every fish gets its
+   * The fish that may eat and has waited longest since its last meal (or since it was made), so every fish gets its
    * turn whatever depth it swims at. `skip` is a set of fish ids to pass over. Null when no fish is left.
    */
   longestWaitingFish(skip = null) {
@@ -394,26 +379,6 @@ export class TankScene {
 
   stopFeeding() {
     this.feeding = null;
-  }
-
-  /** Hatches a waiting egg. `egg` is the one that was clicked; the tray hatches the first. */
-  hatch(egg = this.eggs.first()) {
-    const state = this.repository.getState();
-    if (eggsAvailable(state.tank, this.config) < 1) return { ok: false, reason: 'no_egg' };
-    if (state.fish.length >= this.config.eggs.maxFish) {
-      this.say(MESSAGES.tank_full);
-      return { ok: false, reason: 'tank_full' };
-    }
-    const spot = egg && this.visible ? this.eggs.hatch(egg) : null;
-    const result = this.repository.hatchEgg();
-    if (!result.ok) {
-      if (egg && spot) egg.state = 'resting';
-      return result;
-    }
-    const fish = this.fishes.get(result.fish.id);
-    if (fish && spot) fish.placeAt(spot.x, spot.y);
-    if (spot) this.sound?.play('chime');
-    return result;
   }
 
   /** The once-a-second tick: the meals by the clock, and the drowsy look. */
@@ -611,7 +576,6 @@ export class TankScene {
     this.crabs.update(dt);
     this.ray.update(dt);
     this.light.update(this.time);
-    this.eggs.update(dt, this.onEggHatched);
     this.food.update(dt);
     this.bubbles.update(dt);
   }
@@ -633,14 +597,5 @@ export class TankScene {
   setBubbles(value) {
     const level = bubbleLevel(value);
     if (level !== undefined) this.bubbles.setLevel(level);
-  }
-
-  /** A few bubbles where an egg has hatched. */
-  hatchBurst(x, y) {
-    const u = this.layout.unit;
-    for (let i = 0; i < 7; i++) {
-      const size = u * (2 + Math.random() * 3);
-      this.bubbles.emit(x + (Math.random() - 0.5) * 8 * u, y + (Math.random() - 0.5) * 6 * u, size);
-    }
   }
 }

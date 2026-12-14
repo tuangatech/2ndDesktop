@@ -2,20 +2,11 @@
 // shared rules, to check that the numbers keep the promises of `scenes/fishtank/DESIGN.md` section 4 (Pacing).
 // Usage: npm run sim
 // A visit gives every fish as many meals (flakes of food) as it may take now (the limit of meals in 24 hours, DEC-71,
-// DEC-120), and hatches every egg.
+// DEC-120).
 import { pathToFileURL } from 'node:url';
 import { config } from '../scenes/fishtank/game/config.js';
 import { makeRng } from '../shared/rng.js';
-import {
-  canEat,
-  eggsAvailable,
-  feed,
-  hatchEgg,
-  newFish,
-  newTankState,
-  settleState,
-  stageOf,
-} from '../scenes/fishtank/game/rules.js';
+import { canEat, feed, newTankState, settleState, stageOf } from '../scenes/fishtank/game/rules.js';
 
 const HOUR = 60 * 60 * 1000;
 const SPECIES = ['clownfish', 'bluetang', 'angelfish'];
@@ -43,8 +34,6 @@ export function simulate(visitHours, { days = 30, seed = 1, cfg = config } = {})
     visits: 0,
     juvenileVisit: null,
     adultVisit: null,
-    firstEggVisit: null,
-    eighthFishDay: null,
     mealsFedToOriginals: 0,
     visitsFoundEveryoneFed: 0,
   };
@@ -78,23 +67,12 @@ export function simulate(visitHours, { days = 30, seed = 1, cfg = config } = {})
     ) {
       result.adultVisit = index + 1;
     }
-    if (result.firstEggVisit === null && eggsAvailable(state.tank, cfg) > 0) {
-      result.firstEggVisit = index + 1;
-    }
-    for (;;) {
-      const hatched = hatchEgg(state, newFish(now, rng, SPECIES), now, cfg);
-      if (!hatched.ok) break;
-      state = hatched.state;
-      if (state.fish.length === cfg.eggs.maxFish && result.eighthFishDay === null) {
-        result.eighthFishDay = Math.floor(hours / 24) + 1;
-      }
-    }
   });
 
   return {
     ...result,
     fishCount: state.fish.length,
-    finalPoints: state.fish.filter((f) => original.includes(f.id)).map((f) => f.growthPoints),
+    finalPoints: state.fish.map((f) => f.growthPoints),
     mealsPerOriginalFishPerDay: result.mealsFedToOriginals / original.length / days,
   };
 }
@@ -108,8 +86,6 @@ function table() {
       r.visits,
       dash(r.juvenileVisit),
       dash(r.adultVisit),
-      dash(r.firstEggVisit),
-      dash(r.eighthFishDay),
       r.visitsFoundEveryoneFed,
       r.mealsPerOriginalFishPerDay.toFixed(2),
     ];
@@ -119,16 +95,12 @@ function table() {
     'visits',
     'juvenile (visit)',
     'adult (visit)',
-    'first egg (visit)',
-    '8th fish (day)',
     'visits all fed',
     'fed/fish/day',
   ];
   const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
   const line = (cells) => cells.map((c, i) => String(c).padEnd(widths[i])).join('  ');
-  console.log(
-    ['30 days, the six starting fish, eggs hatched at the next visit', '', line(head)].join('\n'),
-  );
+  console.log(['30 days, the six starting fish', '', line(head)].join('\n'));
   for (const row of rows) console.log(line(row));
 }
 

@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { applyTuning, config } from '../game/config.js';
 import {
-  eggsAvailable,
   feed,
-  hatchEgg,
   canEat,
   isDrowsy,
-  newFish,
   newTankState,
   settleFish,
   sizeOf,
@@ -33,7 +30,6 @@ const stateWith = (tank = {}, fish = [fishAt()]) => ({
   localPlayerId: 'p',
   tank: {
     totalFed: 0,
-    eggsClaimed: 0,
     decorSeed: 1,
     hintShown: false,
     ...tank,
@@ -158,37 +154,6 @@ describe('feed', () => {
   });
 });
 
-describe('eggs', () => {
-  it('appear for every 12 pellets fed', () => {
-    expect(eggsAvailable({ totalFed: 11, eggsClaimed: 0 })).toBe(0);
-    expect(eggsAvailable({ totalFed: 12, eggsClaimed: 0 })).toBe(1);
-    expect(eggsAvailable({ totalFed: 24, eggsClaimed: 0 })).toBe(2);
-    expect(eggsAvailable({ totalFed: 24, eggsClaimed: 5 })).toBe(0);
-  });
-
-  it('hatch into a new fish and use up the egg', () => {
-    const state = stateWith({ totalFed: 12 });
-    const fry = newFish(T0, makeRng(1), SPECIES);
-    const result = hatchEgg(state, fry, T0);
-    expect(result.ok).toBe(true);
-    expect(result.state.fish).toHaveLength(2);
-    expect(result.state.tank.eggsClaimed).toBe(1);
-    expect(hatchEgg(result.state, fry, T0)).toEqual({ ok: false, reason: 'no_egg' });
-  });
-
-  it('wait while the tank holds 8 fish, and work again when there is room', () => {
-    const rng = makeRng(2);
-    const eight = Array.from({ length: 8 }, () => newFish(T0, rng, SPECIES));
-    const full = stateWith({ totalFed: 12 }, eight);
-    expect(hatchEgg(full, newFish(T0, rng, SPECIES), T0)).toEqual({
-      ok: false,
-      reason: 'tank_full',
-    });
-    const seven = { ...full, fish: eight.slice(1) };
-    expect(hatchEgg(seven, newFish(T0, rng, SPECIES), T0).ok).toBe(true);
-  });
-});
-
 describe('newTankState', () => {
   it('has 6 fry, two of each species, and no pellets or stash (DEC-122)', () => {
     for (let seed = 1; seed <= 20; seed++) {
@@ -196,12 +161,7 @@ describe('newTankState', () => {
       expect(state.fish).toHaveLength(6);
       for (const id of SPECIES) expect(state.fish.filter((f) => f.species === id)).toHaveLength(2);
       expect(state.fish.every((f) => f.growthPoints === 0)).toBe(true);
-      expect(Object.keys(state.tank).sort()).toEqual([
-        'decorSeed',
-        'eggsClaimed',
-        'hintShown',
-        'totalFed',
-      ]);
+      expect(Object.keys(state.tank).sort()).toEqual(['decorSeed', 'hintShown', 'totalFed']);
     }
   });
 
@@ -214,15 +174,13 @@ describe('newTankState', () => {
 
 describe('summarize', () => {
   it('describes the tank for the menu', () => {
-    const state = stateWith({ totalFed: 12 }, [
+    const state = stateWith({}, [
       fishAt({ id: 'a', mealsAt: [T0, T0] }),
       fishAt({ id: 'b', mealsAt: [T0] }),
     ]);
     expect(summarize(state, T0, config)).toEqual({
       canFeed: true,
       fishCount: 2,
-      eggs: 1,
-      eggReady: true,
     });
   });
 
@@ -235,11 +193,9 @@ describe('summarize', () => {
 
 describe('purity', () => {
   it('never changes the state it is given', () => {
-    const state = deepFreeze(stateWith({ totalFed: 12 }));
-    const fry = Object.freeze(newFish(T0, makeRng(5), SPECIES));
+    const state = deepFreeze(stateWith());
     expect(() => {
       feed(state, 'f1', T0 + H);
-      hatchEgg(state, fry, T0);
       summarize(state, T0 + 5 * H);
     }).not.toThrow();
   });

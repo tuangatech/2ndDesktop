@@ -24,7 +24,7 @@ function lcg(seed) {
 
 describe('the tank sounds', () => {
   it('has the three names, all defined by defineSounds, and nothing else', () => {
-    expect(SOUND_NAMES).toEqual(['splash', 'pop', 'chime']);
+    expect(SOUND_NAMES).toEqual(['splash', 'pop']);
     expect(Object.keys(recipes)).toEqual(SOUND_NAMES);
     const { player } = playerWithTankSounds();
     expect([...player.recipes.keys()]).toEqual(SOUND_NAMES);
@@ -81,15 +81,15 @@ describe('the tank sounds', () => {
   });
 });
 
-// Pins what the three sounds do (work package 7.6): every call a sound makes on the audio context, in order, with
+// Pins what the sounds do (work package 7.6): every call a sound makes on the audio context, in order, with
 // every number, is turned into one SHA-256. The hashes below were taken on the code before the sounds moved out of the
 // engine (commit 1 of the PR) and did not change with the move. A changed sound changes the hash on purpose: the
-// person who changes it takes the new value, and listens first (`npm run sounds`).
+// person who changes it takes the new value, and listens first (`npm run sounds`). The row of sounds in a row changed
+// with DEC-124, which removed the chime (it played only for a hatched fish): the sequence is shorter.
 const PINNED = {
   splash: 'bdf1928841c012e41dc2ae0614427e195d0b9c2b68a0e65081c22786083ba43a',
   pop: 'ad07eafd34eff29b8f4f1349997e082c7d43e9fca4d9f51c27742756bdfe34cd',
-  chime: '310e94ea24fc73ec78fe5019ef7c222bffbef26e731390a181468df27e4d428d',
-  'one player, in a row': '138ab85a5800ef7583da5328447dda5f4d9be70765b0df9288986bb5cffd6c9d',
+  'one player, in a row': '799177e5b939d964ce9d8113f2dad4ec3263f37c42cde29c73f5526f5123d536',
 };
 
 function callLogHash(names) {
@@ -102,8 +102,7 @@ describe('the tank sounds are pinned', () => {
   it.each([
     ['splash', ['splash']],
     ['pop', ['pop']],
-    ['chime', ['chime']],
-    ['one player, in a row', ['splash', 'pop', 'chime', 'splash', 'pop']],
+    ['one player, in a row', ['splash', 'pop', 'splash', 'pop']],
   ])('%s makes the same calls as before the move', (label, names) => {
     expect(callLogHash(names)).toBe(PINNED[label]);
   });

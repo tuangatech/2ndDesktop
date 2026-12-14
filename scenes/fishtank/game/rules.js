@@ -19,7 +19,6 @@ import { config } from './config.js';
 /**
  * @typedef {object} Tank
  * @property {number} totalFed  meals fed in total
- * @property {number} eggsClaimed
  * @property {number} decorSeed
  * @property {boolean} hintShown
  */
@@ -61,11 +60,6 @@ export function canEat(fish, now, cfg = config) {
   return recentMeals(fish, now, cfg).length < cfg.meals.perFishPerDay;
 }
 
-/** Eggs waiting: one for every 12 meals fed, minus the ones already hatched. */
-export function eggsAvailable(tank, cfg = config) {
-  return Math.max(0, Math.floor(tank.totalFed / cfg.eggs.pelletsPerEgg) - tank.eggsClaimed);
-}
-
 /** The whole state brought up to date with the clock: the meals that have aged out are removed. */
 export function settleState(state, now, cfg = config) {
   return { ...state, fish: state.fish.map((fish) => settleFish(fish, now, cfg)) };
@@ -100,22 +94,6 @@ export function feed(state, fishId, now, cfg = config) {
   };
 }
 
-/** Hatches a waiting egg into `newFish` (built by the caller from the seeded generator). */
-export function hatchEgg(state, newFish, now, cfg = config) {
-  const settled = settleState(state, now, cfg);
-  if (eggsAvailable(settled.tank, cfg) < 1) return { ok: false, reason: 'no_egg' };
-  if (settled.fish.length >= cfg.eggs.maxFish) return { ok: false, reason: 'tank_full' };
-  return {
-    ok: true,
-    fish: newFish,
-    state: {
-      ...settled,
-      fish: [...settled.fish, newFish],
-      tank: { ...settled.tank, eggsClaimed: settled.tank.eggsClaimed + 1 },
-    },
-  };
-}
-
 /** A random 32-character hex id. */
 export const newId = (rng) =>
   Array.from({ length: 4 }, () => rng.int(0, 0xffffffff).toString(16).padStart(8, '0')).join('');
@@ -142,7 +120,6 @@ export function newTankState(now, rng, speciesIds, cfg = config) {
     localPlayerId: newId(rng),
     tank: {
       totalFed: 0,
-      eggsClaimed: 0,
       decorSeed: rng.int(1, 0x7fffffff),
       hintShown: false,
     },
@@ -154,11 +131,8 @@ export function newTankState(now, rng, speciesIds, cfg = config) {
 export function summarize(state, now, cfg = config) {
   const settled = settleState(state, now, cfg);
   const eaters = settled.fish.filter((fish) => canEat(fish, now, cfg)).length;
-  const eggs = eggsAvailable(settled.tank, cfg);
   return {
     canFeed: eaters > 0,
     fishCount: settled.fish.length,
-    eggs,
-    eggReady: eggs > 0 && settled.fish.length < cfg.eggs.maxFish,
   };
 }

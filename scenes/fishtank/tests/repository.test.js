@@ -141,16 +141,11 @@ describe('actions', () => {
     const fishId = repo.getState().fish[0].id;
     repo.feed(fishId);
     repo.feed('nobody');
-    repo.dev.addFed(12);
-    const hatched = repo.hatchEgg();
-    expect(events).toEqual([
-      { type: 'feed', fishId, pointsAfter: 20 },
-      { type: 'dev' },
-      { type: 'hatch', fishId: hatched.fish.id },
-    ]);
+    repo.dev.addFish();
+    expect(events).toEqual([{ type: 'feed', fishId, pointsAfter: 20 }, { type: 'dev' }]);
     stop();
     repo.feed(fishId);
-    expect(events).toHaveLength(3);
+    expect(events).toHaveLength(2);
   });
 });
 
@@ -176,7 +171,6 @@ describe('repairState and migrate', () => {
     localPlayerId: 'p',
     tank: {
       totalFed: 0,
-      eggsClaimed: 0,
       decorSeed: 5,
       hintShown: false,
     },
@@ -211,10 +205,19 @@ describe('repairState and migrate', () => {
     }
   });
 
+  it('loads a record saved with eggs (DEC-124): eggsClaimed goes quietly and hatched fish stay', () => {
+    const state = good();
+    state.tank.eggsClaimed = 2;
+    state.fish = Array.from({ length: 8 }, (_, i) => ({ ...state.fish[0], id: `f${i}` }));
+    const result = repair(state);
+    expect(result.fixes).toEqual([]);
+    expect('eggsClaimed' in result.state.tank).toBe(false);
+    expect(result.state.fish).toHaveLength(8);
+  });
+
   it('clamps counts into their caps and fills missing values, keeping the fish', () => {
     const cases = [
       [(s) => (s.tank.totalFed = -1), (r) => r.tank.totalFed === 0],
-      [(s) => (s.tank.eggsClaimed = 'x'), (r) => r.tank.eggsClaimed === 0],
       [(s) => (s.fish[0].mealsAt = [1, 2, 3]), (r) => r.fish[0].mealsAt.length === 2],
       [(s) => (s.fish[0].mealsAt = 'x'), (r) => r.fish[0].mealsAt.length === 0],
       [(s) => (s.fish[0].mealsAt = [T0, 'x']), (r) => r.fish[0].mealsAt.length === 1],
@@ -253,7 +256,7 @@ describe('repairState and migrate', () => {
     expect(fixes).toHaveLength(1);
   });
 
-  it('drops only fish without a usable id, keeps fish over a lowered maxFish, and never leaves the tank empty', () => {
+  it('drops only fish without a usable id, keeps every fish of a large tank, and never leaves the tank empty', () => {
     const state = good();
     state.fish.push({ ...state.fish[0] }, null, { ...state.fish[0], id: 'b' }); // a duplicate id, junk, a good one
     expect(repair(state).state.fish.map((f) => f.id)).toEqual(['a', 'b']);
