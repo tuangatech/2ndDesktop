@@ -10,6 +10,7 @@ What changed in each version, for the people who download it. The text under a v
 - A small blue-spotted stingray rests on the sand and swims up into the water and down again. Click it and it takes off.
 - Light from the surface: a slow net of light on the sand and faint rays in the water.
 - A new tank starts with six fry, two of each kind, so there is always a clownfish.
+- The crab is new too: solid, with eyes on stalks, claws and eight jointed legs that step as it walks.
 
 ## [0.3.0] - 2026-12-10
 

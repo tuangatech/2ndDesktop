@@ -131,10 +131,10 @@ export class TankScene {
     this.water.floorLight.addChild(this.light.sand.container);
     // The order of the fish follows their depth.
     this.water.fish.sortableChildren = true;
-    // The stingray lies on the sand, behind the crabs.
+    // The crabs walk far back on the sand; the stingray lies and swims in front of them.
     this.ray = new Stingray();
-    this.crabs = new Crabs(art.textures.crab);
-    this.water.crabs.addChild(this.ray.container, this.crabs.container);
+    this.crabs = new Crabs();
+    this.water.crabs.addChild(this.crabs.container, this.ray.container);
     this.bubbles = new BubbleSystem(art.textures.bubble);
     this.water.bubbles.addChild(this.bubbles.container);
     this.eggs = new EggField(art.textures.egg);
@@ -282,8 +282,8 @@ export class TankScene {
   }
 
   /**
-   * A click at (x, y) in window mode. The order is fixed: an egg first, then a fish, then a crab (it scuttles
-   * away), then the stingray (it takes off), then the water, where the click drops a flake of food.
+   * A click at (x, y) in window mode. The order is fixed: an egg first, then a fish, then the stingray (it takes
+   * off), then a crab behind it (it scuttles away), then the water, where the click drops a flake of food.
    */
   click(x, y) {
     const egg = this.eggs.hit(x, y);
@@ -293,14 +293,14 @@ export class TankScene {
       fish.poke();
       return { ok: true, touched: fish.id };
     }
+    if (this.ray.hit(x, y)) {
+      this.ray.poke(x);
+      return { ok: true, touched: 'stingray' };
+    }
     const crab = this.crabs.hit(x, y);
     if (crab) {
       this.crabs.poke(crab, x);
       return { ok: true, touched: 'crab' };
-    }
-    if (this.ray.hit(x, y)) {
-      this.ray.poke(x);
-      return { ok: true, touched: 'stingray' };
     }
     return this.dropAt(x, y);
   }
@@ -622,6 +622,7 @@ export class TankScene {
     for (const fish of this.fishes.values()) fish.destroy();
     this.fishes.clear();
     this.ray.destroy();
+    this.crabs.destroy();
     this.light.destroy();
     this.root.destroy({ children: true });
     for (const gradient of Object.values(this.gradients)) gradient.destroy();
