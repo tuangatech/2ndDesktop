@@ -13,7 +13,7 @@ The installers carry everything the app needs: there is nothing else to install.
 | Scene | State |
 | --- | --- |
 | Farm house (`scenes/farmhouse/`) | A house under a forested mountain, with its animals, that shows the real day, season and weather, or a simulated world. |
-| Fish tank (`scenes/fishtank/`) | A small reef you feed about once a day; the fish grow and lay eggs. Calm and quiet by design. |
+| Fish tank (`scenes/fishtank/`) | A small reef you feed about once a day; the fish grow. Calm and quiet by design. |
 
 More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the roadmap in [`docs/platform/03-distribution-and-roadmap.md`](docs/platform/03-distribution-and-roadmap.md).
 

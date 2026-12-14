@@ -82,7 +82,6 @@ export default async function create(host) {
     feed: () => scene.feedOne(),
     feedEveryone: () => scene.startFeeding(),
     stopFeeding: () => scene.stopFeeding(),
-    hatch: () => scene.hatch(),
   };
 
   return {
@@ -93,7 +92,7 @@ export default async function create(host) {
     setVisible: (visible) => scene.setVisible(visible),
     // The pointer is over the scene at (x, y); `pointer(null)` says it left.
     pointer: (x, y) => (x == null ? scene.clearPointer() : scene.setPointer(x, y)),
-    // Window mode only: a click goes to an egg, then a fish, then a crab, then the water.
+    // Window mode only: a click goes to a fish, then the stingray, then a crab, then the water.
     click: (x, y) => scene.click(x, y),
     // One line for the tray and one for the diagnostics text (nothing personal in either).
     status: () => {

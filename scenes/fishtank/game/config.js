@@ -18,10 +18,6 @@ export const config = {
   drowsy: {
     afterMs: 36 * HOUR, // no food for this long makes a fish drowsy
   },
-  eggs: {
-    pelletsPerEgg: 12, // one egg for every 12 meals fed in total
-    maxFish: 8,
-  },
   start: {
     fish: 6, // a new tank starts with 6 fry (DEC-122): the species in turn, so two of each and always a clownfish
   },
@@ -36,8 +32,6 @@ const TUNABLE = {
   'meals.perFishPerDay': [1, 20],
   'meals.windowMs': [60 * 1000, 7 * 24 * HOUR],
   'drowsy.afterMs': [60 * 1000, 14 * 24 * HOUR],
-  'eggs.pelletsPerEgg': [1, 100],
-  'eggs.maxFish': [1, 12],
 };
 
 /**

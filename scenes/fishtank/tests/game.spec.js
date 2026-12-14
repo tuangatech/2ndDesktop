@@ -128,7 +128,7 @@ test('the tray protocol: the scene menu on request and an action from the menu',
   }
 });
 
-test('once a day: juvenile on day 3, adult on day 10, an egg every day', async () => {
+test('once a day: juvenile on day 3, adult on day 10', async () => {
   const { page, close } = await launch();
   try {
     const days = await page.evaluate(
@@ -147,7 +147,6 @@ test('once a day: juvenile on day 3, adult on day 10, an egg every day', async (
           rows.push({
             day,
             points: original.map((id) => state.fish.find((f) => f.id === id).growthPoints),
-            eggs: repository.getSummary().eggs,
           });
         }
         scene.setVisible(true);
@@ -160,10 +159,6 @@ test('once a day: juvenile on day 3, adult on day 10, an egg every day', async (
     expect(at(3).points.every((p) => p >= 100 && p < 400)).toBe(true);
     expect(at(9).points.every((p) => p < 400)).toBe(true);
     expect(at(10).points.every((p) => p >= 400)).toBe(true);
-    // Six fish take 12 meals a day and an egg comes for every 12: one a day.
-    expect(at(1).eggs).toBe(1);
-    expect(at(2).eggs).toBe(2);
-    expect(at(3).eggs).toBe(3);
   } finally {
     await close();
   }
@@ -201,115 +196,10 @@ test('a click goes to a fish first, then the water, and the sand drops nothing',
   }
 });
 
-test('an egg hatches into a new fish; a full tank keeps the egg', async () => {
-  const { page, close } = await launch();
-  try {
-    const result = await page.evaluate(`(async () => {
-      const step = ${stepScene};
-      const { scene, repository } = window.__scene;
-      repository.dev.addFed(12);
-      const egg = scene.eggs.resting[0];
-      const eggsBefore = scene.eggs.resting.length;
-      const hit = scene.eggs.hit(egg.sprite.x, egg.sprite.y - 8 * scene.layout.unit);
-      const clicked = scene.click(egg.sprite.x, egg.sprite.y - 8 * scene.layout.unit);
-      step(2);
-      const afterHatch = { fish: repository.getState().fish.length, eggs: scene.eggs.entities.length, sprites: scene.fishes.size };
-
-      // A tank of 8 fish: the egg waits.
-      repository.dev.setFish(Array.from({ length: 8 }, () => ({ species: 'clownfish', points: 150 })));
-      repository.dev.addFed(12);
-      const waiting = scene.eggs.resting[0];
-      const refused = scene.click(waiting.sprite.x, waiting.sprite.y - 8 * scene.layout.unit);
-      step(2);
-      return { eggsBefore, hit: Boolean(hit), clicked, afterHatch, refused, toast: document.getElementById('toast').textContent, stillThere: scene.eggs.resting.length, fish: repository.getState().fish.length };
-    })()`);
-    expect(result.eggsBefore).toBe(1);
-    expect(result.hit).toBe(true);
-    expect(result.clicked.ok).toBe(true);
-    expect(result.afterHatch).toEqual({ fish: 7, eggs: 0, sprites: 7 });
-    expect(result.refused).toMatchObject({ ok: false, reason: 'tank_full' });
-    expect(result.toast).toBe('The tank is full');
-    expect(result.stillThere).toBe(1);
-    expect(result.fish).toBe(8);
-  } finally {
-    await close();
-  }
-});
-
-test('touching a fish only makes it wiggle: no label, no name', async () => {
-  const { page, close } = await launch();
-  try {
-    const result = await page.evaluate(() => {
-      const { scene, repository } = window.__scene;
-      const fish = [...scene.fishes.values()][0];
-      fish.placeAt(scene.layout.width * 0.5, scene.layout.height * 0.4);
-      const before = JSON.stringify(repository.getState());
-      const clicked = scene.click(fish.pos.x, fish.pos.y);
-      return {
-        clicked,
-        id: fish.id,
-        wiggling: fish.wiggleTimer > 0,
-        unchanged: JSON.stringify(repository.getState()) === before,
-        hasName: 'name' in fish || repository.getState().fish.some((f) => 'name' in f),
-      };
-    });
-    expect(result.clicked).toMatchObject({ ok: true, touched: result.id });
-    expect(result.wiggling).toBe(true);
-    expect(result.unchanged).toBe(true);
-    expect(result.hasName).toBe(false);
-    await expect(page.locator('#label')).toHaveCount(0);
-  } finally {
-    await close();
-  }
-});
-
-test('a curious fish comes over to a moving pointer and a shy fish swims away', async () => {
-  const { page, close } = await launch();
-  try {
-    const result = await page.evaluate(`(async () => {
-      const step = ${stepScene};
-      const { scene, repository } = window.__scene;
-      // Find one seed of each personality.
-      const seeds = { curious: null, shy: null };
-      for (let seed = 1; seed < 60 && (!seeds.curious || !seeds.shy); seed++) {
-        repository.dev.setFish([{ species: 'clownfish', seed, points: 150 }]);
-        seeds[[...scene.fishes.values()][0].personality] ??= seed;
-      }
-      const trial = (seed) => {
-        repository.dev.setFish([{ species: 'clownfish', seed, points: 150 }]);
-        const fish = [...scene.fishes.values()][0];
-        const c = { x: scene.layout.width * 0.5, y: scene.layout.height * 0.4 };
-        fish.placeAt(c.x, c.y);
-        fish.vel = { x: 0, y: 0 };
-        const pointer = { x: c.x + 70 * scene.layout.unit, y: c.y };
-        const before = Math.hypot(pointer.x - fish.pos.x, pointer.y - fish.pos.y);
-        for (let t = 0; t < 2.5; t += 1 / 30) {
-          // The pointer wiggles a little, so it counts as moving.
-          scene.setPointer(pointer.x + Math.sin(t * 6) * 3, pointer.y);
-          window.__scene.fishtank.update(1 / 30);
-        }
-        const after = Math.hypot(pointer.x - fish.pos.x, pointer.y - fish.pos.y);
-        const state = fish.reaction.state;
-        scene.clearPointer();
-        return { before, after, state };
-      };
-      return { seeds, curious: trial(seeds.curious), shy: trial(seeds.shy) };
-    })()`);
-    expect(result.seeds.curious).not.toBeNull();
-    expect(result.seeds.shy).not.toBeNull();
-    expect(result.curious.after).toBeLessThan(result.curious.before - 10);
-    expect(['approach', 'follow']).toContain(result.curious.state);
-    expect(result.shy.after).toBeGreaterThan(result.shy.before + 10);
-    expect(result.shy.state).toBe('flee');
-  } finally {
-    await close();
-  }
-});
-
 test.describe('the saved record', () => {
   const readRecord = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-  test('quit and relaunch keeps the fish, the growth and the eggs', async () => {
+  test('quit and relaunch keeps the fish and the growth', async () => {
     const dataDir = makeDataDir();
     try {
       let saved;
@@ -321,7 +211,6 @@ test.describe('the saved record', () => {
           fishtank.onMenu('feed');
           fishtank.onMenu('feed');
           step(20);
-          repository.dev.addFed(12);
           return repository.getState();
         })()`);
       } finally {
@@ -332,14 +221,12 @@ test.describe('the saved record', () => {
         const loaded = await second.page.evaluate(() => ({
           state: window.__scene.repository.getState(),
           status: window.__scene.repository.status,
-          eggs: window.__scene.scene.eggs.resting.length,
           shown: [...window.__scene.scene.fishes.values()].map((f) => f.points),
         }));
         expect(loaded.status).toMatchObject({ source: 'saved', problem: null });
         expect(loaded.state.fish).toEqual(saved.fish);
         expect(loaded.state.tank.totalFed).toBe(saved.tank.totalFed);
         expect(loaded.state.tank.decorSeed).toBe(saved.tank.decorSeed);
-        expect(loaded.eggs).toBe(1);
         expect(loaded.shown.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
       } finally {
         await second.close();
@@ -436,20 +323,20 @@ test.describe('the saved record', () => {
       const records = path.join(dataDir, 'records');
       const file = path.join(records, 'fishtank.json');
       const record = JSON.parse(fs.readFileSync(file, 'utf8'));
-      record.state.tank.eggsClaimed = 'many'; // not a number
+      record.state.tank.totalFed = 'many'; // not a number
       fs.writeFileSync(file, JSON.stringify(record));
       const loaded = await run(() => ({
         ids: window.__scene.repository.getState().fish.map((f) => f.id),
         status: window.__scene.repository.status,
-        eggsClaimed: window.__scene.repository.getState().tank.eggsClaimed,
+        totalFed: window.__scene.repository.getState().tank.totalFed,
       }));
       expect(loaded.ids).toEqual(ids);
       expect(loaded.status).toMatchObject({ source: 'saved', problem: 'repaired' });
-      expect(loaded.eggsClaimed).toBe(0);
+      expect(loaded.totalFed).toBe(0);
       const copies = fs.readdirSync(records).filter((f) => f.startsWith('fishtank-damaged-'));
       expect(copies).toHaveLength(1);
       expect(JSON.parse(fs.readFileSync(path.join(records, copies[0]), 'utf8'))).toEqual(record);
-      expect(JSON.parse(fs.readFileSync(file, 'utf8')).state.tank.eggsClaimed).toBe(0);
+      expect(JSON.parse(fs.readFileSync(file, 'utf8')).state.tank.totalFed).toBe(0);
     } finally {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }

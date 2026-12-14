@@ -3,7 +3,7 @@
 //
 // Every action returns the result object of scenes/fishtank/game/rules.js: `{ ok: true, state, ... }` or
 // `{ ok: false, reason }`, where reason is one of enough_today,
-// unknown_fish, no_egg, tank_full.
+// unknown_fish.
 
 /**
  * @typedef {import('../rules.js').TankState} TankState
@@ -15,13 +15,11 @@
  * @property {() => ReturnType<typeof import('../rules.js').summarize>} getSummary  for the tray and the HUD
  * @property {() => boolean} tick  settles the meals by the clock; true when something changed
  * @property {(fishId: string) => object} feed
- * @property {() => object} hatchEgg
  * @property {(listener: (event: TankEvent) => void) => () => void} subscribe  fires once per change
  *
  * What changed, so a listener never has to guess or be told through side flags. A Phase 3 repository sends the
  * same events, possibly later than the call that caused them.
  * @typedef {{type: 'feed', fishId: string, pointsAfter: number}
- *         | {type: 'hatch', fishId: string}
  *         | {type: 'tick'}
  *         | {type: 'dev'}} TankEvent
  */

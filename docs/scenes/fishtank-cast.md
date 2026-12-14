@@ -64,7 +64,6 @@ Rules the owner set (2026-12-13): few weeds, dull colours, every weed fixed in t
 | --- | --- | --- |
 | B1 | Bubble chains, from two places on R1 | `visualConfig.js` `bubbles`; the places in `Reef3D.js` `setLayout` (`vents`) |
 | (food) | Flakes | `view/Food.js`, `visualConfig.js` `food`, `art/flake.svg` |
-| (eggs) | Eggs on the sand | `view/Egg.js`, `visualConfig.js` `eggs`, `art/egg.svg` |
 
 ## The released tank, until the rock is switched on
 

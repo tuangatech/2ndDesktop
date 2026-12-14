@@ -29,15 +29,14 @@ const smooth = (t) => t * t * (3 - 2 * t);
 export class Fish {
   /**
    * @param {{record: {id:string, seed:number, growthPoints:number}, species: object,
-   *          bubbles: import('./Bubbles.js').BubbleSystem, layout: object, fadeIn?: boolean}} options
+   *          bubbles: import('./Bubbles.js').BubbleSystem, layout: object}} options
    */
-  constructor({ record, species, bubbles, layout, fadeIn = false }) {
+  constructor({ record, species, bubbles, layout }) {
     this.id = record.id;
     this.species = species;
     this.seed = record.seed;
     this.personality = personalityOf(record.seed, visual.pointer.curiousShare);
     this.reaction = NO_REACTION;
-    this.fade = fadeIn ? 0 : 1;
     this.bubbles = bubbles;
     this.layout = layout;
     this.rng = makeRng(record.seed);
@@ -70,7 +69,6 @@ export class Fish {
     this.pitch = 0;
     this.body = new Body3D(species);
     this.container = this.body.container;
-    this.container.alpha = this.fade;
     this.body.setTints(this.to);
     this.body.wave(0, 1);
     this.hop = { x: this.pos.x, y: this.pos.y };
@@ -154,7 +152,7 @@ export class Fish {
     this.hopTimer = 0; // choose a new target at once, in the right depth band
   }
 
-  /** Puts the fish at a spot (a freshly hatched fish starts where its egg was), kept inside the swimming area. */
+  /** Puts the fish at a spot (the tests use it), kept inside the swimming area. */
   placeAt(x, y) {
     const placed = clampToArea({ x, y }, this.layout.swim);
     this.pos.x = placed.x;
@@ -255,10 +253,6 @@ export class Fish {
 
     // Size follows the points smoothly; the palette blends after a stage change.
     this.size += (sizeOf(this.points) - this.size) * Math.min(1, dt * cfg.sizeSmoothing);
-    if (this.fade < 1) {
-      this.fade = Math.min(1, this.fade + dt / cfg.fadeInSeconds);
-      this.container.alpha = this.fade;
-    }
     if (this.blend < 1) {
       this.blend = Math.min(1, this.blend + dt / cfg.stageBlendSeconds);
       this.body.setTints(this.currentTints());

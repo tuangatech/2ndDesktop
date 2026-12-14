@@ -241,7 +241,7 @@ async function boot() {
     app.stage.addChild(big);
   }
 
-  // Window mode: a click goes to the scene (the tank: an egg, then a fish, then a crab, then the water) and the
+  // Window mode: a click goes to the scene (the tank: a fish, then the stingray, then a crab, then the water) and the
   // pointer moves the fish. Desktop mode takes no clicks; the main process sends the pointer position.
   if (mode === 'window') {
     app.canvas.addEventListener('pointerdown', (event) => {

@@ -40,11 +40,11 @@ export function repairState(state, { config, speciesIds, now, rng }) {
   const tank = {
     ...t,
     totalFed: count(t.totalFed, 1e9, 'totalFed'),
-    eggsClaimed: count(t.eggsClaimed, 1e9, 'eggsClaimed'),
     decorSeed: isNumber(t.decorSeed) ? t.decorSeed : rng.int(1, 0x7fffffff),
     hintShown: typeof t.hintShown === 'boolean' ? t.hintShown : false,
   };
-  for (const old of ['floatingPellets', 'pelletsUpdatedAt', 'stash']) delete tank[old];
+  for (const old of ['floatingPellets', 'pelletsUpdatedAt', 'stash', 'eggsClaimed'])
+    delete tank[old];
   if (!isNumber(t.decorSeed)) fixes.push('decorSeed missing');
   if (typeof t.hintShown !== 'boolean') fixes.push('hintShown missing');
 
@@ -84,7 +84,6 @@ export function repairState(state, { config, speciesIds, now, rng }) {
       createdAt: time(f.createdAt, `fish ${i} createdAt`),
     });
   }
-  // More fish than maxFish (the cap was lowered) are all kept; the rules then only refuse new eggs.
   // A tank never has no fish (nothing removes one), so an empty list gets the first-launch fry.
   if (fish.length === 0) {
     fish.push(...rules.newTankState(now, rng, speciesIds, config).fish);
@@ -216,13 +215,6 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
         fishId: r.fish.id,
         pointsAfter: r.fish.growthPoints,
       })),
-    hatchEgg() {
-      const now = clock.now();
-      return apply(
-        rules.hatchEgg(state, rules.newFish(now, rng, speciesIds), now, config),
-        (r) => ({ type: 'hatch', fishId: r.fish.id }),
-      );
-    },
     markHintShown() {
       if (state.tank.hintShown) return;
       state = { ...state, tank: { ...state.tank, hintShown: true } };
@@ -267,10 +259,6 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
       setPoints(id, points) {
         const fish = state.fish.map((f) => (f.id === id ? { ...f, growthPoints: points } : f));
         apply(devResult({ ...state, fish }), devEvent);
-      },
-      addFed(count) {
-        const tank = { ...state.tank, totalFed: state.tank.totalFed + count };
-        apply(devResult({ ...state, tank }), devEvent);
       },
     },
   };
