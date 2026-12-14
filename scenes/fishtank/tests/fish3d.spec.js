@@ -57,9 +57,7 @@ test('the fish are drawn by their shaders, without an error', async () => {
     for (const id of species) {
       const bodies = await page.evaluate((id) => {
         const { scene, repository, fishtank } = window.__scene;
-        repository.dev.setFish(
-          [0, 1, 2].map((i) => ({ species: id, seed: 6500 + i, points: 450 })),
-        );
+        repository.dev.setFish([0, 1, 2].map((i) => ({ species: id, seed: 6500 + i })));
         for (let i = 0; i < 60; i++) fishtank.update(1 / 30);
         return [...scene.fishes.values()].map((fish) => Boolean(fish.body.mesh));
       }, id);
@@ -81,7 +79,7 @@ test('fish catch flakes dropped anywhere, in quick succession', async () => {
     await page.reload();
     await page.waitForFunction(() => window.__ready === true);
     const result = await page.evaluate((species) => {
-      const { scene, repository, clock, fishtank } = window.__scene;
+      const { scene, repository, fishtank } = window.__scene;
       const layout = scene.layout;
       const step = (times) => {
         for (let k = 0; k < times; k++) fishtank.update(1 / 30);
@@ -98,7 +96,6 @@ test('fish catch flakes dropped anywhere, in quick succession', async () => {
             Array.from({ length: 4 }, (_, i) => ({
               species: species[(tank + i) % species.length],
               seed: 6700 + tank * 10 + i + seed * 1000,
-              points: (tank * 37 + i * 90) % 450,
             })),
           );
           for (let round = 0; round < 6; round++) {
@@ -118,8 +115,6 @@ test('fish catch flakes dropped anywhere, in quick succession', async () => {
             landed += resting.size;
             left += scene.food.pellets.length;
             step(90);
-            clock.offset += 24 * 60 * 60 * 1000;
-            scene.tick();
           }
         }
       }
@@ -144,7 +139,6 @@ test('fish stay in the tank, swim up and down, and are mostly seen from the side
         Array.from({ length: 6 }, (_, i) => ({
           species: species[i % species.length],
           seed: 5100 + i,
-          points: 100 + i * 60,
         })),
       );
       const layout = scene.layout;

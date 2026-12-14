@@ -1,9 +1,8 @@
 // One fish: what it wants and where it is. How it is drawn is its body (fish3d/Body3D.js).
 import { makeRng } from '../../../shared/rng.js';
-import { sizeOf, stageOf } from '../game/rules.js';
 import { Body3D } from './fish3d/Body3D.js';
 import { createHeading, depthScale, sidewaysSpeed, stepHeading } from './fish3d/heading.js';
-import { mixColor, paletteFor } from './palette.js';
+import { paletteFor } from './palette.js';
 import { NO_REACTION, chooseReaction, personalityOf, reactionVelocity } from './pointer.js';
 import {
   chooseDepth,
@@ -17,18 +16,16 @@ import {
   limit,
   predictInterceptPoint,
   separationForce,
-  speedScale,
   wallForce,
 } from './steering.js';
 import { visual } from './visualConfig.js';
 
 const cfg = visual.fish;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const smooth = (t) => t * t * (3 - 2 * t);
 
 export class Fish {
   /**
-   * @param {{record: {id:string, seed:number, growthPoints:number}, species: object,
+   * @param {{record: {id:string, seed:number}, species: object,
    *          bubbles: import('./Bubbles.js').BubbleSystem, layout: object}} options
    */
   constructor({ record, species, bubbles, layout }) {
@@ -40,26 +37,17 @@ export class Fish {
     this.bubbles = bubbles;
     this.layout = layout;
     this.rng = makeRng(record.seed);
-    this.points = record.growthPoints;
-    this.stage = stageOf(record.growthPoints);
-    this.size = sizeOf(record.growthPoints);
-    this.drowsy = false;
     this.time = 0;
     this.phase = this.rng.range(0, Math.PI * 2);
     this.foodQueue = [];
     this.wiggleTimer = 0;
     this.pulse = 0;
 
-    // Colors: the displayed tints blend from `from` to `to` after a stage change.
-    this.to = paletteFor(species, this.stage, this.seed);
-    this.from = this.to;
-    this.blend = 1;
-
     // Movement state.
     const swim = layout.swim;
     this.pos = {
       x: swim.x + swim.width * this.rng.range(0.2, 0.8),
-      y: depthToY(chooseDepth(this.rng, species.depthRange, false), swim),
+      y: depthToY(chooseDepth(this.rng, species.depthRange), swim),
     };
     this.vel = { x: 0, y: 0 };
     this.faceSign = this.rng.next() < 0.5 ? -1 : 1;
@@ -69,7 +57,7 @@ export class Fish {
     this.pitch = 0;
     this.body = new Body3D(species);
     this.container = this.body.container;
-    this.body.setTints(this.to);
+    this.body.setTints(paletteFor(species, this.seed));
     this.body.wave(0, 1);
     this.hop = { x: this.pos.x, y: this.pos.y };
     this.hopTimer = 0;
@@ -102,56 +90,6 @@ export class Fish {
     return this.species.adultLengthPx * this.layout.unit;
   }
 
-  /** The tints on screen now: the old palette blending into the new one. */
-  currentTints() {
-    const t = smooth(this.blend);
-    const tints = {
-      body: mixColor(this.from.body, this.to.body, t),
-      fin: mixColor(this.from.fin, this.to.fin, t),
-    };
-    if (this.to.accent !== undefined) tints.accent = mixColor(this.from.accent, this.to.accent, t);
-    return tints;
-  }
-
-  /** Points changed. A stage change blends the palette over 2 seconds and plays the bubbles when `animate`. */
-  setPoints(points, animate = true) {
-    this.points = points;
-    const stage = stageOf(points);
-    if (stage === this.stage) return;
-    this.from = this.currentTints();
-    this.stage = stage;
-    this.to = paletteFor(this.species, stage, this.seed);
-    if (animate) {
-      this.blend = 0;
-      this.playStageEffect();
-    } else {
-      this.blend = 1;
-      this.from = this.to;
-      this.body.setTints(this.to);
-    }
-  }
-
-  /** Bubbles and a small swell when the fish reaches a new stage. */
-  playStageEffect() {
-    const u = this.layout.unit;
-    const len = this.adultLengthPx * this.size;
-    for (let i = 0; i < 8; i++) {
-      this.bubbles.emit(
-        this.pos.x + this.rng.range(-0.5, 0.5) * len,
-        this.pos.y + this.rng.range(-0.3, 0.3) * len,
-        u * this.rng.range(2.5, 5.5),
-      );
-    }
-    this.pulse = 1;
-    this.wiggleTimer = cfg.wiggleSeconds;
-  }
-
-  setDrowsy(drowsy) {
-    if (this.drowsy === drowsy) return;
-    this.drowsy = drowsy;
-    this.hopTimer = 0; // choose a new target at once, in the right depth band
-  }
-
   /** Puts the fish at a spot (the tests use it), kept inside the swimming area. */
   placeAt(x, y) {
     const placed = clampToArea({ x, y }, this.layout.swim);
@@ -169,7 +107,7 @@ export class Fish {
 
   /** The length on screen: a fish farther back looks a little smaller. */
   get lengthPx() {
-    return this.adultLengthPx * this.size * depthScale(this.heading.z);
+    return this.adultLengthPx * depthScale(this.heading.z);
   }
 
   /** Its place from the back of the tank (0) in the order of drawing. */
@@ -251,15 +189,7 @@ export class Fish {
     const swim = layout.swim;
     this.time += dt;
 
-    // Size follows the points smoothly; the palette blends after a stage change.
-    this.size += (sizeOf(this.points) - this.size) * Math.min(1, dt * cfg.sizeSmoothing);
-    if (this.blend < 1) {
-      this.blend = Math.min(1, this.blend + dt / cfg.stageBlendSeconds);
-      this.body.setTints(this.currentTints());
-    }
-
-    const baseSpeed =
-      this.species.baseSpeed * u * speedScale(this.size) * (this.drowsy ? cfg.drowsySpeed : 1);
+    const baseSpeed = this.species.baseSpeed * u * cfg.speedScale;
     const s = this.scratch;
     let desired = null;
     let maxSpeed = baseSpeed;
@@ -280,7 +210,7 @@ export class Fish {
       const mouth = this.mouthOffset(s.mouth);
       mouth.x += this.pos.x;
       mouth.y += this.pos.y;
-      const reach = (cfg.eatRadius + 4 * this.size) * u;
+      const reach = cfg.eatRadius * u;
       const distance = hypot(food.x - mouth.x, food.y - mouth.y);
       if (distance <= reach) {
         // A copy: the bubbles of the meal keep this point after the scratch object is reused.
@@ -336,7 +266,7 @@ export class Fish {
         const apart = separationForce(
           this.pos,
           this.othersPos(env.others),
-          cfg.separationRadius * u * (0.6 + this.size * 0.6),
+          cfg.separationRadius * u,
           s.apart,
         );
         desired.x += apart.x * cfg.chaseSeparation * baseSpeed * nearFood;
@@ -371,7 +301,7 @@ export class Fish {
         if (this.hopTimer <= 0 || toHop < 10 * u) {
           this.hopTimer = this.rng.range(...cfg.hopSeconds);
           this.hop.x = chooseHopX(this.rng, swim, this.pos.x);
-          this.hop.y = chooseHopY(this.rng, swim, this.species.depthRange, this.drowsy, this.pos.y);
+          this.hop.y = chooseHopY(this.rng, swim, this.species.depthRange, this.pos.y);
         }
         const dx = this.hop.x - this.pos.x;
         const dy = this.hop.y - this.pos.y;
@@ -385,7 +315,7 @@ export class Fish {
       const apart = separationForce(
         this.pos,
         this.othersPos(env.others),
-        cfg.separationRadius * u * (0.6 + this.size * 0.6),
+        cfg.separationRadius * u,
         s.apart,
       );
       desired.x += (walls.x * 1.6 + apart.x * 1.2) * baseSpeed;
@@ -401,15 +331,7 @@ export class Fish {
     // It faces the way it wants to go (a chase has already chosen), turns there in an arc and swims where its nose
     // points. Up and down it moves with its fins as well, so a flake below is not missed.
     if (!food && Math.abs(desired.x) > baseSpeed * cfg.turnAt) this.faceSign = Math.sign(desired.x);
-    stepHeading(
-      this.heading,
-      dt,
-      this.faceSign,
-      Boolean(food),
-      length(desired),
-      u,
-      this.drowsy ? cfg.drowsySpeed : 1,
-    );
+    stepHeading(this.heading, dt, this.faceSign, Boolean(food), length(desired), u);
     const wantedX = sidewaysSpeed(this.heading, desired.x, this.faceSign);
 
     // It loses time in its turns, so while it chases its speed follows its wish more quickly.
@@ -435,7 +357,7 @@ export class Fish {
     const pitchTarget = clamp(this.faceSign * angle, -limitAngle, limitAngle);
     this.pitch += (pitchTarget - this.pitch) * Math.min(1, dt * cfg.pitchSmoothing);
 
-    // The wave: faster when the fish swims faster, bigger after a meal.
+    // The wave: faster when the fish swims faster, bigger after eating.
     const wave = this.species.wave;
     const speedRatio = Math.min(1.6, length(this.vel) / Math.max(1e-3, baseSpeed));
     this.wiggleTimer = Math.max(0, this.wiggleTimer - dt);

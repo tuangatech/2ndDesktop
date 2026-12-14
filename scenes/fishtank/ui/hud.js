@@ -22,7 +22,7 @@ export function createHud({ scene, repository, root }) {
   const $ = (id) => root.querySelector(`#${id}`);
   const toastEl = $('toast');
 
-  // The first-launch hint stays until the first successful feed; fishtank.js then marks it shown.
+  // The first-launch hint stays until the first flake is dropped.
   const hintEl = $('hint');
   const refreshHint = () => hintEl.classList.toggle('show', !repository.getState().tank.hintShown);
   repository.subscribe(refreshHint);

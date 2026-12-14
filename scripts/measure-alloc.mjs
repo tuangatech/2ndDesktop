@@ -39,11 +39,10 @@ try {
   const run = (feeding) =>
     page.evaluate(
       ({ frames, feeding }) => {
-        const { fishtank, scene, app, repository } = window.__scene;
+        const { fishtank, scene, app } = window.__scene;
         app.ticker.stop();
         for (let i = 0; i < frames; i++) {
           if (feeding && i % 60 === 0) {
-            repository.dev.addStash(1);
             const x = scene.layout.width * (0.3 + (i % 7) * 0.06);
             scene.dropAt(x, scene.layout.dropBand.y + 2, { quiet: true });
           }

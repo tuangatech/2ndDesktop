@@ -68,16 +68,6 @@ describe('the heading of a 3D fish', () => {
     }
   });
 
-  it('turns more slowly when the fish is drowsy', () => {
-    const lively = createHeading(3, 1);
-    const drowsy = createHeading(3, 1);
-    for (let i = 0; i < 20; i++) {
-      stepHeading(lively, DT, -1, false, 30, 1);
-      stepHeading(drowsy, DT, -1, false, 30, 1, 0.55);
-    }
-    expect(Math.cos(drowsy.yaw)).toBeGreaterThan(Math.cos(lively.yaw));
-  });
-
   it('swims where its nose points, and uses its fins for a small wish the other way', () => {
     const h = createHeading(5, 1);
     h.yaw = 0;

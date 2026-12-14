@@ -1,5 +1,6 @@
 // Dropped food: a pellet appears where the player clicked, sinks slowly and sways. It is
-// given to the nearest fish, which always eats it, even when it has reached the sand.
+// given to the nearest fish, which always eats it, even when it has reached the sand. It is only a picture: no number
+// of the tank changes (DEC-125).
 import { Container, Sprite } from 'pixi.js';
 import { ART_SCALE } from './textures.js';
 import { visual } from './visualConfig.js';
@@ -19,8 +20,6 @@ export class DroppedPellet {
     /** @type {'sinking'|'resting'|'eaten'} */
     this.state = 'sinking';
     this.owner = null;
-    /** The owner's growth points after this meal; shown when the pellet is eaten. */
-    this.pointsAfter = 0;
     /** Velocity for the fish's prediction (the sway is small and ignored). */
     this.velocity = { x: 0, y: 0 };
   }
@@ -80,16 +79,26 @@ export class FoodSystem {
     return nearest;
   }
 
+  /** The pellets that are not eaten yet. */
+  get inWater() {
+    let count = 0;
+    for (const pellet of this.pellets) if (pellet.state !== 'eaten') count++;
+    return count;
+  }
+
+  /** The pellets of a fish that is gone are taken out of the water (they would stay for good otherwise). */
+  discard(fish) {
+    for (const pellet of this.pellets) if (pellet.owner === fish) this.consume(pellet);
+  }
+
   /**
-   * Drops a pellet at (x, y) for `fish`, which will eat it. The meal is already counted in the
-   * repository; `pointsAfter` is the fish's growth points after this meal, shown when it is eaten.
-   * Returns the pellet, or null when nothing happens (a click on the sand).
+   * Drops a pellet at (x, y) for `fish`, which will eat it. Returns the pellet, or null when nothing happens
+   * (a click on the sand).
    */
-  drop(x, y, fish, pointsAfter) {
+  drop(x, y, fish) {
     const layout = this.layout;
     if (!layout || !fish || y >= layout.sandTop) return null;
     const pellet = new DroppedPellet(this.texture, x, Math.max(0, y), Math.random() * Math.PI * 2);
-    pellet.pointsAfter = pointsAfter;
     pellet.velocity.y = this.sinkSpeed;
     const scale = (config.pelletDiameter * layout.unit) / (this.texture.width / ART_SCALE);
     pellet.sprite.scale.set(scale);

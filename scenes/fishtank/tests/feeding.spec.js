@@ -1,57 +1,49 @@
 import { expect, test } from '@playwright/test';
-import { HOUR, launch } from '../../../tests/e2e/helpers.js';
+import { launch } from '../../../tests/e2e/helpers.js';
 
 test('three pellets dropped quickly are all eaten before they reach the sand, round after round', async () => {
   const { page, close } = await launch();
   try {
     // Simulated time and fixed drop places and fish, so every run and every system sees the same thing.
-    const result = await page.evaluate(
-      ({ HOUR }) => {
-        const { scene, repository, clock, fishtank } = window.__scene;
-        // Four grown fish of mixed species, so each round of three pellets finds fish that may eat (a fish takes two a day).
-        const species = Object.keys(scene.art.species);
-        repository.dev.setFish(
-          Array.from({ length: 4 }, (_, i) => ({
-            species: species[i % species.length],
-            seed: 6100 + i,
-            points: 150 + i,
-          })),
-        );
-        const layout = scene.layout;
-        let landed = false;
-        const step = (seconds) => {
-          for (let t = 0; t < seconds; t += 1 / 30) {
-            fishtank.update(1 / 30);
-            if (scene.food.pellets.some((p) => p.state === 'resting')) landed = true;
-          }
-        };
-        // Three pellets in the middle part of the tank, about 0.35 seconds apart, at spread-out places.
-        const places = [
-          [0.25, 0.5, 0.7],
-          [0.6, 0.3, 0.45],
-          [0.8, 0.2, 0.5],
-          [0.35, 0.65, 0.2],
-          [0.5, 0.75, 0.3],
-        ];
-        const rounds = [];
-        for (const round of places) {
-          const dropped = [];
-          for (const fx of round) {
-            dropped.push(scene.dropAt(layout.width * fx, layout.dropBand.y + 2).ok);
-            step(0.35);
-          }
-          for (let waited = 0; scene.food.pellets.length > 0 && waited < 20; waited += 0.5)
-            step(0.5);
-          rounds.push({ dropped, remaining: scene.food.pellets.length });
-          step(1.5);
-          // A day later the meals have aged out.
-          clock.offset += 24 * HOUR;
-          scene.tick();
+    const result = await page.evaluate(() => {
+      const { scene, repository, fishtank } = window.__scene;
+      // Four fish of mixed species.
+      const species = Object.keys(scene.art.species);
+      repository.dev.setFish(
+        Array.from({ length: 4 }, (_, i) => ({
+          species: species[i % species.length],
+          seed: 6100 + i,
+        })),
+      );
+      const layout = scene.layout;
+      let landed = false;
+      const step = (seconds) => {
+        for (let t = 0; t < seconds; t += 1 / 30) {
+          fishtank.update(1 / 30);
+          if (scene.food.pellets.some((p) => p.state === 'resting')) landed = true;
         }
-        return { rounds, landed };
-      },
-      { HOUR },
-    );
+      };
+      // Three pellets in the middle part of the tank, about 0.35 seconds apart, at spread-out places.
+      const places = [
+        [0.25, 0.5, 0.7],
+        [0.6, 0.3, 0.45],
+        [0.8, 0.2, 0.5],
+        [0.35, 0.65, 0.2],
+        [0.5, 0.75, 0.3],
+      ];
+      const rounds = [];
+      for (const round of places) {
+        const dropped = [];
+        for (const fx of round) {
+          dropped.push(scene.dropAt(layout.width * fx, layout.dropBand.y + 2).ok);
+          step(0.35);
+        }
+        for (let waited = 0; scene.food.pellets.length > 0 && waited < 20; waited += 0.5) step(0.5);
+        rounds.push({ dropped, remaining: scene.food.pellets.length });
+        step(1.5);
+      }
+      return { rounds, landed };
+    });
     for (const round of result.rounds) {
       expect(round.dropped).toEqual([true, true, true]);
       expect(round.remaining).toBe(0);
@@ -67,14 +59,13 @@ test('fish never leave the tank and swim up and down over a minute of simulated 
   try {
     const result = await page.evaluate(() => {
       const { scene, repository } = window.__scene;
-      // Six fish of mixed species and stages instead of the start fish.
+      // Six fish of mixed species instead of the start fish.
       const ids = Object.keys(scene.art.species);
       // Fixed seeds, so every run and every system sees the same fish.
       repository.dev.setFish(
         Array.from({ length: 6 }, (_, i) => ({
           species: ids[i % ids.length],
           seed: 5100 + i,
-          points: 100 + i * 60,
         })),
       );
       const layout = scene.layout;
@@ -147,37 +138,7 @@ test('fish never leave the tank and swim up and down over a minute of simulated 
   }
 });
 
-test('a fish never shrinks back when it eats its pellets in another order than they were dropped', async () => {
-  const { page, close } = await launch();
-  try {
-    const result = await page.evaluate(() => {
-      const { scene, repository, fishtank } = window.__scene;
-      const species = Object.keys(scene.art.species)[0];
-      // One fry 40 points short of a juvenile: two pellets make it one.
-      repository.dev.setFish([{ species, seed: 6200, points: 60 }]);
-      const layout = scene.layout;
-      const fish = [...scene.fishes.values()][0];
-      // First high in the water, then low, near the sand: the low one is eaten first.
-      const high = scene.dropAt(layout.width * 0.5, layout.dropBand.y + 2);
-      const low = scene.dropAt(layout.width * 0.5, layout.sandTop - 6 * layout.unit);
-      const seen = [];
-      for (let t = 0; t < 20 && scene.food.pellets.length > 0; t += 1 / 30) {
-        fishtank.update(1 / 30);
-        if (seen.at(-1) !== fish.points) seen.push(fish.points);
-      }
-      return { ok: [high.ok, low.ok], seen, stage: fish.stage, left: scene.food.pellets.length };
-    });
-    expect(result.ok).toEqual([true, true]);
-    expect(result.left).toBe(0);
-    expect(result.seen).toEqual([...result.seen].sort((a, b) => a - b));
-    expect(result.seen.at(-1)).toBe(100);
-    expect(result.stage).toBe('juvenile');
-  } finally {
-    await close();
-  }
-});
-
-test('the tray feeds the hungriest fish first, so a fish that swims deep is not left out', async () => {
+test('the flakes of Feed fish are shared: a fish with a flake queued counts as farther away', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(() => {
@@ -190,18 +151,22 @@ test('the tray feeds the hungriest fish first, so a fish that swims deep is not 
         })),
       );
       const fish = [...scene.fishes.values()];
-      // "Waited longest" is a comparison of milliseconds (a meal and a new fish in the same millisecond tie, and the first fish
-      // of the list wins the tie): wait for the next millisecond, so the first meal is later than the making of the three fish.
-      const made = window.__scene.host.clock.now();
-      for (let i = 0; i < 1e7 && window.__scene.host.clock.now() === made; i++);
-      // One fish right under the surface, the others deep down: a random drop would mostly feed the first.
-      fish[0].placeAt(scene.layout.width / 2, scene.layout.swim.y);
-      fish[1].placeAt(scene.layout.width * 0.2, scene.layout.sandTop);
-      fish[2].placeAt(scene.layout.width * 0.8, scene.layout.sandTop);
-      const fed = [1, 2, 3].map(() => scene.feedOne({ animate: false }).fish.id);
-      return { fed: [...fed].sort(), ids: fish.map((f) => f.id).sort() };
+      // One fish under each third of the drop band.
+      const band = scene.layout.dropBand;
+      fish.forEach((f, i) =>
+        f.placeAt(band.x + (band.width * (2 * i + 1)) / 6, scene.layout.height * 0.4),
+      );
+      scene.feedFish();
+      const near = fish.map((f) => f.foodQueue.length);
+      // All three in one spot, far to the left: the three flakes still go to three fish, not to one.
+      for (let t = 0; t < 30 && scene.food.pellets.length > 0; t += 1 / 30)
+        window.__scene.fishtank.update(1 / 30);
+      for (const f of fish) f.placeAt(scene.layout.swim.x, scene.layout.height * 0.4);
+      scene.feedFish();
+      return { near, heap: fish.map((f) => f.foodQueue.length) };
     });
-    expect(result.fed).toEqual(result.ids);
+    expect(result.near).toEqual([1, 1, 1]);
+    expect(result.heap).toEqual([1, 1, 1]);
   } finally {
     await close();
   }
@@ -211,7 +176,7 @@ test('fish chasing food keep a little apart', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(() => {
-      const { scene, repository, fishtank, clock } = window.__scene;
+      const { scene, repository, fishtank } = window.__scene;
       const species = Object.keys(scene.art.species);
       const layout = scene.layout;
       // The pellet sway uses Math.random: a seeded stand-in makes every run the same.
@@ -226,13 +191,12 @@ test('fish chasing food keep a little apart', async () => {
           Array.from({ length: 8 }, (_, i) => ({
             species: species[i % species.length],
             seed: 6400 + seed * 10 + i,
-            points: 150 + i * 30,
           })),
         );
         const fish = [...scene.fishes.values()];
         for (let round = 0; round < 3; round++) {
-          // Eight pellets close together in the middle, so the whole crowd swims to the same place.
-          for (let i = 0; i < 8; i++) {
+          // Five pellets (all the water holds) close together in the middle, so the crowd swims to the same place.
+          for (let i = 0; i < 5; i++) {
             scene.dropAt(layout.width * (0.45 + (i % 3) * 0.05), layout.dropBand.y + 2);
           }
           for (let t = 0; t < 15 && scene.food.pellets.length > 0; t += 1 / 30) {
@@ -243,15 +207,12 @@ test('fish chasing food keep a little apart', async () => {
                 chasing++;
                 const d = Math.hypot(fish[a].pos.x - fish[b].pos.x, fish[a].pos.y - fish[b].pos.y);
                 // The bodies overlap: closer than half their mean length.
-                const reach =
-                  (fish[a].adultLengthPx * fish[a].size + fish[b].adultLengthPx * fish[b].size) / 4;
+                const reach = (fish[a].adultLengthPx + fish[b].adultLengthPx) / 4;
                 if (d < reach) close++;
               }
             }
           }
           left += scene.food.pellets.length;
-          clock.offset += 24 * 60 * 60 * 1000; // the meals have aged out
-          scene.tick();
         }
       }
       Math.random = random;

@@ -171,7 +171,6 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
         Array.from({ length: 4 }, (_, i) => ({
           species: species[i % species.length],
           seed: 7300 + i,
-          points: 150 + i,
         })),
       );
       for (let t = 0; t < 1; t += 1 / 30) fishtank.update(1 / 30);

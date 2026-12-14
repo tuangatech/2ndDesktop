@@ -27,12 +27,9 @@ describe('species data', () => {
         expect(data.baseSpeed).toBeGreaterThan(10);
       });
 
-      it('has a palette for every stage', () => {
-        for (const stage of ['fry', 'juvenile', 'adult']) {
-          const colors = paletteFor(data, stage, 1);
-          const keys = data.palettes.adult.accent ? ['accent', 'body', 'fin'] : ['body', 'fin'];
-          expect(Object.keys(colors).sort()).toEqual(keys);
-        }
+      it('has a palette', () => {
+        const keys = data.palette.accent ? ['accent', 'body', 'fin'] : ['body', 'fin'];
+        expect(Object.keys(paletteFor(data, 1)).sort()).toEqual(keys);
       });
     });
   }
@@ -43,14 +40,12 @@ describe('species data', () => {
     expect(species.angelfish.depthRange[0]).toBeGreaterThan(species.bluetang.depthRange[0]);
   });
 
-  it('the full-colour species keep their hues: no hue shift, an adult is not tinted', () => {
+  it('the full-colour species keep their hues: no hue shift, it is not tinted', () => {
     for (const id of ['clownfish', 'bluetang']) {
       expect(species[id].fixedColors).toBe(true);
-      expect(paletteFor(species[id], 'adult', 1)).toEqual(paletteFor(species[id], 'adult', 999));
-      expect(paletteFor(species[id], 'adult', 1).body).toBe(0xffffff);
+      expect(paletteFor(species[id], 1)).toEqual(paletteFor(species[id], 999));
+      expect(paletteFor(species[id], 1).body).toBe(0xffffff);
     }
-    expect(paletteFor(species.angelfish, 'adult', 1)).not.toEqual(
-      paletteFor(species.angelfish, 'adult', 999),
-    );
+    expect(paletteFor(species.angelfish, 1)).not.toEqual(paletteFor(species.angelfish, 999));
   });
 });

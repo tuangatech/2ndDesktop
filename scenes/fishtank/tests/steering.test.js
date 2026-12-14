@@ -11,7 +11,6 @@ import {
   limit,
   predictInterceptPoint,
   separationForce,
-  speedScale,
   wallForce,
 } from '../view/steering.js';
 
@@ -89,9 +88,6 @@ describe('targets stay inside the area', () => {
       const depth = chooseDepth(rng, [0.12, 0.82], false);
       expect(depth).toBeGreaterThanOrEqual(0.12);
       expect(depth).toBeLessThan(0.82);
-      const drowsy = chooseDepth(rng, [0.12, 0.82], true);
-      expect(drowsy).toBeGreaterThanOrEqual(0.67);
-      expect(drowsy).toBeLessThan(0.92);
     }
     expect(depthToY(0, area)).toBe(20);
     expect(depthToY(1, area)).toBe(220);
@@ -115,22 +111,9 @@ describe('chooseHopY', () => {
     expect(up).toBeGreaterThan(100);
     expect(down).toBeGreaterThan(100);
   });
-
-  it('keeps drowsy fish in the lower third', () => {
-    const rng = makeRng(12);
-    for (let i = 0; i < 200; i++) {
-      const y = chooseHopY(rng, area, [0.12, 0.82], true, area.y + 20);
-      expect(y).toBeGreaterThanOrEqual(area.y + 0.67 * area.height);
-    }
-  });
 });
 
 describe('small helpers', () => {
-  it('larger fish are slower', () => {
-    expect(speedScale(0.5)).toBe(1);
-    expect(speedScale(1)).toBeCloseTo(0.667, 3);
-  });
-
   it('limit cuts a vector to a length', () => {
     const v = limit({ x: 30, y: 40 }, 10);
     expect(Math.hypot(v.x, v.y)).toBeCloseTo(10, 9);

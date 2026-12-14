@@ -30,11 +30,11 @@ Calm, soft and a little dreamy: a quiet aquarium, not a cartoon. Round shapes, g
 | Coral cool | `#f6bfd0` | `#e293b0` | `#b96d8f` | Corals, fans |
 | Fish neutral | `#ffffff` | `#e6ebf2` | `#c4cdd9` | Tintable fish parts (see below) |
 
-Species palettes (fry, juvenile and adult) are chosen in `species.json` from these families plus small accents (a warm orange `#ffb35c`, a soft yellow `#f6df7a`, a cool blue `#6aa8f0`), each of 2 to 3 colors. Fish colors are the one place where the palette may be a little more saturated than the scenery, so the fish are the first thing the eye finds.
+Species palettes are chosen in `species.json` from these families plus small accents (a warm orange `#ffb35c`, a soft yellow `#f6df7a`, a cool blue `#6aa8f0`), each of 2 to 3 colors. Fish colors are the one place where the palette may be a little more saturated than the scenery, so the fish are the first thing the eye finds.
 
 ## Fish
 
-- **Fish and the stingray (2026-12-13, DEC-121).** They are drawn by code in `scenes/fishtank/view/fish3d/` (a mesh and a shader), not from SVG: pattern, scales, fin rays and eyes are made per pixel, and the light changes as the fish turns. They may be brighter and more detailed than the scenery; the rules above about gradients and three tones are for the SVG art. A species is a profile (`profiles.js`, curves seen from the side and from above) and a skin (`skins.js`); the colours of a stage come from `species.json` as a tint. An adult is about 37 to 38 px long in the default window.
+- **Fish and the stingray (2026-12-13, DEC-121).** They are drawn by code in `scenes/fishtank/view/fish3d/` (a mesh and a shader), not from SVG: pattern, scales, fin rays and eyes are made per pixel, and the light changes as the fish turns. They may be brighter and more detailed than the scenery; the rules above about gradients and three tones are for the SVG art. A species is a profile (`profiles.js`, curves seen from the side and from above) and a skin (`skins.js`); the colours of a species come from `species.json` as a tint. A fish is about 37 to 38 px long in the default window.
 - **Readable in grayscale:** the three species have different silhouettes (the clownfish stout with rounded fins, the blue tang an oval with a long back fin, the angelfish tall with long streamers).
 
 - **Crab (2026-12-13, DEC-122).** No art file: a shape with depth built by `scenes/fishtank/view/fish3d/crabShape.js` (a shell, eight two-part legs, two claws held low, stalked eyes) and coloured by `crabShader.js` (a mottled red-orange shell with pale granules, banded legs, pale claw tips). About 42 units wide with its legs.

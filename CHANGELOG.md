@@ -6,10 +6,12 @@ What changed in each version, for the people who download it. The text under a v
 
 **Fish Tank**
 
-- The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other. Your tank, its fish and their growth are as they were.
+- The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other. Your tank and its fish are kept.
 - A small blue-spotted stingray rests on the sand and swims up into the water and down again. Click it and it takes off.
 - Light from the surface: a slow net of light on the sand and faint rays in the water.
-- A new tank starts with six fry, two of each kind, so there is always a clownfish.
+- A new tank starts with six fish, two of each kind, so there is always a clownfish.
+- No more growing or hunger: every fish is full size and full colour from the start, young ones in your tank included. There is no daily limit and no drowsy fish; feeding is just for fun.
+- "Feed fish" drops up to five flakes, and the closest fish come to eat them. "Feed everyone" is gone.
 - No more eggs: the fish you have are your fish, and the tray no longer offers "Hatch egg". A tank that already hatched fish keeps them all.
 - The crab is new too: solid, with eyes on stalks, claws and eight jointed legs that step as it walks.
 
@@ -22,7 +24,7 @@ The first public preview, for Windows 10 and 11 (x64) and Apple-silicon Macs (ma
 **Scenes**
 
 - **Farm house** (0.1.0): a stone farm house seen through the day, the season and the weather. Horses, cows and sheep graze and go into the barn at dusk, birds and an owl come by, the garden follows the year, and "Scatter hay" brings the nearest animals over.
-- **Fish Tank** (0.1.0): a small reef with clownfish, blue tang, angelfish and a crab or two on the sand. Feed the fish with a few flakes (they eat twice a day), watch them grow, and hatch their eggs. You can turn the bubbles down and stop the fish following your pointer.
+- **Fish Tank** (0.1.0): a small reef with clownfish, blue tang, angelfish and a crab or two on the sand. Drop a few flakes and the closest fish come to eat. You can turn the bubbles down and stop the fish following your pointer.
 
 **Time and weather**
 

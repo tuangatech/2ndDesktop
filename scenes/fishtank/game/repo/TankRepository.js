@@ -1,27 +1,19 @@
 // The repository interface. The game code never touches files or the network directly: it
 // calls these methods. Phase 1 has `LocalTankRepository`; Phase 3 adds a remote one with the same methods.
-//
-// Every action returns the result object of scenes/fishtank/game/rules.js: `{ ok: true, state, ... }` or
-// `{ ok: false, reason }`, where reason is one of enough_today,
-// unknown_fish.
 
 /**
  * @typedef {import('../rules.js').TankState} TankState
- * @typedef {import('../rules.js').Fish} Fish
  *
  * @typedef {object} TankRepository
- * @property {() => Promise<void>} load  reads the record, catches up with the clock, or starts a new tank
+ * @property {() => Promise<void>} load  reads the record, or starts a new tank
  * @property {() => TankState} getState
- * @property {() => ReturnType<typeof import('../rules.js').summarize>} getSummary  for the tray and the HUD
- * @property {() => boolean} tick  settles the meals by the clock; true when something changed
- * @property {(fishId: string) => object} feed
+ * @property {() => ReturnType<typeof import('../rules.js').summarize>} getSummary  for the tray and the diagnostics
+ * @property {() => void} markHintShown  the player has dropped a first flake
  * @property {(listener: (event: TankEvent) => void) => () => void} subscribe  fires once per change
  *
  * What changed, so a listener never has to guess or be told through side flags. A Phase 3 repository sends the
  * same events, possibly later than the call that caused them.
- * @typedef {{type: 'feed', fishId: string, pointsAfter: number}
- *         | {type: 'tick'}
- *         | {type: 'dev'}} TankEvent
+ * @typedef {{type: 'hint'} | {type: 'dev'}} TankEvent
  */
 
 export {};

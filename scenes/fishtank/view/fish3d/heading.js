@@ -46,9 +46,8 @@ export function createHeading(seed, faceSign) {
  * @param {boolean} chasing  it has a flake to catch
  * @param {number} speed  how fast it swims, in pixels per second
  * @param {number} unit
- * @param {number} [vigour]  below 1 for a drowsy fish: it turns more slowly
  */
-export function stepHeading(h, dt, faceSign, chasing, speed, unit, vigour = 1) {
+export function stepHeading(h, dt, faceSign, chasing, speed, unit) {
   h.goalTimer -= dt;
   if (h.goalTimer <= 0) {
     h.goalZ = h.rng.range(-0.8, 0.8);
@@ -70,7 +69,7 @@ export function stepHeading(h, dt, faceSign, chasing, speed, unit, vigour = 1) {
     turn = wrap(side + clamp((h.goalZ - h.z) * 0.8, -MAX_LEAN, MAX_LEAN) * faceSign - h.yaw);
   }
   const how = chasing ? TURN.chase : TURN.calm;
-  const max = how.max * vigour;
+  const max = how.max;
   h.yawRate += (clamp(turn * how.gain, -max, max) - h.yawRate) * ease(how.ease, dt);
   h.yaw = wrap(h.yaw + h.yawRate * dt);
   h.z = clamp(h.z + (Math.sin(h.yaw) * speed * dt) / (DEPTH_UNITS * unit), -1, 1);
