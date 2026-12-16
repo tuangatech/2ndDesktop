@@ -115,6 +115,7 @@ export function createBuilder() {
   const ja = [];
   const jb = [];
   const wb = [];
+  const leg = [];
   const index = [];
   return {
     /**
@@ -128,10 +129,19 @@ export function createBuilder() {
      *   the first joint, the second and the weight of the second
      * @param {(t: number, p: number[]) => number} [options.part]  the part of a vertex (`t` and its place)
      * @param {(t: number, p: number[]) => number} [options.shade]
+     * @param {[number, number]} [options.leg]  for the tube of a leg: where its middle is (x and z), so that the shader can tell
+     *   which leg is nearer to the viewer whichever way the animal turns; the other tubes leave it out
      */
     tube(
       rings,
-      { segments, up = [0, 1, 0], skin, part: partAt = () => 0, shade: shadeAt = () => 1 },
+      {
+        segments,
+        up = [0, 1, 0],
+        skin,
+        part: partAt = () => 0,
+        shade: shadeAt = () => 1,
+        leg: legAt = null,
+      },
     ) {
       const first = position.length / 3;
       const n = rings.length;
@@ -179,6 +189,7 @@ export function createBuilder() {
           normal.push(...normals[i][j]);
           part.push(partAt(t, p));
           shade.push(shadeAt(t, p));
+          leg.push(legAt ? legAt[0] : 0, legAt ? legAt[1] : 0, legAt ? 1 : 0);
           ja.push(a);
           jb.push(b);
           wb.push(w);
@@ -206,6 +217,7 @@ export function createBuilder() {
         ja: new Float32Array(ja),
         jb: new Float32Array(jb),
         wb: new Float32Array(wb),
+        leg: new Float32Array(leg),
         index: new Uint16Array(index),
       };
     },

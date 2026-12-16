@@ -94,8 +94,7 @@ export function buildSheep(rig) {
     side: SIDE,
     hoofTop: 0,
     shadeTop: 0.8,
-    farShade: 0.72,
-    parts: { near: PART.hair, far: PART.hair, hoof: PART.hair },
+    parts: { leg: PART.hair, hoof: PART.hair },
     controls: ({ hind, knee, sole, column }) => [
       column(rig.hipRest + 6, hind ? 4.6 : 4.2),
       column(rig.hipRest - 2, 3.4),

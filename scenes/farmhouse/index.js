@@ -303,7 +303,8 @@ export default async function create(host) {
       const x = a.x * DESIGN.width;
       const y = fieldY(a.depth);
       box.position.set(x, y);
-      box.scale.set(a.scale * (a.facing === 'right' ? 1 : -1), a.scale);
+      // A flat animal is mirrored to face left; a 3D one turns itself, to the way it walks (`a.heading`).
+      box.scale.set(a.scale * (view.rotates || a.facing === 'right' ? 1 : -1), a.scale);
       layers.animals.setChildIndex(box, UNDER_ANIMALS + i); // far ones first
       box.alpha = a.alpha; // 0 in the barn: faded in its door
       box.visible = a.alpha > 0.01;

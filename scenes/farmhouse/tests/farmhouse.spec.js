@@ -539,8 +539,11 @@ test.describe('the farm house scene', () => {
       expect(info.meshes).toBe(7); // all seven animals
       expect(info.finite).toBe(true);
       expect(info.vertices).toBeGreaterThan(1000);
-      // Standing or walking, a horse has turned right round (0) or is part way through a turn (towards the viewer).
-      for (const yaw of info.yaws) expect(yaw).toBeGreaterThanOrEqual(-Math.PI / 2 - 1e-6);
+      // Each animal faces the way it walks on the ground: any angle, always a finite one in (-pi, pi].
+      for (const yaw of info.yaws) {
+        expect(Number.isFinite(yaw)).toBe(true);
+        expect(Math.abs(yaw)).toBeLessThanOrEqual(Math.PI + 1e-6);
+      }
       expect(info.herd).toBe(7);
       expect(info.shown).toBe(7);
       expect(errors).toEqual([]);
