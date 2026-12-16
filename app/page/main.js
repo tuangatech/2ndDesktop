@@ -268,7 +268,7 @@ async function boot() {
   });
   api?.onAction((id) => scene.onMenu(id));
   // A scene switch: the main process asks for a last save and waits for the answer. A scene saves each change as it happens
-  // (host.record.save; the tank does it at once and keeps a record it must not touch read-only), and every save has already
+  // (host.record.save; the farm house does it at once, and the fish tank saves nothing, DEC-127), and every save has already
   // been sent on this channel, so the answer says that main has them all. The host does not call serialize() here:
   // it would save the bare state without the scene's own wrapper (schema and time) and could overwrite a read-only record.
   api?.onSaveAndClose?.(() => api.reportSaved());
