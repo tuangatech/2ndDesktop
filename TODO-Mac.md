@@ -59,7 +59,7 @@ Windows is done: `npm run verify` green, CI green on both runners. `git pull`, `
 
 - **A1 desktop mode:** the corals, sea fan, rocks and weeds look right at your screen size; the Dock does not hide the crabs; clownfish, blue tang and angelfish are easy to tell apart.
 - **A2 window mode:** a click on the water drops flakes and the fish eat them; a click on a crab makes it scuttle away; a click on bare sand does nothing.
-- **A3 menu bar:** "Feed fish" and "Feed everyone" drop flakes in desktop mode; once every fish has had two meals the line reads "The fish have eaten enough for today".
+- **A3 menu bar** (at `ab48405`; since DEC-125 there is no "Feed everyone" and no meal limit): "Feed fish" and "Feed everyone" drop flakes in desktop mode; once every fish has had two meals the line reads "The fish have eaten enough for today".
 - **A4 old save:** start with the data folder you already have (do not delete it first): the fish are kept (tetra and guppy become another species), no error.
 - **A5 memory:** `npm run measure:switch` (leave the window open while it runs); under 375 MB.
 - **A6 pictures:** the two `npm run shot` commands of `docs/STATUS.md`, twice each; send the `shasum -a 256` values.
