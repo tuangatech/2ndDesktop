@@ -205,4 +205,18 @@ describe('the heading: the way the nose points on the ground (DEC-128)', () => {
     expect(away).toBeGreaterThan(100);
     expect(across).toBeGreaterThan(100);
   });
+
+  it('a good part of the walking is diagonal or in depth, not only across (the owner asked for more)', () => {
+    let walking = 0;
+    let diagonal = 0;
+    for (const list of Object.values(runs)) {
+      for (const a of list) {
+        if (a.pose !== 'walk') continue;
+        walking++;
+        if (Math.abs(Math.sin(a.heading)) > 0.3) diagonal++;
+      }
+    }
+    expect(walking).toBeGreaterThan(500);
+    expect(diagonal / walking).toBeGreaterThan(0.3); // it was about a quarter before DEC-130
+  });
 });
