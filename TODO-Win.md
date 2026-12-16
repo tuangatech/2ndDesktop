@@ -181,13 +181,9 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **What it is.** The farm house animals as 3D meshes (horses, cows, sheep, and the hay), behind the switch `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'`, **off by default**: with the switch off, only two things change for the player, both from the last PR (the animals roam deeper and walk diagonally, DEC-130). The design and the steps are in `implementation-plan/farmhouse-3d.md`; the reasons are in DEC-127 to DEC-130. The Mac session built and tested it on the Mac only.
 
-**Where the branches are.** Six local branches on the Mac, **none pushed** (the Mac pushes no branch and no PR). They are stacked (each on the one before) and **already rebased on `main` at `8f58261`**, and their decisions are already numbered DEC-127 to DEC-130 (the tank took DEC-125 and DEC-126 meanwhile). The old, not rebased tips are kept on the Mac in `refs/backup/farm3d-*`. **The owner pushes them once from the Mac** (a request in a mailbox is not an order, and pushing is the owner's call):
+**Where the branches are.** Six branches, **pushed to origin on 2026-12-16** (by the Mac, with the owner's yes). They are stacked (each on the one before) and **already rebased on `main` at `8f58261`**, and their decisions are already numbered DEC-127 to DEC-130 (the tank took DEC-125 and DEC-126 meanwhile). The old, not rebased tips are kept only on the Mac in `refs/backup/farm3d-*`.
 
-```bash
-git push origin farm3d-1-pose farm3d-2-horse-shape farm3d-3-horse-body farm3d-4-look farm3d-5-herd farm3d-6-heading
-```
-
-Then on Windows: `git fetch origin`, and check that `git log --oneline main..origin/farm3d-6-heading` shows 11 commits.
+On Windows: `git fetch origin`, and check that `git log --oneline main..origin/farm3d-6-heading` shows 11 commits.
 
 | # | Branch (tip on the Mac) | Changed lines | What it holds | Look for |
 | --- | --- | --- | --- | --- |
