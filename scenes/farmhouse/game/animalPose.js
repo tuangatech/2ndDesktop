@@ -1,0 +1,110 @@
+// What one animal's body is doing this frame, apart from how it is drawn (DEC-127). The sprite view (animalView.js) and the
+// 3D body (animal3d/) both ask this module for the pose and only put it on the screen; the walk itself is game/gait.js
+// and the small movements are game/secondary.js.
+//
+// The little that has to be remembered from one frame to the next lives here: the phase of the walk follows the ground
+// covered, and how much it walks, how far the head is down and how far the body tips ease in and out. Nothing is
+// drawn here and nothing is read from Pixi, so it is unit-tested on its own.
+import { RIGS, advancePhase, poseAt } from './gait.js';
+import { secondaryAt } from './secondary.js';
+
+/** How far the body tips forward for each pose (the head goes down to graze and to eat hay). */
+export const TILT = { stand: 0, walk: 0, graze: 0.05, eat: 0.08 };
+/** How far down the head is for each pose (it goes down on its own neck; the body only tips a little). */
+export const DOWN = { stand: 0, walk: 0, graze: 1, eat: 1 };
+/** An animal that is moved by something other than its own walk (pushed aside) still moves its legs above this pace. */
+export const MOVING = 9;
+
+/**
+ * @typedef {object} Frame
+ * @property {number} drop       how far the body is lowered so that every foot reaches the ground (units)
+ * @property {number} rotation   the turn of the whole body: the tip of the head going down plus the slow sway (radians,
+ *                               positive is clockwise on the screen)
+ * @property {number} breath     the stretch of the body up and down (1 is none)
+ * @property {number} head       the rotation of the head and neck about the base of the neck
+ * @property {number} reach      how far the head is lowered with it (units)
+ * @property {number} ear        the rotation of the ear about its root
+ * @property {number} tail       the rotation of the tail about where it grows
+ * @property {ReturnType<typeof poseAt>['legs']} legs  the hip, knee and foot and the two angles of each leg
+ */
+
+/**
+ * @param {object} options
+ * @param {'horse'|'cow'|'sheep'} options.kind
+ * @param {number} options.phase  where in the walk it begins (so that the animals are not in step)
+ * @param {number} [options.seed]   the scene's seed, and `index` the animal's number: its own stream of small movements
+ * @param {number} [options.index]
+ */
+export function createAnimalPose({ kind, phase, seed = 0, index = 0 }) {
+  const rig = RIGS[kind];
+  const state = { phase: phase % 1, swing: 0, tilt: 0, down: 0, last: null, drop: 0, extra: null };
+  return {
+    rig,
+    /**
+     * @param {{pose: string, scale: number}} animal
+     * @param {number} x  where its hooves are, in the scene's units
+     * @param {number} y
+     * @param {number} dt  seconds since the last frame
+     * @param {number} seconds  the clock: the small movements are a function of it (game/secondary.js)
+     * @returns {Frame}
+     */
+    update(animal, x, y, dt, seconds = 0) {
+      state.down += ((DOWN[animal.pose] ?? 0) - state.down) * Math.min(1, dt * 4);
+      state.tilt += ((TILT[animal.pose] ?? 0) - state.tilt) * Math.min(1, dt * 5);
+      // The legs: the phase follows the ground covered, in the animal's own size, so the feet keep up with the body and do
+      // not slide; the walk is asked for by the pose and by any other movement (being pushed aside).
+      let walking = animal.pose === 'walk';
+      if (state.last) {
+        const ground = Math.hypot(x - state.last[0], y - state.last[1]) / animal.scale;
+        state.phase = advancePhase(state.phase, ground, rig);
+        if (dt > 0 && ground / dt > MOVING) walking = true;
+      }
+      state.last = [x, y];
+      state.swing += ((walking ? 1 : 0) - state.swing) * Math.min(1, dt * 6);
+      const pose = poseAt(rig, { phase: state.phase, swing: state.swing, tilt: state.tilt });
+      state.drop = pose.drop;
+      const extra = secondaryAt(kind, {
+        seconds,
+        seed,
+        index,
+        phase: state.phase,
+        swing: state.swing,
+        down: state.down,
+      });
+      state.extra = extra;
+      return {
+        drop: pose.drop,
+        rotation: pose.tilt + extra.sway,
+        breath: extra.breath,
+        head: extra.head,
+        reach: extra.reach,
+        ear: extra.ear,
+        tail: extra.tail,
+        legs: pose.legs,
+      };
+    },
+    /**
+     * After a pause or a jump of the clock: forget the history. The easing of the pose and the walk (`swing`, `down`,
+     * `tilt`) and the leg phase are added up from frame to frame, so they carried the way here (the run of frames before the
+     * pause, how far the animal jumped); now they are what the pose asks for, and the phase is the animal's own. The picture
+     * is then a function of the clock and the frames since, and a shot of a moment is the same on every run.
+     * @param {{pose: string}} animal
+     */
+    settle(animal) {
+      state.phase = phase % 1;
+      state.down = DOWN[animal.pose] ?? 0;
+      state.tilt = TILT[animal.pose] ?? 0;
+      state.swing = animal.pose === 'walk' ? 1 : 0;
+      state.last = null;
+    },
+    /** What the tests and the debug page can look at. */
+    debug: () => ({
+      phase: state.phase,
+      swing: state.swing,
+      tilt: state.tilt,
+      down: state.down,
+      drop: state.drop,
+      extra: state.extra,
+    }),
+  };
+}

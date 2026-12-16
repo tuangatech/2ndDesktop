@@ -1,20 +1,12 @@
 // One animal on the screen: a shadow, the legs of the far side, the body, the legs of the near side (DEC-65, DEC-66). The
 // same view serves every kind: the numbers of the walk come from the animal's rig (game/gait.js) and the pictures from
-// art/animals.js; this file only puts them where the gait says and keeps the little that has to be remembered from one
-// frame to the next (the phase of the walk follows the ground covered, and how much it walks and how far the head is down
-// ease in and out).
+// art/animals.js; this file only puts them where the pose says. The pose itself, and what has to be remembered from one
+// frame to the next, is game/animalPose.js (DEC-127), which the 3D body shares.
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { RIGS, advancePhase, poseAt } from './game/gait.js';
-import { secondaryAt } from './game/secondary.js';
+import { createAnimalPose } from './game/animalPose.js';
 
-/** How far the body tips forward for each pose (the head goes down to graze and to eat hay). */
-const TILT = { stand: 0, walk: 0, graze: 0.05, eat: 0.08 };
-/** How far down the head is for each pose (it goes down on its own neck; the body only tips a little). */
-const DOWN = { stand: 0, walk: 0, graze: 1, eat: 1 };
 /** The size of the shadow under each kind: half its width. */
 const SHADOW = { horse: 52, cow: 58, sheep: 32 };
-/** An animal that is moved by something other than its own walk (pushed aside) still moves its legs above this pace. */
-const MOVING = 9;
 
 const place = (sprite, picture) => {
   sprite.position.set(picture.x, picture.y);
@@ -49,7 +41,8 @@ export function createAnimalView({
   seed = 0,
   index = 0,
 }) {
-  const rig = RIGS[spec.kind];
+  const pose = createAnimalPose({ kind: spec.kind, phase, seed, index });
+  const rig = pose.rig;
   const box = new Container(); // placed, mirrored and scaled by the scene
   const shadow = new Graphics()
     .ellipse(0, 0, SHADOW[spec.kind] * 1.12, 8)
@@ -95,7 +88,6 @@ export function createAnimalView({
   for (const p of pieces) if (p.leg.layer === 'near') box.addChild(p.upper);
   parent.addChild(box);
 
-  const state = { phase: phase % 1, swing: 0, tilt: 0, down: 0, last: null, drop: 0, extra: null };
   return {
     box,
     /**
@@ -106,65 +98,23 @@ export function createAnimalView({
      * @param {number} seconds  the clock: the small movements are a function of it (game/secondary.js)
      */
     update(animal, x, y, dt, seconds = 0) {
-      state.down += ((DOWN[animal.pose] ?? 0) - state.down) * Math.min(1, dt * 4);
-      state.tilt += ((TILT[animal.pose] ?? 0) - state.tilt) * Math.min(1, dt * 5);
-      // The legs: the phase follows the ground covered, in the animal's own size, so the feet keep up with the body and do
-      // not slide; the walk is asked for by the pose and by any other movement (being pushed aside).
-      let walking = animal.pose === 'walk';
-      if (state.last) {
-        const ground = Math.hypot(x - state.last[0], y - state.last[1]) / animal.scale;
-        state.phase = advancePhase(state.phase, ground, rig);
-        if (dt > 0 && ground / dt > MOVING) walking = true;
-      }
-      state.last = [x, y];
-      state.swing += ((walking ? 1 : 0) - state.swing) * Math.min(1, dt * 6);
-      const pose = poseAt(rig, { phase: state.phase, swing: state.swing, tilt: state.tilt });
-      state.drop = pose.drop;
-      const extra = secondaryAt(spec.kind, {
-        seconds,
-        seed,
-        index,
-        phase: state.phase,
-        swing: state.swing,
-        down: state.down,
-      });
-      state.extra = extra;
-      torso.position.set(rig.pivot, -rig.hipRest + pose.drop);
-      torso.rotation = pose.tilt + extra.sway;
-      torso.scale.y = extra.breath;
-      headBox.rotation = extra.head;
-      headBox.position.y = joints.head[1] + extra.reach;
-      earBox.rotation = extra.ear;
-      if (tailBox) tailBox.rotation = extra.tail;
+      const frame = pose.update(animal, x, y, dt, seconds);
+      torso.position.set(rig.pivot, -rig.hipRest + frame.drop);
+      torso.rotation = frame.rotation;
+      torso.scale.y = frame.breath;
+      headBox.rotation = frame.head;
+      headBox.position.y = joints.head[1] + frame.reach;
+      earBox.rotation = frame.ear;
+      if (tailBox) tailBox.rotation = frame.tail;
       pieces.forEach((p, i) => {
-        const joint = pose.legs[i];
+        const joint = frame.legs[i];
         p.upper.position.set(joint.hip[0], joint.hip[1]);
         p.upper.rotation = joint.thigh;
         p.lower.rotation = joint.shin;
       });
     },
-    /**
-     * After a pause or a jump of the clock: forget the history. The easing of the pose and the walk (`swing`, `down`,
-     * `tilt`) and the leg phase are added up from frame to frame, so they carried the way here (the run of frames before the
-     * pause, how far the animal jumped); now they are what the pose asks for, and the phase is the animal's own. The picture
-     * is then a function of the clock and the frames since, and a shot of a moment is the same on every run.
-     * @param {{pose: string}} animal
-     */
-    settle(animal) {
-      state.phase = phase % 1;
-      state.down = DOWN[animal.pose] ?? 0;
-      state.tilt = TILT[animal.pose] ?? 0;
-      state.swing = animal.pose === 'walk' ? 1 : 0;
-      state.last = null;
-    },
+    settle: (animal) => pose.settle(animal),
     /** What the tests and the debug page can look at. */
-    debug: () => ({
-      phase: state.phase,
-      swing: state.swing,
-      tilt: state.tilt,
-      down: state.down,
-      drop: state.drop,
-      extra: state.extra,
-    }),
+    debug: () => pose.debug(),
   };
 }
