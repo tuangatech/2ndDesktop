@@ -4,13 +4,19 @@
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
 import { createAnimalPose } from '../game/animalPose.js';
 import { COATS, rgb } from './coats.js';
+import { JOINTS as COW_JOINTS, buildCow } from './cowShape.js';
 import { JOINTS as HORSE_JOINTS, buildHorse } from './horseShape.js';
 import { lightAt } from './light.js';
+import { JOINTS as SHEEP_JOINTS, buildSheep } from './sheepShape.js';
 import { fragment, vertex } from './shader.js';
 import { jointMatrices, skin } from './skeleton.js';
 
 /** The kinds that have a 3D body (the others stay flat until their shapes are built). */
-const BUILDERS = { horse: { build: buildHorse, joints: HORSE_JOINTS } };
+const BUILDERS = {
+  horse: { build: buildHorse, joints: HORSE_JOINTS },
+  cow: { build: buildCow, joints: COW_JOINTS },
+  sheep: { build: buildSheep, joints: SHEEP_JOINTS },
+};
 export const has3D = (kind) => Object.hasOwn(BUILDERS, kind);
 
 /** The size of the shadow under each kind: half its width. */
@@ -72,6 +78,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       aNormal: { buffer: normal, format: 'float32x3' },
       aPart: { buffer: rest.part, format: 'float32' },
       aShade: { buffer: rest.shade, format: 'float32' },
+      aRest: { buffer: rest.position, format: 'float32x3' },
     },
     indexBuffer: rest.index,
   });
@@ -86,6 +93,8 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
         uCoatDark: vec3(rgb(look.dark)),
         uHair: vec3(rgb(look.hair)),
         uHoof: vec3(rgb(look.hoof)),
+        uMuzzle: vec3(rgb(look.muzzle)),
+        uPatches: f32(look.patches),
         uSunDir: vec3(NOON.dir),
         uSunColor: vec3(NOON.sun),
         uFill: vec3(NOON.fill),
