@@ -1,6 +1,6 @@
 # Scene: Fish tank (`fishtank`)
 
-Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness. Decision DEC-125 (2026-12-14): no growth, no meal limit and no hunger; feeding is for fun. Decision DEC-127 (2026-12-16): the tank is always the same six fish and saves nothing. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. The contract gaps are in `docs/platform/01` section 13, point 4.
+Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness. Decision DEC-125 (2026-12-14): no growth, no meal limit and no hunger; feeding is for fun. Decision DEC-131 (2026-12-16): the tank is always the same six fish and saves nothing. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. The contract gaps are in `docs/platform/01` section 13, point 4.
 
 > **Reef update (DEC-120, 2026-12-08), built in five pull requests.** Where this page differs from DEC-120, DEC-120 wins until the page is edited by the pull request that builds the part: **art and decor** (staghorn, sea fan, two rocks, two weeds, a grey far background; no brain or table coral), **fish** (clownfish, blue tang, angelfish; 4 at the start), **crab** (scenery on the sand, claws never raised), **feeding** (no floating pellets, no stash; flakes; the meal limit of DEC-120 is gone, DEC-125). The plan is `implementation-plan/fishtank-reef.md`.
 
@@ -20,8 +20,8 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, and the player c
 
 - **First minute:** the scene opens in a window with six fish, two of each species, at full size and colour, and a short hint in the window that the tank can be moved onto the desktop from the tray icon. The hint stays until the first flake is dropped (it shows again at the next start).
 - **Any time:** click the water, or choose Feed fish in the tray menu, and the closest fish come to eat. It can be done as often as the player likes; no more than 5 flakes are in the water at once.
-- **Every start:** the same tank, whenever and wherever it is opened: the same six fish and the same scenery (DEC-127). Nothing is saved, so there is nothing to lose.
-- **Nothing changes with time:** no growth, no hunger, no new fish (DEC-124, DEC-125). The tank is always the same six fish, at adult size and colour (DEC-127).
+- **Every start:** the same tank, whenever and wherever it is opened: the same six fish and the same scenery (DEC-131). Nothing is saved, so there is nothing to lose.
+- **Nothing changes with time:** no growth, no hunger, no new fish (DEC-124, DEC-125). The tank is always the same six fish, at adult size and colour (DEC-131).
 - **What the player never sees:** a fish's name, a hunger bar or a count of meals. The fish are told apart by species and colour.
 
 ## 3. Interaction
@@ -47,13 +47,13 @@ There is no status line (the tray shows the product name) and the item is never 
 
 ## 4. Rules and state
 
-The contents of the tank are in `game/tank.js` (pure data: the six fish and the seed of the scenery); the visual numbers (bubbles, sway, decor, swimming, food, pointer) are in `view/visualConfig.js`. Nothing is saved (DEC-127). A flake is only a picture: dropping one changes nothing except that the first-launch hint has been answered. The clock rule holds: nothing reads `Date.now()`.
+The contents of the tank are in `game/tank.js` (pure data: the six fish and the seed of the scenery); the visual numbers (bubbles, sway, decor, swimming, food, pointer) are in `view/visualConfig.js`. Nothing is saved (DEC-131). A flake is only a picture: dropping one changes nothing except that the first-launch hint has been answered. The clock rule holds: nothing reads `Date.now()`.
 
 | Rule | Value |
 | --- | --- |
 | Growth | none; every fish is adult size and adult colour from the start (DEC-125) |
 | Feeding | unlimited and for fun; there is no hunger level, no fullness and no count of meals (DEC-125); **at most 5 flakes are in the water at once** (`view/visualConfig.js` `food`), and a further drop does nothing |
-| Start | always the same 6 fish, the species in turn: two clownfish, two blue tangs, two angelfish (DEC-122), each with a fixed seed, and a fixed seed for the scenery (DEC-127); the number of fish never changes in play (DEC-124) |
+| Start | always the same 6 fish, the species in turn: two clownfish, two blue tangs, two angelfish (DEC-122), each with a fixed seed, and a fixed seed for the scenery (DEC-131); the number of fish never changes in play (DEC-124) |
 | Species | clownfish, blue tang, angelfish (DEC-120; the tetra and the guppy are retired) (`data/species.json`): length, swim speed, depth band, one colour set |
 
 **A flake.** It sinks for about 6 seconds from the top to the sand, swaying a little, and the fish it was given to heads for where the flake will be, turns, opens its mouth and eats it before it reaches the sand; no other fish takes it. A flake counts towards the 5 until it is eaten. With no fish, no flake is dropped.
@@ -64,7 +64,7 @@ The contents of the tank are in `game/tank.js` (pure data: the six fish and the 
 
 **Edge cases.** The app closes while a flake is still sinking: nothing is lost, a flake is not saved. The window is resized while food sinks: the flake and the fish keep their relative positions and the fish still eats it. A very small window gets fewer bubbles (the number scales with the window's area). The computer sleeps and wakes: drawing resumes where it stopped. In desktop mode the desktop icons are drawn over the fish, which is expected; if the player hides the icons the whole tank shows, and the tank stays on top of the system wallpaper if that changes.
 
-**No record (DEC-127).** The tank saves nothing and reads nothing: `serialize()` gives `{}`, `host.record` is not used, and the tank is the same on every start. `game/tank.js` holds it as pure data: the six fish (`id`, `species`, `seed`; the seed gives a fish its colour variation and its character, curious or shy) and the seed of the scenery. The values are the ones a test run with the seed 20261121 has always had, so the pictures did not change when the record went. Older builds saved `records/fishtank.json`: it is never read, written or deleted, so it stays in the data folder until the player removes it, and a tank that had hatched fish (DEC-124) or other fish comes back as the same six. The first-launch hint is not remembered either: in window mode it shows at each start until the first flake. The development helpers (`tank.dev.setFish`, `addFish`, `removeFish`) change the fish of the running tank for tests and measurements, and are never used in normal play.
+**No record (DEC-131).** The tank saves nothing and reads nothing: `serialize()` gives `{}`, `host.record` is not used, and the tank is the same on every start. `game/tank.js` holds it as pure data: the six fish (`id`, `species`, `seed`; the seed gives a fish its colour variation and its character, curious or shy) and the seed of the scenery. The values are the ones a test run with the seed 20261121 has always had, so the pictures did not change when the record went. Older builds saved `records/fishtank.json`: it is never read, written or deleted, so it stays in the data folder until the player removes it, and a tank that had hatched fish (DEC-124) or other fish comes back as the same six. The first-launch hint is not remembered either: in window mode it shows at each start until the first flake. The development helpers (`tank.dev.setFish`, `addFish`, `removeFish`) change the fish of the running tank for tests and measurements, and are never used in normal play.
 
 **Dropped from the old plan:** accounts, saving on a server, friends, visiting other tanks, hearts, Explore, names, fullness, growth, eggs. The tank is one player on one computer.
 
@@ -131,7 +131,7 @@ scenes/fishtank/
   menu.js          the tray item (pure)
   sounds.js        the three sound recipes
   game/            PURE: no Pixi, no DOM, no Node
-    tank.js          the six fish and the seed of the scenery, and the in-memory tank the scene and the tests use (DEC-127)
+    tank.js          the six fish and the seed of the scenery, and the in-memory tank the scene and the tests use (DEC-131)
   view/            everything drawn with Pixi
     TankScene.js     layers, update loop, clicks, drop and feed logic
     Fish.js (what a fish does) Food.js Bubbles.js SwayMesh.js

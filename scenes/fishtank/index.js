@@ -19,7 +19,7 @@ export const FISHTANK_ID = 'fishtank';
 export default async function create(host) {
   const art = { textures: host.art.textures, decor: decorData, species: speciesData };
   const speciesIds = Object.keys(art.species);
-  // The same six fish on every launch: the tank saves nothing and reads no record (DEC-127).
+  // The same six fish on every launch: the tank saves nothing and reads no record (DEC-131).
   const tank = createTank({ speciesIds, rng: host.rng });
   const scene = new TankScene(art, tank);
   if (host.sound) scene.sound = host.sound;

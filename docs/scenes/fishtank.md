@@ -10,7 +10,7 @@ A small, calm aquarium on the desktop (behind the icons, or in a small window). 
 
 | | |
 | --- | --- |
-| Start | the same 6 fish on every start, two of each species (DEC-122), at adult size and colour; the same scenery; nothing is saved (DEC-127) |
+| Start | the same 6 fish on every start, two of each species (DEC-122), at adult size and colour; the same scenery; nothing is saved (DEC-131) |
 | Feeding | for fun, as often as the player likes: tray Feed fish (one flake for each fish), or a click on the water in window mode; the closest fish eats each flake; at most 5 flakes in the water (DEC-125) |
 | Fish | the six a tank starts with; no eggs, no new fish (DEC-124), no growth (DEC-125) |
 | Pointer | in both modes about 6 in 10 fish are curious and swim toward it, the others are shy and swim away |
@@ -29,4 +29,4 @@ No capabilities (no network, no place, no data kinds), so it needs no consent di
 | Rules, look, sound, budget, tests, code map | `scenes/fishtank/DESIGN.md` |
 | Why fullness and names are gone | `DECISIONS.md`, DEC-71 |
 | Why eggs, growth and hunger are gone | `DECISIONS.md`, DEC-124 and DEC-125 |
-| Why the tank is always the same and saves nothing | `DECISIONS.md`, DEC-127 |
+| Why the tank is always the same and saves nothing | `DECISIONS.md`, DEC-131 |

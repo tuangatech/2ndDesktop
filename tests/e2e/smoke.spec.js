@@ -22,7 +22,7 @@ test('first launch: the window opens with 6 fry, no pellets and no stash (DEC-12
         crabs: scene.crabs.crabs.length,
       };
     });
-    // Always the same six, the species in turn (DEC-127).
+    // Always the same six, the species in turn (DEC-131).
     expect(result.species).toEqual([
       'clownfish',
       'bluetang',

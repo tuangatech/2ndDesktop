@@ -35,7 +35,7 @@ const GOLDEN = {
   // 30b4a4f4ac93da84, on purpose. Checked with GOLDEN_DUMP on both builds: without the keys growthPoints, totalFed,
   // canFeed and feeding the two states are identical, and the graph has the same 124 nodes in the same tree; only their
   // places and sizes differ (every fish is adult size, and the script's Feed everyone is now Feed fish).
-  // 2026-12-16 (DEC-127, the tank is always the same and saves nothing): the state hash changed from 21d674908825aabc, on
+  // 2026-12-16 (DEC-131, the tank is always the same and saves nothing): the state hash changed from 21d674908825aabc, on
   // purpose, because the hashed state is now the tank's contents ({ seed, fish }: id, species, seed) in place of the
   // record (localPlayerId, tank, fish with createdAt); the fish and the seeds are the ones this script has always
   // started with. The graph hash did not move: the same scene, drawn the same way.

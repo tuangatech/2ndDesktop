@@ -4,7 +4,7 @@ import { createTank, DECOR_SEED, startFish } from '../game/tank.js';
 
 const SPECIES = ['clownfish', 'bluetang', 'angelfish'];
 
-describe('the starting fish (DEC-127)', () => {
+describe('the starting fish (DEC-131)', () => {
   it('are six, the species in turn, so two of each', () => {
     const fish = startFish(SPECIES);
     expect(fish.map((f) => f.species)).toEqual([...SPECIES, ...SPECIES]);

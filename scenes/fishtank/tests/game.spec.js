@@ -147,7 +147,7 @@ test('a click goes to a fish first, then the water, and the sand drops nothing',
   }
 });
 
-test('the tank is the same on every launch, and nothing is saved (DEC-127)', async () => {
+test('the tank is the same on every launch, and nothing is saved (DEC-131)', async () => {
   const look = () => {
     const { scene, tank } = window.__scene;
     return {
@@ -184,7 +184,7 @@ test('the tank is the same on every launch, and nothing is saved (DEC-127)', asy
   }
 });
 
-test('a record left by an older build is ignored and left alone (DEC-127)', async () => {
+test('a record left by an older build is ignored and left alone (DEC-131)', async () => {
   const dataDir = makeDataDir();
   try {
     const records = path.join(dataDir, 'records');

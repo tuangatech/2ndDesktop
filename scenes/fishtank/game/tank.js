@@ -1,4 +1,4 @@
-// The contents of the tank, as pure data: six fish and the seed of the scenery, the same on every launch (DEC-127).
+// The contents of the tank, as pure data: six fish and the seed of the scenery, the same on every launch (DEC-131).
 // Nothing is saved and nothing is read from a record: a fish does not grow, is never hungry, is never added or
 // removed in play (DEC-124, DEC-125), so there is nothing to remember. No Pixi, no DOM, no Node here.
 //

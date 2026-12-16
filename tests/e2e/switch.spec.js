@@ -7,7 +7,7 @@ import { launch, makeDataDir } from './helpers.js';
 // scene and loads the page again. The tests choose the scene through a hook that exists only when DESKTOP2_TEST=1
 // (the tray menu calls the same function); the menu itself is checked through the template the tray would show.
 const records = (dir) => path.join(dir, 'records');
-const tankRecord = (dir) => path.join(records(dir), 'fishtank.json'); // the tank no longer writes it (DEC-127)
+const tankRecord = (dir) => path.join(records(dir), 'fishtank.json'); // the tank no longer writes it (DEC-131)
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 const switchTo = (run, id) =>
@@ -78,7 +78,7 @@ test.describe('switching the scene', () => {
       expect(await activeScene(run)).toBe('fishtank');
       expect(readJson(path.join(dir, 'settings.json')).activeScene).toBe('fishtank');
       await run.close();
-      // The tank saves nothing (DEC-127): only the empty scene has a record.
+      // The tank saves nothing (DEC-131): only the empty scene has a record.
       expect(fs.existsSync(tankRecord(dir))).toBe(false);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
