@@ -41,7 +41,7 @@ This is needed once. Right-clicking the app and choosing Open no longer works on
 
 **Checking a download.** An unsigned file cannot prove who made it, so the release carries two checks. `SHA256SUMS.txt` lists the SHA-256 of every file: `shasum -a 256 -c SHA256SUMS.txt` on a Mac, `Get-FileHash <file>` in PowerShell. And GitHub attests that each file was built by this repository's release workflow from the tagged commit: `gh attestation verify <file> --repo tuangatech/2ndDesktop`. That says where the file was built, not that the code was audited. What leaves your computer is on one page: [`PRIVACY.md`](PRIVACY.md).
 
-**Where the saved progress is, and how to remove everything.** The saved tank and the settings are in `%APPDATA%\2ndDesktop` on Windows and `~/Library/Application Support/2ndDesktop` on a Mac. To remove the app, uninstall it from Apps (Windows) or drag it to the Bin (Mac); the folder stays until you delete it yourself. Nothing is sent anywhere: the app has no account and no telemetry.
+**Where the saved progress is, and how to remove everything.** The settings, and the farm house's saved progress, are in `%APPDATA%\2ndDesktop` on Windows and `~/Library/Application Support/2ndDesktop` on a Mac. To remove the app, uninstall it from Apps (Windows) or drag it to the Bin (Mac); the folder stays until you delete it yourself. Nothing is sent anywhere: the app has no account and no telemetry.
 
 ## Run it from source
 

@@ -1,25 +1,5 @@
 /* The HTML of the tank (window mode only). The host's #hud lets clicks through. */
-#toast {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  max-width: 86%;
-  padding: 5px 12px;
-  border-radius: 12px;
-  background: rgba(14, 47, 85, 0.62);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-#toast.show {
-  opacity: 1;
-}
-
-/* The first-launch hint: window mode only, until the first meal. It lets clicks through. */
+/* The first-launch hint: window mode only, until the first flake. It lets clicks through. */
 #hint {
   position: absolute;
   left: 50%;
@@ -41,11 +21,6 @@
 
 #hint.show {
   opacity: 1;
-}
-
-/* A message that appears while the hint is open goes above it, so the two never overlap. */
-#hud:has(#hint.show) #toast {
-  bottom: 84px;
 }
 
 /* The slice's development panel (DESKTOP2_DEV=1, window mode only). */

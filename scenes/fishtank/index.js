@@ -2,8 +2,7 @@
 // follows the contract in app/page/host.js. Everything outside this folder talks to the tank through it: the host
 // knows nothing of pellets, fish or the tank's tuning.
 import { TankScene } from './view/TankScene.js';
-import { createLocalRepository } from './game/repo/LocalTankRepository.js';
-import { config } from './game/config.js';
+import { createTank } from './game/tank.js';
 import { createHud } from './ui/hud.js';
 import { createDevPanel } from './ui/devPanel.js';
 import { menuItems } from './menu.js';
@@ -20,31 +19,22 @@ export const FISHTANK_ID = 'fishtank';
 export default async function create(host) {
   const art = { textures: host.art.textures, decor: decorData, species: speciesData };
   const speciesIds = Object.keys(art.species);
-  const repository = createLocalRepository({
-    storage: host.record,
-    clock: host.clock,
-    rng: host.rng,
-    config,
-    speciesIds,
-  });
-  await repository.load();
-  const { problem, fixes } = repository.status;
-  if (problem) host.log(`record: ${problem}${fixes.length ? ` (${fixes.join(', ')})` : ''}`);
-  const scene = new TankScene(art, repository);
+  // The same six fish on every launch: the tank saves nothing and reads no record (DEC-127).
+  const tank = createTank({ speciesIds, rng: host.rng });
+  const scene = new TankScene(art, tank);
   if (host.sound) scene.sound = host.sound;
   defineSounds(host.sound);
 
-  // The player's preferences from "This scene" in Settings (scene.json `options`, saved by the host, not in the tank's
-  // record). They change how the tank looks, never a game number. This is `host.settings.options`, not `host.options`
+  // The player's preferences from "This scene" in Settings (scene.json `options`, saved by the host). They change how
+  // the tank looks. This is `host.settings.options`, not `host.options`
   // (the measurement switches below). The host's tests build hosts without `settings`, so it may be missing.
   scene.setBubbles(host.settings?.options?.bubbles);
   scene.setFollowPointer(host.settings?.options?.followPointer);
 
-  // Measurements only (DESKTOP2_SCENE_OPTIONS='{"fish":8}'): a tank of mixed species that is never saved.
+  // Measurements only (DESKTOP2_SCENE_OPTIONS='{"fish":8}'): a tank of mixed species.
   const fishCount = host.options?.fish ?? 0;
   if (fishCount) {
-    repository.dev.freeze();
-    repository.dev.setFish(
+    tank.dev.setFish(
       Array.from({ length: fishCount }, (_, i) => ({
         species: speciesIds[i % speciesIds.length],
         seed: 7101 + i,
@@ -54,16 +44,9 @@ export default async function create(host) {
 
   // Window mode has HTML over the canvas; desktop mode shows none.
   if (host.mode === 'window' && host.ui?.root) {
-    createHud({ scene, repository, root: host.ui.root });
-    if (problem === 'damaged') scene.say('The saved tank was damaged, so a new one was started');
-    // A repair is quiet unless the player could notice it: a fish that was dropped or changed species.
-    if (problem === 'repaired' && fixes.some((fix) => /dropped|species|no fish/.test(fix))) {
-      scene.say('Part of the saved tank could not be read, so it was repaired');
-    }
-    if (problem === 'newer')
-      scene.say('This tank was saved by a newer version. Changes are not saved');
+    createHud({ tank, root: host.ui.root });
     if (host.options?.dev) {
-      createDevPanel({ scene, repository, speciesIds });
+      createDevPanel({ scene, tank, speciesIds });
     }
   }
 
@@ -81,7 +64,7 @@ export default async function create(host) {
     // Window mode only: a click goes to a fish, then the stingray, then a crab, then the water.
     click: (x, y) => scene.click(x, y),
     // A line for the diagnostics text (nothing personal in it); the tank has no status line in the tray.
-    status: () => ({ diagnostics: `Fish: ${repository.getSummary().fishCount}` }),
+    status: () => ({ diagnostics: `Fish: ${tank.getFish().length}` }),
     menuItems,
     onMenu: (id) => actions[id]?.(),
     // The player changed a choice in Settings (a value the host has checked); an id this scene does not know is ignored.
@@ -89,9 +72,10 @@ export default async function create(host) {
       if (id === 'bubbles') scene.setBubbles(value);
       else if (id === 'followPointer') scene.setFollowPointer(value);
     },
-    serialize: () => repository.getState(),
+    // Nothing is saved: the tank is always the same.
+    serialize: () => ({}),
     dispose: () => scene.destroy(),
     // For tests and measurements (`window.__scene` with `?debug=1`): the tank's own objects.
-    debug: { scene, repository },
+    debug: { scene, tank },
   };
 }

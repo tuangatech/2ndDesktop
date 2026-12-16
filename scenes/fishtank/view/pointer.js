@@ -1,5 +1,5 @@
 // Fish react to the mouse pointer. The decisions are pure functions so they can be
-// unit-tested; Fish.js only applies them. A reaction changes movement and never calls the repository.
+// unit-tested; Fish.js only applies them. A reaction changes movement and never changes the tank.
 //
 // Times are in seconds of scene time, distances in pixels of the tank; `unit` is height / 320 (layout.js).
 import { makeRng } from '../../../shared/rng.js';

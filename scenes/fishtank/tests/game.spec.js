@@ -14,9 +14,9 @@ test('flakes can be dropped any time, never more than 5 in the water, and no num
   try {
     const result = await page.evaluate(`(async () => {
       const step = ${stepScene};
-      const { scene, repository } = window.__scene;
+      const { scene, tank } = window.__scene;
       const layout = scene.layout;
-      const before = JSON.stringify(repository.getState().fish);
+      const before = JSON.stringify(tank.getFish());
       // dropAt, not click: a fish may be at that spot, and a click on a fish only touches it.
       const drop = (i) => scene.dropAt(layout.width * (0.15 + 0.1 * i), layout.height * 0.3);
       const rounds = [];
@@ -26,7 +26,7 @@ test('flakes can be dropped any time, never more than 5 in the water, and no num
         step(40);
         rounds.push({ six, inWater, left: scene.food.pellets.length });
       }
-      return { rounds, same: JSON.stringify(repository.getState().fish) === before };
+      return { rounds, same: JSON.stringify(tank.getFish()) === before };
     })()`);
     for (const round of result.rounds) {
       expect(round).toEqual({ six: [true, true, true, true, true, 'full'], inWater: 5, left: 0 });
@@ -42,14 +42,14 @@ test('Feed fish drops one flake for each fish, as many as fit, spread just under
   try {
     const result = await page.evaluate(`(async () => {
       const step = ${stepScene};
-      const { scene, repository, fishtank } = window.__scene;
+      const { scene, tank, fishtank } = window.__scene;
       const band = scene.layout.dropBand;
       fishtank.onMenu('feed'); // six fish, room for five
       const first = scene.food.pellets.map((p) => ({ x: (p.x0 - band.x) / band.width, y: (p.y - band.y) / band.height }));
       fishtank.onMenu('feed'); // the water is full
       const again = scene.food.inWater;
       step(30);
-      repository.dev.setFish([{ species: 'clownfish' }, { species: 'angelfish' }]);
+      tank.dev.setFish([{ species: 'clownfish' }, { species: 'angelfish' }]);
       fishtank.onMenu('feed');
       const two = scene.food.inWater;
       step(30);
@@ -109,7 +109,7 @@ test('the tray protocol: the scene menu on request and an action from the menu',
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.send('scene:action', 'feed'),
     );
-    await page.waitForFunction(() => window.__scene.repository.getState().tank.hintShown);
+    await page.waitForFunction(() => window.__scene.tank.isHintShown());
   } finally {
     await close();
   }
@@ -147,176 +147,86 @@ test('a click goes to a fish first, then the water, and the sand drops nothing',
   }
 });
 
-test.describe('the saved record', () => {
-  const readRecord = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
-
-  test('quit and relaunch keeps the fish', async () => {
-    const dataDir = makeDataDir();
+test('the tank is the same on every launch, and nothing is saved (DEC-127)', async () => {
+  const look = () => {
+    const { scene, tank } = window.__scene;
+    return {
+      fish: tank.getFish(),
+      seed: tank.seed,
+      sprites: scene.fishes.size,
+      crabs: scene.crabs.crabs.length,
+    };
+  };
+  const dataDir = makeDataDir();
+  try {
+    // Two launches with different random seeds: the fish, their seeds and the scenery do not depend on them.
+    const first = await launch({ dataDir, env: { DESKTOP2_SEED: '1' } });
+    let one;
     try {
-      let saved;
-      const first = await launch({ dataDir });
-      try {
-        saved = await first.page.evaluate(() => {
-          window.__scene.fishtank.onMenu('feed');
-          return window.__scene.repository.getState();
-        });
-      } finally {
-        await first.close();
-      }
-      const second = await launch({ dataDir });
-      try {
-        const loaded = await second.page.evaluate(() => ({
-          state: window.__scene.repository.getState(),
-          status: window.__scene.repository.status,
-        }));
-        expect(loaded.status).toMatchObject({ source: 'saved', problem: null });
-        expect(loaded.state).toEqual(saved);
-      } finally {
-        await second.close();
-      }
-    } finally {
-      fs.rmSync(dataDir, { recursive: true, force: true });
-    }
-  });
-
-  // A record of an older build has growth and meals (DEC-125), eggs (DEC-124) and pellets (DEC-120).
-  test('a record of an older build loads quietly: its old fields go and the fish stay', async () => {
-    const dataDir = makeDataDir();
-    try {
-      const first = await launch({ dataDir });
-      const file = first.recordFile;
       await first.page.evaluate(() => window.__scene.fishtank.onMenu('feed'));
+      one = await first.page.evaluate(look);
+    } finally {
       await first.close();
-
-      const record = readRecord(file);
-      const plain = structuredClone(record.state);
-      Object.assign(record.state.tank, {
-        floatingPellets: 9,
-        pelletsUpdatedAt: Date.now(),
-        stash: 17,
-        eggsClaimed: 1,
-        totalFed: 12,
-      });
-      for (const fish of record.state.fish) {
-        Object.assign(fish, { growthPoints: 0, mealsAt: [Date.now()], lastFedAt: Date.now() });
-      }
-      fs.writeFileSync(file, JSON.stringify(record));
-      const second = await launch({ dataDir });
-      const loaded = await second.page.evaluate(() => ({
-        status: window.__scene.repository.status,
-        state: window.__scene.repository.getState(),
-        fishSprites: window.__scene.scene.fishes.size,
-      }));
+    }
+    const second = await launch({ dataDir, env: { DESKTOP2_SEED: '2' } });
+    let two;
+    try {
+      two = await second.page.evaluate(look);
+    } finally {
       await second.close();
-      expect(loaded.status).toMatchObject({ source: 'saved', problem: null });
-      expect(loaded.state).toEqual(plain);
-      expect(loaded.fishSprites).toBe(6);
-    } finally {
-      fs.rmSync(dataDir, { recursive: true, force: true });
     }
-  });
+    expect(one.fish).toHaveLength(6);
+    expect(two).toEqual(one);
+    // The tank writes no record: a folder without one stays without.
+    expect(fs.existsSync(path.join(dataDir, 'records', 'fishtank.json'))).toBe(false);
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
 
-  // Falling back to the backup when only the main file is damaged is covered by store.test.js.
-  test('two damaged files start a new tank, say so, and keep the bad file', async () => {
-    const dataDir = makeDataDir();
+test('a record left by an older build is ignored and left alone (DEC-127)', async () => {
+  const dataDir = makeDataDir();
+  try {
+    const records = path.join(dataDir, 'records');
+    fs.mkdirSync(records, { recursive: true });
+    const file = path.join(records, 'fishtank.json');
+    const old = JSON.stringify({
+      schemaVersion: 1,
+      state: {
+        tank: { decorSeed: 5, hintShown: true },
+        fish: [{ id: 'x', species: 'clownfish', seed: 5 }],
+      },
+    });
+    fs.writeFileSync(file, old);
+    const app = await launch({ dataDir });
     try {
-      // A different seed for the second run, so a new tank is told apart from the old one by its fish ids.
-      const run = async (action, seed = '20261121') => {
-        const app = await launch({ dataDir, env: { DESKTOP2_SEED: seed } });
-        try {
-          return await app.page.evaluate(action);
-        } finally {
-          await app.close();
-        }
-      };
-      const ids = await run(() => window.__scene.repository.getState().fish.map((f) => f.id));
-      const recordFile = path.join(dataDir, 'records', 'fishtank.json');
-      fs.writeFileSync(recordFile, 'garbage');
-      fs.writeFileSync(path.join(dataDir, 'records', 'fishtank.backup.json'), 'garbage too');
-      const fresh = await run(
-        () => ({
-          ids: window.__scene.repository.getState().fish.map((f) => f.id),
-          problem: window.__scene.repository.status.problem,
-          toast: document.getElementById('toast').textContent,
-        }),
-        '777',
-      );
-      expect(fresh.problem).toBe('damaged');
-      expect(fresh.ids).not.toEqual(ids);
-      expect(fresh.toast).toMatch(/damaged/);
-      const kept = fs
-        .readdirSync(path.join(dataDir, 'records'))
-        .filter((f) => f.includes('.corrupt-'));
-      expect(kept).toHaveLength(1);
+      const result = await app.page.evaluate(() => {
+        window.__scene.fishtank.onMenu('feed');
+        const { tank } = window.__scene;
+        return {
+          count: tank.getFish().length,
+          seed: tank.seed,
+          ids: tank.getFish().map((f) => f.id),
+        };
+      });
+      expect(result.count).toBe(6);
+      expect(result.seed).not.toBe(5);
+      expect(result.ids).not.toContain('x');
     } finally {
-      fs.rmSync(dataDir, { recursive: true, force: true });
+      await app.close();
     }
-  });
-
-  test('a record with a damaged value is repaired: the fish stay and the original is kept beside it', async () => {
-    const dataDir = makeDataDir();
-    try {
-      // A different seed for the second run, so a new tank is told apart from the old one by its fish ids.
-      const run = async (action, seed = '20261121') => {
-        const app = await launch({ dataDir, env: { DESKTOP2_SEED: seed } });
-        try {
-          return await app.page.evaluate(action);
-        } finally {
-          await app.close();
-        }
-      };
-      const ids = await run(() => window.__scene.repository.getState().fish.map((f) => f.id));
-      const records = path.join(dataDir, 'records');
-      const file = path.join(records, 'fishtank.json');
-      const record = JSON.parse(fs.readFileSync(file, 'utf8'));
-      record.state.fish[0].createdAt = 'long ago'; // not a number
-      fs.writeFileSync(file, JSON.stringify(record));
-      const loaded = await run(() => ({
-        ids: window.__scene.repository.getState().fish.map((f) => f.id),
-        status: window.__scene.repository.status,
-      }));
-      expect(loaded.ids).toEqual(ids);
-      expect(loaded.status).toMatchObject({ source: 'saved', problem: 'repaired' });
-      const copies = fs.readdirSync(records).filter((f) => f.startsWith('fishtank-damaged-'));
-      expect(copies).toHaveLength(1);
-      expect(JSON.parse(fs.readFileSync(path.join(records, copies[0]), 'utf8'))).toEqual(record);
-      const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-      expect(typeof saved.state.fish[0].createdAt).toBe('number');
-    } finally {
-      fs.rmSync(dataDir, { recursive: true, force: true });
-    }
-  });
-
-  test('a record from a newer version is left alone', async () => {
-    const dataDir = makeDataDir();
-    try {
-      fs.mkdirSync(path.join(dataDir, 'records'), { recursive: true });
-      const file = path.join(dataDir, 'records', 'fishtank.json');
-      const newer = JSON.stringify({ schemaVersion: 99, state: { from: 'the future' } });
-      fs.writeFileSync(file, newer);
-      const app = await launch({ dataDir });
-      try {
-        const result = await app.page.evaluate(() => {
-          window.__scene.fishtank.onMenu('feed');
-          return window.__scene.repository.status.problem;
-        });
-        expect(result).toBe('newer');
-      } finally {
-        await app.close();
-      }
-      expect(fs.readFileSync(file, 'utf8')).toBe(newer);
-    } finally {
-      fs.rmSync(dataDir, { recursive: true, force: true });
-    }
-  });
+    expect(fs.readFileSync(file, 'utf8')).toBe(old);
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
 });
 
 test('the reef has a crab on the sand; a click on it makes it scuttle away and changes no game number (DEC-120)', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(`(async () => {
-      const { fishtank, scene, repository } = window.__scene;
-      const before = JSON.stringify(repository.getState().tank);
+      const { fishtank, scene, tank } = window.__scene;
+      const before = JSON.stringify(tank.getFish());
       const crab = scene.crabs.crabs[0];
       const start = crab.view.node.x;
       const still = crab.view.shape.positions.slice();
@@ -331,7 +241,7 @@ test('the reef has a crab on the sand; a click on it makes it scuttle away and c
         hit: hit === crab,
         click,
         moved: Math.abs(crab.view.node.x - start),
-        tankSame: JSON.stringify(repository.getState().tank) === before,
+        tankSame: JSON.stringify(tank.getFish()) === before,
         legsMoved,
         onSand: crab.view.node.y > scene.layout.sandTop,
       };

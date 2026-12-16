@@ -10,7 +10,7 @@ A small, calm aquarium on the desktop (behind the icons, or in a small window). 
 
 | | |
 | --- | --- |
-| Start | 6 fish, two of each species (DEC-122), at adult size and colour |
+| Start | the same 6 fish on every start, two of each species (DEC-122), at adult size and colour; the same scenery; nothing is saved (DEC-127) |
 | Feeding | for fun, as often as the player likes: tray Feed fish (one flake for each fish), or a click on the water in window mode; the closest fish eats each flake; at most 5 flakes in the water (DEC-125) |
 | Fish | the six a tank starts with; no eggs, no new fish (DEC-124), no growth (DEC-125) |
 | Pointer | in both modes about 6 in 10 fish are curious and swim toward it, the others are shy and swim away |
@@ -20,12 +20,13 @@ A small, calm aquarium on the desktop (behind the icons, or in a small window). 
 
 ## What it asks of the platform
 
-No capabilities (no network, no place, no data kinds), so it needs no consent dialog. It uses the clock, the record, the sound engine, the pointer, the tray menu, and in window mode the host's HTML node. Memory over the empty host: about 33 MB on Windows and 70 MB on macOS; 30 fps in desktop mode. Fully offline; nothing leaves the computer.
+No capabilities (no network, no place, no data kinds), so it needs no consent dialog. It saves nothing (no record), and uses the sound engine, the pointer, the tray menu, and in window mode the host's HTML node. Memory over the empty host: about 33 MB on Windows and 70 MB on macOS; 30 fps in desktop mode. Fully offline; nothing leaves the computer.
 
 ## Where to read more
 
 | Question | Where |
 | --- | --- |
-| Rules, record, look, sound, budget, tests, code map | `scenes/fishtank/DESIGN.md` |
+| Rules, look, sound, budget, tests, code map | `scenes/fishtank/DESIGN.md` |
 | Why fullness and names are gone | `DECISIONS.md`, DEC-71 |
 | Why eggs, growth and hunger are gone | `DECISIONS.md`, DEC-124 and DEC-125 |
+| Why the tank is always the same and saves nothing | `DECISIONS.md`, DEC-127 |

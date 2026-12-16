@@ -56,8 +56,8 @@ test('the fish are drawn by their shaders, without an error', async () => {
     });
     for (const id of species) {
       const bodies = await page.evaluate((id) => {
-        const { scene, repository, fishtank } = window.__scene;
-        repository.dev.setFish([0, 1, 2].map((i) => ({ species: id, seed: 6500 + i })));
+        const { scene, tank, fishtank } = window.__scene;
+        tank.dev.setFish([0, 1, 2].map((i) => ({ species: id, seed: 6500 + i })));
         for (let i = 0; i < 60; i++) fishtank.update(1 / 30);
         return [...scene.fishes.values()].map((fish) => Boolean(fish.body.mesh));
       }, id);
@@ -79,7 +79,7 @@ test('fish catch flakes dropped anywhere, in quick succession', async () => {
     await page.reload();
     await page.waitForFunction(() => window.__ready === true);
     const result = await page.evaluate((species) => {
-      const { scene, repository, fishtank } = window.__scene;
+      const { scene, tank, fishtank } = window.__scene;
       const layout = scene.layout;
       const step = (times) => {
         for (let k = 0; k < times; k++) fishtank.update(1 / 30);
@@ -91,11 +91,11 @@ test('fish catch flakes dropped anywhere, in quick succession', async () => {
         // The places of the flakes have a generator of their own.
         let s = 12345 * seed;
         const at = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-        for (let tank = 0; tank < 12; tank++) {
-          repository.dev.setFish(
+        for (let layoutNo = 0; layoutNo < 12; layoutNo++) {
+          tank.dev.setFish(
             Array.from({ length: 4 }, (_, i) => ({
-              species: species[(tank + i) % species.length],
-              seed: 6700 + tank * 10 + i + seed * 1000,
+              species: species[(layoutNo + i) % species.length],
+              seed: 6700 + layoutNo * 10 + i + seed * 1000,
             })),
           );
           for (let round = 0; round < 6; round++) {
@@ -134,8 +134,8 @@ test('fish stay in the tank, swim up and down, and are mostly seen from the side
   const { page, close } = await launch();
   try {
     const result = await page.evaluate((species) => {
-      const { scene, repository } = window.__scene;
-      repository.dev.setFish(
+      const { scene, tank } = window.__scene;
+      tank.dev.setFish(
         Array.from({ length: 6 }, (_, i) => ({
           species: species[i % species.length],
           seed: 5100 + i,
@@ -194,10 +194,10 @@ test('the stingray takes off when clicked and changes no game number', async () 
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(async () => {
-      const { scene, repository, fishtank } = window.__scene;
-      const record = () => JSON.stringify(repository.getState());
+      const { scene, tank, fishtank } = window.__scene;
+      const record = () => JSON.stringify(tank.getFish());
       // The fish are moved out of the way of the click.
-      repository.dev.setFish([]);
+      tank.dev.setFish([]);
       fishtank.update(1 / 30);
       const before = record();
       const { x, y } = scene.ray.mesh;

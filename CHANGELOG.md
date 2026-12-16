@@ -6,13 +6,13 @@ What changed in each version, for the people who download it. The text under a v
 
 **Fish Tank**
 
-- The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other. Your tank and its fish are kept.
+- The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other.
 - A small blue-spotted stingray rests on the sand and swims up into the water and down again. Click it and it takes off.
 - Light from the surface: a slow net of light on the sand and faint rays in the water.
-- A new tank starts with six fish, two of each kind, so there is always a clownfish.
-- No more growing or hunger: every fish is full size and full colour from the start, young ones in your tank included. There is no daily limit and no drowsy fish; feeding is just for fun.
+- The tank is always the same: six fish, two of each kind, the same rocks, corals and weeds every time you open it. Nothing is saved, so there is nothing to lose, and the tank you had before is replaced by this one.
+- No more growing or hunger: every fish is full size and full colour. There is no daily limit and no drowsy fish; feeding is just for fun.
 - "Feed fish" drops up to five flakes, and the closest fish come to eat them. "Feed everyone" is gone.
-- No more eggs: the fish you have are your fish, and the tray no longer offers "Hatch egg". A tank that already hatched fish keeps them all.
+- No more eggs: there are no new fish, and the tray no longer offers "Hatch egg".
 - The crab is new too: solid, with eyes on stalks, claws and eight jointed legs that step as it walks.
 
 ## [0.3.0] - 2026-12-10

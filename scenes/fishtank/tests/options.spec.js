@@ -110,11 +110,11 @@ test.describe('the Bubbles option of the fish tank', () => {
     }
   });
 
-  test('a bubble Off does not touch the game: the pellets, the fish and the record are the same', async () => {
+  test('a bubble Off does not touch the tank: the fish are the same', async () => {
     const ctx = await start();
     try {
       const snapshot = () =>
-        ctx.run.page.evaluate(() => JSON.stringify(window.__scene.repository.getState()));
+        ctx.run.page.evaluate(() => JSON.stringify(window.__scene.tank.getFish()));
       const before = await snapshot();
       expect(await change(ctx.run, 'off')).toBe(true);
       expect(await snapshot()).toBe(before);
@@ -165,9 +165,9 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
   // Four fish, the pointer put on the first one and moved for two seconds of the tank's own time: how many fish react?
   const reactions = (run) =>
     run.page.evaluate(() => {
-      const { fishtank, scene, repository } = window.__scene;
+      const { fishtank, scene, tank } = window.__scene;
       const species = Object.keys(scene.art.species);
-      repository.dev.setFish(
+      tank.dev.setFish(
         Array.from({ length: 4 }, (_, i) => ({
           species: species[i % species.length],
           seed: 7300 + i,

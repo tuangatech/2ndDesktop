@@ -7,8 +7,8 @@ import { launch } from '../../../tests/e2e/helpers.js';
 // The golden state hash: the gate for moving the tank into `scenes/fishtank/` (Step 1). With a
 // fixed seed, the manual clock and a seeded Math.random, a scripted session is run (drop three flakes, Feed
 // fish, six hours pass) and the scene is stepped 900 more times (30 seconds of
-// 1/30). Two hashes are taken: one of the saved state and the actions' results (without the time stamps, which follow
-// the real clock) and one of the whole scene graph (the PixiJS type, position, scale, rotation, alpha and visibility
+// 1/30). Two hashes are taken: one of the tank's contents (the fish and the scenery seed) and the actions' results and
+// one of the whole scene graph (the PixiJS type, position, scale, rotation, alpha and visibility
 // of every node, rounded to 0.01). A change that is meant to alter the look or the numbers of the tank changes the
 // hashes: run
 //   GOLDEN_UPDATE=1 npx playwright test scenes/fishtank/tests/golden.spec.js
@@ -35,7 +35,11 @@ const GOLDEN = {
   // 30b4a4f4ac93da84, on purpose. Checked with GOLDEN_DUMP on both builds: without the keys growthPoints, totalFed,
   // canFeed and feeding the two states are identical, and the graph has the same 124 nodes in the same tree; only their
   // places and sizes differ (every fish is adult size, and the script's Feed everyone is now Feed fish).
-  state: '21d674908825aabc',
+  // 2026-12-16 (DEC-127, the tank is always the same and saves nothing): the state hash changed from 21d674908825aabc, on
+  // purpose, because the hashed state is now the tank's contents ({ seed, fish }: id, species, seed) in place of the
+  // record (localPlayerId, tank, fish with createdAt); the fish and the seeds are the ones this script has always
+  // started with. The graph hash did not move: the same scene, drawn the same way.
+  state: 'eaff54fe3d17a7d4',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
   // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
@@ -67,7 +71,7 @@ const GOLDEN = {
 };
 
 const snapshot = `(steps) => {
-  const { fishtank, scene, repository, clock } = window.__scene;
+  const { fishtank, scene, tank, clock } = window.__scene;
   // The tank's clock stands still during the script (speed 0; adding to clock.offset still jumps it). Meals now come within
   // the same millisecond in a run, and the fish that has waited longest is chosen by their time stamps, so with a running
   // clock a tie in one run and none in the next made the order of the meals, and the graph, differ (DEC-120).
@@ -76,7 +80,7 @@ const snapshot = `(steps) => {
   const step = (seconds) => {
     for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
   };
-  // A scripted session first, so that the rules and the repository are touched, not only the swimming: drop three
+  // A scripted session first, so that feeding is touched, not only the swimming: drop three
   // flakes, Feed fish, let six hours pass.
   const trace = {};
   step(3);
@@ -87,7 +91,7 @@ const snapshot = `(steps) => {
   step(60);
   clock.offset += 6 * 60 * 60 * 1000;
   step(5);
-  trace.summary = repository.getSummary();
+  trace.summary = { fishCount: tank.getFish().length };
   step(5);
   step(steps);
   const r = (v) => Math.round(v * 100) / 100;
@@ -100,20 +104,15 @@ const snapshot = `(steps) => {
     for (const child of node.children) walk(child, depth + 1);
   };
   walk(scene.root, 0);
-  // Game numbers are integers and are compared exactly; floats are rounded to 0.01.
-  // The time stamps follow the real clock and differ from run to run; they are listed by name, so that a new game
-  // field is never dropped by accident.
-  const TIME_KEYS = ['createdAt', 'savedAt'];
+  // Whole numbers are compared exactly; floats are rounded to 0.01.
   const strip = (value) => {
     if (Array.isArray(value)) return value.map(strip);
     if (value && typeof value === 'object') {
-      return Object.fromEntries(
-        Object.entries(value).filter(([key]) => !TIME_KEYS.includes(key)).map(([key, v]) => [key, strip(v)]),
-      );
+      return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, strip(v)]));
     }
     return typeof value === 'number' ? r(value) : value;
   };
-  return { graph, state: { record: strip(repository.getState()), trace: strip(trace) } };
+  return { graph, state: { tank: strip({ seed: tank.seed, fish: tank.getFish() }), trace: strip(trace) } };
 }`;
 
 const sha = (value) =>

@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import fs from 'node:fs';
-import { launch, makeDataDir } from '../../../tests/e2e/helpers.js';
+import { launch } from '../../../tests/e2e/helpers.js';
 
 // Steps the scene by simulated time, so a test does not have to wait for the real clock.
 const stepScene = `(seconds) => {
@@ -9,30 +8,19 @@ const stepScene = `(seconds) => {
 }`;
 
 test.describe('the first-launch hint', () => {
-  test('shows on a new tank, goes after the first flake and does not come back', async () => {
-    const dataDir = makeDataDir();
+  test('shows at the start and goes after the first flake', async () => {
+    const { page, close } = await launch();
     try {
-      const first = await launch({ dataDir });
-      const hint = first.page.locator('#hint');
+      const hint = page.locator('#hint');
       await expect(hint).toHaveClass(/show/);
       await expect(hint).toContainText('Click the water to feed the fish');
       await expect(hint).toContainText('Launch at login');
 
       // Only a first flake ends it.
-      await first.page.evaluate(() => window.__scene.scene.feedFish());
+      await page.evaluate(() => window.__scene.scene.feedFish());
       await expect(hint).not.toHaveClass(/show/);
-      await first.close(); // the save is written on quit
-      expect(JSON.parse(fs.readFileSync(first.recordFile, 'utf8')).state.tank.hintShown).toBe(true);
-
-      const second = await launch({ dataDir });
-      await expect(second.page.locator('#hint')).not.toHaveClass(/show/);
-      await second.close();
     } finally {
-      try {
-        fs.rmSync(dataDir, { recursive: true, force: true });
-      } catch {
-        // Windows may still hold the folder for a moment; the real error is above.
-      }
+      await close();
     }
   });
 
