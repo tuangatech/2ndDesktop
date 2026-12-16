@@ -16,6 +16,7 @@ uniform vec4 uWorldColorAlpha;
 uniform vec4 uColor;
 uniform float uSlot;
 uniform float uFlip;
+uniform float uYaw;
 
 out vec3 vNormal;
 out vec3 vObject;
@@ -25,8 +26,15 @@ flat out int vPart;
 
 const float TILT = 0.17; // how far from the side it is seen: a little from above
 
+// The animal turned about its vertical axis (a turn through the depth) and then mirrored when it faces left.
+vec3 heading(vec3 v) {
+  float c = cos(uYaw);
+  float s = sin(uYaw);
+  return vec3((v.x * c + v.z * s) * uFlip, v.y, -v.x * s + v.z * c);
+}
+
 void main() {
-  vec3 p = aPosition;
+  vec3 p = heading(aPosition);
   float c = cos(TILT);
   float s = sin(TILT);
   // The screen's up and the depth, after the tilt.
@@ -35,9 +43,9 @@ void main() {
   vec3 clip = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(p.x, -up, 1.0);
   gl_Position = vec4(clip.xy, uSlot - depth * 0.0012, 1.0);
 
-  // The normal on the screen: tilted the same way, and mirrored with the animal when it faces left.
-  vec3 n = aNormal;
-  vNormal = vec3(n.x * uFlip, n.y * c - n.z * s, n.y * s + n.z * c);
+  // The normal on the screen: turned and tilted the same way.
+  vec3 n = heading(aNormal);
+  vNormal = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   vObject = aPosition;
   vShade = aShade;
   vColor = uColor * uWorldColorAlpha;

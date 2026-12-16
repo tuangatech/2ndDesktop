@@ -17,8 +17,10 @@ const NIGHT = { sun: [0.46, 0.55, 0.82], fill: [0.34, 0.4, 0.58] };
 /**
  * @param {{night: number, golden: number, sun: number|null, moon: number|null}} tod  from `timeOfDay`
  * @param {{cloud: number, storminess: number}} weather
- * @returns {{dir: number[], sun: number[], fill: number[]}}  `dir` is towards the light (unit); `sun` is the colour of
- *   the direct light and `fill` the colour of the light from everywhere else
+ * @returns {{dir: number[], sun: number[], fill: number[], shadow: {shift: number, stretch: number, strength: number}}}
+ *   `dir` is towards the light (unit); `sun` is the colour of the direct light and `fill` the colour of the light from
+ *   everywhere else; `shadow` is how the shadow on the ground lies: `shift` (-1 to 1, to the right on the screen) of its
+ *   middle, `stretch` its length (1 under a high sun) and `strength` its darkness (1 in the sun, less under cloud)
  */
 export function lightAt(tod, weather) {
   // The arc of the sun (or of the moon at night): 0 at the rising, 1 at the setting.
@@ -33,5 +35,12 @@ export function lightAt(tod, weather) {
   const overcast = clamp01(weather.cloud * 0.6 + weather.storminess * 0.5);
   const sun = palette.map((c) => c * (1 - 0.6 * overcast) * (0.7 + 0.3 * high));
   const spread = fill.map((c, i) => c + palette[i] * 0.22 * overcast);
-  return { dir, sun, fill: spread };
+  // The shadow lies away from the sun, longer when the sun is low, and it fades when the light is soft or the sun is down.
+  const sunUp = tod.sun === null ? 0.35 : 1;
+  const shadow = {
+    shift: -dir[0] * 0.55,
+    stretch: 1 + 0.55 * (1 - high),
+    strength: clamp01((1 - 0.75 * overcast) * sunUp * (1 - 0.4 * clamp01(tod.night))),
+  };
+  return { dir, sun, fill: spread, shadow };
 }
