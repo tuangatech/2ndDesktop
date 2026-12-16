@@ -21,8 +21,8 @@ Calm, soft and a little dreamy: a quiet aquarium, not a cartoon. Round shapes, g
 
 | Name | Light | Mid | Dark | Used for |
 | --- | --- | --- | --- | --- |
-| Water | `#9be8e4` | `#3fb0c4` | `#14507c` | Background gradient from top to bottom, light shafts (Phase 2) |
-| Abyss | `#0e2f55` | | | Deepest water at night (Phase 2), UI panels |
+| Water | `#9be8e4` | `#3fb0c4` | `#14507c` | Background gradient from top to bottom, light shafts |
+| Abyss | `#0e2f55` | | | UI panels |
 | Sand | `#efdfb0` | `#d6bb86` | `#a98f5e` | Floor, shells |
 | Rock | `#9aa7b8` | `#6f7e93` | `#4b5a70` | Rocks (blue-gray, so they sit well in the water) |
 | Weed | `#7fd1a0` | `#46a97d` | `#2b7a5e` | Weeds and sea grass |
@@ -52,7 +52,6 @@ Species palettes are chosen in `species.json` from these families plus small acc
 - **Decor kinds for Phase 1:** `rock-large`, `rock-small`, `coral-branch`, `coral-fan`, `weed-tall`, and either `weed-short` or `shell`. At least 5 kinds.
 - **Back and front:** back decor uses the Light tones and front decor uses the Mid tones, so the back looks farther away.
 - **Sway parts** (weeds and corals) are drawn as tall strips that bend well; rocks and sand never move.
-- **Walk lines (Phase 2):** each rock and coral kind gets a polyline along its top for crabs and snails.
 - **Sand** is generated in code (soft noise) with a lighter highlight line along its top edge.
 
 ## Small things
