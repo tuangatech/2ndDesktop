@@ -37,7 +37,6 @@
     "new-scene": "node scripts/new-scene.mjs",
     "measure:alloc": "node scripts/measure-alloc.mjs",
     "measure:switch": "node scripts/measure-switch.mjs",
-    "sim": "node scripts/pacing-sim.js",
     "sounds": "node scripts/sound-lab.mjs",
     "spike:loader": "node spikes/loader/run.mjs"
   },

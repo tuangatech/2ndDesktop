@@ -7,7 +7,7 @@
 // Usage: npm run shot -- <name> [WIDTHxHEIGHT] [window|desktop] [seconds]
 //   npm run shot -- tank 480x320
 //   npm run shot -- tank-1080p 1920x1080 desktop 6
-//   npm run shot -- fry 480x320 window 4 "__scene.repository.getState().fish.forEach((f) => __scene.repository.dev.setPoints(f.id, 0))"
+//   npm run shot -- angelfish 480x320 window 4 "__scene.repository.dev.setFish([{ species: 'angelfish' }])"
 // Another scene, at a chosen moment (environment variables, the tank is the default and nothing else changes):
 //   SHOT_SCENE=farmhouse SHOT_AT=2026-10-20T18:30 npm run shot -- farmhouse-dusk 1600x900 window 2
 // SHOT_SCENE is a scene id (written to the shot's own settings.json); SHOT_AT is a local time the manual clock is set to
@@ -80,7 +80,7 @@ try {
       scene.update(0);
     }, Date.parse(shotAt));
   }
-  // An optional script runs in the page first, for example: "__scene.repository.getState().fish.forEach((f) => __scene.repository.dev.setPoints(f.id, 0))"
+  // An optional script runs in the page first, for example: "__scene.repository.dev.setFish([{ species: 'angelfish' }])"
   if (script) {
     const result = await page.evaluate(script);
     if (result !== undefined) console.log(result);

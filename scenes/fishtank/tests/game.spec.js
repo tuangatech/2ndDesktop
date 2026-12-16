@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { HOUR, launch, makeDataDir } from '../../../tests/e2e/helpers.js';
+import { launch, makeDataDir } from '../../../tests/e2e/helpers.js';
 
 // Steps the scene by simulated time, so a test does not have to wait for the real clock.
 const stepScene = `(seconds) => {
@@ -9,92 +9,82 @@ const stepScene = `(seconds) => {
   for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
 }`;
 
-test('a new player feeds all six fish up to their daily limit and is told they have eaten enough', async () => {
+test('flakes can be dropped any time, never more than 5 in the water, and no number changes (DEC-125)', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(`(async () => {
       const step = ${stepScene};
       const { scene, repository } = window.__scene;
       const layout = scene.layout;
-      // Twelve clicks on the water feed six fish up to their limit (DEC-71, DEC-122): a fish takes two flakes a day.
+      const before = JSON.stringify(repository.getState().fish);
       // dropAt, not click: a fish may be at that spot, and a click on a fish only touches it.
-      const drops = Array.from({ length: 12 }, (_, i) => scene.dropAt(layout.width * (0.15 + 0.06 * i), layout.height * 0.3).ok);
-      step(40);
-      const extra = scene.dropAt(layout.width * 0.5, layout.height * 0.3);
-      return {
-        drops,
-        extra,
-        toast: document.getElementById('toast').textContent,
-        meals: repository.getState().fish.map((f) => f.mealsAt.length),
-        points: repository.getState().fish.map((f) => f.growthPoints),
-        shown: [...scene.fishes.values()].map((f) => f.points),
-        flakes: scene.food.pellets.length,
-        summary: scene.getSummary(),
-      };
+      const drop = (i) => scene.dropAt(layout.width * (0.15 + 0.1 * i), layout.height * 0.3);
+      const rounds = [];
+      for (let round = 0; round < 4; round++) {
+        const six = [0, 1, 2, 3, 4, 5].map((i) => { const r = drop(i); return r.ok || r.reason; });
+        const inWater = scene.food.inWater;
+        step(40);
+        rounds.push({ six, inWater, left: scene.food.pellets.length });
+      }
+      return { rounds, same: JSON.stringify(repository.getState().fish) === before };
     })()`);
-    expect(result.drops).toEqual(Array(12).fill(true));
-    expect(result.extra).toMatchObject({ ok: false, reason: 'enough_today' });
-    expect(result.toast).toBe('The fish have eaten enough for today. Come back later!');
-    expect(result.meals).toEqual(Array(6).fill(2));
-    expect(result.points).toEqual(Array(6).fill(40));
-    expect(result.shown).toEqual(Array(6).fill(40));
-    expect(result.flakes).toBe(0);
-    expect(result.summary).toMatchObject({ canFeed: false });
+    for (const round of result.rounds) {
+      expect(round).toEqual({ six: [true, true, true, true, true, 'full'], inWater: 5, left: 0 });
+    }
+    expect(result.same).toBe(true);
   } finally {
     await close();
   }
 });
 
-test('Feed everyone gives each fish one flake a round and never goes over the daily limit', async () => {
+test('Feed fish drops one flake for each fish, as many as fit, spread just under the surface', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(`(async () => {
       const step = ${stepScene};
       const { scene, repository, fishtank } = window.__scene;
-      const meals = () => repository.getState().fish.map((f) => f.mealsAt.length);
-      fishtank.onMenu('feedEveryone');
-      const running = scene.getSummary().feeding;
+      const band = scene.layout.dropBand;
+      fishtank.onMenu('feed'); // six fish, room for five
+      const first = scene.food.pellets.map((p) => ({ x: (p.x0 - band.x) / band.width, y: (p.y - band.y) / band.height }));
+      fishtank.onMenu('feed'); // the water is full
+      const again = scene.food.inWater;
       step(30);
-      const first = { running, summary: scene.getSummary(), meals: meals() };
-      fishtank.onMenu('feedEveryone'); // a second round: every fish has had one, so each gets a second meal
+      repository.dev.setFish([{ species: 'clownfish' }, { species: 'angelfish' }]);
+      fishtank.onMenu('feed');
+      const two = scene.food.inWater;
       step(30);
-      const second = { summary: scene.getSummary(), meals: meals() };
-      fishtank.onMenu('feedEveryone'); // a third round: nobody may eat any more
-      step(30);
-      return { first, second, meals: meals(), summary: scene.getSummary() };
+      return { first, again, two, left: scene.food.pellets.length };
     })()`);
-    expect(result.first.running).toBe(true);
-    expect(result.first.summary).toMatchObject({ feeding: false, canFeed: true });
-    expect(result.first.meals).toEqual(Array(6).fill(1)); // one flake for each fish, not two for the first
-    expect(result.second.meals).toEqual(Array(6).fill(2));
-    expect(result.second.summary).toMatchObject({ canFeed: false });
-    expect(result.meals).toEqual(Array(6).fill(2));
+    expect(result.first).toHaveLength(5);
+    result.first.forEach((flake, i) => {
+      // Each in its own fifth of the width, inside the band.
+      expect(flake.x).toBeGreaterThanOrEqual(i / 5);
+      expect(flake.x).toBeLessThanOrEqual((i + 1) / 5);
+      expect(flake.y).toBeGreaterThanOrEqual(0);
+      expect(flake.y).toBeLessThanOrEqual(1);
+    });
+    expect(result.again).toBe(5);
+    expect(result.two).toBe(2);
+    expect(result.left).toBe(0);
   } finally {
     await close();
   }
 });
 
-test('a paused tank ends a tray feed with the same numbers as a visible one', async () => {
+test('flakes dropped on a tank that is not drawn wait and are eaten when it draws again', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(`(async () => {
-      const { scene, repository, fishtank } = window.__scene;
+      const step = ${stepScene};
+      const { scene, fishtank } = window.__scene;
       scene.setVisible(false);
-      fishtank.onMenu('feedEveryone');
-      const out = {
-        summary: scene.getSummary(),
-        points: repository.getState().fish.map((f) => f.growthPoints),
-        shown: [...scene.fishes.values()].map((f) => f.points),
-        flakes: scene.food.pellets.length,
-      };
+      fishtank.onMenu('feed');
+      const hidden = scene.food.inWater;
       scene.setVisible(true);
-      return out;
+      step(40);
+      return { hidden, left: scene.food.pellets.length };
     })()`);
-    // One flake for each of the six fish; each may still take one more.
-    expect(result.summary).toMatchObject({ canFeed: true });
-    expect(result.points).toEqual(Array(6).fill(20));
-    expect(result.shown).toEqual(Array(6).fill(20));
-    expect(result.flakes).toBe(0);
+    expect(result).toEqual({ hidden: 5, left: 0 });
   } finally {
     await close();
   }
@@ -112,53 +102,14 @@ test('the tray protocol: the scene menu on request and an action from the menu',
           }),
       );
     const first = await ask();
-    expect(first).toMatchObject({
-      name: 'Fish Tank',
-      line: 'The fish can eat',
-    });
-    expect(first.diagnostics).toBe('Fish: 6, meals fed in total: 0');
-    expect(first.items.map((item) => item.id)).toEqual(['feed', 'feedEveryone']);
+    expect(first.name).toBe('Fish Tank');
+    expect(first.line ?? null).toBeNull(); // no status line: the tray shows the product name
+    expect(first.diagnostics).toBe('Fish: 6');
+    expect(first.items.map((item) => item.id)).toEqual(['feed']);
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.send('scene:action', 'feed'),
     );
-    await page.waitForFunction(() => window.__scene.repository.getState().tank.totalFed === 1);
-    expect(await ask()).toMatchObject({ diagnostics: 'Fish: 6, meals fed in total: 1' });
-  } finally {
-    await close();
-  }
-});
-
-test('once a day: juvenile on day 3, adult on day 10', async () => {
-  const { page, close } = await launch();
-  try {
-    const days = await page.evaluate(
-      ({ HOUR }) => {
-        const { scene, repository, clock, fishtank } = window.__scene;
-        const original = repository.getState().fish.map((f) => f.id);
-        const rows = [];
-        scene.setVisible(false); // apply every meal at once
-        for (let day = 1; day <= 10; day++) {
-          if (day > 1) clock.offset += 24 * HOUR;
-          scene.tick();
-          // A fish takes two meals a day: one press of Feed everyone gives each fish one, so two give the day's limit.
-          fishtank.onMenu('feedEveryone');
-          fishtank.onMenu('feedEveryone');
-          const state = repository.getState();
-          rows.push({
-            day,
-            points: original.map((id) => state.fish.find((f) => f.id === id).growthPoints),
-          });
-        }
-        scene.setVisible(true);
-        return rows;
-      },
-      { HOUR },
-    );
-    const at = (day) => days.find((d) => d.day === day);
-    expect(at(2).points.every((p) => p < 100)).toBe(true);
-    expect(at(3).points.every((p) => p >= 100 && p < 400)).toBe(true);
-    expect(at(9).points.every((p) => p < 400)).toBe(true);
-    expect(at(10).points.every((p) => p >= 400)).toBe(true);
+    await page.waitForFunction(() => window.__scene.repository.getState().tank.hintShown);
   } finally {
     await close();
   }
@@ -168,9 +119,9 @@ test('a click goes to a fish first, then the water, and the sand drops nothing',
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(() => {
-      const { scene, repository } = window.__scene;
+      const { scene } = window.__scene;
       const fish = [...scene.fishes.values()];
-      const total = () => repository.getState().tank.totalFed;
+      const total = () => scene.food.inWater;
       fish[0].placeAt(scene.layout.width * 0.5, scene.layout.height * 0.35);
       const onFish = scene.click(fish[0].pos.x, fish[0].pos.y);
       const afterFish = total();
@@ -199,20 +150,16 @@ test('a click goes to a fish first, then the water, and the sand drops nothing',
 test.describe('the saved record', () => {
   const readRecord = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-  test('quit and relaunch keeps the fish and the growth', async () => {
+  test('quit and relaunch keeps the fish', async () => {
     const dataDir = makeDataDir();
     try {
       let saved;
       const first = await launch({ dataDir });
       try {
-        saved = await first.page.evaluate(`(async () => {
-          const step = ${stepScene};
-          const { scene, repository, fishtank } = window.__scene;
-          fishtank.onMenu('feed');
-          fishtank.onMenu('feed');
-          step(20);
-          return repository.getState();
-        })()`);
+        saved = await first.page.evaluate(() => {
+          window.__scene.fishtank.onMenu('feed');
+          return window.__scene.repository.getState();
+        });
       } finally {
         await first.close();
       }
@@ -221,13 +168,9 @@ test.describe('the saved record', () => {
         const loaded = await second.page.evaluate(() => ({
           state: window.__scene.repository.getState(),
           status: window.__scene.repository.status,
-          shown: [...window.__scene.scene.fishes.values()].map((f) => f.points),
         }));
         expect(loaded.status).toMatchObject({ source: 'saved', problem: null });
-        expect(loaded.state.fish).toEqual(saved.fish);
-        expect(loaded.state.tank.totalFed).toBe(saved.tank.totalFed);
-        expect(loaded.state.tank.decorSeed).toBe(saved.tank.decorSeed);
-        expect(loaded.shown.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+        expect(loaded.state).toEqual(saved);
       } finally {
         await second.close();
       }
@@ -236,8 +179,8 @@ test.describe('the saved record', () => {
     }
   });
 
-  // DEC-120: food is no longer collected. A record of an older build has floatingPellets, pelletsUpdatedAt and a stash.
-  test('a record from before DEC-120 loads quietly: the pellet fields go and the fish and their growth stay', async () => {
+  // A record of an older build has growth and meals (DEC-125), eggs (DEC-124) and pellets (DEC-120).
+  test('a record of an older build loads quietly: its old fields go and the fish stay', async () => {
     const dataDir = makeDataDir();
     try {
       const first = await launch({ dataDir });
@@ -246,25 +189,28 @@ test.describe('the saved record', () => {
       await first.close();
 
       const record = readRecord(file);
+      const plain = structuredClone(record.state);
       Object.assign(record.state.tank, {
         floatingPellets: 9,
         pelletsUpdatedAt: Date.now(),
         stash: 17,
+        eggsClaimed: 1,
+        totalFed: 12,
       });
+      for (const fish of record.state.fish) {
+        Object.assign(fish, { growthPoints: 0, mealsAt: [Date.now()], lastFedAt: Date.now() });
+      }
       fs.writeFileSync(file, JSON.stringify(record));
       const second = await launch({ dataDir });
       const loaded = await second.page.evaluate(() => ({
         status: window.__scene.repository.status,
-        tank: window.__scene.repository.getState().tank,
-        fish: window.__scene.repository.getState().fish,
+        state: window.__scene.repository.getState(),
+        fishSprites: window.__scene.scene.fishes.size,
       }));
       await second.close();
       expect(loaded.status).toMatchObject({ source: 'saved', problem: null });
-      expect(loaded.fish).toEqual(record.state.fish);
-      for (const gone of ['floatingPellets', 'pelletsUpdatedAt', 'stash']) {
-        expect(loaded.tank).not.toHaveProperty(gone);
-      }
-      expect(loaded.tank.totalFed).toBe(record.state.tank.totalFed);
+      expect(loaded.state).toEqual(plain);
+      expect(loaded.fishSprites).toBe(6);
     } finally {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }
@@ -307,7 +253,7 @@ test.describe('the saved record', () => {
     }
   });
 
-  test('a record with a damaged count is repaired: the fish stay and the original is kept beside it', async () => {
+  test('a record with a damaged value is repaired: the fish stay and the original is kept beside it', async () => {
     const dataDir = makeDataDir();
     try {
       // A different seed for the second run, so a new tank is told apart from the old one by its fish ids.
@@ -323,20 +269,19 @@ test.describe('the saved record', () => {
       const records = path.join(dataDir, 'records');
       const file = path.join(records, 'fishtank.json');
       const record = JSON.parse(fs.readFileSync(file, 'utf8'));
-      record.state.tank.totalFed = 'many'; // not a number
+      record.state.fish[0].createdAt = 'long ago'; // not a number
       fs.writeFileSync(file, JSON.stringify(record));
       const loaded = await run(() => ({
         ids: window.__scene.repository.getState().fish.map((f) => f.id),
         status: window.__scene.repository.status,
-        totalFed: window.__scene.repository.getState().tank.totalFed,
       }));
       expect(loaded.ids).toEqual(ids);
       expect(loaded.status).toMatchObject({ source: 'saved', problem: 'repaired' });
-      expect(loaded.totalFed).toBe(0);
       const copies = fs.readdirSync(records).filter((f) => f.startsWith('fishtank-damaged-'));
       expect(copies).toHaveLength(1);
       expect(JSON.parse(fs.readFileSync(path.join(records, copies[0]), 'utf8'))).toEqual(record);
-      expect(JSON.parse(fs.readFileSync(file, 'utf8')).state.tank.totalFed).toBe(0);
+      const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+      expect(typeof saved.state.fish[0].createdAt).toBe('number');
     } finally {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }

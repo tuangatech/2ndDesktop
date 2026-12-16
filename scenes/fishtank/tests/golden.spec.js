@@ -6,7 +6,7 @@ import { launch } from '../../../tests/e2e/helpers.js';
 
 // The golden state hash: the gate for moving the tank into `scenes/fishtank/` (Step 1). With a
 // fixed seed, the manual clock and a seeded Math.random, a scripted session is run (drop three flakes, Feed
-// everyone, six hours pass) and the scene is stepped 900 more times (30 seconds of
+// fish, six hours pass) and the scene is stepped 900 more times (30 seconds of
 // 1/30). Two hashes are taken: one of the saved state and the actions' results (without the time stamps, which follow
 // the real clock) and one of the whole scene graph (the PixiJS type, position, scale, rotation, alpha and visibility
 // of every node, rounded to 0.01). A change that is meant to alter the look or the numbers of the tank changes the
@@ -31,7 +31,11 @@ const GOLDEN = {
   // without floatingPellets, pelletsUpdatedAt and stash, and a script that no longer collects pellets.
   // 2026-12-13 (DEC-122): the state hash changed to de7c6d07418bdf12 on purpose: a new tank has 6 fry, two of each species,
   // and no random draw picks their species any more. The graph hash moved with it (two more fish).
-  state: 'ac00345db0cbcb16',
+  // 2026-12-14 (DEC-125, no growth and no hunger): the state hash changed from ac00345db0cbcb16 and the graph hash from
+  // 30b4a4f4ac93da84, on purpose. Checked with GOLDEN_DUMP on both builds: without the keys growthPoints, totalFed,
+  // canFeed and feeding the two states are identical, and the graph has the same 124 nodes in the same tree; only their
+  // places and sizes differ (every fish is adult size, and the script's Feed everyone is now Feed fish).
+  state: '21d674908825aabc',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
   // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
@@ -59,7 +63,7 @@ const GOLDEN = {
   // 2026-12-13 (DEC-124, no eggs): the state hash changed from de7c6d07418bdf12 and the graph hash from 7837250297b94b4e, on
   // purpose. Checked with GOLDEN_DUMP on both builds: without the keys eggsClaimed, eggs and eggReady the two states are
   // identical, and the only node gone from the graph is the empty egg container (its parent has one child less).
-  graph: '30b4a4f4ac93da84',
+  graph: '264bc28240883d1a',
 };
 
 const snapshot = `(steps) => {
@@ -73,17 +77,17 @@ const snapshot = `(steps) => {
     for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
   };
   // A scripted session first, so that the rules and the repository are touched, not only the swimming: drop three
-  // flakes, Feed everyone, let six hours pass.
+  // flakes, Feed fish, let six hours pass.
   const trace = {};
   step(3);
   const { width, height } = scene.layout;
   trace.drops = [0.3, 0.5, 0.7].map((fx) => scene.dropAt(width * fx, height * 0.3).ok);
   step(10);
-  scene.startFeeding();
+  scene.feedFish();
   step(60);
   clock.offset += 6 * 60 * 60 * 1000;
   step(5);
-  trace.summary = scene.getSummary();
+  trace.summary = repository.getSummary();
   step(5);
   step(steps);
   const r = (v) => Math.round(v * 100) / 100;
@@ -99,7 +103,7 @@ const snapshot = `(steps) => {
   // Game numbers are integers and are compared exactly; floats are rounded to 0.01.
   // The time stamps follow the real clock and differ from run to run; they are listed by name, so that a new game
   // field is never dropped by accident.
-  const TIME_KEYS = ['createdAt', 'mealsAt', 'lastFedAt', 'savedAt'];
+  const TIME_KEYS = ['createdAt', 'savedAt'];
   const strip = (value) => {
     if (Array.isArray(value)) return value.map(strip);
     if (value && typeof value === 'object') {

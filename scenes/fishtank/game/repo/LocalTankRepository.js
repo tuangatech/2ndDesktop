@@ -8,28 +8,35 @@ export const SCHEMA_VERSION = 1;
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
+/** Fields that older builds saved and no rule reads any more. They are dropped without a message. */
+const OLD_TANK = [
+  'floatingPellets', // DEC-120: food is no longer collected
+  'pelletsUpdatedAt',
+  'stash',
+  'eggsClaimed', // DEC-124
+  'totalFed', // DEC-125: no growth, no meals
+];
+const OLD_FISH = [
+  'name', // DEC-71
+  'fullness',
+  'fullnessUpdatedAt',
+  'growthPoints', // DEC-125
+  'mealsAt',
+  'lastFedAt',
+];
+
 /**
  * Repairs a loaded state instead of throwing it away: losing the player's fish is the worst thing a save can do.
- * Counts are clamped into their caps (a later build or tuning.json may have lowered a cap), missing values get a
- * neutral default, and a fish of a species that no longer exists keeps its growth but gets a species
- * that does. The `name`, `fullness` and `fullnessUpdatedAt` of a record saved by an older build (DEC-71), and the `floatingPellets`, `pelletsUpdatedAt` and `stash` of the tank (DEC-120: food is no longer collected), are dropped without a message, and
- * a fish with no `mealsAt` starts with none. Only a fish without a usable id is dropped. Returns `{ state, fixes }`, where `fixes` lists what was
- * changed (empty for a clean state), or null when there is no tank to repair.
+ * Missing values get a neutral default, and a fish of a species that no longer exists gets a species that does.
+ * The fields of older builds (`OLD_TANK`, `OLD_FISH`) are dropped. Only a fish without a usable id is dropped.
+ * Returns `{ state, fixes }`, where `fixes` lists what was changed (empty for a clean state), or null when there is
+ * no tank to repair.
  * @param {unknown} state
  * @param {{config: object, speciesIds: string[], now: number, rng: {int: (lo: number, hi: number) => number}}} options
  */
 export function repairState(state, { config, speciesIds, now, rng }) {
   if (!isObject(state) || !isObject(state.tank) || !Array.isArray(state.fish)) return null;
   const fixes = [];
-  const count = (value, max, name) => {
-    if (!isNumber(value)) {
-      fixes.push(`${name} missing`);
-      return 0;
-    }
-    const fixed = Math.min(max, Math.max(0, Math.floor(value)));
-    if (fixed !== value) fixes.push(`${name} ${value} -> ${fixed}`);
-    return fixed;
-  };
   const time = (value, name) => {
     if (isNumber(value)) return value;
     fixes.push(`${name} missing`);
@@ -39,12 +46,10 @@ export function repairState(state, { config, speciesIds, now, rng }) {
   const t = state.tank;
   const tank = {
     ...t,
-    totalFed: count(t.totalFed, 1e9, 'totalFed'),
     decorSeed: isNumber(t.decorSeed) ? t.decorSeed : rng.int(1, 0x7fffffff),
     hintShown: typeof t.hintShown === 'boolean' ? t.hintShown : false,
   };
-  for (const old of ['floatingPellets', 'pelletsUpdatedAt', 'stash', 'eggsClaimed'])
-    delete tank[old];
+  for (const old of OLD_TANK) delete tank[old];
   if (!isNumber(t.decorSeed)) fixes.push('decorSeed missing');
   if (typeof t.hintShown !== 'boolean') fixes.push('hintShown missing');
 
@@ -64,30 +69,13 @@ export function repairState(state, { config, speciesIds, now, rng }) {
       fixes.push(`fish ${i} species ${String(f.species).slice(0, 20)} -> ${species}`);
     }
     const kept = { ...f };
-    for (const old of ['name', 'fullness', 'fullnessUpdatedAt']) delete kept[old];
-    let mealsAt = [];
-    if (f.mealsAt !== undefined) {
-      if (Array.isArray(f.mealsAt)) {
-        mealsAt = f.mealsAt.filter(isNumber).slice(-config.meals.perFishPerDay);
-      }
-      if (mealsAt.length !== f.mealsAt?.length) fixes.push(`fish ${i} mealsAt`);
-    }
-    const lastFedAt = f.lastFedAt === null || isNumber(f.lastFedAt) ? f.lastFedAt : null;
-    if (lastFedAt !== f.lastFedAt) fixes.push(`fish ${i} lastFedAt`);
-    fish.push({
-      ...kept,
-      species,
-      seed,
-      growthPoints: count(f.growthPoints, 1e9, `fish ${i} growthPoints`),
-      mealsAt,
-      lastFedAt,
-      createdAt: time(f.createdAt, `fish ${i} createdAt`),
-    });
+    for (const old of OLD_FISH) delete kept[old];
+    fish.push({ ...kept, species, seed, createdAt: time(f.createdAt, `fish ${i} createdAt`) });
   }
-  // A tank never has no fish (nothing removes one), so an empty list gets the first-launch fry.
+  // A tank never has no fish (nothing removes one), so an empty list gets the first-launch fish.
   if (fish.length === 0) {
     fish.push(...rules.newTankState(now, rng, speciesIds, config).fish);
-    fixes.push('no fish: first-launch fry added');
+    fixes.push('no fish: first-launch fish added');
   }
   let localPlayerId = state.localPlayerId;
   if (typeof localPlayerId !== 'string' || localPlayerId === '') {
@@ -135,16 +123,12 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
     if (readOnly) return;
     storage.save({ schemaVersion: SCHEMA_VERSION, savedAt: clock.now(), state });
   };
-  /** Applies a successful result; `event(result)` builds the event that tells the listeners what changed. */
-  const apply = (result, event) => {
-    if (!result.ok) return result;
-    state = result.state;
+  /** The development helpers change the fish through this: save, then tell the listeners. */
+  const apply = (next) => {
+    state = next;
     persist();
-    notify(event(result));
-    return result;
+    notify({ type: 'dev' });
   };
-  const devResult = (next) => ({ ok: true, state: next });
-  const devEvent = () => ({ type: 'dev' });
   const startNew = (problem = null) => {
     state = rules.newTankState(clock.now(), rng, speciesIds, config);
     status.source = 'new';
@@ -173,8 +157,7 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
         storage.keepCopy?.(loaded.data);
         return startNew('damaged');
       }
-      // The catch-up: while the app was closed, meals aged out.
-      state = rules.settleState(repaired.state, clock.now(), config);
+      state = repaired.state;
       status.source = 'saved';
       status.fixes = repaired.fixes;
       status.problem = repaired.fixes.length ? 'repaired' : null;
@@ -186,40 +169,13 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
 
     getState: () => state,
     getFish: () => state.fish,
-    getSummary: () => rules.summarize(state, clock.now(), config),
-    canEat: (id) => {
-      const fish = state.fish.find((f) => f.id === id);
-      return fish ? rules.canEat(fish, clock.now(), config) : false;
-    },
-    isDrowsy: (id) => {
-      const fish = state.fish.find((f) => f.id === id);
-      return fish ? rules.isDrowsy(fish, clock.now(), config) : false;
-    },
+    getSummary: () => rules.summarize(state),
 
-    /** Settles the meals by the clock. Returns true (and notifies) when the numbers changed. */
-    tick() {
-      const settled = rules.settleState(state, clock.now(), config);
-      const changed = settled.fish.some(
-        (f, i) => f.mealsAt.length !== state.fish[i].mealsAt.length,
-      );
-      // The settled values are what the stored values mean at this time, so they replace them either way
-      // (nothing needs saving: loading settles again from the same numbers).
-      state = settled;
-      if (changed) notify({ type: 'tick' });
-      return changed;
-    },
-
-    feed: (fishId) =>
-      apply(rules.feed(state, fishId, clock.now(), config), (r) => ({
-        type: 'feed',
-        fishId: r.fish.id,
-        pointsAfter: r.fish.growthPoints,
-      })),
     markHintShown() {
       if (state.tank.hintShown) return;
       state = { ...state, tank: { ...state.tank, hintShown: true } };
       persist();
-      notify('hint');
+      notify({ type: 'hint' });
     },
 
     subscribe(listener) {
@@ -233,32 +189,25 @@ export function createLocalRepository({ storage, clock, rng, config, speciesIds 
       freeze() {
         readOnly = true;
       },
-      /** Replaces the fish: [{ species, seed?, points? }]. */
+      /** Replaces the fish: [{ species, seed? }]. */
       setFish(list) {
         const now = clock.now();
-        const fish = list.map(({ species, seed, points = 0 }) => ({
+        const fish = list.map(({ species, seed }) => ({
           ...rules.newFish(now, rng, speciesIds, species),
           ...(seed === undefined ? {} : { seed }),
-          growthPoints: points,
         }));
-        return apply(devResult({ ...state, fish }), devEvent);
+        return apply({ ...state, fish });
       },
-      addFish({ species, seed, points = 0 } = {}) {
-        const now = clock.now();
+      addFish({ species, seed } = {}) {
         const fish = {
-          ...rules.newFish(now, rng, speciesIds, species),
+          ...rules.newFish(clock.now(), rng, speciesIds, species),
           ...(seed === undefined ? {} : { seed }),
-          growthPoints: points,
         };
-        apply(devResult({ ...state, fish: [...state.fish, fish] }), devEvent);
+        apply({ ...state, fish: [...state.fish, fish] });
         return fish;
       },
       removeFish(id) {
-        apply(devResult({ ...state, fish: state.fish.filter((f) => f.id !== id) }), devEvent);
-      },
-      setPoints(id, points) {
-        const fish = state.fish.map((f) => (f.id === id ? { ...f, growthPoints: points } : f));
-        apply(devResult({ ...state, fish }), devEvent);
+        apply({ ...state, fish: state.fish.filter((f) => f.id !== id) });
       },
     },
   };

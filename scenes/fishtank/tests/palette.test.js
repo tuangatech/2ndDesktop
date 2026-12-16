@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import species from '../data/species.json';
-import { hslToHex, hueShiftFor, mixColor, paletteFor } from '../view/palette.js';
+import { hslToHex, hueShiftFor, paletteFor } from '../view/palette.js';
 
 describe('palette', () => {
   it('converts HSL to hex', () => {
@@ -18,16 +18,8 @@ describe('palette', () => {
     }
   });
 
-  it('gives the same fish the same colors, and different stages different colors', () => {
+  it('gives the same fish the same colors', () => {
     const angelfish = species.angelfish;
-    expect(paletteFor(angelfish, 'adult', 42)).toEqual(paletteFor(angelfish, 'adult', 42));
-    expect(paletteFor(angelfish, 'fry', 42)).not.toEqual(paletteFor(angelfish, 'juvenile', 42));
-    expect(paletteFor(angelfish, 'juvenile', 42)).not.toEqual(paletteFor(angelfish, 'adult', 42));
-  });
-
-  it('mixes colors', () => {
-    expect(mixColor(0x000000, 0xffffff, 0)).toBe(0x000000);
-    expect(mixColor(0x000000, 0xffffff, 1)).toBe(0xffffff);
-    expect(mixColor(0x000000, 0xfefefe, 0.5)).toBe(0x7f7f7f);
+    expect(paletteFor(angelfish, 42)).toEqual(paletteFor(angelfish, 42));
   });
 });

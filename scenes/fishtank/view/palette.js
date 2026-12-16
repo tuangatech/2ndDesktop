@@ -1,4 +1,4 @@
-// Fish colors: a palette per stage, shifted a little by the fish's seed so no two fish match
+// Fish colors: a palette per species, shifted a little by the fish's seed so no two fish match
 // exactly, and the same fish always looks the same.
 import { makeRng } from '../../../shared/rng.js';
 
@@ -31,28 +31,16 @@ export function hueShiftFor(seed) {
 
 /**
  * A species drawn in full colour (`fixedColors`: the clownfish, the blue tang) keeps its own hues: its palette is a
- * light multiplier per stage (white for an adult, paler and duller when young) and the hue shift is not applied.
- * Only a species with an accent layer has an `accent` colour.
- * @param {{fixedColors?: boolean, palettes: Record<string, {body:number[], fin:number[], accent?:number[]}>}} species
- * @param {'fry'|'juvenile'|'adult'} stage
+ * light multiplier (white) and the hue shift is not applied. Only a species with an accent layer has an `accent` colour.
+ * @param {{fixedColors?: boolean, palette: {body:number[], fin:number[], accent?:number[]}}} species
  * @param {number} seed
  * @returns {{body:number, fin:number, accent?:number}}
  */
-export function paletteFor(species, stage, seed) {
-  const palette = species.palettes[stage];
+export function paletteFor(species, seed) {
+  const { palette } = species;
   const shift = species.fixedColors ? 0 : hueShiftFor(seed);
   const make = ([h, s, l]) => hslToHex(h + shift, s, l);
   const colors = { body: make(palette.body), fin: make(palette.fin) };
   if (palette.accent) colors.accent = make(palette.accent);
   return colors;
-}
-
-/** Linear blend of two 0xRRGGBB colors, t from 0 to 1. */
-export function mixColor(from, to, t) {
-  const channel = (shift) => {
-    const a = (from >> shift) & 255;
-    const b = (to >> shift) & 255;
-    return Math.round(a + (b - a) * t);
-  };
-  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
 }

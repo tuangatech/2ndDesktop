@@ -12,7 +12,7 @@ Paths below are under `scenes/fishtank/`.
 | --- | --- | --- | --- | --- | --- |
 | F1 | Clownfish | orange, three white bands edged black | `view/fish3d/profiles.js` `clownfish` | `view/fish3d/skins.js` `clownfish` | `data/species.json` `clownfish` |
 | F2 | Blue tang | blue, black marking, yellow tail | `profiles.js` `bluetang` | `skins.js` `bluetang` | `species.json` `bluetang` |
-| F3 | Angelfish | tall fins, two streamers; pale when young, gold when adult | `profiles.js` `angelfish` | `skins.js` `angelfish`, palettes in `species.json` | `species.json` `angelfish` |
+| F3 | Angelfish | tall fins, two streamers; gold | `profiles.js` `angelfish` | `skins.js` `angelfish`, palettes in `species.json` | `species.json` `angelfish` |
 | A1 | Stingray | sandy, blue spots | `view/fish3d/rayShape.js` | `view/Stingray.js` | `view/visualConfig.js` `ray` |
 | A2 | Crab (one or two) | red-orange shell, eight legs | `view/fish3d/crabShape.js` | `view/fish3d/crabShader.js` | `visualConfig.js` `crab` |
 

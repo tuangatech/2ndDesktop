@@ -1,8 +1,8 @@
 // The tank scene: every layer container in its final order, including the ones
 // Phase 2 will fill. Phase 1 leaves surface, light shafts, floor light, shadows and depth shading empty for now.
 //
-// The scene shows the tank that the repository holds and sends the player's actions to it: it never decides a
-// number. Clicks, tray actions and the feed loop all end in the same repository calls.
+// The scene shows the tank that the repository holds. Food is only a picture: a flake that a fish comes to eat,
+// with no number behind it (DEC-125). A click and the tray action end in the same drop.
 import { Container, FillGradient, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
 import { Fish } from './Fish.js';
@@ -18,30 +18,20 @@ import { computeLayout, layoutDecor } from './layout.js';
 import { bubbleLevel } from './options.js';
 import { visual } from './visualConfig.js';
 
-/** What the player is told when something cannot be done. */
-export const MESSAGES = {
-  enough_today: 'The fish have eaten enough for today. Come back later!',
-};
-
 export class TankScene {
   /**
    * @param {{textures: Record<string, import('pixi.js').Texture>, decor: Record<string, object>, species: object}} art
    * @param {import('../game/repo/TankRepository.js').TankRepository} repository  already loaded
-   * @param {typeof import('../game/config.js').config} config
    */
-  constructor(art, repository, config) {
+  constructor(art, repository) {
     this.art = art;
     this.repository = repository;
-    this.config = config;
     /** @type {Map<string, Fish>} */
     this.fishes = new Map();
     this.seed = repository.getState().tank.decorSeed;
     this.time = 0;
-    this.tickClock = 0;
-    /** False while nobody can see the tank: actions then change the numbers but skip the animation. */
+    /** False while nobody can see the tank: a drop then makes no sound, and its flake waits. */
     this.visible = true;
-    /** The "Feed everyone" loop, or null. */
-    this.feeding = null;
     this.pointer = new PointerTracker();
     /** The player's "Fish follow the pointer" choice: when false the pointer is never given to the fish. */
     this.followPointer = true;
@@ -63,12 +53,7 @@ export class TankScene {
       restY: 0,
       pointer: this.pointer,
       time: 0,
-      eat: (fish, pellet) => {
-        this.food.consume(pellet);
-        // The meal was counted when the pellet was dropped; the fish grows now. Pellets are eaten nearest
-        // the sand first, which is not always the order they were dropped in, so growth never goes back.
-        fish.setPoints(Math.max(fish.points, pellet.pointsAfter), true);
-      },
+      eat: (fish, pellet) => this.food.consume(pellet),
     };
     this.sandTexture = makeSandTexture();
     // Made once: each gradient owns a texture, and destroying a Graphics does not free it, so making them in
@@ -135,9 +120,9 @@ export class TankScene {
     this.water.bubbles.addChild(this.bubbles.container);
     this.food = new FoodSystem(art.textures.flake);
     this.water.pellets.addChild(this.food.container);
-    // The event says what changed (a fed fish), so the picture follows the repository without
-    // side flags, and the same code works when a Phase 3 repository reports a change later than the call.
-    repository.subscribe((event) => this.syncAll(event));
+    // The picture follows the repository without side flags, and the same code works when a Phase 3 repository
+    // reports a change later than the call.
+    repository.subscribe(() => this.syncFish());
   }
 
   /** The nearer of two fish hides the farther: that one is drawn first and gets a farther depth slot. */
@@ -148,11 +133,6 @@ export class TankScene {
     order.length = n;
     order.sort((a, b) => a.depth - b.depth);
     for (let i = 0; i < n; i++) order[i].setOrder(i);
-  }
-
-  /** @param {import('../game/repo/TankRepository.js').TankEvent} [event]  what changed, when known */
-  syncAll(event) {
-    this.syncFish(event);
   }
 
   /**
@@ -176,41 +156,29 @@ export class TankScene {
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
     if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
     this.food.setLayout(layout);
-    this.syncAll();
+    this.syncFish();
   }
 
-  /**
-   * Makes the fish match the repository: new records get a fish, removed ones lose it, points follow.
-   * @param {import('../game/repo/TankRepository.js').TankEvent} [event]
-   */
-  syncFish(event) {
+  /** Makes the fish match the repository: new records get a fish, removed ones lose it. */
+  syncFish() {
     if (!this.layout) return;
     const records = this.repository.getState().fish;
     const ids = new Set(records.map((r) => r.id));
     for (const [id, fish] of this.fishes) {
       if (ids.has(id)) continue;
       this.water.fish.removeChild(fish.container);
+      this.food.discard(fish);
       fish.destroy();
       this.fishes.delete(id);
     }
     for (const record of records) {
-      const existing = this.fishes.get(record.id);
-      if (existing) {
-        // A meal that is still on its way is shown when the pellet is eaten, not when it is dropped: the
-        // fish that was just fed keeps its points until then (dropAt gives the pellet the new points).
-        const justFed = event?.type === 'feed' && event.fishId === record.id;
-        if (existing.foodQueue.length === 0 && !justFed) {
-          existing.setPoints(record.growthPoints, true);
-        }
-        continue;
-      }
+      if (this.fishes.has(record.id)) continue;
       const fish = new Fish({
         record,
         species: this.art.species[record.species],
         bubbles: this.bubbles,
         layout: this.layout,
       });
-      fish.setDrowsy(this.repository.isDrowsy(record.id));
       this.fishes.set(record.id, fish);
       this.water.fish.addChild(fish.container);
     }
@@ -220,16 +188,10 @@ export class TankScene {
     this.onMessage?.(text);
   }
 
-  /** Called when the tank becomes visible or hidden. Hiding stops the feed loop; showing catches up. */
+  /** Called when the tank becomes visible or hidden. */
   setVisible(visible) {
-    if (this.visible === visible) return;
     this.visible = visible;
-    if (visible) {
-      this.tick();
-    } else {
-      this.stopFeeding();
-      this.pointer.leave();
-    }
+    if (!visible) this.pointer.leave();
   }
 
   /** The pointer is over the tank at (x, y) (window mode: its events; desktop mode: read by the main process). */
@@ -247,11 +209,6 @@ export class TankScene {
 
   clearPointer() {
     this.pointer.leave();
-  }
-
-  /** What the tray menu shows, from the stored values and the clock. */
-  getSummary() {
-    return { ...this.repository.getSummary(), feeding: Boolean(this.feeding) };
   }
 
   fishAt(x, y) {
@@ -291,100 +248,40 @@ export class TankScene {
   }
 
   /**
-   * A flake of food at (x, y) for the nearest fish that may still eat. The numbers change in the
-   * repository right now; the flake then sinks and the fish eats it. Nothing happens on the sand, with no
-   * fish or when no fish may eat. `fish` gives the pellet to that fish instead, when it
-   * may eat (the tray). Returns the result of the repository, or `{ ok: false, reason }`.
+   * A flake of food at (x, y) for the nearest fish. Nothing happens on the sand, with no fish, or while
+   * `food.maxInWater` flakes are still in the water. Returns `{ ok: true, fish: id }` or `{ ok: false, reason }`.
+   * `quiet` leaves out the splash.
    */
-  dropAt(x, y, { animate = this.visible, quiet = false, fish: target = null } = {}) {
+  dropAt(x, y, { quiet = false } = {}) {
     const layout = this.layout;
     if (!layout) return { ok: false, reason: 'no_layout' };
     if (this.fishes.size === 0) return { ok: false, reason: 'no_fish' };
     if (y >= layout.sandTop) return { ok: false, reason: 'sand' };
-    const eaters = [...this.fishes.values()].filter((fish) => this.repository.canEat(fish.id));
-    if (eaters.length === 0) {
-      this.say(MESSAGES.enough_today);
-      return { ok: false, reason: 'enough_today' };
-    }
-    const fish = target && eaters.includes(target) ? target : this.food.nearestFish(x, y, eaters);
-    const result = this.repository.feed(fish.id);
-    if (!result.ok) {
-      this.say(MESSAGES[result.reason] ?? '');
-      return result;
-    }
-    if (animate) {
-      this.food.drop(x, y, fish, result.fish.growthPoints);
-      if (!quiet) this.sound?.play('splash');
-    } else fish.setPoints(result.fish.growthPoints, false);
-    return result;
+    if (this.food.inWater >= visual.food.maxInWater) return { ok: false, reason: 'full' };
+    const fish = this.food.nearestFish(x, y, [...this.fishes.values()]);
+    this.food.drop(x, y, fish);
+    if (!quiet && this.visible) this.sound?.play('splash');
+    // The first-launch hint has been answered, whichever way the flake was dropped.
+    this.repository.markHintShown();
+    return { ok: true, fish: fish.id };
   }
 
   /**
-   * The fish that may eat and has waited longest since its last meal (or since it was made), so every fish gets its
-   * turn whatever depth it swims at. `skip` is a set of fish ids to pass over. Null when no fish is left.
+   * The tray's "Feed fish": one flake for each fish, spread along just under the surface, as many as still fit in
+   * the water. The closest fish comes for each. One splash for the lot.
    */
-  longestWaitingFish(skip = null) {
-    const records = new Map(this.repository.getState().fish.map((r) => [r.id, r]));
-    let best = null;
-    let bestSince = Infinity;
-    for (const fish of this.fishes.values()) {
-      const record = records.get(fish.id);
-      if (!record || skip?.has(fish.id) || !this.repository.canEat(fish.id)) continue;
-      const since = record.lastFedAt ?? record.createdAt;
-      if (since < bestSince) {
-        best = fish;
-        bestSince = since;
-      }
-    }
-    return best;
-  }
-
-  /**
-   * The tray items "Feed fish" and "Feed everyone": the player cannot aim, so the flake goes to
-   * the fish that has waited longest (not one of `skip`) and is dropped just under the surface above it.
-   */
-  feedOne(options = {}, skip = null) {
+  feedFish() {
     const band = this.layout?.dropBand;
     if (!band) return { ok: false, reason: 'no_layout' };
-    const fish = this.longestWaitingFish(skip);
-    // Nobody is left: after some meals of a "Feed everyone" round that is the end of it; otherwise dropAt says why.
-    if (!fish) {
-      if (skip?.size) return { ok: false, reason: 'everyone_served' };
-      return this.dropAt(band.x + band.width / 2, band.y + band.height / 2, options);
+    const room = visual.food.maxInWater - this.food.inWater;
+    const count = Math.min(this.fishes.size, room);
+    if (count <= 0) return { ok: false, reason: this.fishes.size === 0 ? 'no_fish' : 'full' };
+    for (let i = 0; i < count; i++) {
+      // Each in its own share of the width, not on a ruled line.
+      const x = band.x + (band.width * (i + 0.25 + Math.random() * 0.5)) / count;
+      this.dropAt(x, band.y + Math.random() * band.height, { quiet: i > 0 });
     }
-    // A little to the side at random, so pellets for the same fish do not fall on one line.
-    const jitter = (Math.random() - 0.5) * 6 * this.layout.unit;
-    const x = Math.min(band.x + band.width, Math.max(band.x, fish.pos.x + jitter));
-    return this.dropAt(x, band.y + band.height / 2, { ...options, fish });
-  }
-
-  /**
-   * "Feed everyone": one pellet for each fish that may still eat, the one that has waited longest first, about every
-   * 2 seconds of scene time. It ends when each of them has had one.
-   */
-  startFeeding() {
-    if (this.feeding) return;
-    const served = new Set();
-    if (!this.visible) {
-      // Nobody is looking: apply every meal at once, without animation.
-      for (;;) {
-        const result = this.feedOne({ animate: false }, served);
-        if (!result.ok) break;
-        served.add(result.fish.id);
-      }
-      return;
-    }
-    this.feeding = { timer: 0, served };
-  }
-
-  stopFeeding() {
-    this.feeding = null;
-  }
-
-  /** The once-a-second tick: the meals by the clock, and the drowsy look. */
-  tick() {
-    this.repository.tick();
-    for (const fish of this.fishes.values()) fish.setDrowsy(this.repository.isDrowsy(fish.id));
+    return { ok: true, dropped: count };
   }
 
   clearDynamic() {
@@ -544,22 +441,6 @@ export class TankScene {
 
   update(dt) {
     this.time += dt;
-    this.tickClock += dt;
-    if (this.tickClock >= 1) {
-      this.tickClock = 0;
-      this.tick();
-    }
-    if (this.feeding) {
-      this.feeding.timer -= dt;
-      if (this.feeding.timer <= 0) {
-        this.feeding.timer = visual.food.feedLoopSeconds;
-        // It ends when a drop fails: every fish has had one, or there is no fish.
-        // The loop runs from the tick, so it makes no sound (sounds only answer a click or a menu action).
-        const result = this.feedOne({ quiet: true }, this.feeding.served);
-        if (result.ok) this.feeding.served.add(result.fish.id);
-        else this.stopFeeding();
-      }
-    }
     for (let i = 0; i < this.sway.length; i++) this.sway[i].update(this.time);
     for (let i = 0; i < this.emitters.length; i++) this.emitters[i].update(dt);
     // The same list and env object every frame (no garbage per frame); they are refreshed here.

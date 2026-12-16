@@ -8,11 +8,6 @@
 /** The distance from (0, 0) to (x, y), without the allocation of Math.hypot. */
 export const hypot = (x, y) => Math.sqrt(x * x + y * y);
 
-/** Larger fish swim slower: 1 at the fry size (0.5), about 0.67 at the adult size (1). */
-export function speedScale(size) {
-  return 1 / (0.5 + size);
-}
-
 export function length(v) {
   return hypot(v.x, v.y);
 }
@@ -162,21 +157,20 @@ export function depthToY(depth, area) {
   return area.y + Math.min(1, Math.max(0, depth)) * area.height;
 }
 
-/** A new preferred depth inside the species band; drowsy fish use the lower third. */
-export function chooseDepth(rng, range, drowsy) {
-  const [low, high] = drowsy ? [0.67, 0.92] : range;
+/** A new preferred depth inside the species band. */
+export function chooseDepth(rng, [low, high]) {
   return rng.range(low, high);
 }
 
 /**
- * A new vertical target anywhere in the species depth band (the lower third for drowsy fish), far enough
+ * A new vertical target anywhere in the species depth band, far enough
  * from the current height for a visible climb or dive. Together with chooseHopX it makes diagonal swims to
  * every corner of the tank.
  */
-export function chooseHopY(rng, area, range, drowsy, currentY) {
-  let y = depthToY(chooseDepth(rng, range, drowsy), area);
+export function chooseHopY(rng, area, range, currentY) {
+  let y = depthToY(chooseDepth(rng, range), area);
   for (let i = 0; i < 4 && Math.abs(y - currentY) < area.height * 0.2; i++) {
-    y = depthToY(chooseDepth(rng, range, drowsy), area);
+    y = depthToY(chooseDepth(rng, range), area);
   }
   return y;
 }

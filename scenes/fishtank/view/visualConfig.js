@@ -57,15 +57,13 @@ export const visual = {
     hopSeconds: [4, 10], // time between new horizontal targets
     verticalSpeedFraction: 0.65, // vertical speed limit, as a fraction of the swim speed
     wallMargin: 38, // units; the soft margin around the sides, the surface and the sand
-    separationRadius: 30, // units, times the size of the fish
+    separationRadius: 36, // units
     chaseSeparation: 1.0, // how hard a fish chasing food keeps apart from the others (wandering uses 1.2)
     chaseSeparationFade: 20, // units from its pellet at which that push starts to fade out
-    drowsySpeed: 0.55,
-    sizeSmoothing: 3, // per second; points are applied smoothly
-    stageBlendSeconds: 2, // palette blend at a stage change
+    speedScale: 2 / 3, // the share of its species' `baseSpeed` that a fish swims at
     chaseSpeed: 1.4, // times the swim speed while chasing food
     chaseSpeedMax: 3.2, // never faster than this, even to catch a pellet that is about to land
-    eatRadius: 7, // units, plus 4 per size
+    eatRadius: 11, // units
     wiggleSeconds: 0.9,
     startArea: 0.6, // new fish start inside the middle part of the tank
   },
@@ -74,7 +72,7 @@ export const visual = {
     sinkSeconds: 6, // from the top of the water to the sand
     swayAmplitude: 1.6, // units
     swaySpeed: 1.9, // radians per second
-    feedLoopSeconds: 2, // "Feed everyone" drops a flake this often, in scene time
+    maxInWater: 5, // flakes not yet eaten; a further drop does nothing (DEC-125)
   },
   // The crabs (DEC-120): scenery that walks sideways on the sand. Times in seconds, distances and speeds in units.
   crab: {

@@ -10,7 +10,7 @@ The app is a **platform**: it does everything that is the same for every scene (
 
 **The first bundled scenes:**
 
-- **Fish tank:** feed the fish once a day; nothing dies, no scores. The project grew out of it.
+- **Fish tank:** drop the fish a few flakes when you like; nothing dies, no scores. The project grew out of it.
 - **Farm house:** a stone house under a forested mountain that shows today's season, time of day and weather.
 - **Shop street:** a street of shops seen a few at a time, a camera that pans along it, people walking by; later it follows the season and the weather too.
 
@@ -59,7 +59,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 ### 5.1 A player
 
 1. **Install.** Download from the GitHub release page (Windows x64 installer; macOS Apple silicon image) and open it. First launch shows the fish tank in a window, with a short hint about the tray icon. No sign-in, no questions.
-2. **Live with it.** Move the scene onto the desktop from the tray ("Show on desktop"). The scene follows the clock: fish grow, the farm house changes with the season and the light. After Win+D or a meeting the scene has caught up. The player does nothing else, or spends about a minute a day.
+2. **Live with it.** Move the scene onto the desktop from the tray ("Show on desktop"). The scene follows the clock: the farm house changes with the season and the light. After Win+D or a meeting the scene has caught up. The player does nothing else, or spends about a minute a day.
 3. **Switch scenes.** Tray, "Scenes", pick one. Each keeps its own progress. The host keeps a fallback to the bundled copy if a scene fails to load.
 4. **Adjust.** "Settings" (one host window): display mode, always on top, launch at login, sound, "When the desktop is covered", reduce motion, real or simulated time and weather, live weather, place, "Tell me about updates", the options of the active scene.
 5. **Get help.** Tray, Help: check for updates, "Send error report" (a short sanitized text the player reads first; Open GitHub issue, Copy report, and a visible support address), About.

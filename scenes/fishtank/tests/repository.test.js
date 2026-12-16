@@ -8,7 +8,6 @@ import {
   repairState,
 } from '../game/repo/LocalTankRepository.js';
 
-const H = 60 * 60 * 1000;
 const T0 = 1_790_000_000_000;
 const speciesIds = ['clownfish', 'bluetang', 'angelfish'];
 
@@ -50,12 +49,10 @@ describe('load', () => {
     expect(storage.box.saves[0].schemaVersion).toBe(SCHEMA_VERSION);
   });
 
-  // Also covers the economy at the drop: a flake that was dropped (fed) just before quitting is neither lost nor fed twice.
   it('gives the same state after a reload', async () => {
     const first = setup();
     await first.repo.load();
-    const fishId = first.repo.getState().fish[0].id;
-    first.repo.feed(fishId);
+    first.repo.markHintShown();
     const saved = first.repo.getState();
 
     const second = setup({ storage: first.storage });
@@ -80,23 +77,36 @@ describe('load', () => {
     expect(storage.box.copies).toEqual([bad.data]);
   });
 
-  // DEC-120: food is no longer collected. A record of an older build has floatingPellets, pelletsUpdatedAt and a stash in
-  // its tank; they go without a message, and the fish and their growth stay.
-  it('loads a record from before DEC-120: the three pellet fields go quietly and the fish stay', async () => {
+  // The fields of older builds: pellets and a stash (DEC-120), eggs (DEC-124), growth and meals (DEC-125). They go
+  // without a message, and every fish stays, the hatched ones included.
+  it('loads a record of an older build: its old fields go quietly and the fish stay', async () => {
     const first = setup();
     await first.repo.load();
-    const fishId = first.repo.getState().fish[0].id;
-    first.repo.dev.setPoints(fishId, 300);
+    for (let i = 0; i < 2; i++) first.repo.dev.addFish();
     const old = structuredClone(first.storage.box.result.data);
-    Object.assign(old.state.tank, { floatingPellets: 7, pelletsUpdatedAt: T0, stash: 12 });
-    const storage = fakeStorage({ status: 'ok', data: old });
-    const { repo } = setup({ storage });
+    const plain = structuredClone(old.state);
+    Object.assign(old.state.tank, {
+      floatingPellets: 7,
+      pelletsUpdatedAt: T0,
+      stash: 12,
+      eggsClaimed: 2,
+      totalFed: 31,
+    });
+    for (const fish of old.state.fish) {
+      Object.assign(fish, {
+        name: 'Bubbles',
+        fullness: 2,
+        fullnessUpdatedAt: T0,
+        growthPoints: 120,
+        mealsAt: [T0],
+        lastFedAt: T0,
+      });
+    }
+    const { repo } = setup({ storage: fakeStorage({ status: 'ok', data: old }) });
     await repo.load();
     expect(repo.status).toEqual({ source: 'saved', problem: null, fixes: [] });
-    for (const gone of ['floatingPellets', 'pelletsUpdatedAt', 'stash']) {
-      expect(repo.getState().tank).not.toHaveProperty(gone);
-    }
-    expect(repo.getState().fish.find((f) => f.id === fishId).growthPoints).toBe(300);
+    expect(repo.getState()).toEqual(plain);
+    expect(repo.getState().fish).toHaveLength(8);
   });
 
   it('loads a clean record without repairs, copies or saves', async () => {
@@ -116,75 +126,36 @@ describe('load', () => {
     const { repo } = setup({ storage });
     await repo.load();
     expect(repo.status.problem).toBe('newer');
-    repo.feed(repo.getState().fish[0].id);
+    repo.markHintShown();
+    repo.dev.addFish();
     expect(storage.box.saves).toHaveLength(0);
     expect(storage.box.result.data.schemaVersion).toBe(99);
   });
 });
 
-describe('actions', () => {
-  it('save after every successful action and not after a refused one', async () => {
+describe('changes', () => {
+  it('save the first-launch hint once, and say what changed', async () => {
     const { repo, storage } = setup();
-    await repo.load();
-    const before = storage.box.saves.length;
-    expect(repo.feed(repo.getState().fish[0].id).ok).toBe(true);
-    expect(storage.box.saves.length).toBe(before + 1);
-    expect(repo.feed('nobody').ok).toBe(false);
-    expect(storage.box.saves.length).toBe(before + 1);
-  });
-
-  it('notify the subscribers once per change, saying what changed', async () => {
-    const { repo } = setup();
     await repo.load();
     const events = [];
     const stop = repo.subscribe((event) => events.push(event));
-    const fishId = repo.getState().fish[0].id;
-    repo.feed(fishId);
-    repo.feed('nobody');
+    const before = storage.box.saves.length;
+    repo.markHintShown();
+    repo.markHintShown();
+    expect(storage.box.saves.length).toBe(before + 1);
     repo.dev.addFish();
-    expect(events).toEqual([{ type: 'feed', fishId, pointsAfter: 20 }, { type: 'dev' }]);
+    expect(events).toEqual([{ type: 'hint' }, { type: 'dev' }]);
     stop();
-    repo.feed(fishId);
+    repo.dev.addFish();
     expect(events).toHaveLength(2);
-  });
-});
-
-describe('tick', () => {
-  it('lets a meal age out after 24 hours', async () => {
-    const { repo, clock } = setup();
-    await repo.load();
-    const id = repo.getState().fish[0].id;
-    repo.feed(id);
-    clock.time += 12 * H;
-    repo.feed(id);
-    expect(repo.canEat(id)).toBe(false);
-    expect(repo.feed(id)).toEqual({ ok: false, reason: 'enough_today' });
-    clock.time += 12 * H;
-    expect(repo.tick()).toBe(true); // the first meal has aged out
-    expect(repo.canEat(id)).toBe(true);
-    expect(repo.getState().fish[0].mealsAt).toHaveLength(1);
   });
 });
 
 describe('repairState and migrate', () => {
   const good = () => ({
     localPlayerId: 'p',
-    tank: {
-      totalFed: 0,
-      decorSeed: 5,
-      hintShown: false,
-    },
-    fish: [
-      {
-        id: 'a',
-        species: 'clownfish',
-        seed: 1,
-        growthPoints: 120,
-        mealsAt: [],
-        lastFedAt: null,
-        createdAt: T0,
-      },
-    ],
+    tank: { decorSeed: 5, hintShown: false },
+    fish: [{ id: 'a', species: 'clownfish', seed: 1, createdAt: T0 }],
   });
   const repair = (state) =>
     repairState(state, { config, speciesIds, now: T0 + 1, rng: makeRng(3) });
@@ -193,37 +164,12 @@ describe('repairState and migrate', () => {
     expect(repair(good())).toEqual({ state: good(), fixes: [] });
   });
 
-  it('loads a record saved before DEC-71: name, fullness and its time stamp go quietly, no meals are counted', () => {
-    const state = good();
-    delete state.fish[0].mealsAt;
-    Object.assign(state.fish[0], { name: 'Bubbles', fullness: 2, fullnessUpdatedAt: T0 });
-    const result = repair(state);
-    expect(result.fixes).toEqual([]);
-    expect(result.state).toEqual(good());
-    for (const old of ['name', 'fullness', 'fullnessUpdatedAt']) {
-      expect(old in result.state.fish[0]).toBe(false);
-    }
-  });
-
-  it('loads a record saved with eggs (DEC-124): eggsClaimed goes quietly and hatched fish stay', () => {
-    const state = good();
-    state.tank.eggsClaimed = 2;
-    state.fish = Array.from({ length: 8 }, (_, i) => ({ ...state.fish[0], id: `f${i}` }));
-    const result = repair(state);
-    expect(result.fixes).toEqual([]);
-    expect('eggsClaimed' in result.state.tank).toBe(false);
-    expect(result.state.fish).toHaveLength(8);
-  });
-
-  it('clamps counts into their caps and fills missing values, keeping the fish', () => {
+  it('fills missing values, keeping the fish', () => {
     const cases = [
-      [(s) => (s.tank.totalFed = -1), (r) => r.tank.totalFed === 0],
-      [(s) => (s.fish[0].mealsAt = [1, 2, 3]), (r) => r.fish[0].mealsAt.length === 2],
-      [(s) => (s.fish[0].mealsAt = 'x'), (r) => r.fish[0].mealsAt.length === 0],
-      [(s) => (s.fish[0].mealsAt = [T0, 'x']), (r) => r.fish[0].mealsAt.length === 1],
-      [(s) => (s.fish[0].growthPoints = 1.5), (r) => r.fish[0].growthPoints === 1],
       [(s) => delete s.fish[0].createdAt, (r) => r.fish[0].createdAt === T0 + 1],
+      [(s) => delete s.fish[0].seed, (r) => Number.isInteger(r.fish[0].seed)],
       [(s) => delete s.tank.decorSeed, (r) => Number.isInteger(r.tank.decorSeed)],
+      [(s) => delete s.tank.hintShown, (r) => r.tank.hintShown === false],
       [(s) => delete s.localPlayerId, (r) => /^[0-9a-f]{32}$/.test(r.localPlayerId)],
     ];
     for (const [mutate, check] of cases) {
@@ -232,27 +178,26 @@ describe('repairState and migrate', () => {
       const result = repair(state);
       expect(result.fixes.length, String(mutate)).toBeGreaterThan(0);
       expect(check(result.state), String(mutate)).toBe(true);
-      expect(result.state.fish[0]).toMatchObject({ id: 'a', growthPoints: expect.any(Number) });
+      expect(result.state.fish[0].id).toBe('a');
     }
   });
 
-  it('a fish of a retired species (tetra, guppy; DEC-120) keeps its growth and gets one of the reef species', () => {
+  it('gives a fish of a retired species (tetra, guppy; DEC-120) one of the reef species', () => {
     for (const old of ['tetra', 'guppy']) {
       const state = good();
       state.fish[0].species = old;
-      state.fish[0].growthPoints = 250;
       const { state: fixed } = repair(state);
       expect(speciesIds).toContain(fixed.fish[0].species);
-      expect(fixed.fish[0].growthPoints).toBe(250);
+      expect(fixed.fish[0]).toMatchObject({ id: 'a', seed: 1 });
     }
   });
 
-  it('gives a fish of a species that no longer exists a known one, with its growth', () => {
+  it('gives a fish of a species that no longer exists a known one', () => {
     const state = good();
     state.fish[0].species = 'shark';
     const { state: fixed, fixes } = repair(state);
     expect(speciesIds).toContain(fixed.fish[0].species);
-    expect(fixed.fish[0]).toMatchObject({ id: 'a', growthPoints: 120 });
+    expect(fixed.fish[0].id).toBe('a');
     expect(fixes).toHaveLength(1);
   });
 
@@ -270,7 +215,6 @@ describe('repairState and migrate', () => {
     empty.fish = [null];
     const { state: refilled } = repair(empty);
     expect(refilled.fish).toHaveLength(6);
-    expect(refilled.fish.every((f) => f.growthPoints === 0)).toBe(true);
   });
 
   it('gives up only when there is no tank at all', () => {

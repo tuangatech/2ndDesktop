@@ -9,7 +9,7 @@ const stepScene = `(seconds) => {
 }`;
 
 test.describe('the first-launch hint', () => {
-  test('shows on a new tank, goes after the first meal and does not come back', async () => {
+  test('shows on a new tank, goes after the first flake and does not come back', async () => {
     const dataDir = makeDataDir();
     try {
       const first = await launch({ dataDir });
@@ -18,8 +18,8 @@ test.describe('the first-launch hint', () => {
       await expect(hint).toContainText('Click the water to feed the fish');
       await expect(hint).toContainText('Launch at login');
 
-      // Only the first successful feed ends it.
-      await first.page.evaluate(() => window.__scene.scene.feedOne());
+      // Only a first flake ends it.
+      await first.page.evaluate(() => window.__scene.scene.feedFish());
       await expect(hint).not.toHaveClass(/show/);
       await first.close(); // the save is written on quit
       expect(JSON.parse(fs.readFileSync(first.recordFile, 'utf8')).state.tank.hintShown).toBe(true);
@@ -36,7 +36,7 @@ test.describe('the first-launch hint', () => {
     }
   });
 
-  test('a meal from the tray ends it too', async () => {
+  test('a flake from the tray ends it too', async () => {
     const { page, close } = await launch();
     try {
       await expect(page.locator('#hint')).toHaveClass(/show/);
@@ -63,37 +63,37 @@ test.describe('the first-launch hint', () => {
 });
 
 test.describe('sounds', () => {
-  test('play for the player’s own actions, and never from the game tick or the feeding loop', async () => {
+  test('play for the player’s own actions only: one splash for Feed fish, none for a drop that does not fit', async () => {
     const { page, close } = await launch();
     try {
       const result = await page.evaluate(`(async () => {
         const step = ${stepScene};
-        const { scene, repository } = window.__scene;
+        const { scene } = window.__scene;
         const plays = [];
         scene.sound = { play: (name) => plays.push(name) };
 
-        // A minute of nothing but the tick and the animation: no sound.
+        // A minute of nothing but the animation: no sound.
         step(60);
         const idle = plays.length;
 
-        scene.feedOne();
+        scene.feedFish();
         const afterFeed = [...plays];
-
-        // Feed everyone is a loop that runs from the tick: it drops several flakes and makes no sound.
-        const before = plays.length;
-        scene.startFeeding();
+        // The water is full: nothing drops, so nothing sounds.
+        scene.dropAt(scene.layout.width / 2, scene.layout.dropBand.y + 2);
+        scene.feedFish();
+        const afterFull = plays.length;
         step(40);
-        return {
-          idle,
-          afterFeed,
-          loopSounds: plays.length - before,
-          loopFed: repository.getState().tank.totalFed,
-        };
+        const afterEating = plays.length;
+        scene.dropAt(scene.layout.width / 2, scene.layout.dropBand.y + 2);
+        return { idle, afterFeed, afterFull, afterEating, afterDrop: plays.length };
       })()`);
-      expect(result.idle).toBe(0);
-      expect(result.afterFeed).toEqual(['splash']);
-      expect(result.loopFed).toBeGreaterThan(2);
-      expect(result.loopSounds).toBe(0);
+      expect(result).toEqual({
+        idle: 0,
+        afterFeed: ['splash'],
+        afterFull: 1,
+        afterEating: 1,
+        afterDrop: 2,
+      });
     } finally {
       await close();
     }
@@ -106,8 +106,8 @@ test.describe('sounds', () => {
         const { scene } = window.__scene;
         const plays = [];
         scene.sound = { play: (name) => plays.push(name) };
-        scene.setVisible(false); // covered: the economy is applied at once, without animation
-        scene.feedOne();
+        scene.setVisible(false); // covered: the flakes wait, without a sound
+        scene.feedFish();
         scene.setVisible(true);
         return plays;
       });

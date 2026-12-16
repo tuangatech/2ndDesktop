@@ -7,40 +7,21 @@ import {
   sceneSwitchItems,
   soundItem,
 } from '../../app/main/menu.js';
-import { menuItems, statusLine } from '../../scenes/fishtank/menu.js';
+import { menuItems } from '../../scenes/fishtank/menu.js';
 
-const base = {
-  canFeed: true,
-  fishCount: 2,
-  feeding: false,
-};
-// What the tank reports for a summary, cleaned the way the main process cleans it, then the tray template.
-const tankMenu = (summary) =>
-  sanitizeSceneMenu({ name: 'Tank', line: statusLine(summary), items: menuItems(summary) });
-const tray = (summary, settings, note, h) =>
-  buildTrayTemplate(summary && tankMenu(summary), settings, note, h);
+// What the tank reports, cleaned the way the main process cleans it, then the tray template.
+const tankMenu = () => sanitizeSceneMenu({ name: 'Tank', items: menuItems() });
+const tray = (scene, settings, note, h) => buildTrayTemplate(scene, settings, note, h);
 const handlers = () => ({ action: vi.fn(), setMode: vi.fn(), quit: vi.fn() });
 const labels = (items) => items.filter((i) => i.type !== 'separator').map((i) => i.label);
 const find = (items, label) => items.find((i) => i.label === label);
 
-describe('statusLine', () => {
-  it('says that the fish can eat', () => {
-    expect(statusLine(base)).toBe('The fish can eat');
-  });
-
-  it('has no word about hunger or fullness, and says when nothing is left to do', () => {
-    expect(statusLine(base)).not.toMatch(/hungry|full/i);
-    expect(statusLine({ ...base, canFeed: false })).toBe('Nothing to do right now');
-  });
-});
-
 describe('the tray template with the items of the tank', () => {
-  it('has the normal items when there is something to do', () => {
-    const items = tray(base, { mode: 'desktop' }, null, handlers());
+  it('has the normal items, under the product name (the tank has no status line)', () => {
+    const items = tray(tankMenu(), { mode: 'desktop' }, null, handlers());
     expect(labels(items)).toEqual([
-      'The fish can eat',
+      '2ndDesktop',
       'Feed fish',
-      'Feed everyone',
       'Show in a window',
       'Sound',
       'Settings...',
@@ -51,48 +32,22 @@ describe('the tray template with the items of the tank', () => {
 
   it('sends each action through the handlers', () => {
     const h = handlers();
-    const items = tray(base, { mode: 'window' }, null, h);
+    const items = tray(tankMenu(), { mode: 'window' }, null, h);
     find(items, 'Feed fish').click();
-    find(items, 'Feed everyone').click();
     find(items, 'Show on desktop').click();
     find(items, 'Quit').click();
-    expect(h.action.mock.calls.map((c) => c[0])).toEqual(['feed', 'feedEveryone']);
+    expect(h.action.mock.calls.map((c) => c[0])).toEqual(['feed']);
     expect(h.setMode).toHaveBeenCalledWith('desktop');
     expect(h.quit).toHaveBeenCalled();
   });
 
   it('has no item to collect food (DEC-120)', () => {
-    const items = tray(base, { mode: 'window' }, null, handlers());
+    const items = tray(tankMenu(), { mode: 'window' }, null, handlers());
     expect(labels(items).join('|')).not.toMatch(/collect|pellet|stash/i);
   });
 
-  it('greys feeding with the reason: every fish has had its meals', () => {
-    const full = tray({ ...base, canFeed: false }, { mode: 'window' }, null, handlers());
-    expect(find(full, 'The fish have eaten enough for today').enabled).toBe(false);
-    expect(find(full, 'Feed fish')).toBeUndefined();
-    expect(find(full, 'Feed everyone')).toBeUndefined();
-  });
-
-  it('offers Stop feeding instead of Feed until full while the loop runs', () => {
-    const h = handlers();
-    const items = tray({ ...base, feeding: true }, { mode: 'window' }, null, h);
-    expect(find(items, 'Feed everyone')).toBeUndefined();
-    find(items, 'Stop feeding').click();
-    expect(h.action).toHaveBeenCalledWith('stopFeeding');
-  });
-
-  it('still offers Stop feeding when the loop has just fed everyone', () => {
-    const items = tray(
-      { ...base, canFeed: false, feeding: true },
-      { mode: 'window' },
-      null,
-      handlers(),
-    );
-    expect(find(items, 'Stop feeding')).toBeDefined();
-  });
-
-  it('shows the note under the status line', () => {
-    const items = tray(base, { mode: 'window' }, "Couldn't show on the desktop", handlers());
+  it('shows the note under the first line', () => {
+    const items = tray(tankMenu(), { mode: 'window' }, "Couldn't show on the desktop", handlers());
     expect(labels(items)[1]).toBe("Couldn't show on the desktop");
   });
 
@@ -105,15 +60,9 @@ describe('the tray template with the items of the tank', () => {
   });
 });
 
-describe('the menu when no fish may eat', () => {
-  it('says "The fish have eaten enough for today" only once', () => {
-    const items = tray({ ...base, canFeed: false }, { mode: 'window' }, null, handlers());
-    expect(items.filter((i) => i.label === 'The fish have eaten enough for today')).toHaveLength(1);
-  });
-});
-
 describe('the host items of the tray (V6d: only Sound is a preference there)', () => {
-  const build = (settings, extra = {}) => tray(base, settings, null, { ...handlers(), ...extra });
+  const build = (settings, extra = {}) =>
+    tray(tankMenu(), settings, null, { ...handlers(), ...extra });
   const help = (items) => find(items, 'Help').submenu;
 
   it('has no preference but Sound: they are in the Settings window', () => {
@@ -320,7 +269,7 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
   });
 
   it('is built from the same list as the tray menu, so a new setting appears in both', () => {
-    const trayLabels = labels(tray(base, { mode: 'window' }, null, handlers()));
+    const trayLabels = labels(tray(tankMenu(), { mode: 'window' }, null, handlers()));
     for (const name of labels(menu(app(), 'Scene')).slice(1)) expect(trayLabels).toContain(name);
   });
 });
@@ -398,7 +347,7 @@ describe('the Scenes submenu (work package 7.4)', () => {
     expect(sceneSwitchItems({ scenes: [two[0]], activeScene: 'fishtank' }, {})).toEqual([]);
     expect(sceneSwitchItems({}, {})).toEqual([]);
     const settings = { mode: 'window', scenes: [two[0]], activeScene: 'fishtank' };
-    expect(labels(tray(base, settings, null, handlers()))).not.toContain('Scenes');
+    expect(labels(tray(tankMenu(), settings, null, handlers()))).not.toContain('Scenes');
   });
 
   it('has one radio item per scene with the running scene checked', () => {
@@ -419,7 +368,7 @@ describe('the Scenes submenu (work package 7.4)', () => {
 
   it('sits in the tray menu above the mode switch, and in the scene menu of the macOS menu bar', () => {
     const settings = { mode: 'window', scenes: two, activeScene: 'fishtank' };
-    const names = labels(tray(base, settings, null, handlers()));
+    const names = labels(tray(tankMenu(), settings, null, handlers()));
     expect(names.indexOf('Scenes')).toBeGreaterThan(-1);
     expect(names.indexOf('Scenes')).toBeLessThan(names.indexOf('Show on desktop'));
     const bar = buildAppMenuTemplate(settings, { setMode: vi.fn() });
@@ -430,16 +379,21 @@ describe('the Scenes submenu (work package 7.4)', () => {
 describe('the weather lines of the tray (V8)', () => {
   const settings = { mode: 'window', scenes: [], sound: true };
   const withWeather = (state) =>
-    tray(base, { ...settings, weather: { state, place: 'Atlanta, GA' } }, null, handlers());
+    tray(tankMenu(), { ...settings, weather: { state, place: 'Atlanta, GA' } }, null, handlers());
 
   it('has none for a scene that does not read the weather (the fish tank)', () => {
-    const items = labels(tray(base, settings, null, handlers()));
+    const items = labels(tray(tankMenu(), settings, null, handlers()));
     expect(items.join('|')).not.toMatch(/weather/i);
   });
 
   it('offers "Use live weather..." while it is simulated, which calls the host back', () => {
     const h = { ...handlers(), useLiveWeather: vi.fn() };
-    const items = tray(base, { ...settings, weather: { state: 'simulated', place: 'x' } }, null, h);
+    const items = tray(
+      tankMenu(),
+      { ...settings, weather: { state: 'simulated', place: 'x' } },
+      null,
+      h,
+    );
     find(items, 'Use live weather...').click();
     expect(h.useLiveWeather).toHaveBeenCalledTimes(1);
   });

@@ -2,7 +2,7 @@
   "id": "fishtank",
   "name": "Fish Tank",
   "version": "0.1.0",
-  "summary": "A small, calm aquarium: fish swim, bubbles rise, and you feed them about once a day.",
+  "summary": "A small, calm aquarium: fish swim, bubbles rise, and you can drop them a few flakes.",
   "authors": ["Fish Tank"],
   "license": { "code": "MIT", "art": "MIT" },
   "schema": 1,
