@@ -5,6 +5,12 @@
 export const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+export const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+export const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
 export const smooth = (lo, hi, v) => {
   const t = clamp((v - lo) / (hi - lo));
   return t * t * (3 - 2 * t);
@@ -42,8 +48,9 @@ export function noise3(x, y, z) {
 export const LIGHT = norm([-0.35, 0.8, 0.5]);
 
 /** The colour a surface shows: the sun on one side, blue-grey light from the water everywhere. */
-export function lit(albedo, n, shade = 1) {
-  const facing = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
+export function lit(albedo, n, shade = 1, twoSided = false) {
+  let facing = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
+  if (twoSided) facing = Math.abs(facing);
   const sun = clamp((facing + 0.35) / 1.35);
   return [
     clamp(albedo[0] * (sun * 0.88 + 0.46) * shade),
@@ -53,7 +60,15 @@ export function lit(albedo, n, shade = 1) {
 }
 
 export function createMesh() {
-  return { positions: [], colors: [], flex: [], indices: [] };
+  // `ground` gives the point in the rock nearest to where something wants to grow (reefPlan.js), or null.
+  return { positions: [], colors: [], flex: [], indices: [], roots: [], ground: (p) => p };
+}
+
+/** Where a plant or a coral is fixed: in the rock, or null when there is no rock there. */
+export function takeRoot(mesh, p) {
+  const at = mesh.ground(p);
+  if (at) mesh.roots.push(at);
+  return at;
 }
 
 /**
@@ -72,6 +87,7 @@ export function vertex(mesh, p, colour, up = 0, sway = 0, phase = 0) {
   return mesh.positions.length / 3 - 1;
 }
 
+export const triangle = (mesh, a, b, c) => mesh.indices.push(a, b, c);
 export const quad = (mesh, a, b, c, d) => mesh.indices.push(a, b, c, a, c, d);
 
 /** The arrays in the form a geometry takes. */

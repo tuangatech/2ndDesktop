@@ -1,6 +1,10 @@
 // What the two rocks of the tank look like (DEC-123). A rock is thick limbs, each from one point to another with a
-// radius at both ends, that rockShape.js melts together. Pure. An original composition; lengths are rock units.
-// The ids of the pieces are in docs/scenes/fishtank-cast.md.
+// radius at both ends, that rockShape.js melts together, and what grows on them. Pure. An original composition;
+// lengths are rock units. The ids of the pieces are in docs/scenes/fishtank-cast.md.
+import { makeRng } from '../../../../shared/rng.js';
+import { brain, branching, plant, ribbon, ruffle, tubes } from './coralShape.js';
+import { createMesh, finish, norm } from './mesh.js';
+import { addRock } from './rockShape.js';
 
 const limb = (a, b, ra, rb = ra) => [a, b, ra, rb];
 const chain = (points) =>
@@ -49,8 +53,106 @@ const SIDE_LIMBS = [
   limb([36, 14, 2], [40, 32, -2], 18, 14),
 ];
 
+export const COLOURS = {
+  blue: { base: [0.04, 0.3, 0.62], tip: [0.48, 0.72, 0.66], fork: 3, levels: 3, thick: 0.1 },
+  cream: { base: [0.66, 0.74, 0.46], tip: [0.98, 0.99, 0.86], fork: 3, levels: 3, thick: 0.12 },
+  green: { base: [0.17, 0.26, 0.21], tip: [0.52, 0.6, 0.4], fork: 2, levels: 3, thick: 0.13 },
+  violet: { base: [0.3, 0.26, 0.48], tip: [0.82, 0.8, 0.94], fork: 3, levels: 2, thick: 0.22 },
+  pink: { colour: [0.93, 0.19, 0.36], rim: [1, 0.86, 0.86] },
+  brain: { colour: [0.72, 0.6, 0.38], groove: [0.32, 0.23, 0.16] },
+  sky: { colour: [0.2, 0.62, 0.84], rim: [0.98, 0.52, 0.74], lobes: 3 },
+  orange: { colour: [0.82, 0.3, 0.05], inside: [0.22, 0.05, 0.03] },
+  // Weeds are few and dull: olive, straw and pale.
+  grass: { colour: [0.25, 0.31, 0.19], tip: [0.5, 0.54, 0.35], stems: 8 },
+  amber: { colour: [0.42, 0.27, 0.16], tip: [0.72, 0.56, 0.34], stems: 8 },
+  rose: { colour: [0.53, 0.42, 0.42], tip: [0.86, 0.77, 0.76], stems: 8 },
+  frost: { colour: [0.5, 0.57, 0.55], tip: [0.83, 0.87, 0.84], stems: 10 },
+  red: { colour: [0.33, 0.17, 0.14], tip: [0.62, 0.34, 0.25], stems: 8 },
+  kelp: { colour: [0.23, 0.25, 0.14], tip: [0.55, 0.52, 0.3], blades: 6 },
+  straw: { colour: [0.36, 0.28, 0.15], tip: [0.72, 0.62, 0.38], blades: 5 },
+};
+
+// [builder, colours, x, height or 'top', size] and the id of docs/scenes/fishtank-cast.md
+const MAIN_GROWTH = [
+  [plant, 'rose', 28, 'top', 28], // W1
+  [tubes, 'orange', 58, 58, 12], // S1
+  [branching, 'cream', 30, 24, 40], // C1
+  [ruffle, 'sky', 80, 'top', 17], // C2
+  [plant, 'amber', 70, 30, 17], // W2
+  [brain, 'brain', 66, 14, 15], // C3
+  [branching, 'green', 136, 'top', 36], // C4
+  [plant, 'frost', 162, 70, 18], // W3
+  [branching, 'violet', 170, 16, 18], // C5
+  [tubes, 'orange', 180, 62, 11], // S2
+  [branching, 'blue', 210, 60, 48], // C6
+  [tubes, 'orange', 184, 134, 14], // S3
+  [plant, 'grass', 238, 74, 30], // W4
+  [plant, 'red', 262, 46, 24], // W5
+  [brain, 'brain', 216, 15, 14], // C7
+  [ruffle, 'pink', 256, 30, 23], // C8
+  // The two long weeds that wave. Last in the list, so what stands before them keeps its shape.
+  [ribbon, 'kelp', 112, 'top', 54], // W6
+  [ribbon, 'straw', 262, 'top', 44], // W7
+];
+const SIDE_GROWTH = [
+  [plant, 'grass', 34, 'top', 18], // W8
+  [ruffle, 'pink', 8, 18, 10], // C9
+  [tubes, 'orange', 26, 44, 8], // S4
+  [branching, 'blue', 56, 24, 20], // C10
+  [brain, 'brain', 36, 10, 9], // C11
+];
+
 /** `offset` moves the noise, so the two rocks are not alike; `width` and `height` are how far a rock reaches. */
 export const ROCKS = {
-  main: { limbs: MAIN_LIMBS, offset: 1193, width: 282, height: 182 },
-  side: { limbs: SIDE_LIMBS, offset: 5471, width: 90, height: 66 },
+  main: { limbs: MAIN_LIMBS, growth: MAIN_GROWTH, offset: 1193, width: 282, height: 182 },
+  side: { limbs: SIDE_LIMBS, growth: SIDE_GROWTH, offset: 5471, width: 90, height: 66 },
 };
+
+/**
+ * The point in the rock where something can take root near `p`: `p` itself when it is in the stone, otherwise the
+ * stone nearest to it. Null when there is none close by, so nothing ever grows in open water.
+ */
+export function rootAt(grid, p) {
+  const q = [...p];
+  for (let i = 0; i < 12; i++) {
+    const d = grid.at(q[0], q[1], q[2]);
+    if (d < -0.6) return q;
+    const slope = norm([
+      grid.at(q[0] + 2, q[1], q[2]) - grid.at(q[0] - 2, q[1], q[2]),
+      grid.at(q[0], q[1] + 2, q[2]) - grid.at(q[0], q[1] - 2, q[2]),
+      grid.at(q[0], q[1], q[2] + 2) - grid.at(q[0], q[1], q[2] - 2),
+    ]);
+    if (i === 0 && d > 14) return null;
+    for (let c = 0; c < 3; c++) q[c] -= slope[c] * (d + 1.2);
+  }
+  return null;
+}
+
+/** The nearest point of the rock along a line, from the front or from above. */
+function surfaceAt(grid, x, height) {
+  if (height === 'top') {
+    for (let y = grid.high[1]; y > 0; y -= 1)
+      for (const z of [4, -2, -8, -12]) if (grid.at(x, y, z) < 0) return [x, y - 1, z];
+    return null;
+  }
+  for (let z = grid.high[2]; z > grid.low[2]; z -= 1)
+    if (grid.at(x, height, z) < 0) return [x, height, z - 1];
+  return null;
+}
+
+function build({ limbs, growth, offset, width, height }, seed) {
+  const rng = makeRng((seed ^ offset) >>> 0);
+  const mesh = createMesh();
+  const grid = addRock(mesh, limbs, offset);
+  mesh.ground = (p) => rootAt(grid, p);
+  for (const [builder, name, x, high, size] of growth) {
+    const at = surfaceAt(grid, x, high);
+    if (at) builder(mesh, at, size, rng, COLOURS[name]);
+  }
+  return { ...finish(mesh), roots: mesh.roots, width, height };
+}
+
+/** The two rocks, with everything that grows on them. */
+export function buildReef(seed) {
+  return { main: build(ROCKS.main, seed), side: build(ROCKS.side, seed) };
+}

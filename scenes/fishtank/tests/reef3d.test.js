@@ -1,7 +1,8 @@
-// The 3D rock (DEC-123): its shape as the owner asked for it, and a mesh the graphics card can draw.
+// The 3D rock (DEC-123): its shape and what grows on it, as the owner asked for them, and a mesh the graphics card can draw.
 import { describe, expect, it } from 'vitest';
 import { createMesh, finish } from '../view/reef3d/mesh.js';
-import { ROCKS } from '../view/reef3d/reefPlan.js';
+import { plant, ribbon } from '../view/reef3d/coralShape.js';
+import { buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
 import { addRock } from '../view/reef3d/rockShape.js';
 
 const STEP = 2;
@@ -44,14 +45,20 @@ function openings(grid) {
   return count;
 }
 
-describe('the 3D rock', () => {
-  const build = ({ limbs, offset }) => {
-    const mesh = createMesh();
-    return { grid: addRock(mesh, limbs, offset), mesh: finish(mesh) };
-  };
-  const main = build(ROCKS.main);
-  const side = build(ROCKS.side);
+const build = ({ limbs, offset }) => {
+  const mesh = createMesh();
+  return { grid: addRock(mesh, limbs, offset), mesh: finish(mesh) };
+};
+const main = build(ROCKS.main);
+const side = build(ROCKS.side);
+// A reef takes a moment to build: each seed once.
+const reefs = new Map();
+const reefOf = (seed) => {
+  if (!reefs.has(seed)) reefs.set(seed, buildReef(seed));
+  return reefs.get(seed);
+};
 
+describe('the 3D rock', () => {
   it('has two openings in all', () => {
     expect([openings(main.grid), openings(side.grid)]).toEqual([2, 0]);
   });
@@ -95,4 +102,48 @@ describe('the 3D rock', () => {
       expect(top).toBeLessThan(rock.height + 12);
     }
   });
+});
+
+describe('what grows on the 3D rock', () => {
+  const rocks = [
+    ['main', ROCKS.main, main.grid],
+    ['side', ROCKS.side, side.grid],
+  ];
+
+  it('is fixed in the stone: nothing grows in open water', () => {
+    for (const seed of [1, 20261121, 987654]) {
+      const reef = reefOf(seed);
+      for (const [name, rock, grid] of rocks) {
+        // Every piece takes at least one root, so none was left out for want of stone.
+        expect(reef[name].roots.length).toBeGreaterThanOrEqual(rock.growth.length);
+        for (const p of reef[name].roots) expect(grid.at(...p)).toBeLessThan(0);
+      }
+    }
+  }, 60_000);
+
+  it('has few weeds, all dull', () => {
+    const weeds = rocks.flatMap(([, rock]) =>
+      rock.growth.filter(([builder]) => builder === plant || builder === ribbon),
+    );
+    expect(weeds.length).toBeLessThanOrEqual(8);
+    for (const [, name] of weeds) {
+      const { colour, tip } = COLOURS[name];
+      for (const [r, g, b] of [colour, tip]) {
+        // Not greener than it is red or blue by more than a little.
+        expect(g - Math.max(r, b)).toBeLessThanOrEqual(0.08);
+      }
+    }
+  });
+
+  it('has weeds that wave and stone that does not', () => {
+    const { flex } = reefOf(1).main;
+    let waving = 0;
+    let stone = 0;
+    for (let i = 0; i < flex.length; i += 2) {
+      if (flex[i] > 0) waving++;
+      if (flex[i] < 0) stone++;
+    }
+    expect(waving).toBeGreaterThan(500);
+    expect(stone).toBeGreaterThan(10000);
+  }, 60_000);
 });

@@ -1,6 +1,6 @@
 # Fish tank: the cast sheet
 
-Everything that is seen in the tank, with an id to name it by ("make C6 smaller", "drop W3") and the place to change it. The picture is of the 3D rock look (`implementation-plan/fishtank-3d-rock.md`) on 2026-12-13, at 1600 x 900. The rock is not in the released tank yet: until steps 1 to 3 of the plan merge them, the `view/reef3d/` files and `tests/reef3d.test.js` are only on the branch `tank-rock-prototype`.
+Everything that is seen in the tank, with an id to name it by ("make C6 smaller", "drop W3") and the place to change it. The picture is of the 3D rock look (`implementation-plan/fishtank-3d-rock.md`) on 2026-12-13, at 1600 x 900. The rock is not drawn in the tank yet: its shape and what grows on it are in `view/reef3d/` (steps 1 and 2 of the plan), and step 3 draws them. The far rocks (R3) and the way the rock is drawn (`Reef3D.js`) are until step 3 only on the branch `tank-rock-prototype`.
 
 ![The tank with an id on everything](fishtank-cast.jpg)
 
@@ -31,7 +31,7 @@ How fish swim: `view/Fish.js` and `view/fish3d/heading.js`; numbers in `visualCo
 
 ## Corals, sponges and weeds
 
-One line each in `MAIN_GROWTH` (R1) and `SIDE_GROWTH` (R2) of `view/reef3d/reefPlan.js`, marked with the id. A line says: the kind, the colour, where along the rock, how high, how big, and whether fish swim round it. Colours are in `COLOURS` in the same file; the shape of each kind is a function in `view/reef3d/coralShape.js`.
+One line each in `MAIN_GROWTH` (R1) and `SIDE_GROWTH` (R2) of `view/reef3d/reefPlan.js`, marked with the id. A line says: the kind, the colour, where along the rock, how high, how big (and, from step 4, whether fish swim round it). Colours are in `COLOURS` in the same file; the shape of each kind is a function in `view/reef3d/coralShape.js`.
 
 | Id | Kind (`coralShape.js`) | Colour name and look | Rock |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ One line each in `MAIN_GROWTH` (R1) and `SIDE_GROWTH` (R2) of `view/reef3d/reefP
 | W7 | long waving weed | `straw`: pale brown | R1 |
 | W8 | leafy weed | `grass`: olive | R2 |
 
-Rules the owner set (2026-12-13): few weeds, dull colours, every weed fixed in the stone; two openings in all. A test holds the last two (`tests/reef3d.test.js`).
+Rules the owner set (2026-12-13): few weeds, dull colours, every weed fixed in the stone; two openings in all. Tests hold all of these (`tests/reef3d.test.js`).
 
 ## Small things
 
