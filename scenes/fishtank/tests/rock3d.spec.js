@@ -66,9 +66,12 @@ test('with the option on, the rocks and the far rocks are drawn, without an erro
     await page.evaluate(() => {
       for (let i = 0; i < 60; i++) window.__scene.fishtank.update(1 / 30);
     });
-    // 16:9 shows both rocks. Each covers a good part of the window, and the far rocks a band behind them.
+    // The window is asked to be 16:9, which shows both rocks, but a small screen (a CI runner) can make it smaller: the
+    // side rock is there from 1.6 wide to high on, and then it must be drawn.
+    const wide = await page.evaluate(() => window.innerWidth / window.innerHeight >= 1.6);
+    expect(await page.evaluate(() => window.__scene.scene.reef.parts.side.mesh.visible)).toBe(wide);
     expect(await drawnBy(page, 'main')).toBeGreaterThan(150_000);
-    expect(await drawnBy(page, 'side')).toBeGreaterThan(20_000);
+    if (wide) expect(await drawnBy(page, 'side')).toBeGreaterThan(20_000);
     expect(await drawnBy(page, 'far')).toBeGreaterThan(50_000);
     expect(errors).toEqual([]);
   } finally {
