@@ -8,6 +8,8 @@ import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
 import { Fish } from './Fish.js';
 import { FoodSystem } from './Food.js';
 import { Light } from './Light.js';
+import { makeFarRocks } from './reef3d/farRocks.js';
+import { Reef3D } from './reef3d/Reef3D.js';
 import { PointerTracker } from './pointer.js';
 import { Stingray } from './Stingray.js';
 import { SwayMesh } from './SwayMesh.js';
@@ -22,8 +24,9 @@ export class TankScene {
   /**
    * @param {{textures: Record<string, import('pixi.js').Texture>, decor: Record<string, object>, species: object}} art
    * @param {import('../game/repo/TankRepository.js').TankRepository} repository  already loaded
+   * @param {{rock3d?: boolean}} [options]  `rock3d`: the 3D rock of DEC-123 in place of the flat decor (not on by default)
    */
-  constructor(art, repository) {
+  constructor(art, repository, { rock3d = false } = {}) {
     this.art = art;
     this.repository = repository;
     /** @type {Map<string, Fish>} */
@@ -116,6 +119,15 @@ export class TankScene {
     this.ray = new Stingray();
     this.crabs = new Crabs();
     this.water.crabs.addChild(this.crabs.container, this.ray.container);
+    /** The 3D rock in place of the flat decor, or null. */
+    this.reef = rock3d ? new Reef3D() : null;
+    if (this.reef) {
+      this.water.shadows.addChild(this.reef.shadows);
+      // After the crabs, which it hides; before the bubbles and the fish.
+      water.addChildAt(this.reef.container, water.getChildIndex(this.water.bubbles));
+      // The stingray lies nearer than the rock.
+      this.ray.setDepth(-0.56);
+    }
     this.bubbles = new BubbleSystem(art.textures.bubble);
     this.water.bubbles.addChild(this.bubbles.container);
     this.food = new FoodSystem(art.textures.flake);
@@ -149,7 +161,8 @@ export class TankScene {
     this.clearDynamic();
     this.drawBackground(layout);
     this.drawSand(layout);
-    this.buildDecor(layout);
+    if (this.reef) this.buildReef(layout);
+    else this.buildDecor(layout);
     this.crabs.setLayout(layout, this.seed);
     this.ray.setLayout(layout, this.seed);
     this.light.setLayout(layout);
@@ -302,6 +315,10 @@ export class TankScene {
     const { width, height } = layout;
     const background = this.layers.background;
     background.addChild(new Graphics().rect(0, 0, width, height).fill(this.gradients.water));
+    if (this.reef) {
+      this.drawFarRocks(layout);
+      return;
+    }
     // The far reef: grey rocks and corals that stand behind everything.
     const farWidths = {};
     for (const frame of FAR_FRAMES)
@@ -322,6 +339,17 @@ export class TankScene {
         .rect(0, 0, width, height)
         .fill({ fill: this.gradients.water, alpha: visual.decor.backHaze }),
     );
+  }
+
+  /** Gray rocks out of focus, in place of the far reef. */
+  drawFarRocks(layout) {
+    this.farRocks?.destroy(true);
+    const { texture, x, y, scale } = makeFarRocks(this.seed, layout);
+    this.farRocks = texture;
+    const sprite = new Sprite(texture);
+    sprite.position.set(x, y);
+    sprite.scale.set(scale);
+    this.layers.background.addChild(sprite);
   }
 
   /** The wavy top edge of the sand, as points from left to right. */
@@ -383,6 +411,12 @@ export class TankScene {
     for (const p of lipEdge) lipShade.lineTo(p.x, p.y);
     lipShade.lineTo(width, height).closePath().fill({ color: 0xa98f5e, alpha: 0.25 });
     this.layers.sandLip.addChild(lip, lipShade);
+  }
+
+  buildReef(layout) {
+    this.reef.setLayout(layout, this.seed);
+    for (const vent of this.reef.vents)
+      this.emitters.push(new BubbleEmitter(this.bubbles, vent.x, vent.y));
   }
 
   buildDecor(layout) {
@@ -456,6 +490,7 @@ export class TankScene {
     this.orderFish();
     this.crabs.update(dt);
     this.ray.update(dt);
+    this.reef?.update(this.time);
     this.light.update(this.time);
     this.food.update(dt);
     this.bubbles.update(dt);
@@ -467,6 +502,8 @@ export class TankScene {
     for (const fish of this.fishes.values()) fish.destroy();
     this.fishes.clear();
     this.ray.destroy();
+    this.reef?.destroy();
+    this.farRocks?.destroy(true);
     this.crabs.destroy();
     this.light.destroy();
     this.root.destroy({ children: true });

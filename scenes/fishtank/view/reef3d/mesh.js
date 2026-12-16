@@ -59,9 +59,38 @@ export function lit(albedo, n, shade = 1, twoSided = false) {
   ];
 }
 
+/** An array of numbers of one type that grows by doubling: plain arrays of a million numbers leave a lot of garbage. */
+export class Stream {
+  constructor(Type, size = 1 << 15) {
+    this.Type = Type;
+    this.data = new Type(size);
+    this.length = 0;
+  }
+
+  /** Room for `n` more numbers. */
+  room(n) {
+    if (this.length + n <= this.data.length) return;
+    const bigger = new this.Type(Math.max(this.data.length * 2, this.length + n));
+    bigger.set(this.data.subarray(0, this.length));
+    this.data = bigger;
+  }
+
+  /** The numbers so far, as an array of their own. */
+  done() {
+    return this.data.slice(0, this.length);
+  }
+}
+
 export function createMesh() {
-  // `ground` gives the point in the rock nearest to where something wants to grow (reefPlan.js), or null.
-  return { positions: [], colors: [], flex: [], indices: [], roots: [], ground: (p) => p };
+  return {
+    positions: new Stream(Float32Array),
+    colors: new Stream(Uint8Array),
+    flex: new Stream(Float32Array),
+    indices: new Stream(Uint32Array),
+    roots: [],
+    // `ground` gives the point in the rock nearest to where something wants to grow (reefPlan.js), or null.
+    ground: (p) => p,
+  };
 }
 
 /** Where a plant or a coral is fixed: in the rock, or null when there is no rock there. */
@@ -76,26 +105,44 @@ export function takeRoot(mesh, p) {
  * (-1 marks stone, which does not move).
  */
 export function vertex(mesh, p, colour, up = 0, sway = 0, phase = 0) {
-  mesh.positions.push(p[0], p[1], p[2]);
-  mesh.colors.push(
-    Math.round(colour[0] * 255),
-    Math.round(colour[1] * 255),
-    Math.round(colour[2] * 255),
-    Math.round(clamp(up * 0.5 + 0.5) * 255),
-  );
-  mesh.flex.push(sway, phase);
-  return mesh.positions.length / 3 - 1;
+  const { positions, colors, flex } = mesh;
+  positions.room(3);
+  positions.data.set(p, positions.length);
+  positions.length += 3;
+  colors.room(4);
+  const c = colors.data;
+  const at = colors.length;
+  c[at] = Math.round(colour[0] * 255);
+  c[at + 1] = Math.round(colour[1] * 255);
+  c[at + 2] = Math.round(colour[2] * 255);
+  c[at + 3] = Math.round(clamp(up * 0.5 + 0.5) * 255);
+  colors.length += 4;
+  flex.room(2);
+  flex.data[flex.length++] = sway;
+  flex.data[flex.length++] = phase;
+  return positions.length / 3 - 1;
 }
 
-export const triangle = (mesh, a, b, c) => mesh.indices.push(a, b, c);
-export const quad = (mesh, a, b, c, d) => mesh.indices.push(a, b, c, a, c, d);
+export function triangle(mesh, a, b, c) {
+  const { indices } = mesh;
+  indices.room(3);
+  const d = indices.data;
+  d[indices.length++] = a;
+  d[indices.length++] = b;
+  d[indices.length++] = c;
+}
+
+export function quad(mesh, a, b, c, d) {
+  triangle(mesh, a, b, c);
+  triangle(mesh, a, c, d);
+}
 
 /** The arrays in the form a geometry takes. */
 export function finish(mesh) {
   return {
-    positions: new Float32Array(mesh.positions),
-    colors: new Uint8Array(mesh.colors),
-    flex: new Float32Array(mesh.flex),
-    indices: new Uint32Array(mesh.indices),
+    positions: mesh.positions.done(),
+    colors: mesh.colors.done(),
+    flex: mesh.flex.done(),
+    indices: mesh.indices.done(),
   };
 }
