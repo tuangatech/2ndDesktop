@@ -19,6 +19,9 @@ const BUILDERS = {
 };
 export const has3D = (kind) => Object.hasOwn(BUILDERS, kind);
 
+/** How much bigger than the flat animal each kind is drawn (a horse stands tall next to a cow, as in the field); about its hooves. */
+const SIZE = { horse: 1.3, cow: 1, sheep: 1 };
+
 /** The size of the shadow under each kind: half its width. */
 const SHADOW = { horse: 52, cow: 58, sheep: 32 };
 
@@ -76,7 +79,11 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
     .ellipse(0, 0, SHADOW[spec.kind], 5.5)
     .fill({ color: 0x1b2610, alpha: 0.2 });
   shadow.position.set(rig.pivot, 1);
-  box.addChild(shadow);
+  // The shadow and the mesh are in one container, scaled about the hooves.
+  const body = new Container();
+  body.scale.set(SIZE[spec.kind] ?? 1);
+  box.addChild(body);
+  body.addChild(shadow);
 
   // The posed vertices are written into these every frame; the rest of the mesh does not change.
   const position = new Float32Array(rest.position);
@@ -115,7 +122,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   mesh.state.depthTest = true;
   mesh.state.depthMask = true;
   mesh.eventMode = 'none';
-  box.addChild(mesh);
+  body.addChild(mesh);
   parent.addChild(box);
 
   const set = (target, values) => {
