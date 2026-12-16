@@ -30,7 +30,10 @@ export default async function create(host) {
   await repository.load();
   const { problem, fixes } = repository.status;
   if (problem) host.log(`record: ${problem}${fixes.length ? ` (${fixes.join(', ')})` : ''}`);
-  const scene = new TankScene(art, repository);
+  const scene = new TankScene(art, repository, {
+    // Measurements and tests (DESKTOP2_SCENE_OPTIONS='{"rock3d":true}'): the 3D rock of DEC-123, until it is switched on.
+    rock3d: host.options?.rock3d === true,
+  });
   if (host.sound) scene.sound = host.sound;
   defineSounds(host.sound);
 

@@ -108,7 +108,7 @@ Loading repairs a damaged record field by field (gives an unknown species a know
 | `host.sound` | `define` and `play` for the three sounds |
 | `host.ui` | window mode only: the HTML over the canvas |
 | `host.settings.options`, `onOption` | the player's preferences from "This scene" in Settings: `bubbles` (Normal, Fewer, Off) and `followPointer` (on by default). A look only, saved by the host in `settings.json` (not in the tank's record), applied at once to the running tank |
-| `host.options` | measurement and test switches (`DESKTOP2_SCENE_OPTIONS`, for example `{"fish":8}` gives a tank of that many fish that is never saved; `dev` shows the development panel) |
+| `host.options` | measurement and test switches (`DESKTOP2_SCENE_OPTIONS`, for example `{"fish":8}` gives a tank of that many fish that is never saved; `dev` shows the development panel; `rock3d: true` draws the 3D rock and the far rocks of DEC-123 instead of the flat scenery, off by default until the last step of `implementation-plan/fishtank-3d-rock.md`) |
 | `pointer(x, y)`, `click(x, y)` | pointer reactions in both modes; clicks in window mode only |
 | `status()`, `menuItems()`, `onMenu(id)` | the tray menu |
 | Not built yet | `resume(gapMs)`, `host.safeArea` (the layout already takes a `usable` area), `host.time`, `onSettings` (reduced motion), `migrate` exported from `index.js` (it exists inside the repository), the manifest fields of contract v0 (see below) |

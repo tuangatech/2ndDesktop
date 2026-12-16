@@ -49,7 +49,7 @@ function tube(mesh, points, radii, sides, colour, { bumps = 0, sway = () => 0, p
 
 /** A rounded end on a tube. */
 function knob(mesh, centre, radius, colour, sides = 7) {
-  const dirs = [-1, -0.5, 0, 0.5, 1].map((h) => [h * radius, Math.sqrt(1 - h * h) * radius + 0.05]);
+  const dirs = [-1, -0.55, 0.55, 1].map((h) => [h * radius, Math.sqrt(1 - h * h) * radius + 0.05]);
   tube(
     mesh,
     dirs.map(([h]) => add(centre, [0, h, 0])),
@@ -78,7 +78,7 @@ export function branching(mesh, at, size, rng, { base, tip, fork = 3, levels = 3
       bumps: 0.6,
     });
     // Bumps all over, as stony corals have.
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       const t = rng.range(0.15, 1);
       const out = norm([rng.range(-1, 1), rng.range(-0.4, 1), rng.range(-0.2, 1)]);
       const on = add(add(from, add(end, from, -1), t), out, radius * 0.75);
@@ -138,7 +138,7 @@ export function ruffle(mesh, at, size, rng, { colour, rim, lobes = 8 }) {
     const other = cross(axis, side);
     const waves = rng.int(5, 7);
     const turn = rng.range(0, TAU);
-    const [across, around] = [9, 80];
+    const [across, around] = [7, 64];
     const point = (i, k) => {
       const u = i / across;
       const a = (k / around) * TAU;
@@ -175,7 +175,7 @@ export function ruffle(mesh, at, size, rng, { colour, rim, lobes = 8 }) {
 /** A domed brain coral with winding grooves: a solid cushion that sits half in the stone. */
 export function brain(mesh, at, size, rng, { colour, groove }) {
   if (!takeRoot(mesh, at)) return;
-  const [rows, around] = [30, 56];
+  const [rows, around] = [22, 44];
   const offset = rng.range(0, 90);
   const front = norm([rng.range(-0.3, 0.3), rng.range(0.25, 0.55), 1]);
   const side = norm(cross(front, [0, 1, 0]));

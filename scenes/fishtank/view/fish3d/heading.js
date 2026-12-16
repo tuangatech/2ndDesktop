@@ -10,7 +10,7 @@ export const TURN = {
   // Chasing a flake it turns sharply, or the flake would be on the sand first.
   chase: { gain: 6, max: 8, ease: 14 },
 };
-const DEPTH_UNITS = 60; // units swum toward the viewer that take a fish from the middle to the front
+export const DEPTH_UNITS = 60; // units swum toward the viewer that take a fish from the middle to the front
 const MAX_LEAN = 0.45; // radians a swimming fish angles toward its wanted depth
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
