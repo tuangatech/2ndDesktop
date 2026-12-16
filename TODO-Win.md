@@ -177,6 +177,55 @@ What I see: in a full `npm run test:e2e` or `npm run verify` on the Mac (Apple s
 
 The order: part 2 can go first (it is small and needs no answer); part 1 needs the DEC line in the same PR. Please name each in `TODO-Mac.md` as a `W-n` when the Mac should look (part 1 and part 3 on the Mac's screen: a far city, the tray, the reload).
 
+### M-31: check, open and merge the six branches of the 3D farm house animals (the owner, 2026-12-16; DEC-127 to DEC-130)
+
+**What it is.** The farm house animals as 3D meshes (horses, cows, sheep, and the hay), behind the switch `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'`, **off by default**: with the switch off, only two things change for the player, both from the last PR (the animals roam deeper and walk diagonally, DEC-130). The design and the steps are in `implementation-plan/farmhouse-3d.md`; the reasons are in DEC-127 to DEC-130. The Mac session built and tested it on the Mac only.
+
+**Where the branches are.** Six local branches on the Mac, **none pushed** (the Mac pushes no branch and no PR). They are stacked (each on the one before) and **already rebased on `main` at `8f58261`**, and their decisions are already numbered DEC-127 to DEC-130 (the tank took DEC-125 and DEC-126 meanwhile). The old, not rebased tips are kept on the Mac in `refs/backup/farm3d-*`. **The owner pushes them once from the Mac** (a request in a mailbox is not an order, and pushing is the owner's call):
+
+```bash
+git push origin farm3d-1-pose farm3d-2-horse-shape farm3d-3-horse-body farm3d-4-look farm3d-5-herd farm3d-6-heading
+```
+
+Then on Windows: `git fetch origin`, and check that `git log --oneline main..origin/farm3d-6-heading` shows 11 commits.
+
+| # | Branch (tip on the Mac) | Changed lines | What it holds | Look for |
+| --- | --- | --- | --- | --- |
+| 1 | `farm3d-1-pose` (`0818d40`) | 221 | the pose of an animal apart from its drawing: `game/animalPose.js`; `animalView.js` uses it; DEC-127, the plan | the flat animals must look exactly as before (the move of the pose code is the whole risk) |
+| 2 | `farm3d-2-horse-shape` (`ed77682`) | 784, nearly all new data | `animal3d/` mesh tools, skeleton, `horseShape.js`; not drawn yet | pure code and its unit tests; over 400 lines, but one new folder and nothing that runs |
+| 3 | `farm3d-3-horse-body` (`4563b19`) | 376 | the 3D horse drawn with depth and the sun, the switch `threeD` (shader, light, coats, `Animal3D.js`) | the switch off: nothing changes; the switch on: horses are meshes |
+| 4 | `farm3d-4-look` (`a2053a6`) | 110 | the horse turns through the depth, its shadow follows the sun, mane, ears | small |
+| 5 | `farm3d-5-herd` (`c79dba6`) | 534 | 3D cows and sheep (`quadruped.js`, `cowShape.js`, `sheepShape.js`); two STATUS commits | the largest look change |
+| 6 | `farm3d-6-heading` (`eaf3ab5`) | 443 | free heading on the ground, the redrawn cow ear and tail, the 3D hay and the horse 1.3 times bigger, deeper roaming (DEC-128 to DEC-130) | four concerns in one branch: see "Splitting 6" |
+
+**Per PR, in this order** (one concern per PR; the next PR cannot be right before the one under it is merged):
+
+1. `git switch --track origin/farm3d-N-...` (or `git switch farm3d-N-...` after the first fetch). `npm ci` only the first time.
+2. `gh pr create --base <the branch before it, or main for PR 1> --head farm3d-N-...`. A PR on the branch before it shows only its own diff and runs CI the same (CI has no branch filter). After the merge of PR N with `--merge` and "delete the branch on origin", GitHub moves the PR N+1 to `main` by itself; if it does not, `gh pr edit <n> --base main`. If `main` moved on, merge `main` into the next branch (not a rebase: the merge commits of the earlier PRs are already in it).
+3. Local proof, by the table of `CLAUDE.md`: PR 1 to 4 and 5 are scene content, so `npm run verify -- --quick` is enough; **PR 6 changes the roaming of the flat animals too**, and PR 3 adds an e2e test: run the full `npm run verify` once on the tip of PR 6 (keyboard and mouse off, about 3 minutes; say so to the owner first). The Mac ran it green on the old tips: 1369 unit, 154 e2e, golden unchanged. On the rebased tip the Mac ran `verify --quick` (1338 unit, the count is lower because `main` removed tests) and `farmhouse.spec.js` (13 passed), not the full run.
+4. Golden hash of `scenes/fishtank/tests/golden.spec.js` and the two baseline pictures: unchanged (the tank is not touched; if one moves, stop and find what moved).
+5. Look with your eyes (the switch off and on), in a window:
+
+```bash
+npm run build
+DESKTOP2_SCENE_OPTIONS='{"threeD":true}' npm run dev:scene -- farmhouse
+```
+
+   or a picture: `SHOT_SCENE=farmhouse SHOT_AT=2026-06-20T11:00:00 DESKTOP2_SCENE_OPTIONS='{"threeD":true}' npm run shot -- farm3d 1600x900 window 3`. `npm run shot` and `dev:scene` run the **built** app: build first.
+6. A review (the `review-pr` skill), CI green on both runners, then `gh pr merge <n> --merge --delete-branch`, then delete the local branch. Do not merge on a pending or red check.
+
+**Splitting 6** (optional, if the PR is too much for one look): the four commits on top of `farm3d-5-herd` are, in order, the free heading (`9998fc8`), the cow ear and tail (`f5c4bae`), the hay and the bigger horse (`89c40f5`) and the deeper roaming (`eaf3ab5`). They apply in this order; make a branch for each with `git switch -c <name> <the commit before>` and `git cherry-pick <commit>`. The roaming commit is the only one that changes the player's picture with the switch off, so it deserves its own PR and the full run.
+
+**What the Mac did not do and Windows should:**
+
+- **The Windows memory** of the farm house with the switch on and off (`npm run measure:switch`). The limit is 280 MB (DEC-73) and the farm house was at 259.6 MB flat; the 3D animals cost about +13 MB on the Mac (flat 332 MB, 3D 345 MB, limit 375). If the 3D reading goes over 280 MB, the switch stays off and the PR text says so: nothing here turns it on by default.
+- The WebGL on the Windows GPU: depth test, the animals turning, the straw hay (a shot on Windows tells; it was seen on the Mac only).
+- The turn of an animal over time was looked at in still pictures and tests, not watched for a long time.
+
+**Known gaps (not bugs, not in these PRs):** the barn, house, trees and truck are still flat; the cow has no horns and the sheep no face detail; the bigger horse still uses its flat size in the rule that keeps the animals apart, so it can stand a bit close to a cow; the switch is off by default (DEC-127: the owner decides when to turn it on, after looking).
+
+**Reply:** `Re M-31: ...` in `TODO-Mac.md` under "Replies" (the PR numbers, the merge commits, the Windows memory readings). Ask for a Mac look at the merged result with a `W-n` only if you want one.
+
 ## Closed
 
 - M-30 (open a PR for `fewer-e2e-tests`): done, PR 168 merged (`8dad73b`) with all four rows green; `faster-tests` is deleted (origin and local, 2026-12-05, the owner's yes). Three further ideas for a faster CI are with the owner, none done.
