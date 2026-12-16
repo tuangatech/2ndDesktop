@@ -1,8 +1,8 @@
 // A rock with openings (DEC-123): thick limbs melted into one another, roughened with noise and
 // pitted, turned into a surface of triangles ("surface nets"), and coloured once, point by point. Pure, no drawing.
-import { LIGHT, clamp, lit, mix3, noise3, norm, quad, smooth, vertex } from './mesh.js';
+import { LIGHT, Stream, clamp, lit, mix3, noise3, norm, quad, smooth, vertex } from './mesh.js';
 
-const CELL = 1.7; // rock units between two points of the grid
+const CELL = 2.0; // rock units between two points of the grid
 const BLEND = 6; // how far two limbs melt into each other
 
 /** Distance to a limb: a capsule whose radius changes from one end to the other. `limb` is [a, b, ra, rb]. */
@@ -47,22 +47,24 @@ function distance(limbs, offset, x, y, z) {
 function dropChips(values, nx, ny) {
   const steps = [1, -1, nx, -nx, nx * ny, -nx * ny];
   const piece = new Int32Array(values.length);
+  const todo = new Int32Array(values.length);
   let count = 0;
   let largest = 0;
   let most = 0;
   for (let start = 0; start < values.length; start++) {
     if (values[start] >= 0 || piece[start]) continue;
     piece[start] = ++count;
-    const todo = [start];
+    let top = 0;
+    todo[top++] = start;
     let size = 0;
-    while (todo.length) {
-      const at = todo.pop();
+    while (top > 0) {
+      const at = todo[--top];
       size++;
       for (const step of steps) {
         const next = at + step;
         if (values[next] < 0 && !piece[next]) {
           piece[next] = count;
-          todo.push(next);
+          todo[top++] = next;
         }
       }
     }
@@ -189,8 +191,12 @@ export function addRock(mesh, limbs, offset) {
     [2, 6],
     [3, 7],
   ];
-  const points = []; // one for every cell the surface goes through
+  // One point for every cell the surface goes through: where it is (3 numbers), which way it faces (3) and the number
+  // it has in the mesh once a triangle uses it.
+  const where = new Stream(Float32Array);
+  const facing = new Stream(Float32Array);
   const cell = new Int32Array(values.length).fill(-1);
+  let points = 0;
   for (let k = 0; k < nz - 1; k++)
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
@@ -201,7 +207,7 @@ export function addRock(mesh, limbs, offset) {
         let sx = 0;
         let sy = 0;
         let sz = 0;
-        let count = 0;
+        let crossings = 0;
         for (const [a, b] of edges) {
           const va = values[o + corner[a]];
           const vb = values[o + corner[b]];
@@ -210,12 +216,12 @@ export function addRock(mesh, limbs, offset) {
           sx += (a & 1) + ((b & 1) - (a & 1)) * t;
           sy += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t;
           sz += (a >> 2) + ((b >> 2) - (a >> 2)) * t;
-          count++;
+          crossings++;
         }
         const p = [
-          low[0] + (i + sx / count) * CELL,
-          low[1] + (j + sy / count) * CELL,
-          low[2] + (k + sz / count) * CELL,
+          low[0] + (i + sx / crossings) * CELL,
+          low[1] + (j + sy / crossings) * CELL,
+          low[2] + (k + sz / crossings) * CELL,
         ];
         const v = (dx, dy, dz) => values[o + dx + nx * dy + nx * ny * dz];
         const n = norm([
@@ -244,16 +250,24 @@ export function addRock(mesh, limbs, offset) {
             v(0, 1, 0) -
             v(1, 1, 0),
         ]);
-        cell[o] = points.length;
-        points.push({ p, n, index: -1 });
+        cell[o] = points++;
+        where.room(3);
+        where.data.set(p, where.length);
+        where.length += 3;
+        facing.room(3);
+        facing.data.set(n, facing.length);
+        facing.length += 3;
       }
 
-  const use = (point) => {
-    if (point.index < 0) {
-      const { p, n } = point;
-      point.index = vertex(mesh, p, rockColour(grid, offset, p, n), n[1], -1);
+  // The point is added to the mesh the first time a triangle uses it.
+  const made = new Int32Array(points).fill(-1);
+  const use = (id) => {
+    if (made[id] < 0) {
+      const p = [where.data[3 * id], where.data[3 * id + 1], where.data[3 * id + 2]];
+      const n = [facing.data[3 * id], facing.data[3 * id + 1], facing.data[3 * id + 2]];
+      made[id] = vertex(mesh, p, rockColour(grid, offset, p, n), n[1], -1);
     }
-    return point.index;
+    return made[id];
   };
   // A square of triangles for every edge of the grid that goes through the surface.
   for (let axis = 0; axis < 3; axis++) {
@@ -266,10 +280,10 @@ export function addRock(mesh, limbs, offset) {
           if (values[o] < 0 === values[o + step[axis]] < 0) continue;
           const ids = [cell[o - u - w], cell[o - w], cell[o], cell[o - u]];
           if (ids.some((id) => id < 0)) continue;
-          const four = ids.map((id) => points[id]);
           // The camera never moves, so what faces away is never seen and is left out.
-          if (four.reduce((sum, point) => sum + point.n[2], 0) < -1.6) continue;
-          quad(mesh, use(four[0]), use(four[1]), use(four[2]), use(four[3]));
+          const toward = ids.reduce((sum, id) => sum + facing.data[3 * id + 2], 0);
+          if (toward < -1.6) continue;
+          quad(mesh, use(ids[0]), use(ids[1]), use(ids[2]), use(ids[3]));
         }
   }
   return grid;

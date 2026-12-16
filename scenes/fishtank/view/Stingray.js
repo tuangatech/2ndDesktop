@@ -23,6 +23,7 @@ uniform float uPhase;
 uniform float uFlap;
 uniform float uYaw;
 uniform float uPitch;
+uniform float uDepth;    // its place in the depth buffer
 
 out vec3 vRest;
 out vec3 vNormal;
@@ -68,7 +69,7 @@ void main() {
   float perspective = 3.0 / (3.0 - p.z);
   vec2 local = vec2(p.x, -p.y) * perspective;
   vec3 clip = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(local, 1.0);
-  gl_Position = vec4(clip.xy, 0.87 - p.z * 0.03, 1.0);
+  gl_Position = vec4(clip.xy, uDepth - p.z * 0.03, 1.0);
 
   vRest = aPosition;
   vNormal = n;
@@ -163,6 +164,7 @@ export class Stingray {
       resources: {
         ray: {
           uPhase: { value: 0, type: 'f32' },
+          uDepth: { value: 0.87, type: 'f32' },
           uFlap: { value: 0, type: 'f32' },
           uYaw: { value: 0, type: 'f32' },
           uPitch: { value: 0, type: 'f32' },
@@ -178,6 +180,11 @@ export class Stingray {
     this.container.addChild(this.shadow, this.mesh);
     this.layout = null;
     this.state = null;
+  }
+
+  /** Its place in the depth buffer: 0.87 behind every fish, a smaller number nearer. */
+  setDepth(depth) {
+    this.shader.resources.ray.uniforms.uDepth = depth;
   }
 
   /** It keeps its place (as a share of the width) over a resize. */

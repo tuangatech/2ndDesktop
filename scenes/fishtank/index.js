@@ -21,7 +21,10 @@ export default async function create(host) {
   const speciesIds = Object.keys(art.species);
   // The same six fish on every launch: the tank saves nothing and reads no record (DEC-131).
   const tank = createTank({ speciesIds, rng: host.rng });
-  const scene = new TankScene(art, tank);
+  const scene = new TankScene(art, tank, {
+    // Measurements and tests (DESKTOP2_SCENE_OPTIONS='{"rock3d":true}'): the 3D rock of DEC-123, until it is switched on.
+    rock3d: host.options?.rock3d === true,
+  });
   if (host.sound) scene.sound = host.sound;
   defineSounds(host.sound);
 
