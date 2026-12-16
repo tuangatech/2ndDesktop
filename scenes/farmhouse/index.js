@@ -12,6 +12,8 @@ import { smooth } from './game/hash.js';
 
 import { farRidgePicture, hillPicture, midRidgePicture, skyPicture } from './art/landscape.js';
 import { createAnimalView } from './animalView.js';
+import { createAnimal3D, has3D } from './animal3d/Animal3D.js';
+import { lightAt } from './animal3d/light.js';
 import { animalParts, coatKey, hayPicture, legKey, legPieces } from './art/animals.js';
 import { BARN_DOOR, BARN_LANTERN, barnPicture } from './art/barn.js';
 import { blend, skyColours, skyKey, timeOfDay, fallingAt } from './game/sky.js';
@@ -169,7 +171,10 @@ export default async function create(host) {
         world: host.world,
       });
       slowFor = ms;
-      if (art.ready) checkLandscape();
+      if (art.ready) {
+        checkLandscape();
+        applyLight();
+      }
       if (state.lastWeather !== slow.weather.kind || ms - savedAt >= SEEN_MS) {
         state = seen(state, ms, slow.weather.kind);
         savedAt = ms;
@@ -424,6 +429,14 @@ export default async function create(host) {
     layers.animals.addChild(hay.sprite);
     art.builds++;
     for (const [i, spec] of HERD.entries()) {
+      // Behind a switch until the owner has looked (DEC-127): `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'`.
+      if (host.options?.threeD && has3D(spec.kind)) {
+        herd.set(
+          spec.id,
+          createAnimal3D({ spec, parent: layers.animals, phase: i * 0.31, seed: SEED, index: i }),
+        );
+        continue;
+      }
       const key = coatKey(spec);
       if (!animalTextures.has(key)) {
         // The body, the head with the neck, the ear and the tail of a coat: four textures (three for a sheep).
@@ -471,6 +484,13 @@ export default async function create(host) {
         }),
       );
     }
+    applyLight();
+  }
+  /** The sun and the weather on the 3D animals (the flat ones have it painted in). */
+  function applyLight() {
+    if (!slow) return;
+    const light = lightAt(timeOfDay(slow.ms, slow.sun, slow.nightness), slow.weather);
+    for (const view of herd.values()) view.setLight?.(light);
   }
   /** What the pictures should look like now: the key of the palette group and of each tree. */
   const wanted = () => {
@@ -684,7 +704,10 @@ export default async function create(host) {
         previewSeen = pinned.active; // settled at once: no dip
         refresh(true);
         applyMotion();
-        if (art.ready) checkLandscape();
+        if (art.ready) {
+          checkLandscape();
+          applyLight();
+        }
         return art.building;
       },
       // For tests and shots: show the scene as it is at another moment (epoch ms; null to let go), settled at once.
@@ -692,7 +715,10 @@ export default async function create(host) {
         timeShift = ms === null ? 0 : ms - host.clock.now();
         refresh(true);
         applyMotion();
-        if (art.ready) checkLandscape();
+        if (art.ready) {
+          checkLandscape();
+          applyLight();
+        }
         return art.building;
       },
       dip: () => ({ phase: dip.phase, alpha: veil.alpha }),

@@ -507,4 +507,41 @@ test.describe('the farm house scene', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('with the 3D switch on, the horses are meshes with depth that stand and walk on the field (DEC-127)', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir, env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+      const errors = [];
+      run.page.on('pageerror', (e) => errors.push(e.message));
+      await run.page.evaluate(NOON);
+      const info = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        for (let k = 0; k < 30; k++) scene.update(1 / 15);
+        const layer = scene.root.children[0].children.find((c) => c.label === 'layer-animals');
+        const meshes = layer.children.filter((c) =>
+          c.children?.some((m) => m.geometry && m.state?.depthTest),
+        );
+        const mesh = meshes[0].children.find((m) => m.geometry);
+        const position = mesh.geometry.getBuffer('aPosition').data;
+        return {
+          meshes: meshes.length,
+          finite: position.every((v) => Number.isFinite(v)),
+          vertices: position.length / 3,
+          herd: scene.debug.herd().length,
+          shown: scene.debug.shown().animals.length,
+        };
+      });
+      expect(info.meshes).toBe(2); // the two horses; cows and sheep stay flat until their shapes are built
+      expect(info.finite).toBe(true);
+      expect(info.vertices).toBeGreaterThan(1000);
+      expect(info.herd).toBe(7);
+      expect(info.shown).toBe(7);
+      expect(errors).toEqual([]);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
