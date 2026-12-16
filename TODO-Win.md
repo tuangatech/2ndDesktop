@@ -222,6 +222,24 @@ DESKTOP2_SCENE_OPTIONS='{"threeD":true}' npm run dev:scene -- farmhouse
 
 **Reply:** `Re M-31: ...` in `TODO-Mac.md` under "Replies" (the PR numbers, the merge commits, the Windows memory readings). Ask for a Mac look at the merged result with a `W-n` only if you want one.
 
+### M-32: one CI retry in the Playwright config, a PR of its own (the Mac's advice, 2026-12-16; the owner asked for it to be written here)
+
+**Why.** The CI of the 3D farm house PRs (M-31) failed on host Settings-window e2e tests that have nothing to do with the farm house, and they passed on the same commit in another run. Seen on 2026-12-16:
+
+- PR 231 (`ed77682`), run 49850044746, Windows: `settings-window.spec.js:104` and `:148` timed out at 60 s. The push run of the same commit (49847864939) passed Windows.
+- `main` at `4880a1f`, macOS: `settings-window.spec.js:181` ("the header stays while the section scrolls") timed out on `expect.poll`.
+- `main` at `b7c1a3d` (a one-line change in `TODO-Win.md`; a push to `main` runs the full suite), Windows: `settings-scene.spec.js:276` (`locator.check`, 30 s) and `weather-world.spec.js:61`.
+
+Different tests each time, both runners, no common code: a flake of the runner or of window start-up, not of a change. The Mac did not find a root cause (the Playwright error context is not readable from here). `main` also shows failed runs on 2026-12-08, 12-09, 12-13 and 12-14; not all were checked.
+
+**The change (one concern, a few lines).** In `playwright.config.js` add `retries: process.env.CI ? 1 : 0`. A test that fails and passes on the second try is reported as "flaky" in the list, so it is not lost; locally nothing changes (no retry, a real failure is seen at once). Check the `list` reporter prints the flaky tests (it does in current Playwright); if the owner wants them to fail the run when they are too many, that is a later step. Say in the PR that it hides a slow start-up, and, if it helps to find the cause, that the failing tests are the ones that wait for a second window (`waitForEvent('window')`, the Settings and report windows).
+
+**Proofs.** `npm run verify -- --quick` is not enough: the file is the e2e config, so by the table of `CLAUDE.md` a change in `tests/e2e/` or the build is the full run on your side, or just the green CI of both runners (a PR just before the merge needs no extra local run). It touches no scene, so no golden hash and no picture can move. A DEC line is not needed for a test setting, unless the owner wants one.
+
+**Before it:** the Mac asks nothing. Re-run the failed jobs of PRs 231 and 233 first (`gh run rerun <run id> --failed`); do not wait for this PR, and do not merge the farm house PRs on a red or cancelled check.
+
+**Reply:** `Re M-32: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-30 (open a PR for `fewer-e2e-tests`): done, PR 168 merged (`8dad73b`) with all four rows green; `faster-tests` is deleted (origin and local, 2026-12-05, the owner's yes). Three further ideas for a faster CI are with the owner, none done.
