@@ -48,7 +48,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 | **Scene** | One living picture: a folder with a manifest (`scene.json`), code, art and sound. Runs in a sandbox. |
 | **Record** | A scene's saved progress, one file per scene. Switching scenes never loses it. |
 | **Contract** | The rules between host and scene (what a scene may ask, what it gets). **v0** until a third scene is written against it from outside; then published as a `.d.ts` file. |
-| **Platform module** | A service the host gives every scene through `host`: for example `host.clock`, `host.time`, `host.place`, `host.world`, `host.sound`, `host.data`. Scenes use them and never call services themselves. |
+| **Platform module** | A service the host gives every scene through `host`: for example `host.clock`, `host.time`, `host.place`, `host.world`, `host.sound`, `host.record`. The list of what is built is `app/page/host.js` (DEC-132). Scenes use them and never call services themselves. |
 | **Capability** | Something a scene must declare to use: network hosts, a data kind, the player's place. Denied by default. |
 | **Data kind and connector** | A named shape of data (`weather@1`) and the host-side code that fills it from a service. |
 | **Pack and catalog** | A scene as one signed file; the signed list of packs a player can install. Later (v1.2). |
@@ -87,11 +87,11 @@ A scene gets these through `host` and nothing else (no Node, no files, no `fetch
 
 | Module | What a scene gets |
 | --- | --- |
-| `host.clock`, `host.seed` | The only source of time (a scene never reads the clock itself, so tests and screenshots can set it) and a seeded random generator |
+| `host.clock`, `host.rng` | The only source of time (a scene never reads the clock itself, so tests and screenshots can set it) and a seeded random generator |
 | `host.time` | Date and time on the computer's own wall, sunrise, noon and sunset, how dark it is |
 | `host.place` | A coarse place (the default, a typed city, or the time zone) for sun and weather |
-| `host.world` | **Planned for v0.3.** The season, the weather and the time of day as one module: the same rules for every scene, simulated offline and replaced by the real weather when live weather is on; a preview in the dev kit and in Settings. The farm house is refitted to it, and the shop street is written against it |
-| `host.data` | Granted data kinds such as `weather@1`, marked live or simulated |
+| `host.world` | **Built in v0.3.** The season, the weather and the time of day as one module: the same rules for every scene, simulated offline and replaced by the real weather when live weather is on; a preview in the dev kit and in Settings. The farm house is refitted to it, and the shop street is written against it |
+| `host.data` | **Planned:** granted data kinds other than the weather, marked live or simulated. The weather (`weather@1`) comes inside `host.world` |
 | `host.record`, `host.settings`, scene options | Saved progress, read-only host settings, and options declared in `scene.json` and drawn by the host |
 | `host.sound`, `host.ui`, `host.safeArea`, `host.log` | Short synthesized sounds, a node for window-mode HTML, the room left by the taskbar and the icons, and a log line |
 | `host.net` | A named request to a host the scene declared (none used yet) |

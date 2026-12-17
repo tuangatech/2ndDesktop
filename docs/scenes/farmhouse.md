@@ -48,7 +48,7 @@ There are no game rules. The state is small and mostly derived:
 - **Weather overlays the season.** From `weather@1`: clear, partly cloudy, cloudy, fog, drizzle, rain, snow, storm. Two numbers set the strength: cloud cover (0 to 1) and precipitation. The type of precipitation follows the temperature. With no live weather (before 0.3, with no city or no consent, or in a simulated world) the weather is **simulated** from the seed, the date and the climate of the month at the place: deterministic, so two machines show the same weather, and it changes a few times a day.
 - **Time of day:** the real clock, from `host.time`: night, dawn, day, golden hour, dusk. **While live weather is on and a city is chosen, it is the city's own clock and sun** (DEC-105: its time zone, and solar noon by its longitude with no limit). Otherwise it is the computer's clock, as follows. Solar noon comes from the computer's time zone **at its standard (non-daylight-saving) offset**, taken as the smaller of the January and July offsets of the zone (with the current offset, noon would be an hour late all summer), and the length of the day from the latitude of the place and the date, so a player in another time zone with the default place sees their own noon and a day as long as Atlanta's. (Atlanta's sunset on that player's clock would be nonsense, so the place never moves the clock.) **DEC-64:** when the place lies within 15 degrees of longitude of the meridian of the computer's zone (the player is in the place's own region), solar noon also moves by 4 minutes for each degree the place lies west (later) or east (earlier) of that meridian: Atlanta, 9.4 degrees west of the Eastern meridian, gets its sun about 38 minutes later than the plain zone rule gave. Further away the zone's meridian is used, as before.
 - **Animals:** seven, in three kinds (two horses, two cows, three sheep), by the rules R6 to R8 below; their positions are not saved. Nothing dies and nothing needs feeding.
-- **Record** (`records/farmhouse.json`, `schemaVersion` 1): `lastSeenAt`, the last weather kind shown (so the first frame after a reload does not jump) (it held a season mode and the moment Fast was switched on until DEC-108; a record that has them is read without them). The animals have no names and no record (decided 2026-11-27); everything else is derived from the clock, the seed and the data.
+- **Record** (`records/farmhouse.json`, `schema` 1, the scene's own field, DEC-132): `lastSeenAt`, the last weather kind shown (so the first frame after a reload does not jump) (it held a season mode and the moment Fast was switched on until DEC-108; a record that has them is read without them). The animals have no names and no record (decided 2026-11-27); everything else is derived from the clock, the seed and the data.
 
 ### 4.1 Rules of the scene
 
@@ -126,7 +126,7 @@ Concerns, for the owner to weigh:
 4. The mid hill, bushes, and **four flowering trees** in front of the house: redbud, cherry, dogwood and peach, chosen so that blossom, leaf colour and bare branches show the season (table 4.2). A small atlas, with the seasonal variants drawn or tinted.
 5. The **house**: two floors of stone, three windows upstairs and two downstairs with shutters, a **full-width front porch** with white columns and rail (a Georgia farm house), a tin roof, a chimney with light smoke at the full hours (R4, bent by the wind), windows that light at dusk (R3). No dormer.
 6. The drive and the **farm truck** (DEC-64: a late-1970s Chevrolet C10 style step-side pick-up, blue and white, drawn here from scratch with no badge and no lettering; it replaces the faded blue-green stake truck), which drives out and home every quarter hour, forward and backward (R5).
-6b. The **red barn** at the left edge of the field (DEC-64, R13): a red board barn with white trim, a hayloft window, a roof with a weathervane (R18) and a wide door; the animals go in at night. Drawn once as a picture like the house.
+6b. The **red barn** at the left edge of the field (DEC-64, R13): a red board barn with white trim, a hayloft window, a roof with a weathervane (R18) and a wide door; the animals go in at night. Drawn once as a picture like the house. The warm light of its open door and the lantern's halo are drawn just over the barn and under the animals, so an animal in front of the door hides them; only the lantern's small bulb is over the grade (DEC-136).
 7. The **field**: grass colour from the season (green, golden, frosted, snow), darker and wetter in rain, with puddles.
 8. The **fence**: white painted rails and posts, between the drive and the field.
 9. **Animals**, in the field in front of the fence by day and at the barn door when they go in or come out: seven in three kinds (rules R6 to R8, R12 and R13), scaled by depth and drawn back to front. Their breath shows when it is freezing (R17).
@@ -144,14 +144,14 @@ Concerns, for the owner to weigh:
 | Capabilities | `data: ["weather@1"]`, `place: "coarse"`; **no `net`** (the host's weather connector does the request, so the scene declares no host) |
 | `host.time` | the real clock, the season curve, sun position, `nightness` (first user; shared with the desk) |
 | `host.place` | the typed city (default "Atlanta, GA"): latitude, the climate for simulated weather, the length of the day |
-| `host.data` (`weather@1`) | live weather, with `updatedAt` and `source` |
+| `host.world` (with `weather@1`) | live weather inside the world snapshot, simulated without the grant (`platform/01` 10.2; the weather never came as `host.data`, DEC-132) |
 | `host.safeArea` | the house and the animals stay out of the icon column and the Dock |
 | `pointer(x, y)` | clouds and fog drift from the pointer |
 | `resume(gapMs)` | settle after a gap |
 | `fps` in the manifest | ask for 15 and measure (12 to 20); clouds, grass and a few walking animals read fine at a low rate [owner: it does not need many frames] |
 | Options | none of its own (DEC-108); the host's Time and weather holds the weather mode, the season and the place (a typed city); Scatter hay is a tray item |
 
-First-user cost: this scene is why `host.time`, `host.place` and `host.data` exist, and it is the first scene to need the network module and the consent dialog (document 2).
+First-user cost: this scene is why `host.time`, `host.place` and `host.world` exist, and it is the first scene to need the network module and the consent dialog (document 2).
 
 ## 7. Budget and performance
 
