@@ -469,6 +469,8 @@ A scene asks for the frame rate it needs (`fps` in the manifest); the host uses 
 
 ### 7.4 Reduce motion (accessibility) [owner]
 
+**Built (DEC-134):** the system's setting, the frame cap and `host.settings.reducedMotion` with `onSettings` (`app/page/motion.js`), and the contract test's run with it on. **Not built:** the host setting (follow, on, off) and each scene's calmer picture (a PR per scene).
+
 - **Source.** A host setting "Reduce motion": follow the system (default), on, or off. The system value is the Windows "Show animations" setting and the macOS "Reduce motion" setting; in the page it is the CSS media feature `prefers-reduced-motion`, which Chromium takes from the system (to verify on both systems, with a hand check).
 - **What the host does when it is on:** lowers the frame cap to two thirds of the scene's `fps` (never below 10), and tells the scene through `host.settings.reducedMotion` and `onSettings`.
 - **What a scene does:** the same picture, calmer. Fewer particles (bubbles, rain, leaves), slower and smaller sway and drift, no shimmer or fast-moving light, no parallax, and nothing that flashes (a rule for every scene, on or off). Reduced motion never makes a scene blank.
@@ -563,6 +565,7 @@ export default async function create(host) {
     menuItems() { return []; },       // [{ id, label, enabled? }]; an item without an id is a greyed line
     onMenu(id) {},                    // an item was chosen (the host sent back an id from the last menu)
     onOption(id, value) {},           // optional: a player option changed (a checked value)
+    onSettings(settings) {},          // optional: a host setting changed; today { reducedMotion }
     serialize() { return {}; },       // the state as plain data, for the tests and tools; the host never calls it
     dispose() {},                     // free textures, tickers, listeners
     debug: {},                        // optional: objects for tests, on window.__scene with ?debug=1
@@ -585,7 +588,7 @@ What `host` gives a scene, and nothing else:
 | `host.safeArea` | `get()`: the insets of the taskbar, menu bar, Dock and icon strip, in CSS pixels; all zero in a window |
 | `host.format` | numbers written the way of the computer's region: `temperature(celsius)` is "48 °F" in the United States and "9 °C" elsewhere, never the unit of the place that was looked up (DEC-113) |
 | `host.sound` | `define(name, recipe)` at creation, at most 16 names; `play(name)` only for the player's own actions |
-| `host.settings` | `{ options }`: the frozen, complete and checked values of the options declared in `scene.json` (11.2); later changes come to `onOption` |
+| `host.settings` | `{ options, reducedMotion }`: the frozen, complete and checked values of the options declared in `scene.json` (11.2), whose later changes come to `onOption`; and the system's reduce motion at the start (7.4), whose changes come to `onSettings` |
 | `host.ui` | `{ root }`: the element for the scene's HTML in window mode; `null` in desktop mode |
 | `host.mode` | `'window'` or `'desktop'` |
 | `host.log` | `log(message)`: one line in the app's log, no personal data |
@@ -599,7 +602,7 @@ There is no Node, no file access, no window control, no `fetch`.
 
 | Member | What it will be | Brought by |
 | --- | --- | --- |
-| `host.settings.reducedMotion` and `onSettings(settings)` | the system's reduce motion and the power state, and their changes (7.4) | the shop street (v0.4, its R2) and the politeness work |
+| The host setting "Reduce motion" (follow the system, on, off) and the power state in `onSettings` | a choice in Settings, General (7.4); `reducedMotion` and `onSettings` themselves are built (DEC-134) | the Settings window, a PR of its own |
 | `host.data` and `onData(kind, data)` | granted data kinds other than the weather (`tasks@1`, ...), with `updatedAt` and `source` | the first scene with a second data kind (the desk) |
 | `host.assets` | files from the scene's own `assets/` folder, beyond its atlas | the loader of packs (8.6) |
 | `host.net` | a named request to a declared host (document 2) | the first scene that needs one |

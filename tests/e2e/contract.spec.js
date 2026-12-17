@@ -21,6 +21,8 @@ import { launch, makeDataDir } from './helpers.js';
 //   - after `dispose()` the stage and the ticker are as they were; five more cycles of create, run and dispose leave the
 //     live textures where the first cycle left them (PixiJS keeps a few textures of its own after the first draw, and its
 //     list of managed textures keeps a hole for each destroyed one, so only the live ones are counted);
+//   - the five cycles alternate the system's reduce motion (`host.settings.reducedMotion` on at the start in every second
+//     cycle) and turn it over halfway with `onSettings` (optional), so each scene also runs with motion reduced (01 7.4);
 //   - 30 more resizes do not add textures (a gradient texture made again on every resize leaked memory in the tank);
 //   - `update()` takes less than a frame (the 95th percentile is printed; the budgets of `01` section 11 are measured
 //     with `npm run measure:switch`, not here, because a CI runner has no real GPU).
@@ -218,6 +220,7 @@ async function runContract({ id, sizes, extraResizes, changes }) {
       sound: { define: () => true, play: () => false },
       ui: { root: document.createElement('div') },
       options: { ...host.options, dev: false },
+      settings: { ...host.settings, reducedMotion: i % 2 === 1 },
       log() {},
     };
     const scene = await attempt(`cycle ${i}: create`, () => create(cycleHost));
@@ -227,6 +230,7 @@ async function runContract({ id, sizes, extraResizes, changes }) {
       scene.resize(sizes[0][0], sizes[0][1]);
       for (let n = 0; n < 60; n++) {
         now += 1000 / 30;
+        if (n === 30) scene.onSettings?.({ reducedMotion: i % 2 === 0 });
         scene.update(1 / 30);
       }
       await frames(1);

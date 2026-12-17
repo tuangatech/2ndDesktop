@@ -2,7 +2,7 @@
 // on the desktop: the fish tank today). It is a typedef only; the host loads a scene through app/page/scenes.js, which
 // lists `scenes/<id>/index.js`, and calls its default export `create(host)`. The contract is v0 until a third scene
 // exists. This file is the one source of truth for what is built (DEC-132): docs/platform/01 section 8.3 follows it and
-// lists the members that are planned but not built (host.data, onSettings, reduced motion, host.assets, host.net).
+// lists the members that are planned but not built (host.data, host.assets, host.net).
 
 /**
  * What the host gives to a scene. Nothing else: no Node, no files, no window control.
@@ -34,7 +34,10 @@
  * @property {Record<string, unknown>|null} tuning  not part of the contract: numbers a test build may change (tuning.json); the
  *           scene checks them
  * @property {{root: HTMLElement|null}} ui  the element for the scene's own HTML in window mode; null in desktop mode
- * @property {{options: Readonly<Record<string, boolean|number|string>>}} settings  the scene's own preferences, declared in
+ * @property {{options: Readonly<Record<string, boolean|number|string>>, reducedMotion: boolean}} settings  the scene's own
+ *           preferences, and the system's reduce motion at the start (docs/platform/01 section 7.4: while it is on, the host
+ *           lowers the frame cap to two thirds and the scene draws the same picture, calmer: fewer particles, slower sway,
+ *           no shimmer or parallax, never blank; a change comes to `onSettings`). The preferences are declared in
  *           `scene.json` under `options` and drawn by the host in the Settings window (docs/platform/01 section 11.2).
  *           `options` is a frozen object with a value for every declared option: the saved one if it still fits, otherwise
  *           the default, so a scene never meets a missing or invalid value. Read it once in `create(host)`; every later
@@ -66,6 +69,8 @@
  * @property {(id: string) => void} onMenu  an item of `menuItems()` was chosen
  * @property {(id: string, value: boolean|number|string) => void} [onOption]  optional: a preference declared in
  *           `scene.json` changed (a valid value; the one with `applies: "reload"` reloads the page instead)
+ * @property {(settings: {reducedMotion: boolean}) => void} [onSettings]  optional: a host setting the scene may follow
+ *           changed (today only `reducedMotion`)
  * @property {() => object} serialize  the state as plain data, for the tests and tools (the golden hash, the contract test).
  *           The host never calls it: a scene saves through `host.record.save` as its state changes (DEC-49)
  * @property {() => void} dispose  frees what the scene made. A scene switch loads the page again, so only the contract test
