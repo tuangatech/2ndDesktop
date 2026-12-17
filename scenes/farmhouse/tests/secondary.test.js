@@ -82,6 +82,17 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
     }
   });
 
+  it('bend only a tail that has joints along it (the 3D cow, DEC-137)', () => {
+    for (const kind of KINDS) {
+      const v = at(kind, T0 + 40.3, { swing: 0.6, phase: 0.4 });
+      if (STYLE[kind].flex) expect(Math.max(...v.tailBend.map(Math.abs))).toBeLessThan(0.8);
+      else {
+        expect(v.tailBend).toEqual([0, 0]);
+        expect(v.tailSide).toEqual([0, 0, 0]);
+      }
+    }
+  });
+
   it('sway the tail all the time and swish it at a fly now and then; a sheep has none to move', () => {
     for (const kind of KINDS) {
       const tail = [];

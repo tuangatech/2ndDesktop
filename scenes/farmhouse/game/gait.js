@@ -96,6 +96,24 @@ const SPEC = {
     fore: { hip: 62, thigh: 0.58, lift: 6.5, foot: 0, slack: 0.997, flex: 0.7, ahead: true },
     hind: { hip: 66, thigh: 0.57, lift: 7, foot: -3, slack: 0.99, flex: 1.2 },
   },
+  // The 3D cow (DEC-137): the same kind of walk as the 3D horse, on a cow's legs. They are shorter for the body and thicker,
+  // the fore legs straight under the withers and the hind legs angled at the hock under the hip bones; a cow walks with
+  // shorter steps than a horse, keeps its hooves low (it shuffles more than it lifts), keeps three hooves down a little
+  // longer, and its hoof folds less at the fetlock in the swing.
+  cow3d: {
+    hipRest: 60,
+    stride: 46,
+    stance: 0.66,
+    lift: 6,
+    pivot: 0,
+    width: [10, 9],
+    hips: { nearHind: -38, nearFore: 30, farHind: -38, farFore: 30 },
+    vault: true,
+    early: true,
+    fetlock: { height: 8, flex: 0.9 },
+    fore: { hip: 60, thigh: 0.6, lift: 5, foot: 0, slack: 0.996, flex: 0.5, ahead: true },
+    hind: { hip: 64, thigh: 0.56, lift: 5.5, foot: -2, slack: 0.99, flex: 0.8 },
+  },
 };
 
 /** The legs of a real walk: the near hind first, the near fore a quarter of a cycle later, then the far hind and far fore. */
@@ -163,6 +181,7 @@ export const RIGS = Object.freeze({
   cow: makeRig('cow'),
   sheep: makeRig('sheep'),
   horse3d: makeRig('horse3d'),
+  cow3d: makeRig('cow3d'),
 });
 
 /** The full length of a leg, from the hip to the sole of the foot. */

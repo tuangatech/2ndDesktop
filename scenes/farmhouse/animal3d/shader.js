@@ -83,15 +83,26 @@ void main() {
   // The colour: the coat is lighter on the back and darker under the belly, as the flat horse was.
   float top = smoothstep(-0.7, 0.8, n.y);
   vec3 albedo = mix(uCoatDark, uCoat, top);
-  // The patches of a cow: soft blobs of the hair's colour, seen the same from both sides (they depend on x and y only).
+  // The patches of a cow (DEC-137): blobs of the hair's colour with ragged edges, on the body, the neck and the upper legs,
+  // seen the same from both sides (they depend on x and y only); uPatches mirrors them, so the two cows differ. The
+  // cow whose patches lie one way has a dark head with a white blaze down the face; the other's head is white, its ears
+  // coloured.
   if (uPatches != 0.0 && (vPart == 0 || vPart == 1 || vPart == 7)) {
     vec2 q = vec2(vObject.x * uPatches, vObject.y);
-    float blobs = max(max(1.0 - length((q - vec2(-18.0, 70.0)) / vec2(20.0, 14.0)),
-                          1.0 - length((q - vec2(22.0, 52.0)) / vec2(14.0, 11.0))),
-                      1.0 - length((q - vec2(-38.0, 52.0)) / vec2(10.0, 12.0)));
-    if (vPart == 7) blobs = 1.0;
-    else if (vPart == 1) blobs = -1.0;
-    albedo = mix(albedo, uHair * mix(0.8, 1.0, top), smoothstep(0.0, 0.12, blobs));
+    float blobs = 1.0 - length((q - vec2(-24.0, 72.0)) / vec2(17.0, 13.0));
+    blobs = max(blobs, 1.0 - length((q - vec2(14.0, 77.0)) / vec2(12.0, 10.0)));
+    blobs = max(blobs, 1.0 - length((q - vec2(-47.0, 58.0)) / vec2(9.0, 14.0)));
+    blobs = max(blobs, 1.0 - length((q - vec2(30.0, 50.0)) / vec2(9.0, 10.0)));
+    blobs = max(blobs, 1.0 - length((q - vec2(-5.0, 50.0)) / vec2(7.0, 6.0)));
+    blobs = max(blobs, 1.0 - length((q - vec2(50.0, 77.0)) / vec2(9.0, 8.0)));
+    blobs += 0.16 * sin(q.x * 0.37 + q.y * 0.21) * sin(q.y * 0.33 - q.x * 0.14)
+           + 0.07 * sin(q.x * 0.9 - q.y * 0.7);
+    if (vObject.y < 18.0) blobs = -1.0; // the lower legs are white
+    if (vPart == 1 || vPart == 7) {
+      float white = max(1.0 - smoothstep(2.0, 3.4, abs(vObject.z)), smoothstep(66.0, 60.0, vObject.y));
+      blobs = uPatches > 0.0 ? mix(0.4, -1.0, white) : (vPart == 7 ? 1.0 : -1.0);
+    }
+    albedo = mix(albedo, uHair * mix(0.8, 1.0, top), smoothstep(0.0, 0.1, blobs));
   }
   if (vPart == 2) albedo = mix(uCoatDark * 0.92, uCoat * 0.85, top * 0.5);
   else if (vPart == 8) {
@@ -100,9 +111,10 @@ void main() {
     vec3 leg = mix(albedo, mix(uCoatDark * 0.92, uCoat * 0.85, top * 0.5), smoothstep(46.0, 36.0, vObject.y));
     albedo = mix(leg, uHair * 0.95, smoothstep(31.0, 21.0, vObject.y));
   }
+  else if (vPart == 9) albedo = mix(vec3(0.88, 0.83, 0.71), vec3(0.42, 0.38, 0.33), smoothstep(84.0, 90.5, vObject.y));
   else if (vPart == 3) albedo = uHair;
   else if (vPart == 4) albedo = uHoof;
-  else if (vPart == 7) albedo = mix(uCoatDark, uCoat, 0.4);
+  else if (vPart == 7 && uPatches == 0.0) albedo = mix(uCoatDark, uCoat, 0.4);
   else if (vPart == 6) albedo = uMuzzle;
   else if (vPart == 5) albedo = vec3(0.1, 0.08, 0.07);
   albedo *= mix(0.74, 1.0, vNear); // the far legs

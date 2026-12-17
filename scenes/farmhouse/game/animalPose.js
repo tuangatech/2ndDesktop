@@ -25,6 +25,8 @@ export const MOVING = 9;
  * @property {number} reach      how far the head is lowered with it (units)
  * @property {number} ear        the rotation of the ear about its root
  * @property {number} tail       the rotation of the tail about where it grows
+ * @property {number[]} [tailBend]  the turn of each lower piece of a tail with joints against the one above it
+ * @property {number[]} [tailSide]  the swing of each piece of such a tail out to the side (radians)
  * @property {ReturnType<typeof poseAt>['legs']} legs  the hip, knee and foot and the two angles of each leg
  */
 
@@ -85,6 +87,8 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
         reach: extra.reach,
         ear: extra.ear,
         tail: extra.tail,
+        tailBend: extra.tailBend,
+        tailSide: extra.tailSide,
         legs: pose.legs,
       };
     },
