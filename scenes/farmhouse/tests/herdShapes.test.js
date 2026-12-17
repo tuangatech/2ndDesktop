@@ -140,6 +140,26 @@ describe('the 3D cow (DEC-137)', () => {
     }
   });
 
+  it('swings its tail as a rope, not a stick: it bends along its length and swings out to the side', () => {
+    const tail = createAnimalPose({ kind: 'cow', model: 'cow3d', phase: 0, seed: 7, index: 0 });
+    const animal = { pose: 'stand', scale: 1 };
+    tail.settle(animal);
+    let [bent, side, low] = [0, 0, Infinity];
+    for (let k = 0; k < 900; k++) {
+      const frame = tail.update(animal, 0, 0, 1 / 30, 100 + k / 30);
+      bent = Math.max(bent, Math.abs(frame.tailBend[0]), Math.abs(frame.tailBend[1]));
+      skin(cow, jointMatrices(rig, COW_JOINTS, frame), position, normal);
+      for (let i = 0; i < cow.count; i++) {
+        if (cow.part[i] !== PART.hair) continue; // the switch at its end
+        side = Math.max(side, Math.abs(position[i * 3 + 2]));
+        low = Math.min(low, position[i * 3 + 1]);
+      }
+    }
+    expect(bent).toBeGreaterThan(0.05);
+    expect(side).toBeGreaterThan(6); // out past the hind legs at a swish
+    expect(low).toBeGreaterThan(0); // and never into the ground
+  });
+
   it('grazes with its muzzle at the grass, not in the ground', () => {
     const lows = frames.slice(110).map((frame) => {
       skin(cow, jointMatrices(rig, COW_JOINTS, frame), position, normal);

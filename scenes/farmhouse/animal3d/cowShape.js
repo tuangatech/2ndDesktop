@@ -14,7 +14,14 @@ import { JOINT, fetlockHeight, legOf } from './skeleton.js';
 export { PART };
 
 /** Where the head, the ear and the tail turn, in the space of the gait (y down). */
-export const JOINTS = { head: [30, -68], ear: [66, -82], tail: [-50, -86] };
+export const JOINTS = {
+  head: [30, -68],
+  ear: [66, -82],
+  tail: [-50, -86],
+  // The tail bends at two more places along it (DEC-137).
+  tailMid: [-58.8, -58],
+  tailEnd: [-57.8, -32],
+};
 
 const SEGMENTS = 16;
 
@@ -286,31 +293,39 @@ export function buildCow(rig) {
     }
   }
 
-  // The tail: from the tail head down along the rump to below the hocks, then the switch of long hair. Its rings are
-  // measured against z (a tube that turns from level to hanging would twist about any other axis).
+  // The tail: from the tail head down along the rump to below the hocks, thin and tapering, then the switch of long hair,
+  // fuller than the stalk. It hangs in a soft curve, away from the rump and back in towards the hocks, and bends at two
+  // joints along it (`JOINTS.tailMid`, `tailEnd`), so it swings as a rope and not as a stick. Its rings are measured
+  // against z (a tube that turns from level to hanging would twist about any other axis).
   b.tube(
     resample(
       [
         { p: [-50, 80, 0], a: 0, b: 0 },
-        { p: [-54, 80.5, 0], a: 3, b: 3 },
-        { p: [-57, 78.5, 0], a: 2.5, b: 2.5 },
-        { p: [-58.4, 74, 0], a: 2.2, b: 2.2 },
-        { p: [-58.4, 66, 0], a: 1.9, b: 1.9 },
-        { p: [-57.8, 50, 0], a: 1.7, b: 1.7 },
-        { p: [-57.6, 34, 0], a: 1.6, b: 1.6 },
-        { p: [-57.4, 26, 0], a: 1.8, b: 1.8 },
-        { p: [-57.2, 21.5, 0], a: 2.7, b: 2.5 },
-        { p: [-57, 16.5, 0], a: 3.4, b: 3 },
-        { p: [-57, 12, 0], a: 3.1, b: 2.7 },
-        { p: [-57, 8.6, 0], a: 2, b: 1.8 },
-        { p: [-57, 7, 0], a: 0, b: 0 },
+        { p: [-54, 80.5, 0], a: 2.8, b: 2.8 },
+        { p: [-57, 78.5, 0], a: 2.2, b: 2.2 },
+        { p: [-58.6, 73, 0], a: 1.8, b: 1.8 },
+        { p: [-59.2, 62, 0], a: 1.5, b: 1.5 },
+        { p: [-59, 48, 0], a: 1.3, b: 1.3 },
+        { p: [-58.2, 34, 0], a: 1.15, b: 1.15 },
+        { p: [-57.4, 27, 0], a: 1.4, b: 1.3 },
+        { p: [-57, 23, 0], a: 2.4, b: 2.2 },
+        { p: [-56.6, 18, 0], a: 3.5, b: 3.1 },
+        { p: [-56.4, 12.5, 0], a: 3.6, b: 3.1 },
+        { p: [-56.4, 8, 0], a: 2.6, b: 2.3 },
+        { p: [-56.6, 5.2, 0], a: 1.2, b: 1.1 },
+        { p: [-56.7, 4.4, 0], a: 0, b: 0 },
       ],
-      38,
+      44,
     ),
     {
       segments: 8,
       up: [0, 0, 1],
-      skin: (t) => [JOINT.torso, JOINT.tail, smoothstep(0, 0.12, t)],
+      skin: (t, p) => {
+        const y = p[1];
+        if (y > 66) return [JOINT.torso, JOINT.tail, smoothstep(0, 0.12, t)];
+        if (y > 40) return [JOINT.tail, JOINT.tailMid, smoothstep(64, 52, y)];
+        return [JOINT.tailMid, JOINT.tailEnd, smoothstep(38, 26, y)];
+      },
       part: (t, p) => (p[1] < 24 ? PART.hair : PART.body),
     },
   );

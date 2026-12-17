@@ -5,11 +5,26 @@
 //
 // Joints: 0 torso, 1 head, 2 ear, 3 tail, 4 to 7 the four upper legs, 8 to 11 the four lower legs, 12 to 15 the four
 // hooves below the fetlock (in the order of the rig: near hind, near fore, far hind, far fore). A hoof follows its lower leg
-// and folds back at the fetlock by the frame's `fetlock` (the 3D horse, DEC-135); without one it is the lower leg.
+// and folds back at the fetlock by the frame's `fetlock` (the 3D horse, DEC-135); without one it is the lower leg. 16 and
+// 17 are the middle and the end of a tail with joints along it (the 3D cow, DEC-137, `joints.tailMid` and `tailEnd`): each
+// bends against the piece above by the frame's `tailBend`; without them they are the tail. A tail joint may also carry a
+// swing out to the side (`tailSide`), the one movement that leaves the plane of the body: three more numbers on its
+// transform, [slope, the height it starts at, the offset there], that move a point in z by how far below that height it is.
 //
 // The gait works with y down (a hip is at a negative y); a shape is built with y up. `skin` turns one into the other.
 
-export const JOINT = { torso: 0, head: 1, ear: 2, tail: 3, thigh: 4, shin: 8, hoof: 12, count: 16 };
+export const JOINT = {
+  torso: 0,
+  head: 1,
+  ear: 2,
+  tail: 3,
+  thigh: 4,
+  shin: 8,
+  hoof: 12,
+  tailMid: 16,
+  tailEnd: 17,
+  count: 18,
+};
 
 // A 2D transform is [a, b, c, d, tx, ty]: x' = a x + c y + tx, y' = b x + d y + ty (the matrix of Pixi).
 const IDENTITY = [1, 0, 0, 1, 0, 0];
@@ -33,7 +48,7 @@ const about = (r, x, y) => chain(translate(x, y), rotate(r), translate(-x, -y));
  * @param {import('../game/gait.js').Rig} rig
  * @param {{head: number[], ear: number[], tail: number[]}} joints  where the head, ear and tail turn (y down, as the rig)
  * @param {import('../game/animalPose.js').Frame} frame
- * @returns {number[][]}  the 12 transforms
+ * @returns {number[][]}  the transforms, one for each joint
  */
 export function jointMatrices(rig, joints, frame) {
   const torso = chain(
@@ -55,6 +70,25 @@ export function jointMatrices(rig, joints, frame) {
   matrices[JOINT.head] = head;
   matrices[JOINT.ear] = ear;
   matrices[JOINT.tail] = tail;
+  matrices[JOINT.tailMid] = tail;
+  matrices[JOINT.tailEnd] = tail;
+  if (joints.tailMid && joints.tailEnd) {
+    const [bend1, bend2] = frame.tailBend ?? [0, 0];
+    const mid = mul(tail, about(bend1, joints.tailMid[0], joints.tailMid[1]));
+    const end = mul(mid, about(bend2, joints.tailEnd[0], joints.tailEnd[1]));
+    const side = frame.tailSide;
+    if (side) {
+      // The swing to the side, piece by piece: each starts where the one above has put its joint.
+      const tops = [-ty, -joints.tailMid[1], -joints.tailEnd[1]];
+      const shift1 = side[0] * (tops[0] - tops[1]);
+      const shift2 = shift1 + side[1] * (tops[1] - tops[2]);
+      tail.push(side[0], tops[0], 0);
+      mid.push(side[1], tops[1], shift1);
+      end.push(side[2], tops[2], shift2);
+    }
+    matrices[JOINT.tailMid] = mid;
+    matrices[JOINT.tailEnd] = end;
+  }
   rig.legs.forEach((leg, i) => {
     const posed = frame.legs[i];
     const { hip, upper } = legOf(rig, leg);
@@ -127,7 +161,8 @@ export function skin(mesh, matrices, position, normal) {
     const ay = a[1] * x + a[3] * yd + a[5];
     position[k] = ax;
     position[k + 1] = -ay;
-    position[k + 2] = z;
+    // The swing of a tail to the side (only the tail joints of a tail with joints have it).
+    position[k + 2] = a.length > 6 ? z + a[6] * (a[7] - rp[k + 1]) + a[8] : z;
     const nx = rn[k];
     const nyd = -rn[k + 1];
     let ox = a[0] * nx + a[2] * nyd;
@@ -137,6 +172,11 @@ export function skin(mesh, matrices, position, normal) {
       const by = b[1] * x + b[3] * yd + b[5];
       position[k] = ax + (bx - ax) * w;
       position[k + 1] = -(ay + (by - ay) * w);
+      if (b.length > 6 || a.length > 6) {
+        const za = a.length > 6 ? a[6] * (a[7] - rp[k + 1]) + a[8] : 0;
+        const zb = b.length > 6 ? b[6] * (b[7] - rp[k + 1]) + b[8] : 0;
+        position[k + 2] = z + za + (zb - za) * w;
+      }
       ox += (b[0] * nx + b[2] * nyd - ox) * w;
       oy += (b[1] * nx + b[3] * nyd - oy) * w;
     }
