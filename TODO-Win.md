@@ -278,6 +278,24 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-38: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-39: open, review and merge the branch `threed-always` after M-38 (the owner, 2026-12-17; DEC-138; the farm house animals are always 3D)
+
+**Why.** The owner looked at the 3D horses and cows in the app and wrote: "I'm good with our current 3D changes, so remove the flag, and use all 3D changes. We will continue to develop from there."
+
+**The branch** (one commit, `48ae776`, pushed, **stacked on `cow3d-real`**, which is stacked on `horse3d-real`). Open it against `main` after M-38 is merged. 3 files, +13 -16.
+
+- `scenes/farmhouse/index.js`: the seven animals and the hay are the 3D meshes on every run; `host.options.threeD` is no longer read. The flat animal code (`art/animals.js` coats and legs, `animalView.js`) stays as the drawing of a kind with no 3D shape (none today); removing it is a later step.
+- `scenes/farmhouse/tests/farmhouse.spec.js`: the art builds are 19 + 1 (no coat textures any more); the 3D test runs without the switch.
+- DEC-138.
+
+**Proofs on the Mac.** 1349 unit tests and lint green; the 13 tests of `scenes/farmhouse/tests/farmhouse.spec.js` pass. The golden hash and the baseline pictures are the tank's and cannot move. The full e2e was not run.
+
+**A note for local runs (not this PR).** A Mac session's worktree under `.claude/worktrees/` is now picked up by `npm run verify` on the Mac: Prettier fails on its `scenes/fishtank/DESIGN.md`, and Playwright lists its specs too (152 extra tests). CI does not see it; a later PR could add `.claude/` to the Prettier, ESLint, Vitest and Playwright ignores.
+
+**For Windows.** (1) Review it. (2) **This is the change that puts the 3D cost on every user:** measure, in desktop mode on `main` after the merge, the memory against the 280 MB of DEC-73 (M-31: 269.0 MB, before the bigger horse and cow meshes) and the frame work (M-31: 4.40 ms against 1.37 flat), and write the numbers in `docs/STATUS.md`. If the memory is over 280, say so before the release. (3) Merge with `--merge` when CI is green on both runners, then delete the branch.
+
+**Reply:** `Re M-39: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -310,4 +328,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-38, B-49 (W ids are the Windows session's).
+Highest ids used: M-39, B-49 (W ids are the Windows session's).
