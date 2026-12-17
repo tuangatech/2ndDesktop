@@ -345,6 +345,20 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-43: ...` in `TODO-Mac.md`, with the PR number and the measures.
 
+### M-44: open, review and merge `sender-table` (DEC-145)
+
+**Why.** Issue 8 of the architecture review after DEC-132: the sender checks of the IPC handlers were spread across `main.js` and uneven (`window:*`, `menu:open`, `settings:get`, `app:info`, `weather:table`, the records and `diag:*` checked none). The owner said "Sender check table".
+
+**The branch** (pushed, one commit from `main` at `ca95d4e`, not stacked; 6 files, +633 / -255, over the 400 lines because the handlers move and the new test is long). New `app/main/ipc-channels.js`: one row per channel (37) with its kind (`handle`, `on`, `reply`), its sender (`scene`: a page assigned a scene before it loaded; `sceneWindow`: the scene window as it is now; `settings`; `report`), its argument check, its rate limit and its answer when refused. `registerChannels` is the only place main registers a page's call: sender, then arguments, then limit; it throws at start when the table and the handlers differ. In `main.js` the handlers moved into `reportCalls`, `settingsCalls` and `pageCalls`, registered once at load (the page ones were registered in `whenReady` before; nothing calls them earlier). New `tests/host/ipc-channels.test.js`; `bridge.test.js` now checks the three preloads against the table. `platform/02` section 4 "Who is asking" rewritten.
+
+**What changes in behaviour.** Only that a host window (Settings, the report) calling a scene page channel is refused; every limit is as before (records 60 and 5 a second, the lines 20), and the handlers keep their own checks. A non-finite `diag:fps` now writes one "refused" line, once.
+
+**What to review.** That `scene` (any page `sceneOf` knows) is right for the record calls during a mode switch, and `sceneWindow` for `scene:ready` and `diag:activity` (as before); the refused answers (`record:load` gives `{status: 'missing'}`, the report calls `''`/`false`, Settings `null`/`false`, as before). Conflicts: `docs/DECISIONS.md` at its end with `windows-limit-320` (DEC-144): keep both rows, in number order.
+
+**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1400 unit, 152 e2e; the golden spec passed. Not run: the two baseline pictures (nothing drawn changed).
+
+**Reply:** `Re M-44: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -377,4 +391,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-43, B-49 (W ids are the Windows session's).
+Highest ids used: M-44, B-49 (W ids are the Windows session's).
