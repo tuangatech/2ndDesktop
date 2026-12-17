@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CHANNELS } from '../../app/main/ipc-channels.js';
 
 // The bridge is what a page can call (docs/platform/02 section 4: "a bridge that is harmless when abused"). A new
 // function here is a decision, so it has to be added to this list on purpose, with a review.
@@ -89,26 +90,38 @@ describe('the bridge between the page and the main process', () => {
     expect(BRIDGE.some((name) => /scene/i.test(name))).toBe(false);
   });
 
-  it('uses exactly the channels that the main process answers', () => {
+  it('uses exactly the channels of the table, each from the window whose bridge has it', () => {
     const channels = /ipcRenderer\.(?:send|invoke)\('([^']+)'/g;
-    const fromPage = [
-      ...new Set(
-        [preload, reportPreload, settingsPreload].flatMap((source) => all(source, channels)),
-      ),
+    const fromPage = (source, from) =>
+      all(source, channels).map((name) => [
+        name,
+        CHANNELS[name]?.from === 'sceneWindow' ? 'scene' : CHANNELS[name]?.from,
+        from,
+      ]);
+    const used = [
+      ...fromPage(preload, 'scene'),
+      ...fromPage(settingsPreload, 'settings'),
+      ...fromPage(reportPreload, 'report'),
     ];
-    const inMain = [...new Set(all(main, /ipcMain\.(?:on|handle)\(\s*'([^']+)'/g))];
-    expect(inMain.sort()).toEqual(fromPage.sort());
+    for (const [name, inTable, bridge] of used) expect([name, inTable]).toEqual([name, bridge]);
+    expect([...new Set(used.map(([name]) => name))].sort()).toEqual(Object.keys(CHANNELS).sort());
+  });
+
+  it('registers no handler of a page call outside the table', () => {
+    // The two answers to a request are listened for while main waits (the rows of kind 'reply').
+    const inMain = all(main, /ipcMain\.(?:on|handle)\(\s*'([^']+)'/g).sort();
+    const replies = Object.keys(CHANNELS).filter((name) => CHANNELS[name].kind === 'reply');
+    expect(inMain).toEqual(replies.sort());
+    expect(main).toMatch(/registerChannels\(\s*ipcMain,/);
   });
 
   it('puts every channel that writes a line of text from the page behind the rate limiter', () => {
     // 20 lines a second, 02 section 4. `diag:activity` writes no text (it only counts a minute of use).
-    const lines = ['diag:error', 'diag:fps', 'diag:note', 'diag:visibility'];
-    const diag = all(main, /ipcMain\.on\(\s*'(diag:[^']+)'/g).filter(
-      (name) => name !== 'diag:activity',
+    const diag = Object.keys(CHANNELS).filter(
+      (name) => name.startsWith('diag:') && name !== 'diag:activity',
     );
-    expect(diag.sort()).toEqual(lines);
-    for (const channel of lines) {
-      expect(main).toMatch(new RegExp(`ipcMain\\.on\\(\\s*'${channel}',\\s*limited\\(`));
-    }
+    expect(diag.sort()).toEqual(['diag:error', 'diag:fps', 'diag:note', 'diag:visibility']);
+    for (const channel of diag)
+      expect([channel, CHANNELS[channel].perSecond]).toEqual([channel, 20]);
   });
 });
