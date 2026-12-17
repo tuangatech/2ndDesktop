@@ -200,7 +200,9 @@ describe('R13 the animals and the barn', () => {
     const calm = animalsAt(at(20, 12, 0), { seed: SEED, dayIndex: 20381, still: 0 });
     const night = animalsAt(at(20, 12, 0), { seed: SEED, dayIndex: 20381, still: 1 });
     expect(calm.every((a) => a.alpha === 1 && a.inside === 0)).toBe(true);
-    expect(night.every((a) => a.pose === 'stand' && a.alpha === 1)).toBe(true);
+    // The sheep lie down at their resting places (DEC-142).
+    const rests = (a) => a.pose === (a.kind === 'sheep' ? 'lie' : 'stand');
+    expect(night.every((a) => rests(a) && a.alpha === 1)).toBe(true);
     expect(previewWeather('storm', 10).wind).toBeGreaterThan(0.8);
   });
 });
