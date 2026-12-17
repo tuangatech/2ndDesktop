@@ -320,6 +320,21 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-41: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-42: open, review and merge `sheep3d-real` and then `sheep-lie` after M-41 (DEC-142)
+
+**Why.** The owner asked (2026-12-17) for the three sheep to look and walk like real sheep, as the horses (DEC-135) and cows (DEC-137) do, and to lie down now and then like a sheep resting in the grass (a reference picture of a sheep lying with its fore legs folded under it).
+
+**The branches** (pushed; two PRs, one concern each, **stacked**: `sheep3d-real` on `flat-animals-gone` (M-41), and `sheep-lie` on `sheep3d-real`; open each with the one below as its base, or after it is merged).
+
+- `sheep3d-real` (`a482649`, 10 files, +584 / -151): the shape (`animal3d/sheepShape.js`, rewritten): a lumpy fleece from rump to neck (a new optional `bump` of `mesh.js` `tube`, also passed through `addBarrel`: the vertices go out and in by the lumps and the normals follow), a bare face with a cap of curls, ears out to the sides, a short woolly tail, thin legs and cloven hooves; about 4400 vertices (the old sheep had fewer). The coat `white` gets a cream face and legs. Its own rig `RIGS.sheep3d` (the vault walk, short quick steps) and `STYLE.sheep3d`. The gait can lay it down: `poseAt(..., lie)` with `rig.lie` (fore end first, legs folded, up again hind end first), `animalPose` eases `animal.lie`. `addLegs` of `quadruped.js` is removed (only the old shape used it). Over 400 lines because the shape file is most of it (one concern).
+- `sheep-lie` (`5aa35f1`, 5 files, +191 / -12): when they lie in the field: `game/lie.js` (a spell of 45 s now and then, only while the sheep stands and its flock stays put), `animals.js` (it lies where it stood, then walks back to the flock; hay or the barn get it up; without a barn the sheep lie at night and in a storm, they used to stand). Tests that said "all stand at night" now say the sheep lie.
+
+**Proofs on the Mac.** On `sheep-lie` (both together): `npx vitest run` 1350 passed, lint and Prettier clean on the changed files; `npx playwright test scenes/farmhouse/tests/` 13 passed. `sheep3d-real` alone: the farm house unit tests pass (278). Full e2e not run. Looked at in the app and in a lab page (walk, graze, lying down, lying, from the side and the front).
+
+**For Windows.** (1) Review both (the `review-pr` skill). (2) Please measure with the three new sheep (they add vertices skinned on the CPU every frame): the frame work and the memory against 280 MB (DEC-73), as in M-39. (3) Merge each with `--merge` after green CI on both runners, `sheep3d-real` first.
+
+**Reply:** `Re M-42: ...` in `TODO-Mac.md`, with the two PR numbers and the measures.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -352,4 +367,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-41, B-49 (W ids are the Windows session's).
+Highest ids used: M-42, B-49 (W ids are the Windows session's).
