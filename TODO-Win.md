@@ -225,6 +225,24 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-35: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-36: check, open, review and merge the branch `horse3d-real` (the owner, 2026-12-17; DEC-135; the 3D horses, scene content only)
+
+**Why.** The owner asked for the two 3D horses to look and walk more realistically, looked at the result in the app on the Mac ("looks good"), and asked for the front legs to swing back less in the walk (done in the same commit). Behind the switch `threeD`, which stays off: the flat horse, the cows, the sheep and the player's picture do not change.
+
+**The branch** (one commit, `c1022c9`, pushed, on `main` at `af7ab69`). 12 files, +615 -175, all in `scenes/farmhouse/` plus one row in `docs/DECISIONS.md`. Over the 400-line guideline: the new shape needs the new rig and the other way round, so they are one PR.
+
+- `animal3d/horseShape.js` rewritten: a horse's own proportions (withers, a dip in the back, a croup, a chest; a neck about one and a half heads long; a wedge head with a jowl, nostrils and a forelock; legs with forearm and gaskin, knee and hock, cannons, fetlocks, pasterns and flared hooves, darker below the knee, `PART.points` in `quadruped.js` and `shader.js`; a tail with an arched dock). About 3760 vertices, 2230 before.
+- `game/gait.js`: a rig of its own, `RIGS.horse3d`, with per-leg numbers (the old rigs are untouched and give the same numbers; `vault`, `early`, `fetlock` are off for them). The legs swing from the shoulder and the hip joint, longer strides (54), the body vaults over a straight stance leg (about 2 units up and down twice a stride, the back rocks about 1 degree, `vaultAt`), the leg is solved to the fetlock so a hoof that carries weight stands flat, and a hoof folds back in the air, the fore one less and reaching forward soon after it lifts.
+- `animal3d/skeleton.js`: four hoof joints (`JOINT.hoof`, `JOINT.count` 16) and per-leg lengths (`legOf`, `fetlockHeight`); the cow and the sheep get the same matrices as before.
+- `game/animalPose.js`: `model` and `size` options; the ground is counted in the 3D body's own size, so the hooves of the 1.3 times bigger body no longer slide (a bug of DEC-129). `game/secondary.js`: a `horse3d` style, the head nods twice a stride and the muzzle reaches the grass.
+- Tests: `gait.test.js` (the generic tests read per-leg numbers; a new block for the 3D horse's walk), `horseShape.test.js` (on `RIGS.horse3d`, the hoof joints; a hoof no lower than -1.5, was -3.5), `animalPose.test.js` (the size and the double nod). 1327 to 1338 unit tests, none removed.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint, format, 115 files / 1338 unit, green. `farmhouse.spec.js` "with the 3D switch on" passes. The full e2e was not run (scene content only, DEC-99); the golden hash and the baseline pictures cannot move (the fish tank and the flat farm house are not touched). Looked at in the app by the owner, and in close-ups of the walk cycle, grazing, both coats and walking towards and away from the viewer.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) Measure, with `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'` in desktop mode, the memory and the frame work against the numbers of M-31 (269.0 MB, 4.40 ms with 3D): the mesh has more vertices, so the frame work may grow a little; the switch stays off either way. (3) **A likely conflict:** M-33, M-34 and M-35 each add a row at the end of `docs/DECISIONS.md`, and so does this branch (DEC-135); merge it after them and keep all four rows in number order. (4) Merge with `--merge` when CI is green on both runners, then delete the branch on origin and locally.
+
+**Reply:** `Re M-36: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -257,4 +275,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-30, B-49 (W ids are the Windows session's).
+Highest ids used: M-36, B-49 (W ids are the Windows session's).
