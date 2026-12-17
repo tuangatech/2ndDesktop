@@ -9,9 +9,9 @@ import { RIGS, advancePhase, poseAt } from './gait.js';
 import { STYLE, secondaryAt } from './secondary.js';
 
 /** How far the body tips forward for each pose (the head goes down to graze and to eat hay). */
-export const TILT = { stand: 0, walk: 0, graze: 0.05, eat: 0.08 };
+export const TILT = { stand: 0, walk: 0, graze: 0.05, eat: 0.08, lie: 0 };
 /** How far down the head is for each pose (it goes down on its own neck; the body only tips a little). */
-export const DOWN = { stand: 0, walk: 0, graze: 1, eat: 1 };
+export const DOWN = { stand: 0, walk: 0, graze: 1, eat: 1, lie: 0 };
 /** An animal that is moved by something other than its own walk (pushed aside) still moves its legs above this pace. */
 export const MOVING = 9;
 
@@ -27,6 +27,7 @@ export const MOVING = 9;
  * @property {number} tail       the rotation of the tail about where it grows
  * @property {number[]} [tailBend]  the turn of each lower piece of a tail with joints against the one above it
  * @property {number[]} [tailSide]  the swing of each piece of such a tail out to the side (radians)
+ * @property {number} lie      how far it has lain down, 0 to 1 (a sheep, DEC-142)
  * @property {ReturnType<typeof poseAt>['legs']} legs  the hip, knee and foot and the two angles of each leg
  */
 
@@ -44,11 +45,20 @@ export const MOVING = 9;
 export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kind, size = 1 }) {
   const rig = RIGS[model];
   const style = Object.hasOwn(STYLE, model) ? model : kind;
-  const state = { phase: phase % 1, swing: 0, tilt: 0, down: 0, last: null, drop: 0, extra: null };
+  const state = {
+    phase: phase % 1,
+    swing: 0,
+    tilt: 0,
+    down: 0,
+    lie: 0,
+    last: null,
+    drop: 0,
+    extra: null,
+  };
   return {
     rig,
     /**
-     * @param {{pose: string, scale: number}} animal
+     * @param {{pose: string, scale: number, lie?: number}} animal  `lie` how far it has lain down (the scene's, 0 to 1)
      * @param {number} x  where its hooves are, in the scene's units
      * @param {number} y
      * @param {number} dt  seconds since the last frame
@@ -58,6 +68,8 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
     update(animal, x, y, dt, seconds = 0) {
       state.down += ((DOWN[animal.pose] ?? 0) - state.down) * Math.min(1, dt * 4);
       state.tilt += ((TILT[animal.pose] ?? 0) - state.tilt) * Math.min(1, dt * 5);
+      // The scene's `lie` is already smooth in time; this only softens a sudden call to get up (the hay, the barn).
+      state.lie += ((animal.lie ?? 0) - state.lie) * Math.min(1, dt * 4);
       // The legs: the phase follows the ground covered, in the animal's own size, so the feet keep up with the body and do
       // not slide; the walk is asked for by the pose and by any other movement (being pushed aside).
       let walking = animal.pose === 'walk';
@@ -68,7 +80,12 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
       }
       state.last = [x, y];
       state.swing += ((walking ? 1 : 0) - state.swing) * Math.min(1, dt * 6);
-      const pose = poseAt(rig, { phase: state.phase, swing: state.swing, tilt: state.tilt });
+      const pose = poseAt(rig, {
+        phase: state.phase,
+        swing: state.swing,
+        tilt: state.tilt,
+        lie: state.lie,
+      });
       state.drop = pose.drop;
       const extra = secondaryAt(style, {
         seconds,
@@ -77,6 +94,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
         phase: state.phase,
         swing: state.swing,
         down: state.down,
+        lie: state.lie,
       });
       state.extra = extra;
       return {
@@ -89,6 +107,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
         tail: extra.tail,
         tailBend: extra.tailBend,
         tailSide: extra.tailSide,
+        lie: state.lie,
         legs: pose.legs,
       };
     },
@@ -103,6 +122,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
       state.phase = phase % 1;
       state.down = DOWN[animal.pose] ?? 0;
       state.tilt = TILT[animal.pose] ?? 0;
+      state.lie = animal.lie ?? 0;
       state.swing = animal.pose === 'walk' ? 1 : 0;
       state.last = null;
     },
@@ -112,6 +132,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
       swing: state.swing,
       tilt: state.tilt,
       down: state.down,
+      lie: state.lie,
       drop: state.drop,
       extra: state.extra,
     }),

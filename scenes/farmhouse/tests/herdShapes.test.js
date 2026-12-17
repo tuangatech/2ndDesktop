@@ -9,7 +9,7 @@ import { has3D } from '../animal3d/Animal3D.js';
 
 const kinds = [
   ['cow', buildCow, COW_JOINTS, [80, 100], 'cow3d'],
-  ['sheep', buildSheep, SHEEP_JOINTS, [10, 70], 'sheep'],
+  ['sheep', buildSheep, SHEEP_JOINTS, [45, 70], 'sheep3d'],
 ];
 
 describe.each(kinds)('the shape of a %s', (kind, build, joints, [low, high], model) => {
@@ -167,5 +167,89 @@ describe('the 3D cow (DEC-137)', () => {
     });
     expect(Math.min(...lows)).toBeGreaterThan(-1);
     expect(Math.min(...lows)).toBeLessThan(8);
+  });
+});
+
+describe('the 3D sheep (DEC-142)', () => {
+  const rig = RIGS.sheep3d;
+  const sheep = buildSheep(rig);
+  const position = new Float32Array(sheep.position.length);
+  const normal = new Float32Array(sheep.normal.length);
+  const posed = (frame) => {
+    skin(sheep, jointMatrices(rig, SHEEP_JOINTS, frame), position, normal);
+    let [low, top] = [Infinity, -Infinity];
+    for (let i = 0; i < sheep.count; i++) {
+      low = Math.min(low, position[i * 3 + 1]);
+      top = Math.max(top, position[i * 3 + 1]);
+    }
+    return { low, top };
+  };
+  // Lying down over 4 seconds and getting up again, as the scene asks (its `lie` is smooth in time).
+  const lying = () => {
+    const pose = createAnimalPose({
+      kind: 'sheep',
+      model: 'sheep3d',
+      phase: 0.2,
+      seed: 5,
+      index: 4,
+    });
+    const animal = { pose: 'lie', lie: 0, scale: 1 };
+    pose.settle(animal);
+    const frames = [];
+    for (let k = 0; k <= 300; k++) {
+      animal.lie = Math.min(1, k / 120, (300 - k) / 120);
+      frames.push(pose.update(animal, 0, 0, 1 / 30, 50 + k / 30));
+    }
+    return frames;
+  };
+
+  it('is a sheep: a round body of lumpy wool, a bare face and thin legs, light enough to skin three of them', () => {
+    const parts = new Set(sheep.part);
+    for (const part of [PART.body, PART.hair, PART.muzzle, PART.hoof, PART.eye]) {
+      expect(parts.has(part)).toBe(true);
+    }
+    expect(sheep.count).toBeLessThan(6000);
+    // The wool is lumpy: the normals of the fleece on the side of the body point many ways, not one.
+    let spread = 0;
+    for (let i = 0; i < sheep.count; i++) {
+      const k = i * 3;
+      if (sheep.part[i] !== PART.body || Math.abs(sheep.position[k]) > 12) continue;
+      if (sheep.position[k + 2] < 12) continue;
+      spread = Math.max(spread, Math.abs(sheep.normal[k]));
+    }
+    expect(spread).toBeGreaterThan(0.3);
+  });
+
+  it('lies down with its belly on the ground and its legs folded under it, and nothing goes into the ground', () => {
+    const frames = lying();
+    const standing = posed(frames[0]);
+    const down = posed(frames[150]);
+    expect(frames[150].lie).toBeGreaterThan(0.99);
+    expect(down.top).toBeLessThan(standing.top - 12);
+    expect(down.low).toBeLessThan(1.5);
+    for (const frame of frames) {
+      const { low } = posed(frame);
+      expect(low).toBeGreaterThan(-1.5);
+      for (const leg of frame.legs)
+        for (const v of [...leg.knee, ...leg.foot]) expect(Number.isFinite(v)).toBe(true);
+    }
+  });
+
+  it('goes down fore end first (it kneels) and gets up hind end first', () => {
+    const frames = lying();
+    const ends = (frame) => {
+      const fore = frame.legs.filter((leg) => leg.id.endsWith('Fore'))[0].hip[1];
+      const hind = frame.legs.filter((leg) => leg.id.endsWith('Hind'))[0].hip[1];
+      return { fore, hind };
+    };
+    const rest = ends(frames[0]);
+    // Half way down: the fore end is lower than the hind end.
+    const half = ends(frames[60]);
+    expect(half.fore - rest.fore).toBeGreaterThan(half.hind - rest.hind + 5);
+    // Half way up again: the same, the hind end is already up.
+    const up = ends(frames[240]);
+    expect(up.fore - rest.fore).toBeGreaterThan(up.hind - rest.hind + 5);
+    // And it stands again at the end.
+    expect(posed(frames[300]).top).toBeGreaterThan(posed(frames[150]).top + 12);
   });
 });
