@@ -4,12 +4,12 @@
 
 ## What stays on your computer
 
-Your saved progress (the tank, the farm), your settings and the app's log are files in one folder:
+Your saved progress (the farm house; the fish tank saves nothing, and a tank file left by an older version stays there, unread), your settings and the app's log are files in one folder:
 
 - Windows: `%APPDATA%\2ndDesktop`
 - macOS: `~/Library/Application Support/2ndDesktop`
 
-Nothing in it is sent anywhere by the app. To delete everything, quit the app, uninstall it (Windows: Apps in Settings; macOS: drag it to the Trash (Bin)) and delete that folder. Uninstalling alone leaves the folder, on purpose, so that a reinstall finds your tank.
+Nothing in it is sent anywhere by the app. To delete everything, quit the app, uninstall it (Windows: Apps in Settings; macOS: drag it to the Trash (Bin)) and delete that folder. Uninstalling alone leaves the folder, on purpose, so that a reinstall finds your settings and your farm house.
 
 ## What can leave it
 

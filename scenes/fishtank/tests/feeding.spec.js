@@ -6,10 +6,10 @@ test('three pellets dropped quickly are all eaten before they reach the sand, ro
   try {
     // Simulated time and fixed drop places and fish, so every run and every system sees the same thing.
     const result = await page.evaluate(() => {
-      const { scene, repository, fishtank } = window.__scene;
+      const { scene, tank, fishtank } = window.__scene;
       // Four fish of mixed species.
       const species = Object.keys(scene.art.species);
-      repository.dev.setFish(
+      tank.dev.setFish(
         Array.from({ length: 4 }, (_, i) => ({
           species: species[i % species.length],
           seed: 6100 + i,
@@ -58,11 +58,11 @@ test('fish never leave the tank and swim up and down over a minute of simulated 
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(() => {
-      const { scene, repository } = window.__scene;
+      const { scene, tank } = window.__scene;
       // Six fish of mixed species instead of the start fish.
       const ids = Object.keys(scene.art.species);
       // Fixed seeds, so every run and every system sees the same fish.
-      repository.dev.setFish(
+      tank.dev.setFish(
         Array.from({ length: 6 }, (_, i) => ({
           species: ids[i % ids.length],
           seed: 5100 + i,
@@ -142,9 +142,9 @@ test('the flakes of Feed fish are shared: a fish with a flake queued counts as f
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(() => {
-      const { scene, repository } = window.__scene;
+      const { scene, tank } = window.__scene;
       const species = Object.keys(scene.art.species);
-      repository.dev.setFish(
+      tank.dev.setFish(
         Array.from({ length: 3 }, (_, i) => ({
           species: species[i % species.length],
           seed: 6300 + i,
@@ -176,7 +176,7 @@ test('fish chasing food keep a little apart', async () => {
   const { page, close } = await launch();
   try {
     const result = await page.evaluate(() => {
-      const { scene, repository, fishtank } = window.__scene;
+      const { scene, tank, fishtank } = window.__scene;
       const species = Object.keys(scene.art.species);
       const layout = scene.layout;
       // The pellet sway uses Math.random: a seeded stand-in makes every run the same.
@@ -187,7 +187,7 @@ test('fish chasing food keep a little apart', async () => {
       for (let seed = 1; seed <= 5; seed++) {
         let s = seed * 7919;
         Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-        repository.dev.setFish(
+        tank.dev.setFish(
           Array.from({ length: 8 }, (_, i) => ({
             species: species[i % species.length],
             seed: 6400 + seed * 10 + i,

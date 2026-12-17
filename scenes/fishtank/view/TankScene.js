@@ -1,7 +1,7 @@
 // The tank scene: every layer container in its final order, including the ones
 // Phase 2 will fill. Phase 1 leaves surface, light shafts, floor light, shadows and depth shading empty for now.
 //
-// The scene shows the tank that the repository holds. Food is only a picture: a flake that a fish comes to eat,
+// The scene shows the tank (game/tank.js): the same six fish on every launch. Food is only a picture: a flake that a fish comes to eat,
 // with no number behind it (DEC-125). A click and the tray action end in the same drop.
 import { Container, FillGradient, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
@@ -23,23 +23,21 @@ import { visual } from './visualConfig.js';
 export class TankScene {
   /**
    * @param {{textures: Record<string, import('pixi.js').Texture>, decor: Record<string, object>, species: object}} art
-   * @param {import('../game/repo/TankRepository.js').TankRepository} repository  already loaded
+   * @param {ReturnType<typeof import('../game/tank.js').createTank>} tank
    * @param {{rock3d?: boolean}} [options]  `rock3d`: the 3D rock of DEC-123 in place of the flat decor (not on by default)
    */
-  constructor(art, repository, { rock3d = false } = {}) {
+  constructor(art, tank, { rock3d = false } = {}) {
     this.art = art;
-    this.repository = repository;
+    this.tank = tank;
     /** @type {Map<string, Fish>} */
     this.fishes = new Map();
-    this.seed = repository.getState().tank.decorSeed;
+    this.seed = tank.seed;
     this.time = 0;
     /** False while nobody can see the tank: a drop then makes no sound, and its flake waits. */
     this.visible = true;
     this.pointer = new PointerTracker();
     /** The player's "Fish follow the pointer" choice: when false the pointer is never given to the fish. */
     this.followPointer = true;
-    /** Called with a short text for the player (window mode shows it as a toast). */
-    this.onMessage = null;
     /** @type {{play: (name: string) => unknown}|null} The host's sounds. Only player actions call it. */
     this.sound = null;
     this.layout = null;
@@ -132,9 +130,8 @@ export class TankScene {
     this.water.bubbles.addChild(this.bubbles.container);
     this.food = new FoodSystem(art.textures.flake);
     this.water.pellets.addChild(this.food.container);
-    // The picture follows the repository without side flags, and the same code works when a Phase 3 repository
-    // reports a change later than the call.
-    repository.subscribe(() => this.syncFish());
+    // The picture follows the tank: a fish added or removed by the development helpers gets or loses its drawing.
+    tank.subscribe(() => this.syncFish());
   }
 
   /** The nearer of two fish hides the farther: that one is drawn first and gets a farther depth slot. */
@@ -172,10 +169,10 @@ export class TankScene {
     this.syncFish();
   }
 
-  /** Makes the fish match the repository: new records get a fish, removed ones lose it. */
+  /** Makes the fish match the tank: a new fish gets a drawing, a removed one loses it. */
   syncFish() {
     if (!this.layout) return;
-    const records = this.repository.getState().fish;
+    const records = this.tank.getFish();
     const ids = new Set(records.map((r) => r.id));
     for (const [id, fish] of this.fishes) {
       if (ids.has(id)) continue;
@@ -195,10 +192,6 @@ export class TankScene {
       this.fishes.set(record.id, fish);
       this.water.fish.addChild(fish.container);
     }
-  }
-
-  say(text) {
-    this.onMessage?.(text);
   }
 
   /** Called when the tank becomes visible or hidden. */
@@ -275,7 +268,7 @@ export class TankScene {
     this.food.drop(x, y, fish);
     if (!quiet && this.visible) this.sound?.play('splash');
     // The first-launch hint has been answered, whichever way the flake was dropped.
-    this.repository.markHintShown();
+    this.tank.markHintShown();
     return { ok: true, fish: fish.id };
   }
 

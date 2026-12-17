@@ -3,10 +3,10 @@
 
 /**
  * @param {{scene: import('../view/TankScene.js').TankScene,
- *          repository: ReturnType<typeof import('../game/repo/LocalTankRepository.js').createLocalRepository>,
+ *          tank: ReturnType<typeof import('../game/tank.js').createTank>,
  *          speciesIds?: string[]}} options
  */
-export function createDevPanel({ scene, repository, speciesIds = ['clownfish'] }) {
+export function createDevPanel({ scene, tank, speciesIds = ['clownfish'] }) {
   const panel = document.createElement('div');
   panel.id = 'dev';
 
@@ -25,7 +25,7 @@ export function createDevPanel({ scene, repository, speciesIds = ['clownfish'] }
 
   const spawn = (count) => {
     // The species take turns, so the tank shows the whole cast.
-    repository.dev.setFish(
+    tank.dev.setFish(
       Array.from({ length: count }, (_, i) => ({ species: speciesIds[i % speciesIds.length] })),
     );
   };
@@ -36,9 +36,9 @@ export function createDevPanel({ scene, repository, speciesIds = ['clownfish'] }
 
   const info = document.createElement('span');
   const refresh = () => {
-    info.textContent = `fish ${repository.getSummary().fishCount}`;
+    info.textContent = `fish ${tank.getFish().length}`;
   };
-  repository.subscribe(refresh);
+  tank.subscribe(refresh);
   refresh();
   row(button('feed fish', () => scene.feedFish()));
   row(info);

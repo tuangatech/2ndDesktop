@@ -29,12 +29,7 @@ export default [
   },
   {
     files: ['app/page/**/*.js', 'scenes/**/*.js', 'templates/scene/**/*.js'],
-    ignores: [
-      'scenes/*/game/rules.js',
-      'scenes/*/game/config.js',
-      'scenes/*/tests/**',
-      'templates/scene/tests/**',
-    ],
+    ignores: ['scenes/*/game/tank.js', 'scenes/*/tests/**', 'templates/scene/tests/**'],
     languageOptions: { globals: globals.browser },
   },
   {
@@ -66,8 +61,8 @@ export default [
     },
   },
   {
-    // Pure rules and tuning: Node globals only, so a stray document or window is an error (a later server reuses them).
-    files: ['scenes/*/game/rules.js', 'scenes/*/game/config.js'],
+    // The pure part of a scene (the tank's contents): Node globals only, so a stray document or window is an error (a later server reuses them).
+    files: ['scenes/*/game/tank.js'],
     languageOptions: { globals: globals.node },
   },
 ];

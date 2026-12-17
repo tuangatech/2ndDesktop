@@ -107,7 +107,6 @@ export async function launch({ dataDir, env = {}, startTimeout = 30_000 } = {}) 
     app,
     page,
     dir,
-    recordFile: path.join(dir, 'records', 'fishtank.json'),
     close: async () => {
       await app.close();
       if (ownsDir) fs.rmSync(dir, { recursive: true, force: true });

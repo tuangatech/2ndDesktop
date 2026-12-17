@@ -14,19 +14,23 @@ test('first launch: the window opens with 6 fry, no pellets and no stash (DEC-12
     expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('window');
 
     const result = await page.evaluate(() => {
-      const { scene, repository } = window.__scene;
-      const { fish, tank } = repository.getState();
+      const { scene, tank } = window.__scene;
       return {
-        species: fish.map((f) => f.species),
-        tankKeys: Object.keys(tank).sort(),
+        species: tank.getFish().map((f) => f.species),
         fishSprites: scene.fishes.size,
         stashCounter: document.getElementById('stash'),
         crabs: scene.crabs.crabs.length,
       };
     });
-    expect(result.species).toHaveLength(6);
-    expect(result.species[1]).not.toBe(result.species[0]);
-    expect(result.tankKeys).toEqual(['decorSeed', 'hintShown']);
+    // Always the same six, the species in turn (DEC-131).
+    expect(result.species).toEqual([
+      'clownfish',
+      'bluetang',
+      'angelfish',
+      'clownfish',
+      'bluetang',
+      'angelfish',
+    ]);
     expect(result).toMatchObject({ fishSprites: 6, stashCounter: null });
     expect(result.crabs).toBeGreaterThanOrEqual(1);
   } finally {
