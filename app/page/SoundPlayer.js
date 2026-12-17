@@ -15,11 +15,16 @@
 //   (`setTargetAtTime`), so there is never a click; its nodes are disconnected when it ends.
 // - The water sounds are small bubbles: a sine whose pitch glides up a little as it rings, the way a trapped air
 //   bubble does (Minnaert), with a very soft, dark touch of noise for the surface.
+// - The context is closed again 5 seconds after the last sound, when the sounds are turned off and while the scene is
+//   paused (`release`); the next play makes a new one, as the first play did. An open context keeps the audio thread
+//   running for the life of the page and held about 13 MB of the page after a collection; closed, about 2 (DEC-148).
 
 const MASTER = 0.5;
 const REVERB_SECONDS = 1.1;
 const NOISE_SECONDS = 0.4;
 const TAIL = 7; // an exponential tail is 7 time constants long: down to about -61 dB, then the voice stops
+/** How long after the last sound the context is closed: every sound and its reverb have ended long before. */
+export const SOUND_IDLE_MS = 5000;
 
 // What a scene may call a sound, and how many it may define: a name is a word, not a path or a message.
 const NAME_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
@@ -27,12 +32,24 @@ const MAX_SOUNDS = 16;
 
 export class SoundPlayer {
   /**
-   * @param {{createContext?: () => AudioContext|null, enabled?: boolean, random?: () => number}} [options]
+   * @param {{createContext?: () => AudioContext|null, enabled?: boolean, random?: () => number,
+   *   idleMs?: number, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout}} [options]
    */
-  constructor({ createContext = defaultContext, enabled = true, random = Math.random } = {}) {
+  constructor({
+    createContext = defaultContext,
+    enabled = true,
+    random = Math.random,
+    idleMs = SOUND_IDLE_MS,
+    setTimer = (fn, ms) => setTimeout(fn, ms),
+    clearTimer = (id) => clearTimeout(id),
+  } = {}) {
     this.createContext = createContext;
     this.enabled = enabled;
     this.random = random;
+    this.idleMs = idleMs;
+    this.setTimer = setTimer;
+    this.clearTimer = clearTimer;
+    this.idleTimer = null;
     this.ctx = null;
     this.failed = false;
     this.bus = null;
@@ -51,6 +68,25 @@ export class SoundPlayer {
 
   setEnabled(on) {
     this.enabled = Boolean(on);
+    if (!this.enabled) this.release();
+  }
+
+  /**
+   * Closes the audio context and forgets what was built on it (the bus, the noise); the next play makes them again.
+   * Called 5 seconds after the last sound, when the sounds are turned off and while the scene is paused.
+   */
+  release() {
+    if (this.idleTimer !== null) this.clearTimer(this.idleTimer);
+    this.idleTimer = null;
+    const ctx = this.ctx;
+    this.ctx = null;
+    this.bus = null;
+    this.noise = null;
+    try {
+      ctx?.close?.()?.catch?.(() => {});
+    } catch {
+      // A context that cannot close is let go all the same.
+    }
   }
 
   /**
@@ -90,6 +126,11 @@ export class SoundPlayer {
       this.bus ??= this.buildBus();
       const now = this.ctx.currentTime + 0.005; // a hair of lead time so the start is scheduled, not late
       recipe(this.voice, now);
+      if (this.idleTimer !== null) this.clearTimer(this.idleTimer);
+      this.idleTimer = this.setTimer(() => {
+        this.idleTimer = null;
+        this.release();
+      }, this.idleMs);
       return true;
     } catch {
       // Sound must never break the game.
