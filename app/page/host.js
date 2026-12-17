@@ -1,7 +1,8 @@
 // The contract between the host (the app: window, tray, saving, pausing, the drawing loop) and a scene (what lives
 // on the desktop: the fish tank today). It is a typedef only; the host loads a scene through app/page/scenes.js, which
 // lists `scenes/<id>/index.js`, and calls its default export `create(host)`. The contract is v0 until a third scene
-// exists.
+// exists. This file is the one source of truth for what is built (DEC-132): docs/platform/01 section 8.3 follows it and
+// lists the members that are planned but not built (host.data, host.assets, host.net).
 
 /**
  * What the host gives to a scene. Nothing else: no Node, no files, no window control.
@@ -30,15 +31,20 @@
  * @property {ReturnType<typeof import('../../shared/units.js').createFormat>} format  numbers written the way of the computer's region, not
  *           of a place the player looked up: `temperature(celsius)` gives "48 °F" or "9 °C" (a scene gives degrees Celsius)
  * @property {ReturnType<typeof import('../../shared/rng.js').makeRng>} rng
- * @property {Record<string, unknown>|null} tuning  numbers a test build may change (tuning.json); the scene checks them
+ * @property {Record<string, unknown>|null} tuning  not part of the contract: numbers a test build may change (tuning.json); the
+ *           scene checks them
  * @property {{root: HTMLElement|null}} ui  the element for the scene's own HTML in window mode; null in desktop mode
- * @property {{options: Readonly<Record<string, boolean|number|string>>}} settings  the scene's own preferences, declared in
+ * @property {{options: Readonly<Record<string, boolean|number|string>>, reducedMotion: boolean}} settings  the scene's own
+ *           preferences, and the system's reduce motion at the start (docs/platform/01 section 7.4: while it is on, the host
+ *           lowers the frame cap to two thirds and the scene draws the same picture, calmer: fewer particles, slower sway,
+ *           no shimmer or parallax, never blank; a change comes to `onSettings`). The preferences are declared in
  *           `scene.json` under `options` and drawn by the host in the Settings window (docs/platform/01 section 11.2).
  *           `options` is a frozen object with a value for every declared option: the saved one if it still fits, otherwise
  *           the default, so a scene never meets a missing or invalid value. Read it once in `create(host)`; every later
  *           change comes to the scene's `onOption(id, value)`
- * @property {{fish?: number, dev?: boolean}} options  development switches (DESKTOP2_SCENE_OPTIONS, a JSON object; DESKTOP2_DEV); `fish`
- *           is the tank's, a named exception until `options` becomes a free bag
+ * @property {{fish?: number, dev?: boolean}} options  not part of the contract: development switches (DESKTOP2_SCENE_OPTIONS, a
+ *           JSON object; DESKTOP2_DEV). A scene must run the same without them; a switch the player will see becomes an
+ *           option declared in `scene.json` (`settings.options`). `fish` is the tank's, a named exception
  * @property {'window'|'desktop'} mode
  * @property {(message: string) => void} log  a line in the app's log (no personal data)
  */
@@ -63,8 +69,12 @@
  * @property {(id: string) => void} onMenu  an item of `menuItems()` was chosen
  * @property {(id: string, value: boolean|number|string) => void} [onOption]  optional: a preference declared in
  *           `scene.json` changed (a valid value; the one with `applies: "reload"` reloads the page instead)
- * @property {() => object} serialize  the state that is saved
- * @property {() => void} dispose
+ * @property {(settings: {reducedMotion: boolean}) => void} [onSettings]  optional: a host setting the scene may follow
+ *           changed (today only `reducedMotion`)
+ * @property {() => object} serialize  the state as plain data, for the tests and tools (the golden hash, the contract test).
+ *           The host never calls it: a scene saves through `host.record.save` as its state changes (DEC-49)
+ * @property {() => void} dispose  frees what the scene made. A scene switch loads the page again, so only the contract test
+ *           (tests/e2e/contract.spec.js) calls it; it must still leave the stage and the ticker as they were
  * @property {object} [debug]  objects for tests and measurements, exposed on `window.__scene` with `?debug=1`
  */
 

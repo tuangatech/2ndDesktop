@@ -72,6 +72,30 @@ const SPEC = {
     width: [5, 5],
     hips: { nearHind: -7.5, nearFore: 21.5, farHind: -15.5, farFore: 14.5 },
   },
+  // The 3D horse (DEC-135): a horse's own proportions instead of the flat drawing's. The legs pivot high in the body (the
+  // shoulder and the hip joint), so a leg swings like a pendulum from there; the fore and hind legs differ (the fore stands
+  // straight as a column, the hind is angled at the hock with the foot under the point of the buttock); the near and far
+  // legs share their x, as on a real horse, because the 3D body shows which is in front. A slow walk takes long strides
+  // (about two thirds of the body), the body rides up over a straight stance leg and down between them (`vault`), and a
+  // hoof folds back at the fetlock in its swing (`fetlock`).
+  horse3d: {
+    hipRest: 62,
+    stride: 54,
+    stance: 0.63,
+    lift: 9,
+    pivot: 0,
+    width: [9, 8],
+    hips: { nearHind: -37, nearFore: 31, farHind: -37, farFore: 31 },
+    vault: true,
+    early: true,
+    fetlock: { height: 10, flex: 1.5 },
+    // `hip` the height of the joint the leg swings from, `thigh` the share of the upper piece (to the knee or the hock),
+    // `foot` where the hoof stands against the hip at rest, `slack` how straight the leg is at its longest (1 is locked),
+    // `flex` how far the hoof folds back at the fetlock in the swing, and `ahead` a leg whose hoof starts forward as soon as
+    // it leaves the ground (the fore leg reaches out rather than folding up behind, DEC-135).
+    fore: { hip: 62, thigh: 0.58, lift: 6.5, foot: 0, slack: 0.997, flex: 0.7, ahead: true },
+    hind: { hip: 66, thigh: 0.57, lift: 7, foot: -3, slack: 0.99, flex: 1.2 },
+  },
 };
 
 /** The legs of a real walk: the near hind first, the near fore a quarter of a cycle later, then the far hind and far fore. */
@@ -88,7 +112,7 @@ function makeRig(kind) {
   const legs = Object.entries(s.hips).map(([id, x]) => {
     const fore = id.endsWith('Fore');
     const near = id.startsWith('near');
-    return {
+    const leg = {
       id,
       layer: near ? 'near' : 'far',
       x,
@@ -96,6 +120,25 @@ function makeRig(kind) {
       offset: ORDER[id],
       width: near ? s.width[0] : s.width[1],
     };
+    // A rig whose fore and hind legs differ gives each leg its own numbers; the others share the rig's.
+    const own = fore ? s.fore : s.hind;
+    if (own) {
+      // As long as the leg is at its longest when the body stands at rest (with a fetlock, the leg to the fetlock is; the
+      // hoof below it stands upright).
+      const below = s.fetlock?.height ?? 0;
+      const full = (own.hip - below) / own.slack + below;
+      Object.assign(leg, {
+        hipY: own.hip,
+        thigh: full * own.thigh,
+        shin: full * (1 - own.thigh),
+        lift: own.lift,
+        foot: own.foot,
+        slack: own.slack,
+        flex: own.flex,
+        ahead: own.ahead ?? false,
+      });
+    }
+    return Object.freeze(leg);
   });
   return Object.freeze({
     kind,
@@ -104,6 +147,9 @@ function makeRig(kind) {
     stance: s.stance,
     lift: s.lift,
     pivot: s.pivot,
+    vault: s.vault ?? false,
+    early: s.early ?? false,
+    fetlock: s.fetlock ?? null,
     // The upper leg is a little shorter than the lower one, as on a horse.
     thigh: length * 0.46,
     shin: length * 0.54,
@@ -116,6 +162,7 @@ export const RIGS = Object.freeze({
   horse: makeRig('horse'),
   cow: makeRig('cow'),
   sheep: makeRig('sheep'),
+  horse3d: makeRig('horse3d'),
 });
 
 /** The full length of a leg, from the hip to the sole of the foot. */
@@ -147,10 +194,15 @@ export function footAt(rig, leg, phase) {
     return { x: reach - (u / rig.stance) * 2 * reach, lift: 0, onGround: true };
   }
   const s = (u - rig.stance) / (1 - rig.stance);
+  // A real hoof is picked up quickly and then reaches forward to land: with `early` the highest point comes at about two
+  // fifths of the swing instead of half way.
+  const arc = rig.early && !leg.ahead ? Math.sin(Math.PI * s ** 0.75) : Math.sin(Math.PI * s);
+  const forward = leg.ahead ? 1 - (1 - smooth(s)) ** 1.6 : smooth(s);
   return {
-    x: -reach + 2 * reach * smooth(s),
-    lift: rig.lift * Math.sin(Math.PI * s),
+    x: -reach + 2 * reach * forward,
+    lift: (leg.lift ?? rig.lift) * arc,
     onGround: false,
+    swingAt: s,
   };
 }
 
@@ -165,8 +217,8 @@ export function footAt(rig, leg, phase) {
  * @returns {{thigh: number, shin: number, knee: [number, number], foot: [number, number], stretched: boolean}}
  */
 export function solveLeg(rig, leg, hip, foot) {
-  const a = rig.thigh;
-  const b = rig.shin;
+  const a = leg.thigh ?? rig.thigh;
+  const b = leg.shin ?? rig.shin;
   const dx = foot[0] - hip[0];
   const dy = foot[1] - hip[1];
   const wanted = Math.hypot(dx, dy);
@@ -183,11 +235,22 @@ export function solveLeg(rig, leg, hip, foot) {
 }
 
 /** Where a joint ends up from the two rotations of `solveLeg` (the reverse of it; for the tests and the sprites' check). */
-export function legEnds(rig, hip, thigh, shin) {
+export function legEnds(rig, hip, thigh, shin, leg = {}) {
+  const a = leg.thigh ?? rig.thigh;
+  const b = leg.shin ?? rig.shin;
   const t1 = -thigh;
   const t2 = -(thigh + shin);
-  const knee = [hip[0] + rig.thigh * Math.sin(t1), hip[1] + rig.thigh * Math.cos(t1)];
-  return { knee, foot: [knee[0] + rig.shin * Math.sin(t2), knee[1] + rig.shin * Math.cos(t2)] };
+  const knee = [hip[0] + a * Math.sin(t1), hip[1] + a * Math.cos(t1)];
+  return { knee, foot: [knee[0] + b * Math.sin(t2), knee[1] + b * Math.cos(t2)] };
+}
+
+/**
+ * How far a hoof is folded back at the fetlock (radians, positive folds it back): only in the swing, most just after it
+ * leaves the ground, and flat again before it lands. 0 for a rig without a fetlock.
+ */
+export function fetlockAt(rig, step, leg = {}) {
+  if (!rig.fetlock || step.onGround) return 0;
+  return (leg.flex ?? rig.fetlock.flex) * Math.sin(Math.PI * step.swingAt ** 0.6) ** 2;
 }
 
 /**
@@ -202,6 +265,7 @@ export function legEnds(rig, hip, thigh, shin) {
  *   knee: [number, number], foot: [number, number], thigh: number, shin: number, onGround: boolean}[]}}
  */
 export function poseAt(rig, { phase, swing, tilt }) {
+  if (rig.vault) return vaultAt(rig, { phase, swing, tilt });
   const length = legLength(rig) * SLACK;
   const px = rig.pivot;
   const py = -rig.hipRest;
@@ -236,4 +300,81 @@ export function poseAt(rig, { phase, swing, tilt }) {
     };
   });
   return { drop: drop + bob, bob, tilt, legs };
+}
+
+/**
+ * `poseAt` for a rig that vaults over its legs (the 3D horse, DEC-135): instead of sinking by a fixed amount while it walks,
+ * the body is as high as its legs allow at this moment. The fore and the hind end are worked out apart, each as low as its
+ * most stretched leg needs (a leg in the air needs less, by its lift, so nothing jumps when a hoof lands), and the body
+ * tips between them. A stance leg is then almost straight, the withers rise over it and fall between the steps, and the
+ * back rocks a little from end to end, as on a walking horse.
+ * @param {Rig} rig
+ * @param {{phase: number, swing: number, tilt: number}} state
+ */
+/** How much of the difference between the fore and the hind end the back follows. */
+const ROCK = 0.4;
+
+function vaultAt(rig, { phase, swing, tilt }) {
+  const px = rig.pivot;
+  const py = -rig.hipRest;
+  const place = (angle) => {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    return rig.legs.map((leg) => {
+      const rx = leg.x - px;
+      const ry = -leg.hipY - py;
+      return [px + rx * cos - ry * sin, py + rx * sin + ry * cos];
+    });
+  };
+  const steps = rig.legs.map((leg) => footAt(rig, leg, phase));
+  // The leg is solved down to the fetlock; the hoof below it stands upright while it carries weight.
+  const below = rig.fetlock?.height ?? 0;
+  const reachOf = (leg) => (leg.thigh + leg.shin - below) * leg.slack;
+  // How far each end must come down for its legs to reach their fetlocks.
+  const ends = { fore: { need: -Infinity, x: 0 }, hind: { need: -Infinity, x: 0 } };
+  place(tilt).forEach((hip, i) => {
+    const leg = rig.legs[i];
+    const step = steps[i];
+    const dx = step.x * swing + leg.foot;
+    const l = reachOf(leg);
+    const need = -hip[1] - step.lift * swing - below - Math.sqrt(Math.max(0, l * l - dx * dx));
+    const end = leg.bend > 0 ? ends.fore : ends.hind;
+    end.need = Math.max(end.need, need);
+    end.x = hip[0];
+  });
+  // The back tips only part of the way (a horse's back is stiff); the end that is then higher than its legs need comes down
+  // a little more and its legs bend for it.
+  const lean = (ROCK * (ends.fore.need - ends.hind.need)) / (ends.fore.x - ends.hind.x);
+  const drop = Math.max(
+    ends.fore.need - (ends.fore.x - px) * lean,
+    ends.hind.need - (ends.hind.x - px) * lean,
+  );
+  const angle = tilt + Math.atan(lean);
+  const hips = place(angle);
+  const legs = rig.legs.map((leg, i) => {
+    const step = steps[i];
+    const hip = [hips[i][0], hips[i][1] + drop];
+    const sole = [hip[0] + step.x * swing + leg.foot, -step.lift * swing];
+    const cannon = { ...leg, shin: leg.shin - below };
+    const joints = solveLeg(rig, cannon, hip, [sole[0], sole[1] - below]);
+    // The way the hoof hangs from the fetlock (0 is straight down): upright on the ground; in the air it follows the
+    // cannon and folds back, and is upright again as it lands.
+    const along = joints.thigh + joints.shin;
+    const air = step.onGround ? 0 : Math.sin(Math.PI * step.swingAt) ** 0.5 * swing;
+    const hoof = air * along + fetlockAt(rig, step, leg) * swing;
+    const fetlock = joints.foot;
+    return {
+      id: leg.id,
+      layer: leg.layer,
+      hip,
+      knee: joints.knee,
+      foot: [fetlock[0] - below * Math.sin(hoof), fetlock[1] + below * Math.cos(hoof)],
+      fetlock,
+      thigh: joints.thigh,
+      shin: joints.shin,
+      hoof: hoof - along,
+      onGround: step.onGround,
+    };
+  });
+  return { drop, bob: 0, tilt: angle, legs };
 }

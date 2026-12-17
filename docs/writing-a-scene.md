@@ -51,10 +51,10 @@ A scene without that grant gets the simulated default-place world, and Settings 
 
 Short form of `platform/01` section 8.4:
 
-- time only from `host.clock` (ESLint refuses `Date.now()` in a scene); state that changes over time is a function of the clock, not of added-up `dt`;
+- time only from `host.clock` (ESLint refuses `Date.now()` in a scene, and also the network, storage, `eval`, `import()`, window control, the bridge `window.desktop2` and imports other than `pixi.js` and relative files: `platform/02` section 8); state that changes over time is a function of the clock, not of added-up `dt`;
 - randomness only from `host.rng`, so the same seed gives the same layout;
 - save the record when it changes (`host.record.save`); the host does not ask for it at a switch or a quit;
-- draw only through `host.app`, free everything in `dispose()`, give sizes relative to the height of the scene (`unit`);
+- draw only through `host.app`, free everything in `dispose()`, give sizes relative to the height of the scene (the `height` that `resize` gives);
 - desktop mode takes no clicks and shows no HTML: every action also lives in `menuItems()`.
 
 ## 6. Run and test it

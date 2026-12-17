@@ -34,6 +34,19 @@ export const STYLE = Object.freeze({
     sway: 0.01,
   },
   sheep: { down: 0.9, reach: 6, nod: 0.05, carry: 0, tail: 0, swish: 0, ear: 0.45, sway: 0.014 },
+  // The 3D horse (DEC-135): its head nods twice in a stride (once for each fore hoof, lowest as that hoof takes the
+  // weight), and its neck is longer, so it reaches the grass with a smaller turn.
+  horse3d: {
+    down: 1.4,
+    reach: 19,
+    nod: 0.06,
+    nodRate: 2,
+    carry: -0.04,
+    tail: 0.08,
+    swish: 0.35,
+    ear: 0.4,
+    sway: 0.012,
+  },
 });
 
 /** A smooth bump: 0 at both ends of 0..1 and 1 in the middle. */
@@ -90,7 +103,7 @@ export function secondaryAt(kind, { seconds, seed, index, phase, swing, down }) 
   // Looking about: the head drifts a little up and down and, now and then, lifts to look at something.
   const lift = pulse(seconds, seed, index, 23, 24, 0.5, 5);
   const drift = (0.05 * wander(seconds, seed, index, 24, 11) - 0.07 * lift) * (1 - down) * idle;
-  const nod = swing * style.nod * Math.sin(TAU * phase + 0.6);
+  const nod = swing * style.nod * Math.sin(TAU * (style.nodRate ?? 1) * phase + 0.6);
   const head = style.down * low + chew + drift + nod + style.carry * swing * (1 - down);
 
   // A twitch: the ear flicks back and returns, in about half a second.
