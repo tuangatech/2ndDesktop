@@ -27,6 +27,12 @@ function shapeOf(kind, rig) {
   return shape;
 }
 
+/** How long a turn about, through the depth, takes (seconds). */
+const TURN_SECONDS = 0.6;
+
+const approach = (value, target, step) =>
+  value < target ? Math.min(target, value + step) : Math.max(target, value - step);
+
 const f32 = (value) => ({ value, type: 'f32' });
 const vec3 = (values) => ({ value: new Float32Array(values), type: 'vec3<f32>' });
 
@@ -75,6 +81,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       animal: {
         uSlot: f32(0),
         uFlip: f32(1),
+        uYaw: f32(0),
         uCoat: vec3(rgb(look.coat)),
         uCoatDark: vec3(rgb(look.dark)),
         uHair: vec3(rgb(look.hair)),
@@ -93,8 +100,25 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   box.addChild(mesh);
   parent.addChild(box);
 
+  // The scene has put its mirror on the box; the shader mirrors the animal itself (and turns it) instead, so that the
+  // mirror can come half way through a turn.
+  const applyHeading = () => {
+    mesh.scale.x = box.scale.x < 0 ? -1 : 1;
+    uniforms.uYaw = -Math.PI * Math.min(heading, 1 - heading);
+    uniforms.uFlip = heading < 0.5 ? 1 : -1;
+  };
   const set = (target, values) => {
     for (let i = 0; i < 3; i++) target[i] = values[i];
+  };
+  // Which way it faces: 0 to the right, 1 to the left, and in between it is turning through the depth (the nose goes
+  // towards the viewer): the scene mirrors the box at once, the animal turns on its feet in a little time.
+  let heading = null;
+  let shadowLook = { shift: 0, stretch: 1, strength: 1 };
+  const showShadow = () => {
+    const sign = box.scale.x < 0 ? -1 : 1;
+    shadow.position.x = rig.pivot + shadowLook.shift * SHADOW[spec.kind] * sign;
+    shadow.scale.x = shadowLook.stretch;
+    shadow.alpha = shadowLook.strength;
   };
   return {
     box,
@@ -112,7 +136,10 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       geometry.getBuffer('aNormal').update();
       // Which way it faces (the scene mirrors the box) and how far back it stands: the depth buffer puts a near animal in
       // front of a far one, as the order of the children does.
-      uniforms.uFlip = box.scale.x < 0 ? -1 : 1;
+      const target = box.scale.x < 0 ? 1 : 0;
+      heading = heading === null ? target : approach(heading, target, dt / TURN_SECONDS);
+      applyHeading();
+      showShadow();
       uniforms.uSlot = 0.8 - 1.6 * (animal.depth ?? 0);
     },
     /** The sun and the sky's light: `lightAt` of the scene's moment. */
@@ -120,9 +147,14 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       set(uniforms.uSunDir, light.dir);
       set(uniforms.uSunColor, light.sun);
       set(uniforms.uFill, light.fill);
+      shadowLook = light.shadow;
+      showShadow();
     },
-    settle: (animal) => pose.settle(animal),
-    debug: () => pose.debug(),
+    settle(animal) {
+      pose.settle(animal);
+      heading = animal.facing === 'left' ? 1 : 0;
+    },
+    debug: () => ({ ...pose.debug(), heading }),
     destroy() {
       box.destroy({ children: true });
       geometry.destroy();

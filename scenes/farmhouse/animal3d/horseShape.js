@@ -121,30 +121,43 @@ export function buildHorse(rig) {
     part: (t) => (t > 0.9 ? PART.muzzle : t > 0.55 ? PART.head : PART.body),
   });
 
-  // The mane along the crest of the neck, from the withers to the poll.
-  const crest = resample(
-    [
-      { p: [21, 83, 0], a: 2.6, b: 1.7 },
-      { p: [30, 93.5, 0], a: 3.2, b: 1.9 },
-      { p: [41, 107, 0], a: 3.2, b: 1.9 },
-      { p: [49, 116.5, 0], a: 2.6, b: 1.7 },
-      { p: [56, 118, 0], a: 0, b: 0 },
-    ],
-    12,
-  );
-  b.tube(crest, {
-    segments: 6,
-    skin: (t) => [JOINT.torso, JOINT.head, headWeight(0.1 + t * 0.4)],
-    part: () => PART.hair,
+  // The mane along the crest of the neck, from the withers to the poll: a ridge that rides on the back of the neck.
+  const crest = [];
+  for (let k = 3; k <= 11; k++) {
+    const ring = neck[k];
+    const way = [neck[k + 1].p[0] - neck[k - 1].p[0], neck[k + 1].p[1] - neck[k - 1].p[1]];
+    const len = Math.hypot(...way);
+    // The way across the neck, to the back and up.
+    const across = [-way[1] / len, way[0] / len];
+    const fade = Math.sin(((k - 3) / 8) * Math.PI) * 0.45 + 0.55;
+    crest.push({
+      p: [ring.p[0] + across[0] * ring.a * 0.96, ring.p[1] + across[1] * ring.a * 0.96, 0],
+      a: 3.6 * fade,
+      b: 2.4 * fade,
+    });
+  }
+  // The ends are poles a little beyond the first and last ring (two rings at one place would have no way between them).
+  const cap = (from, to) => ({
+    p: [to.p[0] + (to.p[0] - from.p[0]) * 0.5, to.p[1] + (to.p[1] - from.p[1]) * 0.5, 0],
+    a: 0,
+    b: 0,
   });
+  b.tube(
+    [cap(crest[1], crest[0]), ...crest, cap(crest[crest.length - 2], crest[crest.length - 1])],
+    {
+      segments: 6,
+      skin: (t) => [JOINT.torso, JOINT.head, headWeight(0.1 + t * 0.28)],
+      part: () => PART.hair,
+    },
+  );
 
   // The ears, one on each side of the poll.
   for (const side of [-1, 1]) {
     const ear = resample(
       [
-        { p: [55, 112, side * 3.6], a: 2.8, b: 1.7 },
-        { p: [58, 119, side * 3.8], a: 2.6, b: 1.6 },
-        { p: [61, 126.5, side * 3.6], a: 0, b: 0 },
+        { p: [55, 112, side * 3.8], a: 3.4, b: 2 },
+        { p: [58, 120, side * 4], a: 3.1, b: 1.9 },
+        { p: [61.5, 129, side * 3.8], a: 0, b: 0 },
       ],
       6,
     );
@@ -191,8 +204,8 @@ export function buildHorse(rig) {
       column(knee + 4, 4.9),
       column(knee, 5.1),
       column(knee - 4, 4.2),
-      column(knee - rig.shin * 0.45, 3.6),
-      column(sole + 9, 3.7),
+      column(knee - rig.shin * 0.45, 3.9),
+      column(sole + 9, 4),
       column(sole + 6.4, 4.4),
       column(sole + 5.6, 4.1),
       column(sole + 4.8, 4.9),

@@ -529,6 +529,9 @@ test.describe('the farm house scene', () => {
           meshes: meshes.length,
           finite: position.every((v) => Number.isFinite(v)),
           vertices: position.length / 3,
+          yaws: meshes.map(
+            (m) => m.children.find((c) => c.geometry).shader.resources.animal.uniforms.uYaw,
+          ),
           herd: scene.debug.herd().length,
           shown: scene.debug.shown().animals.length,
         };
@@ -536,6 +539,8 @@ test.describe('the farm house scene', () => {
       expect(info.meshes).toBe(2); // the two horses; cows and sheep stay flat until their shapes are built
       expect(info.finite).toBe(true);
       expect(info.vertices).toBeGreaterThan(1000);
+      // Standing or walking, a horse has turned right round (0) or is part way through a turn (towards the viewer).
+      for (const yaw of info.yaws) expect(yaw).toBeGreaterThanOrEqual(-Math.PI / 2 - 1e-6);
       expect(info.herd).toBe(7);
       expect(info.shown).toBe(7);
       expect(errors).toEqual([]);

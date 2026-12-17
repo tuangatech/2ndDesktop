@@ -36,4 +36,17 @@ describe('the light on the 3D animals', () => {
     const { dir } = lightAt({ night: 1, golden: 0, sun: null, moon: 0.05 }, clear);
     expect(dir[0]).toBeLessThan(-0.4);
   });
+
+  it('throws the shadow away from the sun, longer when the sun is low, and fainter under cloud', () => {
+    const morning = lightAt(day(0.05), clear).shadow;
+    const noon = lightAt(day(0.5), clear).shadow;
+    const evening = lightAt(day(0.95), clear).shadow;
+    expect(morning.shift).toBeGreaterThan(0.2);
+    expect(evening.shift).toBeLessThan(-0.2);
+    expect(Math.abs(noon.shift)).toBeLessThan(0.05);
+    expect(morning.stretch).toBeGreaterThan(noon.stretch);
+    expect(lightAt(day(0.5), { cloud: 1, storminess: 0 }).shadow.strength).toBeLessThanOrEqual(
+      noon.strength,
+    );
+  });
 });
