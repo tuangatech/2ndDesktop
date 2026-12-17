@@ -19,6 +19,7 @@ import { chosenSunDay } from './world/choice.js';
 import { createSafeArea } from './safeArea.js';
 import { createFormat } from '../../shared/units.js';
 import { createPlaceLabel } from './placeLabel.js';
+import { createMotion, frameCap } from './motion.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'desktop' ? 'desktop' : 'window';
@@ -64,9 +65,15 @@ async function boot() {
     gcActive: false,
   });
   document.getElementById('stage').appendChild(app.canvas);
-  // A scene may ask for fewer frames than the host's cap (`fps` in scene.json), for example slow clouds.
-  const fpsCap = mode === 'desktop' ? 30 : 60;
-  app.ticker.maxFPS = Math.min(fpsCap, Number(manifest.fps) || fpsCap);
+  // A scene may ask for fewer frames than the host's cap (`fps` in scene.json), for example slow clouds. While the system
+  // reduces motion the cap is two thirds of that, never below 10 (motion.js, docs/platform/01 section 7.4).
+  const modeCap = mode === 'desktop' ? 30 : 60;
+  const motion = createMotion(globalThis.matchMedia?.bind(globalThis));
+  let reducedMotion = motion.reduced();
+  const applyFrameCap = () => {
+    app.ticker.maxFPS = frameCap({ modeCap, sceneFps: manifest.fps, reduced: reducedMotion });
+  };
+  applyFrameCap();
 
   // A scene names its atlas in scene.json (`atlas`; the id when it is left out). `"atlas": null` is a procedural scene
   // that draws everything in code: it gets no textures and nothing to release.
@@ -205,7 +212,8 @@ async function boot() {
     tuning: info.tuning ?? null,
     ui: { root: mode === 'window' ? document.getElementById('hud') : null },
     options: { ...sceneOptions, fish: fishCount, dev: dev && mode === 'window' },
-    settings: { options: Object.freeze({ ...optionsNow }) },
+    // `reducedMotion` is the value at the start; a change comes to the scene's `onSettings`.
+    settings: { options: Object.freeze({ ...optionsNow }), reducedMotion },
     mode,
     log: (message) => {
       console.log(message);
@@ -229,6 +237,17 @@ async function boot() {
     }
   });
   app.renderer.on('resize', () => scene.resize(app.screen.width, app.screen.height));
+  // The system's reduce motion changed: a new frame cap, and the scene hears it. A scene that throws must not break the page.
+  motion.onChange((reduced) => {
+    if (reduced === reducedMotion) return;
+    reducedMotion = reduced;
+    applyFrameCap();
+    try {
+      scene.onSettings?.({ reducedMotion });
+    } catch (error) {
+      api?.reportError(`onSettings: ${String(error?.stack ?? error)}`);
+    }
+  });
 
   if (lab) {
     document.body.style.background = '#ff00ff';
