@@ -94,7 +94,7 @@ describe('a bubble emitter at each level', () => {
   });
 });
 
-describe('the depth of a chain of bubbles (DEC-148)', () => {
+describe('the depth of a chain of bubbles (DEC-149)', () => {
   const chain = (z) => {
     const calls = [];
     const system = { level: 1, unit: 1, emit: (...args) => calls.push(args) };
