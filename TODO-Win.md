@@ -359,6 +359,20 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-44: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-45: open, review and merge `shared-3d` (DEC-146)
+
+**Why.** Issue 6 of the architecture review after DEC-132: the vector maths, the outline curve and the uniform helpers of the 3D meshes were copied in the fish tank (`fish3d`, `reef3d`) and the farm house (`animal3d`), and the shop street's people would have been a fourth copy. The owner said "plan for Shared 3D module and implement".
+
+**The branch** (pushed, one commit from `main` at `9211a8e`, not stacked on `sender-table`; 26 files, +485 / -320, mostly a move). New `shared/three-d/`: `vec3.js`, `curve.js` (`curve`, `resample`, `ellipsoidRings`), `tube.js` (the farm's tube builder), `skin.js` (2D joint transforms, `apply`, CPU `skin`) and `uniforms.js` (`f32`, `vec3`). `animal3d/mesh.js` is deleted; `animal3d/skeleton.js` keeps only the four-leg rig. The fish shape, the crab, the reef, the farm's light and the four `*3D.js` drawers import from it. Not shared on purpose (DEC-146 says why): the shaders, the crab's and the corals' own tube makers, the reef's baked light and noise, and the farm's sky light.
+
+**The tank's numbers.** Each shared function does the arithmetic of the tank's own copy; `tests/host/three-d.test.js` pins the hashes of the three fish, the crab, the stingray and the reef mesh as built on `main`, and they match. The farm's meshes and the crab's leg pose differ only in the last bit (at most 7e-15). Golden spec passed.
+
+**What to check on Windows.** The two baseline pictures (`base-window`, `base-desktop`) against the hashes in `docs/STATUS.md`: on the Mac two desktop shots of `main` already differ in about 60 pixels, so the Mac could only show that this branch differs from `main` no more than `main` differs from itself. Conflicts: `docs/DECISIONS.md` at its end with `sender-table` (DEC-145): keep both rows, in number order.
+
+**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1402 unit, 152 e2e.
+
+**Reply:** `Re M-45: ...` in `TODO-Mac.md`, with the PR number and the two baseline hashes.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -391,4 +405,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-44, B-49 (W ids are the Windows session's).
+Highest ids used: M-45, B-49 (W ids are the Windows session's).
