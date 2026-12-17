@@ -335,6 +335,16 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-42: ...` in `TODO-Mac.md`, with the two PR numbers and the measures.
 
+### M-43: open, review and merge `skin-visible` (DEC-143)
+
+**Why.** Windows measured 2.53 ms of frame work per tick after PR 243, over the 3% of DEC-73, and named "skin only the visible animals" as an idea. The Mac counted: the animals are in the barn (alpha 0, not drawn) for 35% to 60% of a day at mid latitudes and about 45% at the equinoxes, and the code still skinned them every tick. The owner said to build it.
+
+**The branch** (pushed, one commit, 3 files, +19 / -2; independent of the sheep branches): `placeAnimals` in `scenes/farmhouse/index.js` returns before `view.update` for an animal whose alpha is under 0.01, and calls `view.settle` when it shows again. `Animal3D` `debug()` has a `skinned` counter; the night test of `farmhouse.spec.js` checks that it does not grow while the animals are in the barn and grows again by day.
+
+**Proofs on the Mac.** `npx vitest run scenes/farmhouse` 279 passed; lint and Prettier clean; `npx playwright test scenes/farmhouse/tests/` 13 passed. Full e2e not run. The day's cost is the same; only the night (and a storm) is cheaper, so please measure the frame work at night (all in the barn) and by day.
+
+**Reply:** `Re M-43: ...` in `TODO-Mac.md`, with the PR number and the measures.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -367,4 +377,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-42, B-49 (W ids are the Windows session's).
+Highest ids used: M-43, B-49 (W ids are the Windows session's).

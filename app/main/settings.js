@@ -54,6 +54,9 @@ export function normalizeSettings(raw) {
   const windowBounds = normalizeWindowBounds(data.window);
   if (windowBounds) out.window = windowBounds;
   else delete out.window;
+  // The display desktop mode is on (DEC-139): the id the operating system gave it; without one, the main display.
+  if (Number.isSafeInteger(data.desktopDisplay)) out.desktopDisplay = data.desktopDisplay;
+  else delete out.desktopDisplay;
   return out;
 }
 
@@ -196,6 +199,13 @@ export function createSettingsStore({ file }) {
       const old = current.window;
       if (old && ['x', 'y', 'width', 'height'].every((k) => old[k] === window[k])) return true;
       return save({ ...current, window });
+    },
+    /** Remembers the display desktop mode is on (`Display.id`). Returns false for anything that is not an id. */
+    setDesktopDisplay(id) {
+      if (!Number.isSafeInteger(id)) return false;
+      const current = cache ?? load();
+      if (current.desktopDisplay === id) return true;
+      return save({ ...current, desktopDisplay: id });
     },
   };
 }
