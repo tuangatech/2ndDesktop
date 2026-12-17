@@ -14,13 +14,13 @@
 import { progressOf, visibility, walked } from './barn.js';
 import { HORSE_LIFT } from './gait.js';
 import { clamp, lerp, smooth, unit } from './hash.js';
-import { NOMINAL, roam } from './roam.js';
+import { NOMINAL, headingOf, roam } from './roam.js';
 
 // Each animal roams a wide zone of the field (R6, DEC-66). The two horses have the left and right halves of the width and
 // the back of the field, the two cows the left and right halves and the front, so two of a kind never meet (a gap of 0.14
 // of the width between their zones) and a horse and a cow are kept apart in depth by `keepApart` below. `home` is where
 // the region of a cycle is drawn towards, `speed` is the pace in design units a second.
-const BIG = { cycle: 240, stops: 7, stay: 0.1, pull: 0.2, local: [0.3, 0.3], minStop: 14 };
+const BIG = { cycle: 240, stops: 7, stay: 0.1, pull: 0.2, local: [0.22, 0.42], minStop: 14 };
 const zone = (x, depth, home, speed) => ({ ...BIG, x, depth, home, speed });
 /** A sheep roams a small zone round its place in the flock (shares); the flock's centre roams the field (below). */
 const SHEEP = {
@@ -30,9 +30,9 @@ const SHEEP = {
   minStop: 12,
   pull: 0,
   x: [-0.06, 0.06],
-  depth: [-0.06, 0.06],
+  depth: [-0.09, 0.09],
   home: [0, 0],
-  local: [0.04, 0.05],
+  local: [0.03, 0.08],
   speed: 20,
 };
 /** Seven animals, in three kinds: two horses (brown and beige), two cows, three sheep (no names, R6). */
@@ -42,28 +42,28 @@ export const HERD = Object.freeze([
     kind: 'horse',
     coat: 'brown',
     home: [0.22, 0.25],
-    roam: zone([0.03, 0.43], [0.14, 0.34], [0.22, 0.22], 30),
+    roam: zone([0.03, 0.43], [0.06, 0.36], [0.22, 0.22], 30),
   },
   {
     id: 'horse-beige',
     kind: 'horse',
     coat: 'beige',
     home: [0.78, 0.25],
-    roam: zone([0.57, 0.97], [0.04, 0.34], [0.78, 0.22], 30),
+    roam: zone([0.57, 0.97], [0.04, 0.36], [0.78, 0.22], 30),
   },
   {
     id: 'cow-1',
     kind: 'cow',
     coat: 'brown-white',
     home: [0.2, 0.62],
-    roam: zone([0.03, 0.43], [0.42, 0.74], [0.2, 0.6], 26),
+    roam: zone([0.03, 0.43], [0.4, 0.74], [0.2, 0.6], 26),
   },
   {
     id: 'cow-2',
     kind: 'cow',
     coat: 'tan-white',
     home: [0.8, 0.62],
-    roam: zone([0.57, 0.97], [0.42, 0.74], [0.8, 0.6], 26),
+    roam: zone([0.57, 0.97], [0.4, 0.74], [0.8, 0.6], 26),
   },
   { id: 'sheep-1', kind: 'sheep', coat: 'white', flock: [-0.08, -0.06], roam: SHEEP },
   { id: 'sheep-2', kind: 'sheep', coat: 'white', flock: [0, 0.16], roam: SHEEP },
@@ -80,9 +80,9 @@ const FLOCK = Object.freeze({
     minStop: 15,
     pull: 0.3,
     x: [0.12, 0.88],
-    depth: [0.26, 0.5],
+    depth: [0.24, 0.52],
     home: [0.5, 0.4],
-    local: [0.2, 0.17],
+    local: [0.2, 0.25],
     speed: 26,
   },
 });
@@ -243,7 +243,7 @@ function keepApart(list) {
  *        (`shelterAt`, 0 to 1): they walk to the door one by one, the sheep first, and fade in it; `leaving` is whether it
  *        is the morning side of the change (so they face away from the door while they come out)
  * @returns {{id: string, kind: string, coat: string, x: number, depth: number, scale: number,
- *            facing: 'left'|'right', pose: 'walk'|'graze'|'stand'|'eat', alpha: number, inside: number}[]}
+ *            facing: 'left'|'right', heading: number, pose: 'walk'|'graze'|'stand'|'eat', alpha: number, inside: number}[]}
  *          `alpha` is how much of the animal is seen (0 in the barn) and `inside` how far in it is, 0 to 1
  */
 export function animalsAt(
@@ -286,6 +286,7 @@ export function animalsAt(
     const place = guests?.get(index) ?? null;
     const hayHere = place ? hay * (1 - toBarn) : 0;
     let facing = own.facing;
+    let heading = own.heading;
     let pose = own.pose;
     if (place) {
       const [fromX, fromDepth] = goingIn
@@ -303,6 +304,19 @@ export function animalsAt(
       const eatFacing = coming ? (place.x > before[index].x ? 'right' : 'left') : toward;
       const leaving = !goingIn && Math.abs(after[index].x - place.x) > 0.04;
       facing = leaving ? (after[index].x > place.x ? 'right' : 'left') : eatFacing;
+      const at = [place.x, place.depth];
+      const target = leaving
+        ? headingOf(at, [after[index].x, after[index].depth])
+        : coming
+          ? headingOf([before[index].x, before[index].depth], at)
+          : headingOf(at, HAY.spot);
+      // A short walk to the place (or from it) is no walk: it keeps the way it was facing.
+      const length = leaving
+        ? px(after[index].x - place.x, after[index].depth - place.depth)
+        : coming
+          ? px(place.x - before[index].x, place.depth - before[index].depth)
+          : 1;
+      if (length > 6 || (!coming && !leaving)) heading = target;
     }
     if (hayHere >= 0.97) pose = 'eat';
     else if (hayHere > 0.02) pose = 'walk';
@@ -313,6 +327,11 @@ export function animalsAt(
       depth = lerp(depth, barn.door[1], toBarn);
       const toward = x < barn.door[0] ? 'right' : 'left';
       facing = barn.leaving ? (toward === 'right' ? 'left' : 'right') : toward;
+      // Towards the door going in, away from it coming out; at the door itself there is no way, and it keeps its own.
+      if (px(x - barn.door[0], depth - barn.door[1]) > 6) {
+        const at = [x, depth];
+        heading = barn.leaving ? headingOf(barn.door, at) : headingOf(at, barn.door);
+      }
       pose = toBarn > 0.995 ? 'stand' : 'walk';
     }
     return {
@@ -323,6 +342,7 @@ export function animalsAt(
       depth,
       scale: depthScale(depth),
       facing,
+      heading,
       pose,
       alpha: barn ? visibility(progress) : 1,
       inside: barn ? progress : 0,
@@ -358,6 +378,7 @@ function wanderAt(ms, { seed, restDay, still, bounds, barn }) {
     if (spec.flock && flock.walking) {
       own.pose = 'walk';
       own.facing = flock.facing;
+      own.heading = flock.heading;
     }
     let x = spec.flock ? flockAt[0] + spec.flock[0] + own.x : own.x;
     let depth = spec.flock ? flockAt[1] + spec.flock[1] + own.depth : own.depth;

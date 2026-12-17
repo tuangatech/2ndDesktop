@@ -113,6 +113,16 @@ function ease(f, a = 0.18) {
   return (f - a / 2) / (1 - a);
 }
 
+/**
+ * How much longer a share of the depth is on the ground than on the screen: the field is seen from a low angle, so a step
+ * towards the viewer looks short. It decides which way the nose points when an animal walks across and into the depth.
+ */
+export const GROUND_DEPTH = 2.4;
+
+/** The way a walk goes on the ground, as an angle: 0 to the right, a quarter turn (PI / 2) towards the viewer, PI to the left. */
+export const headingOf = (from, to) =>
+  Math.atan2((to[1] - from[1]) * NOMINAL.depth * GROUND_DEPTH, (to[0] - from[0]) * NOMINAL.width);
+
 const moved = (from, to) =>
   Math.hypot((to[0] - from[0]) * NOMINAL.width, (to[1] - from[1]) * NOMINAL.depth);
 
@@ -122,7 +132,7 @@ const moved = (from, to) =>
  * @param {RoamSpec} spec
  * @param {number} index  the animal's number (its own stream of numbers)
  * @param {number} seconds
- * @returns {{x: number, depth: number, facing: 'left'|'right', pose: 'walk'|'graze'|'stand', walking: boolean}}
+ * @returns {{x: number, depth: number, facing: 'left'|'right', heading: number, pose: 'walk'|'graze'|'stand', walking: boolean}}
  */
 export function roam(seed, spec, index, seconds) {
   const s = seconds + unit(seed, index, 20) * spec.cycle;
@@ -143,17 +153,25 @@ export function roam(seed, spec, index, seconds) {
   const walking = walkTime > 0 && f < 1 && distance > 3;
 
   // The way the nose points: the way it last walked; a stop with no walk keeps the way of the one before it.
+  // `heading` is the same for the 3D animals, which can face any way on the ground: the way of the last walk of any length.
   let facing = null;
-  for (let back = 0, cc = c, jj = j; back < 2 * spec.stops && facing === null; back++) {
+  let heading = null;
+  for (
+    let back = 0, cc = c, jj = j;
+    back < 2 * spec.stops && (facing === null || heading === null);
+    back++
+  ) {
     const seg = segment(seed, index, cc, jj, spec);
     const dx = (seg.to[0] - seg.from[0]) * NOMINAL.width;
-    if (Math.abs(dx) > 4) facing = dx > 0 ? 'right' : 'left';
+    if (facing === null && Math.abs(dx) > 4) facing = dx > 0 ? 'right' : 'left';
+    if (heading === null && moved(seg.from, seg.to) > 4) heading = headingOf(seg.from, seg.to);
     if (jj === 0) {
       cc -= 1;
       jj = spec.stops - 1;
     } else jj -= 1;
   }
   facing ??= unit(seed, index, 48) < 0.5 ? 'left' : 'right';
+  heading ??= facing === 'right' ? 0 : Math.PI;
 
   let pose = 'walk';
   if (!walking) {
@@ -164,6 +182,7 @@ export function roam(seed, spec, index, seconds) {
     x: lerp(from[0], to[0], e),
     depth: lerp(from[1], to[1], e),
     facing,
+    heading,
     pose,
     walking,
   };
