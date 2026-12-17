@@ -205,6 +205,26 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-34: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-35: open, review and merge the branch `reduce-motion` after M-34 (the owner, 2026-12-17; DEC-134; host page, two tests, docs)
+
+**Why.** The first half of issue 2 of the same review: DEC-9, `platform/01` 7.4 and the spec promise that the system's reduce motion is honoured by every scene, and nothing in `app/` or `scenes/` read it. (The other half, the sound rule enforced by the main process, is a later PR.)
+
+**The branch** (one commit, `09aa104`, pushed). **Stacked on `scene-lint-tripwires`** (all three add a line at the end of `docs/DECISIONS.md`, and M-33 rewrites the same part of `platform/01` 8.3 and `host.js`): open it with the base `scene-lint-tripwires`, merge M-33, then M-34, then this one, retargeting each next PR to `main` before deleting the branch under it. 11 files, +189 -10:
+
+- `app/page/motion.js` (new, pure): `frameCap({modeCap, sceneFps, reduced})` and `createMotion(matchMedia)` on `(prefers-reduced-motion: reduce)`.
+- `app/page/main.js`: the frame cap comes from `frameCap`; `host.settings.reducedMotion` is the value at the start; a change sets the new cap and calls the scene's optional `onSettings({ reducedMotion })` (a throw is reported, the page goes on). While on, the cap is two thirds, never below 10: the tank 20 on the desktop and 40 in a window, the farm house 10.
+- `app/page/host.js`, `templates/scene/index.js` (the box moves at half speed), `scenes/empty/index.js` (records what `onSettings` heard).
+- Tests: `tests/host/motion.test.js` (5); `tests/e2e/reduce-motion.spec.js` (new, `page.emulateMedia`: the cap goes 60, 40, 60 and the scene hears both changes); `tests/e2e/contract.spec.js` runs every second of its five cycles with reduce motion on at the start and turns it over halfway.
+- Docs: `platform/01` 7.4 and 8.3, `scenes/shopstreet/DESIGN.md` (its R2 can rely on it), DEC-134.
+
+**Proofs on the Mac.** The full `npm run verify`: lint, format, 1359 unit, 152 e2e, green, with the golden spec unchanged. Reduce motion is off on this Mac, so no picture can move (the code changes nothing while it is off). **Not covered:** that run was on the stack, whose base is `main` at `ef8e6ff`, before PRs 230 to 236; the CI of the PR once it targets `main` is the run with the 3D farm house. The hand check of the real system settings (Windows "Show animations", macOS "Reduce motion": the cap and `__scene.host.settings.reducedMotion` follow without a restart) is still to do on both systems; the Mac does its half when the owner says so.
+
+**What to look at in the review.** That the cap never goes above the scene's own `fps` (a 6 fps scene stays at 6); that `onSettings` is optional in the contract and in `host.js`; that nothing else in the page set `ticker.maxFPS` (the dev kit does not).
+
+**Not in this PR** (each its own, later): the host setting "Reduce motion: follow the system, on, off" in Settings, General; each scene's calmer picture (the tank's bubbles and sway, the farm house's rain, snow and grass); the power state in `onSettings`; the sound rule.
+
+**Reply:** `Re M-35: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
