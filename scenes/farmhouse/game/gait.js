@@ -115,6 +115,28 @@ const SPEC = {
     fore: { hip: 60, thigh: 0.6, lift: 5, foot: 0, slack: 0.996, flex: 0.5, ahead: true },
     hind: { hip: 64, thigh: 0.56, lift: 5.5, foot: -2, slack: 0.99, flex: 0.8 },
   },
+  // The 3D sheep (DEC-142): the same kind of walk on a sheep's thin legs, under a body of wool. A sheep takes short quick
+  // steps (its stride is about half its body) and picks its hooves up neatly; the fore legs stand straight under the chest,
+  // the hind legs angled at the hock. It also lies down (`lie`): the body comes down to the ground on folded legs, the
+  // fore end first (it kneels), and it gets up hind end first.
+  sheep3d: {
+    hipRest: 30,
+    stride: 30,
+    stance: 0.64,
+    lift: 4.5,
+    pivot: 0,
+    width: [5, 5],
+    hips: { nearHind: -21, nearFore: 18, farHind: -21, farFore: 18 },
+    vault: true,
+    early: true,
+    fetlock: { height: 4, flex: 0.8 },
+    fore: { hip: 30, thigh: 0.55, lift: 4, foot: 0, slack: 0.996, flex: 0.6, ahead: true },
+    hind: { hip: 32, thigh: 0.52, lift: 4.5, foot: -1.5, slack: 0.99, flex: 0.8 },
+    // How far the body comes down to lie (the belly on the ground), and where each fetlock is then against its hip: the
+    // fore cannon folded back under the knee, the hind one forward under the belly with the hock behind; `curl` how far a
+    // fore hoof folds on past its cannon, its sole turned up.
+    lie: { drop: 16, fore: [3.5, 3.4], hind: [-1, 2.8], curl: 1.3 },
+  },
 };
 
 /** The legs of a real walk: the near hind first, the near fore a quarter of a cycle later, then the far hind and far fore. */
@@ -169,6 +191,7 @@ function makeRig(kind) {
     vault: s.vault ?? false,
     early: s.early ?? false,
     fetlock: s.fetlock ?? null,
+    lie: s.lie ?? null,
     // The upper leg is a little shorter than the lower one, as on a horse.
     thigh: length * 0.46,
     shin: length * 0.54,
@@ -183,6 +206,7 @@ export const RIGS = Object.freeze({
   sheep: makeRig('sheep'),
   horse3d: makeRig('horse3d'),
   cow3d: makeRig('cow3d'),
+  sheep3d: makeRig('sheep3d'),
 });
 
 /** The full length of a leg, from the hip to the sole of the foot. */
@@ -281,11 +305,12 @@ export function fetlockAt(rig, step, leg = {}) {
  * @param {number} state.phase  the walk's phase, 0 to 1
  * @param {number} state.swing  how much it walks, 0 (stands) to 1 (walks): ramp it, so that nothing steps
  * @param {number} state.tilt   how far the body tips forward (head down), in radians
+ * @param {number} [state.lie]  how far it has lain down, 0 (stands) to 1 (lies), for a rig that lies (`rig.lie`)
  * @returns {{drop: number, bob: number, tilt: number, legs: {id: string, layer: string, hip: [number, number],
  *   knee: [number, number], foot: [number, number], thigh: number, shin: number, onGround: boolean}[]}}
  */
-export function poseAt(rig, { phase, swing, tilt }) {
-  if (rig.vault) return vaultAt(rig, { phase, swing, tilt });
+export function poseAt(rig, { phase, swing, tilt, lie = 0 }) {
+  if (rig.vault) return vaultAt(rig, { phase, swing, tilt, lie: rig.lie ? lie : 0 });
   const length = legLength(rig) * SLACK;
   const px = rig.pivot;
   const py = -rig.hipRest;
@@ -334,7 +359,14 @@ export function poseAt(rig, { phase, swing, tilt }) {
 /** How much of the difference between the fore and the hind end the back follows. */
 const ROCK = 0.4;
 
-function vaultAt(rig, { phase, swing, tilt }) {
+/**
+ * How far the fore and the hind end have gone down, from how far the animal has lain (0 to 1): the fore end first (it kneels)
+ * and the hind end after; getting up runs the same way back, so the hind end comes up first and the fore end last.
+ * @param {number} lie
+ */
+export const lieEnds = (lie) => ({ fore: smooth(lie / 0.6), hind: smooth((lie - 0.4) / 0.6) });
+
+function vaultAt(rig, { phase, swing, tilt, lie = 0 }) {
   const px = rig.pivot;
   const py = -rig.hipRest;
   const place = (angle) => {
@@ -369,19 +401,47 @@ function vaultAt(rig, { phase, swing, tilt }) {
     ends.fore.need - (ends.fore.x - px) * lean,
     ends.hind.need - (ends.hind.x - px) * lean,
   );
-  const angle = tilt + Math.atan(lean);
+  let angle = tilt + Math.atan(lean);
+  let down = drop;
+  // Lying down: each end comes down by its share of the drop, and the back tips between them.
+  const lying = lieEnds(lie);
+  if (lie > 0) {
+    const fore = rig.lie.drop * lying.fore;
+    const hind = rig.lie.drop * lying.hind;
+    const span = ends.fore.x - ends.hind.x;
+    angle += Math.atan((fore - hind) / span);
+    down += hind + ((fore - hind) * (px - ends.hind.x)) / span;
+  }
   const hips = place(angle);
   const legs = rig.legs.map((leg, i) => {
     const step = steps[i];
-    const hip = [hips[i][0], hips[i][1] + drop];
+    const hip = [hips[i][0], hips[i][1] + down];
     const sole = [hip[0] + step.x * swing + leg.foot, -step.lift * swing];
+    let fetlockTo = [sole[0], sole[1] - below];
+    // How far this leg has folded to lie: its fetlock goes from under it to where it lies against the hip (it stays put
+    // at first, while the knee bends, then slides in).
+    const fold = lie > 0 ? (leg.bend > 0 ? lying.fore : lying.hind) : 0;
+    if (fold > 0) {
+      const [dx, up] = leg.bend > 0 ? rig.lie.fore : rig.lie.hind;
+      const f = smooth((fold - 0.2) / 0.8);
+      // It comes down to its lying height as the hoof turns over (below), and is lifted a little while the hoof turns, so
+      // the toe never goes into the ground.
+      const over = smooth((fold - 0.45) / 0.5);
+      fetlockTo = [
+        fetlockTo[0] + (hip[0] + dx - fetlockTo[0]) * f,
+        fetlockTo[1] + (-up - fetlockTo[1]) * over - below * Math.sin(Math.PI * over),
+      ];
+    }
     const cannon = { ...leg, shin: leg.shin - below };
-    const joints = solveLeg(rig, cannon, hip, [sole[0], sole[1] - below]);
+    const joints = solveLeg(rig, cannon, hip, fetlockTo);
     // The way the hoof hangs from the fetlock (0 is straight down): upright on the ground; in the air it follows the
-    // cannon and folds back, and is upright again as it lands.
+    // cannon and folds back, and is upright again as it lands; folded under a lying body it lies along the cannon.
     const along = joints.thigh + joints.shin;
     const air = step.onGround ? 0 : Math.sin(Math.PI * step.swingAt) ** 0.5 * swing;
-    const hoof = air * along + fetlockAt(rig, step, leg) * swing;
+    const stood = air * along + fetlockAt(rig, step, leg) * swing;
+    const curl = leg.bend > 0 ? (rig.lie?.curl ?? 0) : 0;
+    // (It turns only once the cannon has folded back: before, the toe would dig into the ground.)
+    const hoof = stood + (along + curl - stood) * smooth((fold - 0.45) / 0.5);
     const fetlock = joints.foot;
     return {
       id: leg.id,
@@ -396,5 +456,5 @@ function vaultAt(rig, { phase, swing, tilt }) {
       onGround: step.onGround,
     };
   });
-  return { drop, bob: 0, tilt: angle, legs };
+  return { drop: down, bob: 0, tilt: angle, legs };
 }
