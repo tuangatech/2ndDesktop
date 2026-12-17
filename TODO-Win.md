@@ -397,7 +397,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - The baseline pictures should not move (the default window and desktop mode are unchanged).
 - Conflicts: `docs/DECISIONS.md` at its end with `shared-3d` (DEC-146) and `sound-gate` (DEC-147): keep every row, in number order.
 
-**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1406 unit, 152 e2e (golden included). Measured on the Mac (`platform/05` section 4.6): the tank at 1200 x 800 at 2x 443 MB on `main` and 391 MB on the branch (GPU 296 and 235); after one sound and a forced collection the page held 59 MB on `main` and 48 MB on the branch, against 46 MB with no sound. Not heard by hand on the Mac yet.
+**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1406 unit, 152 e2e (golden included). Measured on the Mac (`platform/05` section 4.6): the tank at 1200 x 800 at 2x 443 MB on `main` and 391 MB on the branch (GPU 296 and 235); after one sound and a forced collection the page held 59 MB on `main` and 48 MB on the branch, against 46 MB with no sound. Hand check by the owner on the Mac (2026-12-17, `npm start` of the branch in window mode): a second splash after 10 s without a click plays whole, and so does one after the tank was covered and shown again. The window's largest size is the 1200 x 800 of `WINDOW_RULES` (`placement.js`), as on `main`: the cap changes how sharp the picture is, not how big the window can be.
 
 **Reply:** `Re M-47: ...` in `TODO-Mac.md`, with the PR number and what Windows measured and heard.
 
