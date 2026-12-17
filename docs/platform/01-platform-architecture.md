@@ -111,7 +111,7 @@ Section 4 shows the processes inside the app. This section shows the app inside 
 
 Rules that the picture shows:
 
-- **Only the main process talks to the outside.** The scene page has no network (document 2, section 3). A scene gets data only as a data kind, through `host.data`, after a connector has fetched, checked and mapped it.
+- **Only the main process talks to the outside.** The scene page has no network (document 2, section 3). A scene gets data only as a data kind, after a connector has fetched, checked and mapped it: today the one kind, `weather@1`, reaches a scene inside `host.world`; `host.data` is planned for the next kind (8.3).
 - **Three outside parties and no more** at the start: the store (static files), the third-party APIs the player chose (or the weather and geocoding built-ins), and the optional error-report route. The project runs **no server** in version 1.
 - **Exactly one scene is active.** Installed scenes are only files on disk. Switching reloads the scene page (section 4).
 - **Bundled scenes** (fish tank, farm house) are inside the app package, read-only, and use the same pack format as downloaded ones (in 0.2 they are bundled by Vite and the loader is proven by a spike, section 8.6). A downloaded scene with the same id as a bundled one replaces it only if its version is newer and it is signed in the index; "Remove" brings the bundled one back. **The fallback scene (the reload guard, the crash handler) is always the bundled copy from the app package**, whatever version is installed, so a broken update can never be its own fallback (the Mac's E-4).
@@ -342,7 +342,7 @@ Why this shape:
 Third-party services (weather, geocoding, a calendar, an issue tracker, a feed) reach scenes in one way only:
 
 ```
- service  --https-->  CONNECTOR (main process)  -->  data kind  -->  host.data  -->  scene.onData
+ service  --https-->  CONNECTOR (main process)  -->  data kind  -->  host.world (weather@1; host.data and onData planned)
  (weather,            fetch, validate, map,          weather@1,      checked by the     draws it
   calendar ...)       cache, rate limit,             tasks@1,        capability list
                       add the secret                 events@1 ...
@@ -373,7 +373,7 @@ Third-party services (weather, geocoding, a calendar, an issue tracker, a feed) 
 
 Learned in the Fish Tank project and written down in `docs/reference/` (desktop-spike, edit-mode-spike, perf-notes) of the old repository (the folder was removed, DEC-86; it is in the git history).
 
-- **Desktop mode.** A borderless window drawn on the desktop itself: on Windows it is attached as a child of the desktop window behind the icons (through `koffi` calls to Win32; it re-attaches after Win+D, an Explorer restart or a wallpaper change); on macOS it is a window at desktop level, shown on all Spaces, with no Dock icon. It never takes keyboard focus, never covers a window and **receives no clicks**: the system gives the clicks to the icons and windows. It shows on the main display only for now.
+- **Desktop mode.** A borderless window drawn on the desktop itself: on Windows it is attached as a child of the desktop window behind the icons (through `koffi` calls to Win32; it re-attaches after Win+D, an Explorer restart or a wallpaper change); on macOS it is a window at desktop level, shown on all Spaces, with no Dock icon. It never takes keyboard focus, never covers a window and **receives no clicks**: the system gives the clicks to the icons and windows. It shows on one display: the one the window was on when the player chose "Show on desktop" (DEC-139; the main display until then).
 - **Window mode.** A normal small window that the player can move and resize, optional "Always on top" (it stays below full-screen apps on macOS). The scene may mount HTML in a node the host gives it (`host.ui`), in window mode only.
 - **Fallback.** If desktop mode cannot attach at launch or keeps failing, the app switches to window mode and the tray menu shows a one-line note. No pop-ups, no notifications.
 - **Tray and menu bar.** One small monochrome icon in the notification area or the menu bar, in both modes. The menu is built from what the scene reports (`status`, `menuItems`) plus the host's own items: Show on desktop or in a window, Scenes, Settings items, Quit (the full layout and who owns each item: section 10.1). On the Mac the app menu carries the same items (a menu named after the scene). The icon never flashes or shows a badge.
@@ -382,7 +382,7 @@ Learned in the Fish Tank project and written down in `docs/reference/` (desktop-
 - **Safe area.** The icons (left on Windows, right on the Mac), the taskbar, the menu bar and the Dock sit on top of the scene. `host.safeArea` gives the insets and the icon strip, and scenes keep faces and focal points out of them. The layout adapts to any shape (16:9, 16:10, ultrawide, 4K, the 3:2 window); sizes are relative to the height of the scene, never fixed pixels.
 - **Host windows** (settings, the scene store, consent, the error report, About). On macOS the app has no Dock icon in desktop mode. The Edit mode measurement (`edit-mode-spike.md`, Mac part) found that `show()` plus `focus()` gives such a window the keyboard but makes the app the front app, and that **closing it does not give the focus back** to the program that was in front (**measured later on a built app (M-26): in desktop mode the menu bar at the top stays the previous program's, the app has no menu bar of its own, and the shortcuts of the app menu still work in the window that has the keyboard: Cmd+W, Cmd+V and Cmd+A were tried**). So one helper in the main process opens every host window (focus on open) and closes it (`app.hide()` with the Dock-icon retry, so the icon does not flash). Every such window opens only after a player action, never at launch or on a timer. The macOS menu also needs an **Edit menu** (`{ role: 'editMenu' }`; today's menu has none), or Cmd+C, Cmd+V and Cmd+A do nothing in any text field (a typed city, "What happened?", a token): test paste in each window. (From the Mac session's review of PR 42, checked against `electron/menu.js`.)
 - **Resolution.** The scene is drawn at no more than 1600 x 900 pixels (1.44 million) and scaled up on bigger displays. Art is made for the drawing size, never for the display size: a full-screen layer at the cap is 5.8 MB as a texture, one at 4K is 33 MB. The cap is part of the host and must be on when measuring.
-- **Several displays.** One scene on the main display for now (the owner: always one). On the Mac the desktop window shows on every Space and replaces the player's wallpaper everywhere, and a second display stays plain; the first-run text says so.
+- **Several displays.** One scene on one display for now, the player's choice (DEC-139; the owner: always one). On the Mac the desktop window shows on every Space and replaces the player's wallpaper everywhere, and a second display stays plain; the first-run text says so.
 - **Notes from the Mac session** (review of the earlier proposal, 2026-11-22, not all tried on a real machine):
   - Safe area is a hint, not a rule. On the Mac the icons start at the top right but can be anywhere or hidden (Stage Manager, "Show items on desktop" off); the Dock can be bottom, left, right or hidden; the work area changes when the menu bar hides, so `host.safeArea` is read again when the screen changes, never once. The notch is not reported: keep the top centre free of anything that matters.
   - The menu bar's text colour follows the system wallpaper, not our window, so a bright sky under a bar tinted for a dark wallpaper can make the clock hard to read. Not tried; if it matters, keep the top 40 points or so dark or low in contrast. Also not tried: whether macOS desktop widgets sit above our desktop window.
@@ -469,6 +469,8 @@ A scene asks for the frame rate it needs (`fps` in the manifest); the host uses 
 
 ### 7.4 Reduce motion (accessibility) [owner]
 
+**Built (DEC-134):** the system's setting, the frame cap and `host.settings.reducedMotion` with `onSettings` (`app/page/motion.js`), and the contract test's run with it on. **Not built:** the host setting (follow, on, off) and each scene's calmer picture (a PR per scene).
+
 - **Source.** A host setting "Reduce motion": follow the system (default), on, or off. The system value is the Windows "Show animations" setting and the macOS "Reduce motion" setting; in the page it is the CSS media feature `prefers-reduced-motion`, which Chromium takes from the system (to verify on both systems, with a hand check).
 - **What the host does when it is on:** lowers the frame cap to two thirds of the scene's `fps` (never below 10), and tells the scene through `host.settings.reducedMotion` and `onSettings`.
 - **What a scene does:** the same picture, calmer. Fewer particles (bubbles, rain, leaves), slower and smaller sway and drift, no shimmer or fast-moving light, no parallax, and nothing that flashes (a rule for every scene, on or off). Reduced motion never makes a scene blank.
@@ -546,45 +548,82 @@ The host reads manifests without loading any scene code (the registry). `schema`
 
 ### 8.3 The factory and the scene object
 
+**The one source of truth is `app/page/host.js`** (the typedefs `SceneHost` and `Scene`; DEC-132). It describes what is built, the published `.d.ts` will be generated from it (8.6), and this section follows it. A member that is designed but not built is listed under "Planned" below, with the version or event that brings it, and is never written as if it existed.
+
 ```js
 export default async function create(host) {
   return {
-    resize(width, height, unit) {},   // layout changed (any size); unit = height / reference height
-    update(dt) {},                    // from the host loop; not called while drawing is stopped
-    setVisible(visible) {},           // drawing started or stopped
-    resume(gapMs) {},                 // optional: drawing starts again after a gap; settle what happened
-    pointer(x, y) {},                 // optional: the pointer (x, y), or null when there is none or nobody looks
-    click(x, y) {},                   // optional: window mode only
-    status() { return ''; },          // one line for the tray menu, or empty
-    menuItems() { return []; },       // [{ id, label, enabled? } | 'separator']
+    id: 'farmhouse',                  // the scene id, also the name of its record
+    root,                             // a PixiJS Container; the host adds it to the stage
+    resize(width, height) {},         // the size in CSS pixels; every size must work
+    update(dt) {},                    // seconds since the last frame; not called while drawing is stopped; not capped
+    setVisible(visible) {},           // false while nobody can see the scene; true again catches up
+    resume(gapMs) {},                 // optional: drawing starts again after a pause of gapMs; settle what happened
+    pointer(x, y) {},                 // the pointer at (x, y), or pointer(null) when it left or nobody looks
+    click(x, y) {},                   // window mode only
+    status() { return { line, diagnostics }; },   // the first line of the tray menu, a line of Copy diagnostics
+    menuItems() { return []; },       // [{ id, label, enabled? }]; an item without an id is a greyed line
     onMenu(id) {},                    // an item was chosen (the host sent back an id from the last menu)
-    onData(kind, data) {},            // optional: a data kind has new data
-    onOption(id, value) {},           // optional: a player option changed
-    onSettings(settings) {},          // optional: a host setting changed (reducedMotion, power state)
-    enterEdit(editor) {}, exitEdit() {},   // optional, later
-    serialize() { return {}; },       // the state to save; the host adds schemaVersion and the time
-    migrate(record) { return record; },    // exported next to create: older record to the current schema
+    onOption(id, value) {},           // optional: a player option changed (a checked value)
+    onSettings(settings) {},          // optional: a host setting changed; today { reducedMotion }
+    serialize() { return {}; },       // the state as plain data, for the tests and tools; the host never calls it
     dispose() {},                     // free textures, tickers, listeners
+    debug: {},                        // optional: objects for tests, on window.__scene with ?debug=1
   };
 }
 ```
 
-What `host` gives a scene, and nothing else: `host.app` (the PixiJS application and stage), `host.assets` (loads files from the scene's own `assets/`), `host.record` (`load()`, `save(state)` for its own record), `host.clock`, `host.time`, `host.world` (season, weather and time of day as one snapshot, 10.2), `host.place`, `host.data` (granted data kinds), `host.settings` (read-only view of what is relevant, for example reduced effects), `host.safeArea`, `host.format` (numbers written the way of the computer's region: `temperature(celsius)` is "48 °F" in the United States and "9 °C" elsewhere, never the unit of the place that was looked up), `host.layout`, `host.ui` (a node, window mode only), `host.sound`, `host.net` (only with a declared host, document 2), `host.log`, `host.seed`. There is no Node, no file access, no window control, no `fetch`.
+What `host` gives a scene, and nothing else:
+
+| Member | What it is |
+| --- | --- |
+| `host.app` | the PixiJS application (the scene draws into its `root`; it uses `app.renderer` to make textures and nothing else of it, 8.4) |
+| `host.art` | `{ textures }`: the scene's atlas, named by `atlas` in `scene.json`; empty with `"atlas": null` |
+| `host.record` | `load()` gives `{ status, data? }`; `save(record)` sends the whole record on every change; `keepCopy(record)` keeps a damaged one next to it. The scene owns the whole record, including its own `schema` field and the migration of an older one (8.5) |
+| `host.clock` | `now()`: epoch milliseconds, the only source of time |
+| `host.rng` | a seeded random generator (`shared/rng.js`), the same sequence for the same seed in tests and pictures |
+| `host.time` | `parts()`, `sun()`, `nightness()`: the wall time of the computer or of the chosen city (DEC-105), pure functions of the clock |
+| `host.world` | `at(ms)`, `now()`, `preview`: the season, weather, daylight and snow as one snapshot (10.2). Live weather reaches a scene only this way, and only when it declares `weather@1` and a coarse place |
+| `host.place` | `get()`: `{ name, latitude, longitude, source }`, rounded to 0.1 degree; the saved city only with `place: "coarse"` |
+| `host.safeArea` | `get()`: the insets of the taskbar, menu bar, Dock and icon strip, in CSS pixels; all zero in a window |
+| `host.format` | numbers written the way of the computer's region: `temperature(celsius)` is "48 °F" in the United States and "9 °C" elsewhere, never the unit of the place that was looked up (DEC-113) |
+| `host.sound` | `define(name, recipe)` at creation, at most 16 names; `play(name)` only for the player's own actions |
+| `host.settings` | `{ options, reducedMotion }`: the frozen, complete and checked values of the options declared in `scene.json` (11.2), whose later changes come to `onOption`; and the system's reduce motion at the start (7.4), whose changes come to `onSettings` |
+| `host.ui` | `{ root }`: the element for the scene's HTML in window mode; `null` in desktop mode |
+| `host.mode` | `'window'` or `'desktop'` |
+| `host.log` | `log(message)`: one line in the app's log, no personal data |
+| `host.options`, `host.tuning` | **not part of the contract**: development switches (`DESKTOP2_SCENE_OPTIONS`, `DESKTOP2_DEV`) and the numbers of a test build. A scene must run the same without them; a switch the player will see becomes a declared option |
+
+There is no Node, no file access, no window control, no `fetch`.
+
+**What the host does and does not do around these.** A scene switch loads the page again (section 4), so the host never calls `serialize()` or `dispose()` in the product; the contract test (`tests/e2e/contract.spec.js`) calls both, and a scene must pass it. The host does not cap `dt`: a scene computes what changes with time from `host.clock` and settles a pause in `setVisible(true)` or `resume(gapMs)`. Sizes are CSS pixels; a scene that wants a unit computes it from the height itself.
+
+**Planned, not built** (each comes with the first scene that needs it, 10):
+
+| Member | What it will be | Brought by |
+| --- | --- | --- |
+| The host setting "Reduce motion" (follow the system, on, off) and the power state in `onSettings` | a choice in Settings, General (7.4); `reducedMotion` and `onSettings` themselves are built (DEC-134) | the Settings window, a PR of its own |
+| `host.data` and `onData(kind, data)` | granted data kinds other than the weather (`tasks@1`, ...), with `updatedAt` and `source` | the first scene with a second data kind (the desk) |
+| `host.assets` | files from the scene's own `assets/` folder, beyond its atlas | the loader of packs (8.6) |
+| `host.net` | a named request to a declared host (document 2) | the first scene that needs one |
+| `host.ui.prompt(text)` | a small host dialog for one line | the desk |
+| `enterEdit(editor)`, `exitEdit()` | Edit mode | not scheduled |
+| `apiVersion` and `minHost` in `scene.json` | the contract version and the oldest app, checked by the host | contract v1 (v1.0) |
 
 ### 8.4 Rules every scene keeps
 
-1. **Time.** A scene never reads `Date.now()` or `new Date()` itself; `host.clock` is the only source (a lint rule for `scenes/` enforces it). State that changes over time (hunger, weather, growth) is computed from `host.clock` (wall time), not by adding up `dt`, because `update(dt)` is not called while drawing is stopped. The host caps `dt` after a pause. This also makes the manual clock and the seed work for tests and screenshots.
-2. **Randomness** comes from `host.seed` through the shared seeded generator; the same seed gives the same layout. `Math.random` is for effects only.
+1. **Time.** A scene never reads `Date.now()` or `new Date()` itself; `host.clock` is the only source (a lint rule for `scenes/` enforces it). State that changes over time (hunger, weather, growth) is computed from `host.clock` (wall time), not by adding up `dt`, because `update(dt)` is not called while drawing is stopped. The host does not cap `dt` (8.3). This also makes the manual clock and the seed work for tests and screenshots.
+2. **Randomness** comes from `host.rng`, or from `makeRng` of `shared/rng.js` with a fixed seed of the scene's own; the same seed gives the same layout. `Math.random` is for effects only.
 3. **Saving.** The scene calls `host.record.save(state)` when its state changes (the host throttles writes); **a scene must send every change of its record as it happens**, because the host does not ask for the state at a switch, on quit or before sleep (DEC-49): a switch and a quit write the saves that are waiting (`before-quit` and the switch flush the waiting records), and before sleep nothing is flushed: a waiting record is written by its own timer, as always. `serialize()` is for tests and tools (the golden hash, the contract test). Records are JSON, at most 2 MB, one write a second (`02` section 4).
-4. **Draw only through `host.app`**; stay inside the budgets; free everything in `dispose()`. Textures made at run time (gradients, canvases) are made once and freed in `dispose()`; a gradient texture made again on every resize leaked memory in the fish tank and is the example the contributor guide gives.
-5. **Sizes are relative** to the height of the scene (`unit`), never fixed pixels.
+4. **Draw only through `host.app`**: into the scene's `root`, using `host.app.renderer` to make textures; never change the ticker, the stage or the renderer's settings (the frame cap is the host's, 7.3). Stay inside the budgets; free everything in `dispose()`. Textures made at run time (gradients, canvases) are made once and freed in `dispose()`; a gradient texture made again on every resize leaked memory in the fish tank and is the example the contributor guide gives.
+5. **Sizes are relative** to the height of the scene (the scene computes its unit from the `height` that `resize` gives), never fixed pixels.
 6. **Desktop mode input.** The scene must work with `pointer(null)`, no `click` and no `host.ui`: desktop mode never gives them. (The fish tank's pointer reactions use the pointer position that the host reads from the system about 10 times a second while drawing; that is `pointer(x, y)` too.)
 7. **Layer order** of a scene is part of its design and does not change between versions without a note.
 8. **Messages to the player** are drawn by the scene. A host-level `host.notify` is added only if a scene needs one (and politeness still applies).
 
 ### 8.5 Records and settings
 
-- One file per scene: `records/<scene-id>.json`, written by the host's store: atomic write, one backup, a corrupt file moved aside. Shape `{ "schemaVersion": 1, "savedAt": <epoch ms>, "state": { ... } }`. The scene owns `state` and provides `migrate`.
+- One file per scene: `records/<scene-id>.json`, written by the host's store: atomic write, one backup, a corrupt file moved aside. The host stores the object the scene sends, as it is (a plain JSON object, at most 2 MB); it adds no wrapper. The scene owns the whole record: it writes its own version field (the farm house's `schema`, matching `schema` in `scene.json`) and reads an older or damaged record itself when `create` loads it (DEC-132).
 - `settings.json` holds the host's settings: `activeScene`, display mode, always on top, launch at login, sound, `whenCovered`, place, per-scene options, the chosen world (`world`, section 10.2) and consent (live weather is `consent.weather`). Secrets are not in it (document 2).
 - The save-and-switch handshake is in section 4. A page that reloads (a lost context) saves its pending state first.
 
@@ -626,11 +665,11 @@ Sound: short, quiet, synthesized or recorded by the author; plays only as a reac
 | --- | --- | --- | --- |
 | `host.clock` | the only time source; a manual clock for tests | fishtank | no |
 | `host.time` | **built in P2 (`app/page/time.js`):** the date and time on the computer's own wall, or on a chosen city's while live weather is on (DEC-105) (`parts()`), sunrise, solar noon and sunset (`sun()`: of the day, or, in a night with a sunset or sunrise near midnight, of the day whose half of the night it is; noon from the computer's zone at its standard offset, the length of the day from the place's latitude) and `nightness()` (0 to 1, smooth). The season as a curve over the day of the year was the scene's (`scenes/farmhouse/game/season.js`); **it moves to `host.world` (10.2, v0.3)** | farmhouse | no |
-| `host.world` | **v0.3, DEC-93, section 10.2:** `at(ms)` and `now()` give one snapshot of the date, the season, the daylight, the weather and the snow cover at a moment, the same for every scene; `preview` pins parts of it for the dev kit and the tests. Live weather when the scene is granted `weather@1`, simulated from the seed otherwise | farmhouse, then the shop street | no (the network is the weather connector's, `host.data`) |
+| `host.world` | **v0.3, DEC-93, section 10.2:** `at(ms)` and `now()` give one snapshot of the date, the season, the daylight, the weather and the snow cover at a moment, the same for every scene; `preview` pins parts of it for the dev kit and the tests. Live weather when the scene is granted `weather@1`, simulated from the seed otherwise | farmhouse, then the shop street | no (the network is the weather connector's, in the main process) |
 | `host.place` | **built in P2 (`app/page/place.js`); the typed city in v0.3 V8b (DEC-102):** `get()` gives name, latitude and longitude rounded to 0.1 degree, and the source (`default` or `player`); "Atlanta, GA" for a scene until a city is chosen (DEC-60, DEC-88), which only sets the hemisphere and the length of the day: no window shows it (DEC-110). Only a scene that declares `place: "coarse"` is given the saved city, and it is loaded again when the city changes. Country and region are not built; the IP guess (DEC-110) fills the player's City box in Settings, a scene never sees it | farmhouse | optional |
-| `host.data` | granted data kinds (`weather@1`, `tasks@1`, ...) with `updatedAt` and `source: live or simulated` | farmhouse, desk | yes |
+| `host.data` | **planned (8.3):** granted data kinds other than the weather (`tasks@1`, ...) with `updatedAt` and `source: live or simulated`; the weather (`weather@1`) reaches the farm house through `host.world` | desk | yes |
 | `host.safeArea` | **built in P2 (`app/page/safeArea.js`):** `get()` gives the insets of the taskbar, menu bar and Dock (the screen minus its work area) and the strip where icons sit (left on Windows, right on the Mac), in the scene's CSS pixels; all zero in a window | farmhouse, desk | no |
-| `host.ui` | a node for HTML (window mode); `prompt(text)` a small host dialog for one line | fishtank, desk | no |
+| `host.ui` | `root`: a node for HTML (window mode), built; `prompt(text)`, a small host dialog for one line, is planned | fishtank, desk | no |
 | `host.sound` | define named short sounds as recipes (`define(name, recipe)`) and play them (`play(name)`, only after a player action); built in 0.1, DEC-51 | fishtank | no |
 | `host.net` | a named request to a declared host (document 2) | none yet | yes |
 | per-scene options | declared in `scene.json`, shown in the host's menu and settings | farmhouse, desk | no |
@@ -701,7 +740,7 @@ The tray menu is built from `status()` and `menuItems()`. The menu data keeps on
 - **A scene never contains its own copy** of the season curve, the weather simulation or the sun (a review rule; the farm house is moved to the module, the shop street is written against it). The curve is the host's; **the interpolation helper is not the curve**: a scene loaded from a folder cannot import `keyed` from the host, so a scene keeps its own 12-line copy for its tables and the host has its own for `MEAN`. The day arithmetic the farm house's `flowering.js` and `garden.js` use, as `fast.js` did until DEC-108, (`YEAR`, `wrapDay`, `northernDay`, `HOME_LATITUDE`, `MAX_SHIFT_DEGREES`) stays with the farm house: a day number is not a curve.
 - **A scene that shows the weather declares it.** A scene with no `weather@1` grant gets the simulated Atlanta world, so a player who allowed live weather would see a live rain on the farm and a simulated sky on a street, the disagreement this section is meant to end. So **a scene that draws weather declares `weather@1` and `place: "coarse"` from its first `index.js`** (two manifest lines, no code); the simulated world is for tests and for scenes that do not care. Decided for the shop street (DEC-94).
 
-**Where it is built.** Pure code in `app/page/world/` (`season.js`, `weather.js`, `daylight.js` and the snapshot) with `app/page/world.js` binding the clock, `host.time`, `host.place` and `host.data`; unit tests in `tests/host/`. `createWorld({ clock, time, place, seed, table })` (`table` gives the live hourly rows, or null) is the same code with a manual clock for a scene's own tests and golden hashes (a fixed snapshot per season and weather). It is a **move, not a design**: the generic parts of `scenes/farmhouse/game/season.js` (`seasonName`, the hemisphere shift, `MEAN`), `weather.js` (`weatherAt`, `snowCoverAt`, `meanTemperature`, the kinds table `LOOK`, `blockWeather`, `previewWeather`, `stormness`) and the sun's part of `sky.js` (`timeOfDay` with its `polar` case and the nightness) go to the host; what turns amounts into pictures stays (`SKY`, `skyColours`, `gradeAt`, `skyKey`, `fallingAt`, `cloudStrengths`, `fogAt`, `lightningDim`), as do the farm house's tables (`LEAF`, `TURN`, `GRASS`, `WINTER`, the flowering dates, the clock rules). The seven farm house files that import `stormness` (`barn`, `birds`, `clockRules`, `extras`, `sky`, `view`, `weatherView`) read `weather.storminess` after the move: seven small edits, named in step 2. The farm house then reads `host.world`. **Built (V5b):** `app/page/main.js` gives every scene `host.world` (`createWorld` with the host's clock, time and place and the seed `WORLD_SEED` = `20261127`, the farm house's own, DEC-95; no live table until the connector, V7); `today` is made when a scene first reads it (it costs a day of hours, and the farm house never reads it). The numeric gate of the refit is `scenes/farmhouse/tests/refit-gate.test.js`.
+**Where it is built.** Pure code in `app/page/world/` (`season.js`, `weather.js`, `daylight.js` and the snapshot) with `app/page/world.js` binding the clock, `host.time`, `host.place` and the live weather table; unit tests in `tests/host/`. `createWorld({ clock, time, place, seed, table })` (`table` gives the live hourly rows, or null) is the same code with a manual clock for a scene's own tests and golden hashes (a fixed snapshot per season and weather). It is a **move, not a design**: the generic parts of `scenes/farmhouse/game/season.js` (`seasonName`, the hemisphere shift, `MEAN`), `weather.js` (`weatherAt`, `snowCoverAt`, `meanTemperature`, the kinds table `LOOK`, `blockWeather`, `previewWeather`, `stormness`) and the sun's part of `sky.js` (`timeOfDay` with its `polar` case and the nightness) go to the host; what turns amounts into pictures stays (`SKY`, `skyColours`, `gradeAt`, `skyKey`, `fallingAt`, `cloudStrengths`, `fogAt`, `lightningDim`), as do the farm house's tables (`LEAF`, `TURN`, `GRASS`, `WINTER`, the flowering dates, the clock rules). The seven farm house files that import `stormness` (`barn`, `birds`, `clockRules`, `extras`, `sky`, `view`, `weatherView`) read `weather.storminess` after the move: seven small edits, named in step 2. The farm house then reads `host.world`. **Built (V5b):** `app/page/main.js` gives every scene `host.world` (`createWorld` with the host's clock, time and place and the seed `WORLD_SEED` = `20261127`, the farm house's own, DEC-95; no live table until the connector, V7); `today` is made when a scene first reads it (it costs a day of hours, and the farm house never reads it). The numeric gate of the refit is `scenes/farmhouse/tests/refit-gate.test.js`.
 
 **When.** In **v0.3** (`docs/STATUS.md`, "The plan for v0.3", steps 4a and 4b), **after the Settings window and before the scene options**, in PRs of their own: (1) the module and its tests, with no scene using it; (2) the farm house refitted, a move with **its golden hash and its pictures unchanged** and the `season`, `weather`, `sky`, `fast`, `view` and `matrix` tests giving the same numbers (never a move and a rename in one PR); (3) `host.world.preview` (V6b, built; its Settings group "Try it" was removed again, DEC-108), with the farm house's tray items "Preview season" and "Preview weather" gone and a dip on a change of the preview; (4) the dev kit's World panel (section 12). The weather connector then fills the live branch, and the 24-hour exit run comes after the refit. The shop street (v0.4) is the second user and **does not start its `index.js` before step 2 is merged**. The contract stays v0: `host.world` is an addition to what `host` gives (8.3), decided in DEC-93.
 
@@ -831,7 +870,7 @@ The scene dev kit is how contributors really work, so it is part of the platform
 
 1. The covered-desktop default is `always` ("Always pause", section 7.1): first `auto`, changed later the same day for less fan noise. The question about measuring a covered scene on AC is closed.
 2. The name is **2ndDesktop**, and the repository has the same name.
-3. One scene at a time, on the main display, for now.
+3. One scene at a time, on one display (the player's choice, DEC-139), for now.
 4. The player never sees two scenes at once.
 5. English only. No localisation. (Cheap habit, optional: keep the host's menu strings in one file.)
 6. Reduce motion is honoured (section 7.4); frame rates per scene are in section 7.3.

@@ -28,6 +28,8 @@ export default async function create(host) {
   host.record.save(state);
   // The player's options: a complete set, every value valid (the host fills the defaults), frozen. Read once here.
   const options = { ...host.settings?.options };
+  // The system's reduce motion: the same picture, calmer (here: the box moves more slowly). Changes come to onSettings.
+  let reduced = host.settings?.reducedMotion === true;
 
   const root = new Container();
   const background = new Graphics();
@@ -65,7 +67,7 @@ export default async function create(host) {
     // `dt` is in seconds. A scene that changes with the time of day computes it from `host.clock`, not from `dt`.
     update(dt) {
       const to = target ?? { x: width / 2, y: height / 2 };
-      const ease = Math.min(1, dt * (options.speed ?? 6));
+      const ease = Math.min(1, dt * (options.speed ?? 6) * (reduced ? 0.5 : 1));
       box.position.set(box.x + (to.x - box.x) * ease, box.y + (to.y - box.y) * ease);
     },
     // False while nobody can see the scene (covered, locked, minimised); true again catches up.
@@ -95,6 +97,10 @@ export default async function create(host) {
     onOption(id, value) {
       options[id] = value;
       if (id === 'rounded' || id === 'palette') drawBox();
+    },
+    // A host setting changed (today only `reducedMotion`).
+    onSettings(settings) {
+      reduced = settings.reducedMotion === true;
     },
     serialize: () => ({ ...state }),
     dispose() {
