@@ -355,6 +355,7 @@ test.describe('the farm house scene', () => {
               alphas: shown.animals.map((a) => a.alpha),
               barn: shown.barn,
               count: shown.animals.length,
+              skinned: scene.debug.herd().map((a) => a.skinned),
             };
           },
           [hour, kind],
@@ -373,6 +374,11 @@ test.describe('the farm house scene', () => {
         enabled: false,
       });
       expect(night.barn.glow).toBeGreaterThan(0.5); // the door lamp is lit all night
+      // An animal in the barn is not drawn, so it is not skinned either; one that comes out is again (a settled pose).
+      const again = await look(2, 'clear');
+      expect(again.skinned).toEqual(night.skinned);
+      const morning = await look(12, 'clear');
+      expect(morning.skinned.every((n, i) => n > night.skinned[i])).toBe(true);
       // The light of the open door is under the animals, so one in front of the door hides it (DEC-136).
       expect(night.barn.lightUnderAnimals).toBe(true);
       expect(day.barn.lightUnderAnimals).toBe(true);

@@ -314,6 +314,7 @@ export default async function create(host) {
   const hay = { sprite: null, view: null, key: 'hay' };
   // The barn, the light of its door and the hay are the first three children of the animals' layer: the animals come after them.
   const UNDER_ANIMALS = 3;
+  const inBarn = new Set(); // the ids of the animals not skinned now: they are hidden
   function placeAnimals(dt) {
     motion.animals.forEach((a, i) => {
       const view = herd.get(a.id);
@@ -326,7 +327,15 @@ export default async function create(host) {
       box.scale.set(a.scale, a.scale);
       layers.animals.setChildIndex(box, UNDER_ANIMALS + i); // far ones first
       box.alpha = a.alpha; // 0 in the barn: faded in its door
-      box.visible = a.alpha > 0.01;
+      const shown = a.alpha > 0.01;
+      box.visible = shown;
+      // One in the barn is not drawn, so its body is not skinned either (about half of a day's animal time is spent
+      // there). Its pose is a function of the clock, so it is settled to the moment when it comes out of the door.
+      if (!shown) {
+        inBarn.add(a.id);
+        return;
+      }
+      if (inBarn.delete(a.id)) view.settle(a);
       view.update(a, x, y, dt, now() / 1000); // the legs, the head, the ear, the tail
     });
     const w = hayWeight(now(), hayStartedAt);

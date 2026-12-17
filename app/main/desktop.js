@@ -276,6 +276,14 @@ export function createDesktopController({
     win.on('closed', () => {
       if (win === current) win = null;
     });
+    // A double click on the header strip (DEC-140): the strip is a drag region of the system, which answers a double click on its
+    // own by maximizing the window (Windows and the Mac alike), and the page never sees it. A window that fills the screen is
+    // what the desktop is, so the maximize is taken as "Show on desktop" and the window is not left maximized.
+    win.on('maximize', () => {
+      if (win !== current || switching) return;
+      log('the window was maximized (a double click on the header); showing on the desktop');
+      setImmediate(() => setMode('desktop').catch((e) => log(`switch to desktop failed: ${e}`)));
+    });
     await loadRenderer(win, 'window');
     if (pauseReasons.size > 0) win?.webContents.send('scene:pause', true);
   }
