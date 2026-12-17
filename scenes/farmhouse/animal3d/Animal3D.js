@@ -22,6 +22,9 @@ export const has3D = (kind) => Object.hasOwn(BUILDERS, kind);
 /** How much bigger than the flat animal each kind is drawn (a horse stands tall next to a cow, as in the field); about its hooves. */
 const SIZE = { horse: 1.3, cow: 1, sheep: 1 };
 
+/** The rig a kind's 3D body walks with, where it is not the flat animal's (the 3D horse and cow have their own, DEC-135, DEC-137). */
+const MODEL = { horse: 'horse3d', cow: 'cow3d' };
+
 /** The size of the shadow under each kind: half its width. */
 const SHADOW = { horse: 52, cow: 58, sheep: 32 };
 
@@ -66,7 +69,15 @@ const NOON = lightAt({ night: 0, golden: 0, sun: 0.5, moon: null }, { cloud: 0, 
  * @param {number} [options.index]
  */
 export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
-  const pose = createAnimalPose({ kind: spec.kind, phase, seed, index });
+  const size = SIZE[spec.kind] ?? 1;
+  const pose = createAnimalPose({
+    kind: spec.kind,
+    phase,
+    seed,
+    index,
+    model: MODEL[spec.kind] ?? spec.kind,
+    size,
+  });
   const rig = pose.rig;
   const rest = shapeOf(spec.kind, rig);
   const { joints } = BUILDERS[spec.kind];
@@ -81,7 +92,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   shadow.position.set(rig.pivot, 1);
   // The shadow and the mesh are in one container, scaled about the hooves.
   const body = new Container();
-  body.scale.set(SIZE[spec.kind] ?? 1);
+  body.scale.set(size);
   box.addChild(body);
   body.addChild(shadow);
 

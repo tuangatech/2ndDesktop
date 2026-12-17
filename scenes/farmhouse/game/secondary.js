@@ -34,6 +34,35 @@ export const STYLE = Object.freeze({
     sway: 0.01,
   },
   sheep: { down: 0.9, reach: 6, nod: 0.05, carry: 0, tail: 0, swish: 0, ear: 0.45, sway: 0.014 },
+  // The 3D horse (DEC-135): its head nods twice in a stride (once for each fore hoof, lowest as that hoof takes the
+  // weight), and its neck is longer, so it reaches the grass with a smaller turn.
+  horse3d: {
+    down: 1.4,
+    reach: 19,
+    nod: 0.06,
+    nodRate: 2,
+    carry: -0.04,
+    tail: 0.08,
+    swish: 0.35,
+    ear: 0.4,
+    sway: 0.012,
+  },
+  // The 3D cow (DEC-137): it carries its head low as it walks and nods with each fore hoof, as a horse does but less; its
+  // neck is short, so the head turns far down to reach the grass; its tail swishes at the flies more.
+  cow3d: {
+    down: 0.98,
+    reach: 12,
+    nod: 0.045,
+    nodRate: 2,
+    carry: 0.05,
+    tail: 0.12,
+    swish: 0.45,
+    ear: 0.35,
+    sway: 0.01,
+    // The tail bends along its length (how late each piece follows the one above, in seconds) and swings to the side.
+    flex: 0.16,
+    side: 0.18,
+  },
 });
 
 /** A smooth bump: 0 at both ends of 0..1 and 1 in the middle. */
@@ -75,9 +104,11 @@ function wander(seconds, seed, index, salt, period) {
  * @param {number} state.phase    the phase of the walk, 0 to 1 (game/gait.js)
  * @param {number} state.swing    how much it walks, 0 to 1
  * @param {number} state.down     how much its head is down to graze or eat, 0 to 1
- * @returns {{head: number, reach: number, ear: number, tail: number, breath: number, sway: number}}
+ * @returns {{head: number, reach: number, ear: number, tail: number, breath: number, sway: number,
+ *   tailBend: number[], tailSide: number[]}}
  *   `head` the rotation of the head and neck, `reach` how far the head is lowered with it (units), `ear` and `tail` their
- *   rotations, `breath` the stretch of the body up and down (1 is none) and `sway` the slow rocking of the body.
+ *   rotations, `breath` the stretch of the body up and down (1 is none) and `sway` the slow rocking of the body;
+ *   `tailBend` and `tailSide` bend a tail with joints along it (zero for the others).
  */
 export function secondaryAt(kind, { seconds, seed, index, phase, swing, down }) {
   const style = STYLE[kind];
@@ -90,7 +121,7 @@ export function secondaryAt(kind, { seconds, seed, index, phase, swing, down }) 
   // Looking about: the head drifts a little up and down and, now and then, lifts to look at something.
   const lift = pulse(seconds, seed, index, 23, 24, 0.5, 5);
   const drift = (0.05 * wander(seconds, seed, index, 24, 11) - 0.07 * lift) * (1 - down) * idle;
-  const nod = swing * style.nod * Math.sin(TAU * phase + 0.6);
+  const nod = swing * style.nod * Math.sin(TAU * (style.nodRate ?? 1) * phase + 0.6);
   const head = style.down * low + chew + drift + nod + style.carry * swing * (1 - down);
 
   // A twitch: the ear flicks back and returns, in about half a second.
@@ -101,15 +132,44 @@ export function secondaryAt(kind, { seconds, seed, index, phase, swing, down }) 
     style.ear * twitch +
     swing * 0.04 * Math.sin(TAU * 2 * phase + 1.3);
 
+  // The tail at a moment (`late` seconds ago): its turn in the plane of the body, and its swing out to the side (a swish
+  // at a fly goes both ways, so the tip draws a loop).
   const flies = eventAt(seconds, seed, index, 41, 13, 0.6, 2.8);
-  const swish = flies < 0 ? 0 : bump(flies) * style.swish * Math.sin(TAU * 1.8 * flies * 2.8 + 0.4);
-  const tail =
-    style.tail *
-      (0.6 * wander(seconds, seed, index, 42, 6) + swing * 1.2 * Math.sin(TAU * phase + 1.0)) +
-    swish;
+  const tailAt = (late) => {
+    const s = seconds - late;
+    const ph = phase - late * 0.6;
+    const x = late ? eventAt(s, seed, index, 41, 13, 0.6, 2.8) : flies;
+    const fly = x < 0 ? 0 : bump(x);
+    const beat = TAU * 1.8 * x * 2.8;
+    return {
+      turn:
+        style.tail *
+          (0.6 * wander(s, seed, index, 42, 6) + swing * 1.2 * Math.sin(TAU * ph + 1.0)) +
+        fly * style.swish * Math.sin(beat + 0.4),
+      side:
+        (style.side ?? 0) *
+        (0.3 * wander(s, seed, index, 43, 7) * (1 - swing) +
+          swing * 0.5 * Math.sin(TAU * ph + 2.2) +
+          fly * 1.6 * Math.sin(beat + 2)),
+    };
+  };
+  const root = tailAt(0);
+  const tail = root.turn;
+  // A tail with joints along it (`style.flex`, the 3D cow, DEC-137): each piece follows the one above it a little late and
+  // a little further, so a swing runs down the tail as a wave and the switch at its end whips; `tailBend` is the turn of
+  // each lower piece against the one above, `tailSide` the swing of each piece out to the side (radians).
+  let tailBend = [0, 0];
+  let tailSide = [0, 0, 0];
+  if (style.flex) {
+    const mid = tailAt(style.flex);
+    const end = tailAt(style.flex * 2);
+    const turns = [tail, mid.turn * 1.15, end.turn * 1.3];
+    tailBend = [turns[1] - turns[0], turns[2] - turns[1]];
+    tailSide = [root.side, mid.side * 1.3, end.side * 1.6];
+  }
 
   const breath =
     1 + 0.014 * Math.sin((TAU * seconds) / 4.2 + TAU * unit(seed, index, 51)) * (1 - 0.6 * swing);
   const sway = style.sway * wander(seconds, seed, index, 52, 9) * idle;
-  return { head, reach: style.reach * low, ear, tail, breath, sway };
+  return { head, reach: style.reach * low, ear, tail, breath, sway, tailBend, tailSide };
 }

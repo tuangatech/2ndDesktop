@@ -30,12 +30,13 @@ describe('the two-piece leg: solveLeg', () => {
     for (const kind of KINDS) {
       const rig = RIGS[kind];
       for (const leg of rig.legs) {
-        const hip = [leg.x, -rig.hipRest];
+        // a leg of its own is straight at rest, so its hip is taken a little lower to leave it room to reach
+        const hip = [leg.x, -(leg.hipY ? leg.hipY * 0.97 : rig.hipRest)];
         for (const dx of [-0.15, -0.05, 0, 0.08, 0.15].map((k) => k * rig.hipRest)) {
           for (const lift of [0, 2]) {
             const foot = [leg.x + dx, -lift];
             const joints = solveLeg(rig, leg, hip, foot);
-            const back = legEnds(rig, hip, joints.thigh, joints.shin);
+            const back = legEnds(rig, hip, joints.thigh, joints.shin, leg);
             expect(back.foot[0]).toBeCloseTo(foot[0], 4);
             expect(back.foot[1]).toBeCloseTo(foot[1], 4);
             expect(back.knee[0]).toBeCloseTo(joints.knee[0], 4);
@@ -135,7 +136,7 @@ describe('the walk', () => {
         if (!f.onGround && before === null) before = footAt(rig, leg, (k - 1) / 1000).x;
         if (!f.onGround) after = f.x;
       }
-      expect(highest).toBeCloseTo(rig.lift, 0);
+      expect(highest).toBeCloseTo(leg.lift ?? rig.lift, 0);
       expect(after).toBeGreaterThan(before - 1); // it swings forward, to where the next step begins
     }
   });
@@ -169,7 +170,7 @@ describe('the walk', () => {
   });
 
   it('is upright and straight-legged when it stands, and sinks a little when it walks', () => {
-    for (const kind of KINDS) {
+    for (const kind of KINDS.filter((k) => !RIGS[k].vault)) {
       const rig = RIGS[kind];
       const stand = poseAt(rig, { phase: 0.3, swing: 0, tilt: 0 });
       expect(stand.drop).toBeCloseTo(0, 6);
@@ -180,6 +181,20 @@ describe('the walk', () => {
       const walk = poseAt(rig, { phase: 0.3, swing: 1, tilt: 0 });
       expect(walk.drop).toBeGreaterThan(0.5);
       expect(walk.drop).toBeLessThan(rig.hipRest * 0.2);
+    }
+  });
+
+  it('a rig that vaults stands at rest on straight legs, its hooves where the rig puts them', () => {
+    for (const kind of KINDS.filter((k) => RIGS[k].vault)) {
+      const rig = RIGS[kind];
+      const stand = poseAt(rig, { phase: 0.3, swing: 0, tilt: 0 });
+      expect(Math.abs(stand.drop)).toBeLessThan(0.1);
+      stand.legs.forEach((posed, i) => {
+        const leg = rig.legs[i];
+        expect(posed.foot[0]).toBeCloseTo(posed.hip[0] + leg.foot, 1);
+        expect(posed.foot[1]).toBeCloseTo(0, 3);
+        expect(Math.abs(posed.thigh + posed.shin)).toBeLessThan(0.2); // the cannon near upright
+      });
     }
   });
 
@@ -209,5 +224,64 @@ describe('the walk', () => {
     const source = readFileSync(fileURLToPath(new URL('../game/gait.js', import.meta.url)), 'utf8');
     expect(source).not.toMatch(/Date\.now|new Date\(|performance\.now|Math\.random|pixi/);
     expect([...source.matchAll(/^import /gm)]).toHaveLength(0);
+  });
+});
+
+describe('the walk of the 3D horse (DEC-135)', () => {
+  const rig = RIGS.horse3d;
+  const cycle = Array.from({ length: 400 }, (_, k) =>
+    poseAt(rig, { phase: k / 400, swing: 1, tilt: 0 }),
+  );
+
+  it('rides up over a straight leg and down between the steps, twice in a stride, by a little', () => {
+    const drops = cycle.map((p) => p.drop);
+    const lo = Math.min(...drops);
+    const hi = Math.max(...drops);
+    expect(lo).toBeGreaterThanOrEqual(0);
+    expect(hi - lo).toBeGreaterThan(1);
+    expect(hi).toBeLessThan(rig.hipRest * 0.06);
+    // the same in each half of the stride (the near and the far side take turns)
+    for (let k = 0; k < 200; k++) expect(drops[k]).toBeCloseTo(drops[k + 200], 6);
+  });
+
+  it('rocks its back only a little from end to end', () => {
+    for (const p of cycle) expect(Math.abs(p.tilt)).toBeLessThan(0.03);
+  });
+
+  it('keeps a hoof that carries weight upright on the ground, and folds it back in the air', () => {
+    let folded = 0;
+    for (const p of cycle) {
+      for (const leg of p.legs) {
+        const hoof = leg.thigh + leg.shin + leg.hoof; // the way it hangs, 0 is straight down
+        if (leg.onGround) {
+          expect(Math.abs(hoof)).toBeLessThan(1e-9);
+          expect(leg.foot[1]).toBeCloseTo(0, 6);
+        } else {
+          expect(leg.foot[1]).toBeLessThanOrEqual(0.001);
+          folded = Math.max(folded, hoof - (leg.thigh + leg.shin));
+        }
+      }
+    }
+    expect(folded).toBeGreaterThan(1);
+  });
+
+  it('takes long strides that the hooves keep up with', () => {
+    // the hoof's steps on the ground are a good share of the body's length (about 103 units)
+    expect(rig.stride * rig.stance).toBeGreaterThan(30);
+  });
+});
+
+describe('the walk of the 3D cow (DEC-137)', () => {
+  it('takes shorter steps than the 3D horse, keeps its hooves lower and three of them down longer', () => {
+    const cow = RIGS.cow3d;
+    const horse = RIGS.horse3d;
+    expect(cow.vault).toBe(true);
+    expect(cow.stride).toBeLessThan(horse.stride);
+    expect(cow.stance).toBeGreaterThan(horse.stance);
+    for (const leg of cow.legs) {
+      const twin = horse.legs.find((l) => l.id === leg.id);
+      expect(leg.lift).toBeLessThan(twin.lift);
+      expect(leg.flex).toBeLessThan(twin.flex);
+    }
   });
 });
