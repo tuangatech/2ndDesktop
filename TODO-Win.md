@@ -385,6 +385,22 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-46: ...` in `TODO-Mac.md`, with the PR number and what the hand check heard.
 
+### M-47: open, review and merge `page-memory` (DEC-148)
+
+**Why.** Items 9 and 10 of the Mac's memory review of 2026-12-17 (the owner: "Yes, start page-memory with the 1600 x 900 cap"). On the Mac the tank in the largest window (1200 x 800) at 2x read 443 MB, over the 375 MB of DEC-63, because only desktop mode had the pixel cap; and once a sound had played, the audio context stayed open for the life of the page.
+
+**The branch** (pushed, one commit `73a48d8` from `main` at `1b8051b`, not stacked on `shared-3d` or `sound-gate`; 10 files, +175 / -30). (1) `app/page/drawing.js`: `drawingResolution(width, height, ratio)` caps both modes at 1600 x 900 pixels (`MAX_DRAWING_PIXELS`, was `MAX_DESKTOP_PIXELS`; the `mode` argument is gone). A window that fits is drawn as before; the largest window at 2x is drawn at 1.22x. (2) `app/page/SoundPlayer.js`: `release()` closes the context 5 s after the last sound (`SOUND_IDLE_MS`), when Sound is turned off, and while the scene is paused (`main.js`, `syncRunning`); the next play makes a new context, as the first play always did. `release` is not in `host.sound`. (3) `app/main/desktop.js`: `spellcheck: false` for the scene window. Tests: `drawing.test.js` rewritten for the new signature, `sound.test.js` +3, `fake-audio.js` counts `close()`. Docs: `platform/01` (resolution line), `platform/05` new section 4.6 with the numbers.
+
+**What to look at on Windows.**
+- The memory of the tank in the largest window at 150% (1200 x 800 at 1.5x is 2.16 million pixels, so the cap applies there too), against `main`.
+- By hand, after `sound-gate` is in: a click on the water, wait 10 s, click again: the second splash must be whole (it opens a new context, as the first splash of a session does).
+- The baseline pictures should not move (the default window and desktop mode are unchanged).
+- Conflicts: `docs/DECISIONS.md` at its end with `shared-3d` (DEC-146) and `sound-gate` (DEC-147): keep every row, in number order.
+
+**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1406 unit, 152 e2e (golden included). Measured on the Mac (`platform/05` section 4.6): the tank at 1200 x 800 at 2x 443 MB on `main` and 391 MB on the branch (GPU 296 and 235); after one sound and a forced collection the page held 59 MB on `main` and 48 MB on the branch, against 46 MB with no sound. Not heard by hand on the Mac yet.
+
+**Reply:** `Re M-47: ...` in `TODO-Mac.md`, with the PR number and what Windows measured and heard.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -417,4 +433,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-46, B-49 (W ids are the Windows session's).
+Highest ids used: M-47, B-49 (W ids are the Windows session's).
