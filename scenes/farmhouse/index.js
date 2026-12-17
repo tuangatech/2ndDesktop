@@ -67,7 +67,7 @@ export const LAYERS = [
   'grade',
 ];
 /**
- * The light in the barn's open door (DEC-135). It is drawn under the grade, which multiplies it by the colour of the night
+ * The light in the barn's open door (DEC-136). It is drawn under the grade, which multiplies it by the colour of the night
  * (#7580aa on a clear night: blue, about half). So its colour is the lit glass divided by that colour (warmer: less blue)
  * and its alphas about twice what they were over the grade (0.08, 0.22, 0.12, 0.09): at night it looks as it did.
  */
@@ -257,7 +257,7 @@ export default async function create(host) {
   layers['drive-truck'].addChild(truckBox);
 
   // The barn: its picture (in `barnBox`, under the animals), the warm light of its open door and its lantern at night just
-  // over the picture and still under the animals, so an animal in front of the door hides it (DEC-135: drawn over the grade it
+  // over the picture and still under the animals, so an animal in front of the door hides it (DEC-136: drawn over the grade it
   // lay over the animals like a pale rectangle), and over the grade only the lantern's small bulb, so it stays bright
   // (rule R3: the door lamp stays on all night). Under the grade the light is multiplied by the night's colour, so it is
   // warmer and stronger than it was over the grade (`DOOR_LIGHT`).
@@ -785,7 +785,7 @@ export default async function create(host) {
           y: barnBox.position.y,
           door: barnDoor(),
           glow: barnGlow.visible ? barnGlow.alpha : 0,
-          // The door's light is in the animals' layer, under every animal (DEC-135).
+          // The door's light is in the animals' layer, under every animal (DEC-136).
           lightUnderAnimals:
             barnDoorLight.parent === layers.animals &&
             [...herd.values()].every(
