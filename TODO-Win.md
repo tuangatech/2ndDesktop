@@ -261,6 +261,23 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-37: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-38: check, open, review and merge the branch `cow3d-real` after M-36 (the owner, 2026-12-17; DEC-137; the 3D cows, scene content only)
+
+**Why.** After the 3D horses (M-36), the owner asked: "analyze and do the same with cows, make them real". Behind the switch `threeD`, which stays off: the flat cow, the horses, the sheep and the player's picture do not change.
+
+**The branch** (two commits, `b789ef4` and `4536ece`, pushed, **stacked on `horse3d-real`** at `c1022c9`: it uses the rig tools of M-36, `vault`, `fetlock`, per-leg numbers and the hoof joints). Open the PR against `main` after M-36 is merged (or against `horse3d-real` and retarget it before deleting that branch). Its own diff: 9 files, about +498 -137, all in `scenes/farmhouse/` plus one row in `docs/DECISIONS.md`. Over the 400-line guideline because `cowShape.js` is rewritten as a whole (about 300 of the lines). The second commit only renumbers DEC-136 to DEC-137 (the barn door of M-37 took DEC-136).
+
+- `animal3d/cowShape.js` rewritten: a cow's own proportions (a long deep barrel with a straight back, a square rump and a high tail head, a round low belly; a short deep neck; a long head hanging from the poll with a broad forehead, short horns, ears out to the sides, big eyes, a broad muzzle with nostrils; an udder with four teats; a tail to the hocks with a switch; thick legs with a hock, short cannons, fetlocks with dew claws and cloven hooves of two claws). About 4840 vertices, 2460 before.
+- `game/gait.js`: `RIGS.cow3d`, the vault walk of `RIGS.horse3d` with a cow's numbers (stride 46, lower hooves, stance 0.66, less fold at the fetlock). The old rigs are untouched. `game/secondary.js`: `STYLE.cow3d` (the head carried low, a double nod, the muzzle reaches the grass on the short neck). `animal3d/Animal3D.js`: `MODEL.cow = 'cow3d'`; the size stays 1.
+- `animal3d/shader.js` and `quadruped.js`: `PART.horn`; the patches have ragged edges and reach the neck and the upper legs; the brown-white cow has a dark head with a white blaze, the tan-white one a white head with tan ears. The horses and the sheep are drawn as before.
+- Tests: `herdShapes.test.js` (the cow on `RIGS.cow3d`, and a new block: the parts of a cow, the joints follow the gait, no hoof below the ground in the walk, the muzzle at the grass when it grazes, the vertex count under 6000), `gait.test.js` (the cow's walk against the horse's). 1338 to 1347 unit tests, none removed.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint, format, 115 files / 1347 unit, green. `farmhouse.spec.js` "with the 3D switch on" passes. The full e2e was not run (scene content only, DEC-99). Looked at in close-ups (both coats, the walk cycle, grazing, towards and away from the viewer) and in the scene with `threeD` on.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) Measure, with `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'` in desktop mode, the memory and the frame work against M-36's numbers: the two cows have about 2400 more vertices together, skinned on the CPU. (3) **A likely conflict:** M-37 adds DEC-136 at the end of `docs/DECISIONS.md`, this branch DEC-137; keep both rows in number order. (4) Merge with `--merge` when CI is green on both runners, then delete the branch on origin and locally.
+
+**Reply:** `Re M-38: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -293,4 +310,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-36, B-49 (W ids are the Windows session's).
+Highest ids used: M-38, B-49 (W ids are the Windows session's).
