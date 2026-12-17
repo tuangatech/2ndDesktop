@@ -177,6 +177,34 @@ What I see: in a full `npm run test:e2e` or `npm run verify` on the Mac (Apple s
 
 The order: part 2 can go first (it is small and needs no answer); part 1 needs the DEC line in the same PR. Please name each in `TODO-Mac.md` as a `W-n` when the Mac should look (part 1 and part 3 on the Mac's screen: a far city, the tray, the reload).
 
+### M-33: open, review and merge the branch `contract-v0-built` (the owner, 2026-12-16; DEC-132; docs and comments only; written back here 2026-12-17: the commit that closed M-31 and M-32, `dd9a3b1`, dropped it)
+
+**Why.** A staff-level review of the platform and scene split found that `docs/platform/01` 8.3 and `app/page/host.js` described two different contracts (`host.seed`/`host.rng`, `host.assets`/`host.art`, `host.data` for the weather, `resize(..., unit)`, a capped `dt`, a host wrapper of the record with `migrate`, `serialize` called by the host). The owner chose "Settle the contract": the built code wins, and `host.js` is the one source of truth (DEC-132).
+
+**The branch** (one commit, `8aa18f0`, pushed): 6 files, +83 -41. `platform/01` 8.3 is rewritten as a table of what `host` gives today plus a "Planned, not built" table (`reducedMotion` and `onSettings`, `host.data`, `host.assets`, `host.net`, `host.ui.prompt`, Edit mode, `apiVersion` and `minHost`); 8.4, 8.5, 10 and 10.2 follow. `host.js` gets comments only. The old names are fixed in `2nddesktop-specs.md` (and `host.world` is marked built), `scenes/farmhouse.md` and `scenes/shopstreet/DESIGN.md`. DEC-132 is the new line in `docs/DECISIONS.md`.
+
+**Proofs.** No code changes, so by the table of `CLAUDE.md` only `npm run verify -- --quick` (green on the Mac: lint, format, 1327 unit) and the green CI of both runners. No golden hash or picture can move.
+
+**What to look at in the review.** That every row of the new 8.3 table matches `host.js` and `app/page/main.js`; that nothing built is listed as planned or the other way round; that no other document still names `host.seed`, `host.assets` or `host.data` as built (`grep -rn` in `docs/`).
+
+**Reply:** `Re M-33: ...` in `TODO-Mac.md`, with the PR number.
+
+### M-34: open, review and merge the branch `scene-lint-tripwires` after M-33 (the owner, 2026-12-16; DEC-133; lint config and one unit test)
+
+**Why.** Issue 7 of the same review: `docs/platform/02` section 8 promised lint tripwires for scene code, and only the clock rule was built. The owner asked for the next fix.
+
+**The branch** (one commit, `a7a129e`, pushed). **It is stacked on `contract-v0-built`** (both add a line at the end of `docs/DECISIONS.md`), so open it with the base `contract-v0-built`, merge M-33 first, then retarget this PR to `main` before deleting the M-33 branch (the note of M-31). 5 files, +170 -4:
+
+- `eslint.config.js`: in `scenes/**/*.js` and `templates/scene/**/*.js` (not their tests, not the `.mjs` art scripts) it refuses code from strings (`eval`, `Function`, a string to `setTimeout`), every `import()`, the network (`fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, WebRTC, `sendBeacon`), storage (`localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie`), workers, window control (`open`, `location`, `history`, `parent`, `top`, `postMessage`, ...), the bridge `desktop2`, and imports other than `pixi.js` and relative files, or of `app/`, `tests/`, `scripts/`, `node_modules/`. `document.createElement`, timers and `Math.random` stay allowed.
+- `tests/host/scene-lint.test.js` (27 tests): a line of each kind, linted as a scene file, must be refused by a tripwire rule (not just by `no-undef`); what a scene needs must pass; the host page is left alone.
+- `docs/platform/02` section 8 says the tripwires are built and lists them; `docs/writing-a-scene.md` names them (and drops the `unit` of `resize`, DEC-132); DEC-133.
+
+**Proofs.** No app code, no scene code: `npm run verify -- --quick` (green on the Mac: lint, format, 1354 unit) and the green CI of both runners. The Mac also linted the scenes of `main` at `dd9a3b1` (with the 3D farm house) with the new config: no finding, and the new test passes there. No golden hash or picture can move.
+
+**What to look at in the review.** That no rule is too wide for a real scene need (a scene that needs one asks for a host member, not an exception); that the regex of `no-restricted-imports` lets `../../shared/` and `./` through and stops `app/`; that a rule left out of `platform/02` section 8 is not missing here.
+
+**Reply:** `Re M-34: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
