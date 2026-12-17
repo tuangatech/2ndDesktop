@@ -143,6 +143,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   // way it walks, `animal.heading`, and the animal turns to it in a little time). The scene does not mirror the box of a 3D
   // animal (`rotates`): the mesh itself turns, so it can be seen from the front and the back.
   let heading = null;
+  let skinned = 0; // how many times the body was skinned (for tests: a hidden animal is not)
   let shadowLook = { shift: 0, stretch: 1, strength: 1 };
   const showShadow = () => {
     shadow.position.x = rig.pivot + shadowLook.shift * SHADOW[spec.kind];
@@ -164,6 +165,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
     update(animal, x, y, dt, seconds = 0) {
       const frame = pose.update(animal, x, y, dt, seconds);
       skin(rest, jointMatrices(rig, joints, frame), position, normal);
+      skinned++;
       geometry.getBuffer('aPosition').update();
       geometry.getBuffer('aNormal').update();
       // Which way it faces, and how far back it stands: the depth buffer puts a near animal in front of a far one, as the
@@ -188,7 +190,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       uniforms.uYaw = heading;
       showShadow();
     },
-    debug: () => ({ ...pose.debug(), heading }),
+    debug: () => ({ ...pose.debug(), heading, skinned }),
     destroy() {
       box.destroy({ children: true });
       geometry.destroy();
