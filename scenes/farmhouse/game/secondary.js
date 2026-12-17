@@ -5,7 +5,7 @@
 // next, and every number is smooth in time (no step, no NaN), so a pause or a jump of the clock settles at once.
 //
 // Angles are rotations for a drawing: positive turns clockwise on the screen (the nose goes down), about the joint of the
-// part (the base of the neck, the root of the ear, the root of the tail; art/animals.js `JOINTS`).
+// part (the base of the neck, the root of the ear, the root of the tail; the `JOINTS` of each shape in animal3d/).
 
 import { unit } from './hash.js';
 

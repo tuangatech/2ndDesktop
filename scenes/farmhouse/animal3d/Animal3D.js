@@ -1,6 +1,6 @@
-// One 3D animal on the screen (DEC-127): a shadow and a mesh, in a box that the scene places, mirrors and scales as it did
-// for the sprites. It has the same four functions as animalView.js (`update`, `settle`, `debug`, and the `box`), so the scene
-// does not know which one it holds; the pose is game/animalPose.js and the skinning is skeleton.js.
+// One 3D animal on the screen (DEC-127): a shadow and a mesh, in a box that the scene places and scales (`update`, `settle`,
+// `debug`, `setLight` and the `box`); the pose is game/animalPose.js and the skinning is skeleton.js. Every kind of the herd
+// has one (DEC-141: the flat drawing is gone).
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
 import { createAnimalPose } from '../game/animalPose.js';
 import { COATS, rgb } from './coats.js';
@@ -11,7 +11,7 @@ import { JOINTS as SHEEP_JOINTS, buildSheep } from './sheepShape.js';
 import { fragment, vertex } from './shader.js';
 import { jointMatrices, skin } from './skeleton.js';
 
-/** The kinds that have a 3D body (the others stay flat until their shapes are built). */
+/** The kinds that have a 3D body: every kind of the herd (a new kind needs its shape here). */
 const BUILDERS = {
   horse: { build: buildHorse, joints: HORSE_JOINTS },
   cow: { build: buildCow, joints: COW_JOINTS },
@@ -140,8 +140,8 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
     for (let i = 0; i < 3; i++) target[i] = values[i];
   };
   // Which way it faces on the ground: 0 to the right, PI to the left, a quarter turn towards the viewer (the scene gives the
-  // way it walks, `animal.heading`, and the animal turns to it in a little time). The scene does not mirror the box of a 3D
-  // animal (`rotates`): the mesh itself turns, so it can be seen from the front and the back.
+  // way it walks, `animal.heading`, and the animal turns to it in a little time). The scene does not mirror the box: the mesh
+  // itself turns, so it can be seen from the front and the back.
   let heading = null;
   let skinned = 0; // how many times the body was skinned (for tests: a hidden animal is not)
   let shadowLook = { shift: 0, stretch: 1, strength: 1 };
@@ -153,8 +153,6 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   };
   return {
     box,
-    /** The scene leaves the box as it is (it does not mirror it for 'left'): the mesh turns itself. */
-    rotates: true,
     /**
      * @param {{pose: string, scale: number, depth?: number, heading?: number, facing?: string}} animal
      * @param {number} x  where its hooves are, in the scene's units

@@ -11,11 +11,9 @@ import { seen, startState } from './state.js';
 import { smooth } from './game/hash.js';
 
 import { farRidgePicture, hillPicture, midRidgePicture, skyPicture } from './art/landscape.js';
-import { createAnimalView } from './animalView.js';
-import { createAnimal3D, has3D } from './animal3d/Animal3D.js';
+import { createAnimal3D } from './animal3d/Animal3D.js';
 import { createHay3D } from './animal3d/Hay3D.js';
 import { lightAt } from './animal3d/light.js';
-import { animalParts, coatKey, legKey, legPieces } from './art/animals.js';
 import { BARN_DOOR, BARN_LANTERN, barnPicture } from './art/barn.js';
 import { blend, skyColours, skyKey, timeOfDay, fallingAt } from './game/sky.js';
 import { createBirdsView } from './birdsView.js';
@@ -308,15 +306,12 @@ export default async function create(host) {
     extras.placeBarn(barnLeft(), y, BARN.scale);
   }
 
-  // The animals: one texture for each coat (five for seven animals), one box for each animal (placed, mirrored and scaled
-  // by depth) holding a body that tilts to graze, and the hay under them.
+  // The animals: one box for each animal (placed, mirrored and scaled by depth) holding its 3D body, and the hay under them.
   let weatherView = null; // made once the first pictures are drawn
   let birdsView = null; // the same
   let gardenView = null;
-  const herd = new Map(); // id -> the animal's view (animalView.js)
+  const herd = new Map(); // id -> the animal's 3D view (animal3d/Animal3D.js)
   const hay = { sprite: null, view: null, key: 'hay' };
-  const animalTextures = new Map();
-  const legTextures = new Map(); // legKey -> {far, near} of {thigh, shin}, each {texture, picture}
   // The barn, the light of its door and the hay are the first three children of the animals' layer: the animals come after them.
   const UNDER_ANIMALS = 3;
   const inBarn = new Set(); // the ids of the animals not skinned now: they are hidden
@@ -328,8 +323,8 @@ export default async function create(host) {
       const x = a.x * DESIGN.width;
       const y = fieldY(a.depth);
       box.position.set(x, y);
-      // A flat animal is mirrored to face left; a 3D one turns itself, to the way it walks (`a.heading`).
-      box.scale.set(a.scale * (view.rotates || a.facing === 'right' ? 1 : -1), a.scale);
+      // Not mirrored for 'left': the 3D body turns itself, to the way it walks (`a.heading`).
+      box.scale.set(a.scale, a.scale);
       layers.animals.setChildIndex(box, UNDER_ANIMALS + i); // far ones first
       box.alpha = a.alpha; // 0 in the barn: faded in its door
       const shown = a.alpha > 0.01;
@@ -456,8 +451,8 @@ export default async function create(host) {
     art.builds++;
   }
   /**
-   * The seven animals and the hay. They are 3D meshes (DEC-127, always since DEC-138); a kind without a 3D shape would be
-   * drawn flat from its coat textures, drawn once (an animal only moves, it never changes).
+   * The seven animals and the hay. They are 3D meshes (DEC-127, always since DEC-138; the flat drawing is gone, DEC-141):
+   * every kind of the herd has a 3D shape (`has3D`, animal3d/Animal3D.js).
    */
   function drawAnimals() {
     if (art.disposed) return;
@@ -468,67 +463,18 @@ export default async function create(host) {
     hay.sprite.visible = false;
     art.builds++;
     for (const [i, spec] of HERD.entries()) {
-      if (has3D(spec.kind)) {
-        herd.set(
-          spec.id,
-          createAnimal3D({ spec, parent: layers.animals, phase: i * 0.31, seed: SEED, index: i }),
-        );
-        continue;
-      }
-      const key = coatKey(spec);
-      if (!animalTextures.has(key)) {
-        // The body, the head with the neck, the ear and the tail of a coat: four textures (three for a sheep).
-        const parts = animalParts(spec.kind, spec.coat);
-        const made = { joints: parts.joints };
-        for (const part of ['body', 'head', 'ear', 'tail']) {
-          if (!parts[part]) continue;
-          made[part] = { picture: parts[part], texture: rasterize(parts[part], host.app.renderer) };
-          art.builds++;
-        }
-        animalTextures.set(key, made);
-      }
-      const coat = animalTextures.get(key);
-      // The pieces of the legs: an upper and a lower piece for each side, drawn once for each set (a horse's follow its coat).
-      const lk = legKey(spec);
-      const pieces = legPieces(spec.kind, spec.coat);
-      if (!legTextures.has(lk)) {
-        const made = {};
-        for (const side of ['far', 'near']) {
-          made[side] = {};
-          for (const part of ['thigh', 'shin']) {
-            made[side][part] = {
-              picture: pieces[side][part],
-              texture: rasterize(pieces[side][part], host.app.renderer),
-            };
-            art.builds++;
-          }
-        }
-        legTextures.set(lk, made);
-      }
       herd.set(
         spec.id,
-        createAnimalView({
-          spec,
-          parent: layers.animals,
-          body: coat.body,
-          head: coat.head,
-          ear: coat.ear,
-          tail: coat.tail ?? null,
-          joints: coat.joints,
-          legs: legTextures.get(lk),
-          phase: i * 0.31,
-          seed: SEED,
-          index: i,
-        }),
+        createAnimal3D({ spec, parent: layers.animals, phase: i * 0.31, seed: SEED, index: i }),
       );
     }
     applyLight();
   }
-  /** The sun and the weather on the 3D animals (the flat ones have it painted in). */
+  /** The sun and the weather on the 3D animals and the hay. */
   function applyLight() {
     if (!slow) return;
     const light = lightAt(timeOfDay(slow.ms, slow.sun, slow.nightness), slow.weather);
-    for (const view of herd.values()) view.setLight?.(light);
+    for (const view of herd.values()) view.setLight(light);
     hay.view?.setLight(light);
   }
   /** What the pictures should look like now: the key of the palette group and of each tree. */
