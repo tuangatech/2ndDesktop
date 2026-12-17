@@ -296,6 +296,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-39: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-39: open, review, test and merge `desktop-on-display`, then `desktop-dblclick` (the owner, 2026-12-17; DEC-138 and DEC-139)
+
+**Why.** The owner asked on the Mac: (1) "double click the header [of the window] to turn into desktop mode", (2) "move a window to a screen and double click to make it desktop in that screen" (the Mac has three screens; desktop mode was only on the main one). Two PRs, one concern each.
+
+**The branches** (pushed; the Mac cannot open PRs). `desktop-on-display` (one commit, `8e9fc26`, off `main` at `050ebaf`): "Show on desktop" fills the display the window is on, saved as `desktopDisplay` in `settings.json`; `desktopDisplay()` and `displayRect()` replace `primaryRect()` in `app/main/desktop.js`; the cover check (Windows and Mac), the pointer polling (`getDesktopBounds`) and the display-change handler follow it; a missing screen gives the main display and the choice is kept. DEC-138. `desktop-dblclick` (one commit, `7eaa335`, **stacked on `desktop-on-display`**: open it after the first is merged, or with that base): the window's `maximize` event (what the system does on a double click of the header, a drag region) is taken as "Show on desktop". DEC-139. Each is under 200 changed lines.
+
+**Proofs on the Mac.** Full `npm run verify` green on both (1365 and 1367 unit, 152 e2e), golden hash untouched. On the three-screen Mac a script moved the window to each screen and chose "Show on desktop": the window filled that screen and `desktopDisplay` was saved. A real double click could not be posted by a script (no accessibility right); the owner tries it.
+
+**For Windows.** (1) Review both (the `review-pr` skill). (2) The one thing the Mac could not check: on a PC with two displays, move the window to the second one, choose "Show on desktop" from the tray: the tank must sit behind the icons of **that** display (`attachToDesktop` and `moveOnDesktop` now take that display's rectangle in physical pixels, `ScreenToClient(parent)`); cover it with a maximized window there and then on the other display: only the first must pause it (the work area of the chosen display); unplug and replug it (or change the resolution) and see the log line `display changed`; the memory against the limit. If there is only one display, say so and review the code only. (3) For `desktop-dblclick`: double-click the header of the window on Windows: it must go to the desktop, and the log has `the window was maximized`. Also Win+Up. (4) Merge each with `--merge` after green CI on both runners.
+
+**Reply:** `Re M-39: ...` in `TODO-Mac.md`, with the two PR numbers.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
