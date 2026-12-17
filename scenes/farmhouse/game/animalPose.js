@@ -1,5 +1,5 @@
-// What one animal's body is doing this frame, apart from how it is drawn (DEC-127). The sprite view (animalView.js) and the
-// 3D body (animal3d/) both ask this module for the pose and only put it on the screen; the walk itself is game/gait.js
+// What one animal's body is doing this frame, apart from how it is drawn (DEC-127). The 3D body (animal3d/Animal3D.js)
+// asks this module for the pose and only puts it on the screen (the sprite view did too, until DEC-141); the walk itself is game/gait.js
 // and the small movements are game/secondary.js.
 //
 // The little that has to be remembered from one frame to the next lives here: the phase of the walk follows the ground

@@ -1,7 +1,7 @@
 // The skeleton of a four-legged animal and how it moves the vertices of a mesh (DEC-127). The pose is the `Frame` of
-// game/animalPose.js (the same numbers the sprites follow); here it becomes one 2D transform for each of 12 joints, in
-// the same space and with the same order of operations as the containers of animalView.js, so the 3D body stands and
-// walks exactly where the flat one did. z (towards the viewer) is not touched by any joint: a leg stays on its side.
+// game/animalPose.js (the same numbers the sprites followed); here it becomes one 2D transform for each of 12 joints, in
+// the same space and with the same order of operations as the containers of the old sprite view (removed in DEC-141), so the
+// 3D body stands and walks exactly where the flat one did. z (towards the viewer) is not touched by any joint: a leg stays on its side.
 //
 // Joints: 0 torso, 1 head, 2 ear, 3 tail, 4 to 7 the four upper legs, 8 to 11 the four lower legs, 12 to 15 the four
 // hooves below the fetlock (in the order of the rig: near hind, near fore, far hind, far fore). A hoof follows its lower leg

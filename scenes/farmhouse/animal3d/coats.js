@@ -1,4 +1,4 @@
-// The colours of the 3D animals, as the flat art had them (art/animals.js): the back, the belly, the hair (the mane, the tail
+// The colours of the 3D animals, as the flat art had them (gone since DEC-141): the back, the belly, the hair (the mane, the tail
 // or the patches), the hooves and the muzzle; `patches` is 0 for none, or the way the spots of a cow lie (1 or -1, so that the
 // two cows are not the same). Hex strings; the shader works on the same values.
 export const COATS = {
