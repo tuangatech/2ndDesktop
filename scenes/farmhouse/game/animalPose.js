@@ -6,7 +6,7 @@
 // covered, and how much it walks, how far the head is down and how far the body tips ease in and out. Nothing is
 // drawn here and nothing is read from Pixi, so it is unit-tested on its own.
 import { RIGS, advancePhase, poseAt } from './gait.js';
-import { secondaryAt } from './secondary.js';
+import { STYLE, secondaryAt } from './secondary.js';
 
 /** How far the body tips forward for each pose (the head goes down to graze and to eat hay). */
 export const TILT = { stand: 0, walk: 0, graze: 0.05, eat: 0.08 };
@@ -34,9 +34,14 @@ export const MOVING = 9;
  * @param {number} options.phase  where in the walk it begins (so that the animals are not in step)
  * @param {number} [options.seed]   the scene's seed, and `index` the animal's number: its own stream of small movements
  * @param {number} [options.index]
+ * @param {string} [options.model]  the rig and the style of small movements, if not the kind's own (the 3D horse has its
+ *   own, `horse3d`, DEC-135)
+ * @param {number} [options.size]  how much bigger than the flat animal the body is drawn: the ground covered is counted in
+ *   the body's own size, so the hooves of a bigger body do not slide
  */
-export function createAnimalPose({ kind, phase, seed = 0, index = 0 }) {
-  const rig = RIGS[kind];
+export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kind, size = 1 }) {
+  const rig = RIGS[model];
+  const style = Object.hasOwn(STYLE, model) ? model : kind;
   const state = { phase: phase % 1, swing: 0, tilt: 0, down: 0, last: null, drop: 0, extra: null };
   return {
     rig,
@@ -55,7 +60,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0 }) {
       // not slide; the walk is asked for by the pose and by any other movement (being pushed aside).
       let walking = animal.pose === 'walk';
       if (state.last) {
-        const ground = Math.hypot(x - state.last[0], y - state.last[1]) / animal.scale;
+        const ground = Math.hypot(x - state.last[0], y - state.last[1]) / (animal.scale * size);
         state.phase = advancePhase(state.phase, ground, rig);
         if (dt > 0 && ground / dt > MOVING) walking = true;
       }
@@ -63,7 +68,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0 }) {
       state.swing += ((walking ? 1 : 0) - state.swing) * Math.min(1, dt * 6);
       const pose = poseAt(rig, { phase: state.phase, swing: state.swing, tilt: state.tilt });
       state.drop = pose.drop;
-      const extra = secondaryAt(kind, {
+      const extra = secondaryAt(style, {
         seconds,
         seed,
         index,
