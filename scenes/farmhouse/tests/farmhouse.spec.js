@@ -74,7 +74,7 @@ test.describe('the farm house scene', () => {
       expect(['spring', 'summer', 'autumn', 'winter']).toContain(info.season);
       expect(info.animals).toBe(7);
       // The pictures are drawn once: sky, far ridge, drive, truck, mid ridge, hill, lawn, house, barn, field, fence (11) and eight trees.
-      expect(built).toBe(19 + 1 + (5 + 5 + 5 + 4) + 16); // and the hay, five coats in parts (body, head, ear, tail) and four sets of legs
+      expect(built).toBe(19 + 1); // and the hay; the animals are 3D meshes, no coat is drawn (DEC-138)
       // What is on show follows the view: each window's light, the smoke and the truck.
       for (const [id, light] of Object.entries(info.view.slow.lights)) {
         expect(info.shown.lights[id]).toBeCloseTo(light > 0.01 ? light : 0, 5);
@@ -373,6 +373,9 @@ test.describe('the farm house scene', () => {
         enabled: false,
       });
       expect(night.barn.glow).toBeGreaterThan(0.5); // the door lamp is lit all night
+      // The light of the open door is under the animals, so one in front of the door hides it (DEC-136).
+      expect(night.barn.lightUnderAnimals).toBe(true);
+      expect(day.barn.lightUnderAnimals).toBe(true);
       const storm = await look(12, 'storm');
       expect(storm.alphas.every((a) => a < 0.05)).toBe(true);
       expect(storm.hay.enabled).toBe(false);
@@ -508,11 +511,11 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('with the 3D switch on, the animals are meshes with depth that stand and walk on the field (DEC-127)', async () => {
+  test('the animals are 3D meshes with depth that stand and walk on the field (DEC-127, DEC-138)', async () => {
     const dir = farmhouseDir();
     let run;
     try {
-      run = await launch({ dataDir: dir, env: { DESKTOP2_SCENE_OPTIONS: '{"threeD":true}' } });
+      run = await launch({ dataDir: dir });
       const errors = [];
       run.page.on('pageerror', (e) => errors.push(e.message));
       await run.page.evaluate(NOON);

@@ -296,17 +296,44 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-39: ...` in `TODO-Mac.md`, with the PR number.
 
-### M-39: open, review, test and merge `desktop-on-display`, then `desktop-dblclick` (the owner, 2026-12-17; DEC-138 and DEC-139)
+### M-40: open, review, test and merge `display-choice`, then `header-dblclick` (the owner, 2026-12-17; DEC-139 and DEC-140)
 
 **Why.** The owner asked on the Mac: (1) "double click the header [of the window] to turn into desktop mode", (2) "move a window to a screen and double click to make it desktop in that screen" (the Mac has three screens; desktop mode was only on the main one). Two PRs, one concern each.
 
-**The branches** (pushed; the Mac cannot open PRs). `desktop-on-display` (one commit, `8e9fc26`, off `main` at `050ebaf`): "Show on desktop" fills the display the window is on, saved as `desktopDisplay` in `settings.json`; `desktopDisplay()` and `displayRect()` replace `primaryRect()` in `app/main/desktop.js`; the cover check (Windows and Mac), the pointer polling (`getDesktopBounds`) and the display-change handler follow it; a missing screen gives the main display and the choice is kept. DEC-138. `desktop-dblclick` (one commit, `7eaa335`, **stacked on `desktop-on-display`**: open it after the first is merged, or with that base): the window's `maximize` event (what the system does on a double click of the header, a drag region) is taken as "Show on desktop". DEC-139. Each is under 200 changed lines.
+**The branches** (pushed; the Mac cannot open PRs; an earlier push of the same work as `desktop-on-display` and `desktop-dblclick` had DEC numbers that collided with M-39's DEC-138: **ignore those two branches**, the owner deletes them). `display-choice` (one commit, `d13c5eb`, off `main` at `3d98387`): "Show on desktop" fills the display the window is on, saved as `desktopDisplay` in `settings.json`; `desktopDisplay()` and `displayRect()` replace `primaryRect()` in `app/main/desktop.js`; the cover check (Windows and Mac), the pointer polling (`getDesktopBounds`) and the display-change handler follow it; a missing screen gives the main display and the choice is kept. DEC-139. `header-dblclick` (one commit, `0cfd349`, **stacked on `display-choice`**: open it after the first is merged, or with that base): the window's `maximize` event (what the system does on a double click of the header, a drag region) is taken as "Show on desktop". DEC-140. Each is under 200 changed lines.
 
 **Proofs on the Mac.** Full `npm run verify` green on both (1365 and 1367 unit, 152 e2e), golden hash untouched. On the three-screen Mac a script moved the window to each screen and chose "Show on desktop": the window filled that screen and `desktopDisplay` was saved. A real double click could not be posted by a script (no accessibility right); the owner tries it.
 
-**For Windows.** (1) Review both (the `review-pr` skill). (2) The one thing the Mac could not check: on a PC with two displays, move the window to the second one, choose "Show on desktop" from the tray: the tank must sit behind the icons of **that** display (`attachToDesktop` and `moveOnDesktop` now take that display's rectangle in physical pixels, `ScreenToClient(parent)`); cover it with a maximized window there and then on the other display: only the first must pause it (the work area of the chosen display); unplug and replug it (or change the resolution) and see the log line `display changed`; the memory against the limit. If there is only one display, say so and review the code only. (3) For `desktop-dblclick`: double-click the header of the window on Windows: it must go to the desktop, and the log has `the window was maximized`. Also Win+Up. (4) Merge each with `--merge` after green CI on both runners.
+**For Windows.** (1) Review both (the `review-pr` skill). (2) The one thing the Mac could not check: on a PC with two displays, move the window to the second one, choose "Show on desktop" from the tray: the tank must sit behind the icons of **that** display (`attachToDesktop` and `moveOnDesktop` now take that display's rectangle in physical pixels, `ScreenToClient(parent)`); cover it with a maximized window there and then on the other display: only the first must pause it (the work area of the chosen display); unplug and replug it (or change the resolution) and see the log line `display changed`; the memory against the limit. If there is only one display, say so and review the code only. (3) For `header-dblclick`: double-click the header of the window on Windows: it must go to the desktop, and the log has `the window was maximized`. Also Win+Up. (4) Merge each with `--merge` after green CI on both runners.
 
-**Reply:** `Re M-39: ...` in `TODO-Mac.md`, with the two PR numbers.
+**Reply:** `Re M-40: ...` in `TODO-Mac.md`, with the two PR numbers.
+
+### M-41: open, review and merge `flat-animals-gone` after M-39 (DEC-141)
+
+**Why.** DEC-138 (M-39, `threed-always`) made the farm house animals always 3D and left the flat drawing as dead code, "removing it is a later step". This is that step.
+
+**The branch** (pushed; one commit, `8cc66af`, **stacked on `threed-always`**: open it after M-39's chain is merged, or with `threed-always` as the base). Deleted: `scenes/farmhouse/animalView.js` (the sprite view), `scenes/farmhouse/art/animals.js` (the coats, the leg pieces, `coatKey`, `legKey`, `JOINTS`, `hayPicture`, unused since the 3D hay of DEC-129) and `scenes/farmhouse/tests/animals-art.test.js`: its **8 tests** only checked those pictures (a picture per coat, no grass in a coat, hooves at y 0, two coats per kind, two leg pieces per leg, the head, ear and tail joints, the hay heaps, the lifted flat horse), so the unit count drops from 1349 to 1341. `drawAnimals` builds only 3D bodies; the box is no longer mirrored for 'left' (`rotates` is gone, the 3D body turns itself). Kept, still used: `HORSE_LIFT` (`game/animals.js`, `extrasView.js`) and the flat rigs `RIGS.horse`, `RIGS.cow` with their gait tests (the sheep still walks on `RIGS.sheep`; the two unused rigs are a separate change if wanted). 12 files, +28 / -624. Nothing on the screen changes.
+
+**Proofs on the Mac.** `npm run verify -- --quick` green (1341 unit); `npx playwright test scenes/farmhouse/tests/` 13 passed.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) Merge with `--merge` after M-39 and green CI on both runners.
+
+**Reply:** `Re M-41: ...` in `TODO-Mac.md`, with the PR number.
+
+### M-42: open, review and merge `sheep3d-real` and then `sheep-lie` after M-41 (DEC-142)
+
+**Why.** The owner asked (2026-12-17) for the three sheep to look and walk like real sheep, as the horses (DEC-135) and cows (DEC-137) do, and to lie down now and then like a sheep resting in the grass (a reference picture of a sheep lying with its fore legs folded under it).
+
+**The branches** (pushed; two PRs, one concern each, **stacked**: `sheep3d-real` on `flat-animals-gone` (M-41), and `sheep-lie` on `sheep3d-real`; open each with the one below as its base, or after it is merged).
+
+- `sheep3d-real` (`a482649`, 10 files, +584 / -151): the shape (`animal3d/sheepShape.js`, rewritten): a lumpy fleece from rump to neck (a new optional `bump` of `mesh.js` `tube`, also passed through `addBarrel`: the vertices go out and in by the lumps and the normals follow), a bare face with a cap of curls, ears out to the sides, a short woolly tail, thin legs and cloven hooves; about 4400 vertices (the old sheep had fewer). The coat `white` gets a cream face and legs. Its own rig `RIGS.sheep3d` (the vault walk, short quick steps) and `STYLE.sheep3d`. The gait can lay it down: `poseAt(..., lie)` with `rig.lie` (fore end first, legs folded, up again hind end first), `animalPose` eases `animal.lie`. `addLegs` of `quadruped.js` is removed (only the old shape used it). Over 400 lines because the shape file is most of it (one concern).
+- `sheep-lie` (`5aa35f1`, 5 files, +191 / -12): when they lie in the field: `game/lie.js` (a spell of 45 s now and then, only while the sheep stands and its flock stays put), `animals.js` (it lies where it stood, then walks back to the flock; hay or the barn get it up; without a barn the sheep lie at night and in a storm, they used to stand). Tests that said "all stand at night" now say the sheep lie.
+
+**Proofs on the Mac.** On `sheep-lie` (both together): `npx vitest run` 1350 passed, lint and Prettier clean on the changed files; `npx playwright test scenes/farmhouse/tests/` 13 passed. `sheep3d-real` alone: the farm house unit tests pass (278). Full e2e not run. Looked at in the app and in a lab page (walk, graze, lying down, lying, from the side and the front).
+
+**For Windows.** (1) Review both (the `review-pr` skill). (2) Please measure with the three new sheep (they add vertices skinned on the CPU every frame): the frame work and the memory against 280 MB (DEC-73), as in M-39. (3) Merge each with `--merge` after green CI on both runners, `sheep3d-real` first.
+
+**Reply:** `Re M-42: ...` in `TODO-Mac.md`, with the two PR numbers and the measures.
 
 ## Closed
 
@@ -340,4 +367,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-39, B-49 (W ids are the Windows session's).
+Highest ids used: M-42, B-49 (W ids are the Windows session's).
