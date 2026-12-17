@@ -70,7 +70,7 @@ describe('the 3D herd', () => {
   });
 });
 
-describe('the 3D cow (DEC-136)', () => {
+describe('the 3D cow (DEC-137)', () => {
   const rig = RIGS.cow3d;
   const cow = buildCow(rig);
   const pose = createAnimalPose({ kind: 'cow', model: 'cow3d', phase: 0.3, seed: 5, index: 2 });

@@ -83,7 +83,7 @@ void main() {
   // The colour: the coat is lighter on the back and darker under the belly, as the flat horse was.
   float top = smoothstep(-0.7, 0.8, n.y);
   vec3 albedo = mix(uCoatDark, uCoat, top);
-  // The patches of a cow (DEC-136): blobs of the hair's colour with ragged edges, on the body, the neck and the upper legs,
+  // The patches of a cow (DEC-137): blobs of the hair's colour with ragged edges, on the body, the neck and the upper legs,
   // seen the same from both sides (they depend on x and y only); uPatches mirrors them, so the two cows differ. The
   // cow whose patches lie one way has a dark head with a white blaze down the face; the other's head is white, its ears
   // coloured.

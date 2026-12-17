@@ -1,4 +1,4 @@
-// The shape of the 3D cow (DEC-127, redesigned in DEC-136): built from a cow's own proportions, not traced from the flat
+// The shape of the 3D cow (DEC-127, redesigned in DEC-137): built from a cow's own proportions, not traced from the flat
 // drawing. The barrel is long and deep with a straight back, the hip bones (the hooks) standing out at the sides, a high
 // tail head and a square rump; the belly is round and low; the chest is deep between the fore legs, and the short neck is
 // deepest below, where the dewlap hangs. The head is long and hangs from the poll: a broad flat forehead with short horns, the

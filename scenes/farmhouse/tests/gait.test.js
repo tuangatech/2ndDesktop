@@ -271,7 +271,7 @@ describe('the walk of the 3D horse (DEC-135)', () => {
   });
 });
 
-describe('the walk of the 3D cow (DEC-136)', () => {
+describe('the walk of the 3D cow (DEC-137)', () => {
   it('takes shorter steps than the 3D horse, keeps its hooves lower and three of them down longer', () => {
     const cow = RIGS.cow3d;
     const horse = RIGS.horse3d;

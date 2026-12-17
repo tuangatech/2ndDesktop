@@ -96,7 +96,7 @@ const SPEC = {
     fore: { hip: 62, thigh: 0.58, lift: 6.5, foot: 0, slack: 0.997, flex: 0.7, ahead: true },
     hind: { hip: 66, thigh: 0.57, lift: 7, foot: -3, slack: 0.99, flex: 1.2 },
   },
-  // The 3D cow (DEC-136): the same kind of walk as the 3D horse, on a cow's legs. They are shorter for the body and thicker,
+  // The 3D cow (DEC-137): the same kind of walk as the 3D horse, on a cow's legs. They are shorter for the body and thicker,
   // the fore legs straight under the withers and the hind legs angled at the hock under the hip bones; a cow walks with
   // shorter steps than a horse, keeps its hooves low (it shuffles more than it lifts), keeps three hooves down a little
   // longer, and its hoof folds less at the fetlock in the swing.

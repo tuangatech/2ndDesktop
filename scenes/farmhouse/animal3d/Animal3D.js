@@ -22,7 +22,7 @@ export const has3D = (kind) => Object.hasOwn(BUILDERS, kind);
 /** How much bigger than the flat animal each kind is drawn (a horse stands tall next to a cow, as in the field); about its hooves. */
 const SIZE = { horse: 1.3, cow: 1, sheep: 1 };
 
-/** The rig a kind's 3D body walks with, where it is not the flat animal's (the 3D horse and cow have their own, DEC-135, DEC-136). */
+/** The rig a kind's 3D body walks with, where it is not the flat animal's (the 3D horse and cow have their own, DEC-135, DEC-137). */
 const MODEL = { horse: 'horse3d', cow: 'cow3d' };
 
 /** The size of the shadow under each kind: half its width. */
