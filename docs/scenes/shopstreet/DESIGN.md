@@ -41,7 +41,7 @@ It shows the real day like the farm house: the season of today's date, the weath
 
 ## 4. Rules and state
 
-There is **no record and no saved state**: everything is the clock (`host.clock`, UTC epoch, never `Date`), the seed (`host.seed`), the world snapshot (`host.world`) and the options.
+There is **no record and no saved state**: everything is the clock (`host.clock`, UTC epoch, never `Date`), the seed (`host.rng`, or `makeRng` with a fixed seed), the world snapshot (`host.world`) and the options.
 
 ### 4.1 Rules of the scene
 
@@ -148,9 +148,9 @@ The weights are the chance, in an outing that stops at all, that this shop is th
 | --- | --- |
 | `host.world` (`platform/01` 10.2) | season, weather, daylight, snow cover and the day's expected high; previews; the same world as the farm house. **Built in v0.3, before this scene** |
 | Manifest | `id: shopstreet`, `fps: 15`, two `options` (3), `budget.memoryMB` from the measure (7). `capabilities: { data: ["weather@1"], place: "coarse", net: null }` **from the first `index.js`** (two manifest lines, no code; DEC-94), so that the street and the farm house show the same weather for a player who allowed live weather (a scene with no grant gets the simulated world) |
-| `host.clock` and `host.seed` | the only time source; the seeded outings, slots and camera offset |
+| `host.clock` and `host.rng` (or `makeRng` with the scene's own seed) | the only time source; the seeded outings, slots and camera offset |
 | `host.safeArea` | the icon strip and the taskbar or Dock (4.2) |
-| `host.settings.reducedMotion` and `onSettings` | R2 |
+| `host.settings.reducedMotion` and `onSettings` | R2. **Built in the host** (DEC-134): the system's setting, the lower frame cap and the change in `onSettings` |
 | `resume(gapMs)` | repaint what was freed; no catching up |
 | Shared art code | one colour module and one set of builders for both scenes (backlog B-2, B-3): a move in a PR of its own, no rename, before `index.js` |
 | Shared dev kit | the World panel and the options panel of the host (`platform/01` 12): the street adds no panel; it adds the pinned camera stop and the cast's day plan to the tests |
