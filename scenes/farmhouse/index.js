@@ -15,7 +15,7 @@ import { createAnimalView } from './animalView.js';
 import { createAnimal3D, has3D } from './animal3d/Animal3D.js';
 import { createHay3D } from './animal3d/Hay3D.js';
 import { lightAt } from './animal3d/light.js';
-import { animalParts, coatKey, hayPicture, legKey, legPieces } from './art/animals.js';
+import { animalParts, coatKey, legKey, legPieces } from './art/animals.js';
 import { BARN_DOOR, BARN_LANTERN, barnPicture } from './art/barn.js';
 import { blend, skyColours, skyKey, timeOfDay, fallingAt } from './game/sky.js';
 import { createBirdsView } from './birdsView.js';
@@ -421,24 +421,20 @@ export default async function create(host) {
     }
     art.builds++;
   }
-  /** The five coat textures and the seven animals (drawn once: an animal only moves, it never changes). */
+  /**
+   * The seven animals and the hay. They are 3D meshes (DEC-127, always since DEC-138); a kind without a 3D shape would be
+   * drawn flat from its coat textures, drawn once (an animal only moves, it never changes).
+   */
   function drawAnimals() {
     if (art.disposed) return;
-    if (host.options?.threeD) {
-      // The hay is a 3D heap too, sorted by depth with the animals round it (DEC-129).
-      hay.view = createHay3D({ parent: layers.animals, depth: HAY.spot[1] });
-      hay.sprite = hay.view.box;
-    } else {
-      const hayPic = hayPicture();
-      hay.sprite = spriteOf(hayPic, rasterize(hayPic, host.app.renderer));
-      layers.animals.addChild(hay.sprite);
-    }
+    // The hay is a 3D heap, sorted by depth with the animals round it (DEC-129).
+    hay.view = createHay3D({ parent: layers.animals, depth: HAY.spot[1] });
+    hay.sprite = hay.view.box;
     hay.sprite.position.set(HAY.spot[0] * DESIGN.width, fieldY(HAY.spot[1]));
     hay.sprite.visible = false;
     art.builds++;
     for (const [i, spec] of HERD.entries()) {
-      // Behind a switch until the owner has looked (DEC-127): `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'`.
-      if (host.options?.threeD && has3D(spec.kind)) {
+      if (has3D(spec.kind)) {
         herd.set(
           spec.id,
           createAnimal3D({ spec, parent: layers.animals, phase: i * 0.31, seed: SEED, index: i }),
