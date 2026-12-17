@@ -520,27 +520,35 @@ test.describe('the farm house scene', () => {
         const scene = window.__scene.fishtank;
         for (let k = 0; k < 30; k++) scene.update(1 / 15);
         const layer = scene.root.children[0].children.find((c) => c.label === 'layer-animals');
-        const meshes = layer.children.filter((c) =>
-          c.children?.some((m) => m.geometry && m.state?.depthTest),
-        );
-        const mesh = meshes[0].children.find((m) => m.geometry);
+        const isMesh = (m) => m.geometry && m.state?.depthTest;
+        // An animal's box holds a body (the shadow and the mesh); the hay's box holds its shadow and its mesh.
+        const meshOf = (box) =>
+          box.children.find(isMesh) ??
+          box.children.find((c) => c.children?.some(isMesh))?.children.find(isMesh);
+        const boxes = layer.children.filter((c) => c.children && meshOf(c));
+        const hayBoxes = boxes.filter((c) => c.children.some(isMesh));
+        const meshes = boxes.filter((c) => !c.children.some(isMesh));
+        const mesh = meshOf(meshes[0]);
         const position = mesh.geometry.getBuffer('aPosition').data;
         return {
           meshes: meshes.length,
           finite: position.every((v) => Number.isFinite(v)),
           vertices: position.length / 3,
-          yaws: meshes.map(
-            (m) => m.children.find((c) => c.geometry).shader.resources.animal.uniforms.uYaw,
-          ),
+          hay3d: hayBoxes.length,
+          yaws: meshes.map((m) => meshOf(m).shader.resources.animal.uniforms.uYaw),
           herd: scene.debug.herd().length,
           shown: scene.debug.shown().animals.length,
         };
       });
       expect(info.meshes).toBe(7); // all seven animals
+      expect(info.hay3d).toBe(1); // and the hay, as one 3D heap (DEC-129)
       expect(info.finite).toBe(true);
       expect(info.vertices).toBeGreaterThan(1000);
-      // Standing or walking, a horse has turned right round (0) or is part way through a turn (towards the viewer).
-      for (const yaw of info.yaws) expect(yaw).toBeGreaterThanOrEqual(-Math.PI / 2 - 1e-6);
+      // Each animal faces the way it walks on the ground: any angle, always a finite one in (-pi, pi].
+      for (const yaw of info.yaws) {
+        expect(Number.isFinite(yaw)).toBe(true);
+        expect(Math.abs(yaw)).toBeLessThanOrEqual(Math.PI + 1e-6);
+      }
       expect(info.herd).toBe(7);
       expect(info.shown).toBe(7);
       expect(errors).toEqual([]);

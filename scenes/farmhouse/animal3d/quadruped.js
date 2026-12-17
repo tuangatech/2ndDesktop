@@ -14,7 +14,6 @@ export const PART = {
   eye: 5,
   muzzle: 6,
   ear: 7,
-  legFar: 8,
 };
 
 /**
@@ -52,20 +51,11 @@ export function addBarrel(
  * @param {(c: {hind: boolean, knee: number, sole: number, column: (y: number, r: number, w?: number) => object}) => object[]} options.controls
  *   the rings of one leg from the top to the sole (the last a pole)
  * @param {number} options.hoofTop  how far above the sole the hoof begins (0 for none)
- * @param {{near: number, far: number, hoof: number}} [options.parts]
+ * @param {{leg?: number, hoof?: number}} [options.parts]  the part of the legs and of the hooves
  * @param {number} [options.shadeTop]  the shade of the leg just below the body (the belly's shadow); 1 for none
- * @param {number} [options.farShade]  the shade of the far legs (they are in the shadow of the body)
  */
-export function addLegs(
-  b,
-  rig,
-  { side, controls, hoofTop, parts = {}, shadeTop = 0.62, farShade = 1 },
-) {
-  const {
-    near: nearPart = PART.leg,
-    far: farPart = PART.legFar,
-    hoof: hoofPart = PART.hoof,
-  } = parts;
+export function addLegs(b, rig, { side, controls, hoofTop, parts = {}, shadeTop = 0.62 }) {
+  const { leg: legPart = PART.leg, hoof: hoofPart = PART.hoof } = parts;
   const knee = rig.hipRest - rig.thigh;
   const sole = knee - rig.shin;
   rig.legs.forEach((leg, i) => {
@@ -73,16 +63,14 @@ export function addLegs(
     const z = near ? side : -side;
     const column = (y, r, w = 0.9) => ({ p: [leg.x, y, z], a: r, b: r * w });
     const tube = resample(controls({ hind: leg.bend < 0, knee, sole, column }), 26);
-    const part = near ? nearPart : farPart;
-    const hoof = near ? hoofPart : farPart;
     b.tube(tube, {
       segments: 10,
       up: [1, 0, 0],
       skin: (t, p) => [JOINT.thigh + i, JOINT.shin + i, smoothstep(knee + 3.5, knee - 3.5, p[1])],
-      part: (t, p) => (hoofTop > 0 && p[1] < sole + hoofTop ? hoof : part),
+      part: (t, p) => (hoofTop > 0 && p[1] < sole + hoofTop ? hoofPart : legPart),
+      leg: [leg.x, z],
       shade: (t, p) =>
-        (near ? 1 : farShade) *
-        (shadeTop + (1 - shadeTop) * smoothstep(rig.hipRest + 4, rig.hipRest - 14, p[1])),
+        shadeTop + (1 - shadeTop) * smoothstep(rig.hipRest + 4, rig.hipRest - 14, p[1]),
     });
   });
 }

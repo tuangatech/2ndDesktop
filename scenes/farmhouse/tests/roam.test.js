@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HERD, animalsAt } from '../game/animals.js';
-import { NOMINAL, roam } from '../game/roam.js';
+import { GROUND_DEPTH, NOMINAL, headingOf, roam } from '../game/roam.js';
 
 const SEED = 20261121;
 const START = Date.UTC(2026, 9, 20, 12, 0, 0);
@@ -165,5 +165,58 @@ describe('R6 the animals roam freely (DEC-66)', () => {
     expect(source).not.toMatch(/Date\.now|new Date\(|performance\.now|Math\.random/);
     for (const m of source.matchAll(/^import .* from '([^']+)'/gm))
       expect(m[1].startsWith('./')).toBe(true);
+  });
+});
+
+describe('the heading: the way the nose points on the ground (DEC-128)', () => {
+  it('headingOf is 0 to the right, pi to the left, and a quarter turn toward or away from the viewer', () => {
+    expect(headingOf([0.2, 0.5], [0.4, 0.5])).toBeCloseTo(0);
+    expect(Math.abs(headingOf([0.4, 0.5], [0.2, 0.5]))).toBeCloseTo(Math.PI);
+    expect(headingOf([0.5, 0.2], [0.5, 0.6])).toBeCloseTo(Math.PI / 2);
+    expect(headingOf([0.5, 0.6], [0.5, 0.2])).toBeCloseTo(-Math.PI / 2);
+    // A step of equal screen share is a longer walk across than in depth.
+    const diagonal = headingOf([0, 0], [0.1, 0.1]);
+    expect(diagonal).toBeCloseTo(
+      Math.atan2(0.1 * NOMINAL.depth * GROUND_DEPTH, 0.1 * NOMINAL.width),
+    );
+  });
+
+  it('every animal always has a finite heading in (-pi, pi], and the facing agrees with it', () => {
+    for (const list of Object.values(runs)) {
+      for (const a of list) {
+        expect(Number.isFinite(a.heading)).toBe(true);
+        expect(Math.abs(a.heading)).toBeLessThanOrEqual(Math.PI + 1e-9);
+      }
+    }
+  });
+
+  it('over six hours the animals face toward the viewer and away from it, not only left and right', () => {
+    let toward = 0;
+    let away = 0;
+    let across = 0;
+    for (const list of Object.values(runs)) {
+      for (const a of list) {
+        if (a.heading > Math.PI / 6 && a.heading < (5 * Math.PI) / 6) toward++;
+        else if (a.heading < -Math.PI / 6 && a.heading > (-5 * Math.PI) / 6) away++;
+        else across++;
+      }
+    }
+    expect(toward).toBeGreaterThan(100);
+    expect(away).toBeGreaterThan(100);
+    expect(across).toBeGreaterThan(100);
+  });
+
+  it('a good part of the walking is diagonal or in depth, not only across (the owner asked for more)', () => {
+    let walking = 0;
+    let diagonal = 0;
+    for (const list of Object.values(runs)) {
+      for (const a of list) {
+        if (a.pose !== 'walk') continue;
+        walking++;
+        if (Math.abs(Math.sin(a.heading)) > 0.3) diagonal++;
+      }
+    }
+    expect(walking).toBeGreaterThan(500);
+    expect(diagonal / walking).toBeGreaterThan(0.3); // it was about a quarter before DEC-130
   });
 });

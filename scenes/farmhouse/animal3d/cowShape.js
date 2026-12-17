@@ -90,17 +90,20 @@ export function buildCow(rig) {
   });
 
   for (const side of [-1, 1]) {
-    // The ears stick out to the sides and a little down.
+    // The ears are flat leaves: out to the sides from behind the poll, wide in x and thin, drooping a little, so that from
+    // the side each is a leaf shape and not a bump.
     const ear = resample(
       [
-        { p: [57, 76, side * 8], a: 3.4, b: 1.9 },
-        { p: [56, 77.5, side * 14], a: 3.6, b: 1.8 },
-        { p: [54.5, 76, side * 21], a: 0, b: 0 },
+        { p: [57, 75, side * 6], a: 3, b: 1.8 },
+        { p: [56, 76, side * 12], a: 6, b: 1.4 },
+        { p: [54, 74, side * 19], a: 6.6, b: 1.2 },
+        { p: [52, 70.5, side * 25], a: 4, b: 0.9 },
+        { p: [50.5, 67, side * 28.5], a: 0, b: 0 },
       ],
-      6,
+      12,
     );
     b.tube(ear, {
-      segments: 6,
+      segments: 8,
       skin: () => [JOINT.ear, JOINT.ear, 0],
       part: () => PART.ear,
       up: [1, 0, 0],
@@ -113,18 +116,22 @@ export function buildCow(rig) {
     });
   }
 
-  // The tail with a tuft.
+  // The tail with a tuft: a thin stalk that swells smoothly into a teardrop of hair (no step between the two).
   const tail = resample(
     [
-      { p: [-50, 70, 0], a: 2.6, b: 2.4 },
+      { p: [-50, 70, 0], a: 2.8, b: 2.6 },
       { p: [-56, 62, 0], a: 2.4, b: 2.2 },
-      { p: [-59, 46, 0], a: 2, b: 1.9 },
-      { p: [-58, 30, 0], a: 2, b: 1.9 },
-      { p: [-57, 24, 0], a: 4.2, b: 3.4 },
-      { p: [-57, 15, 0], a: 3.6, b: 2.8 },
-      { p: [-57, 12, 0], a: 0, b: 0 },
+      { p: [-59, 48, 0], a: 2.1, b: 2 },
+      { p: [-59, 34, 0], a: 2, b: 1.9 },
+      { p: [-58.5, 24, 0], a: 2, b: 1.9 },
+      { p: [-58, 19, 0], a: 2.8, b: 2.4 },
+      { p: [-57.5, 14.5, 0], a: 3.5, b: 3 },
+      { p: [-57, 10, 0], a: 3.3, b: 2.8 },
+      { p: [-57, 6.5, 0], a: 2.2, b: 1.9 },
+      { p: [-57, 4, 0], a: 1, b: 0.9 },
+      { p: [-57, 3, 0], a: 0, b: 0 },
     ],
-    16,
+    36,
   );
   b.tube(tail, { segments: 8, skin: () => [JOINT.tail, JOINT.tail, 0], part: () => PART.hair });
 

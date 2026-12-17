@@ -13,6 +13,7 @@ import { smooth } from './game/hash.js';
 import { farRidgePicture, hillPicture, midRidgePicture, skyPicture } from './art/landscape.js';
 import { createAnimalView } from './animalView.js';
 import { createAnimal3D, has3D } from './animal3d/Animal3D.js';
+import { createHay3D } from './animal3d/Hay3D.js';
 import { lightAt } from './animal3d/light.js';
 import { animalParts, coatKey, hayPicture, legKey, legPieces } from './art/animals.js';
 import { BARN_DOOR, BARN_LANTERN, barnPicture } from './art/barn.js';
@@ -290,7 +291,7 @@ export default async function create(host) {
   let birdsView = null; // the same
   let gardenView = null;
   const herd = new Map(); // id -> the animal's view (animalView.js)
-  const hay = { sprite: null, key: 'hay' };
+  const hay = { sprite: null, view: null, key: 'hay' };
   const animalTextures = new Map();
   const legTextures = new Map(); // legKey -> {far, near} of {thigh, shin}, each {texture, picture}
   // The barn and the hay are the first two children of the animals' layer: the animals come after them.
@@ -303,7 +304,8 @@ export default async function create(host) {
       const x = a.x * DESIGN.width;
       const y = fieldY(a.depth);
       box.position.set(x, y);
-      box.scale.set(a.scale * (a.facing === 'right' ? 1 : -1), a.scale);
+      // A flat animal is mirrored to face left; a 3D one turns itself, to the way it walks (`a.heading`).
+      box.scale.set(a.scale * (view.rotates || a.facing === 'right' ? 1 : -1), a.scale);
       layers.animals.setChildIndex(box, UNDER_ANIMALS + i); // far ones first
       box.alpha = a.alpha; // 0 in the barn: faded in its door
       box.visible = a.alpha > 0.01;
@@ -422,11 +424,17 @@ export default async function create(host) {
   /** The five coat textures and the seven animals (drawn once: an animal only moves, it never changes). */
   function drawAnimals() {
     if (art.disposed) return;
-    const hayPic = hayPicture();
-    hay.sprite = spriteOf(hayPic, rasterize(hayPic, host.app.renderer));
+    if (host.options?.threeD) {
+      // The hay is a 3D heap too, sorted by depth with the animals round it (DEC-129).
+      hay.view = createHay3D({ parent: layers.animals, depth: HAY.spot[1] });
+      hay.sprite = hay.view.box;
+    } else {
+      const hayPic = hayPicture();
+      hay.sprite = spriteOf(hayPic, rasterize(hayPic, host.app.renderer));
+      layers.animals.addChild(hay.sprite);
+    }
     hay.sprite.position.set(HAY.spot[0] * DESIGN.width, fieldY(HAY.spot[1]));
     hay.sprite.visible = false;
-    layers.animals.addChild(hay.sprite);
     art.builds++;
     for (const [i, spec] of HERD.entries()) {
       // Behind a switch until the owner has looked (DEC-127): `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'`.
@@ -491,6 +499,7 @@ export default async function create(host) {
     if (!slow) return;
     const light = lightAt(timeOfDay(slow.ms, slow.sun, slow.nightness), slow.weather);
     for (const view of herd.values()) view.setLight?.(light);
+    hay.view?.setLight(light);
   }
   /** What the pictures should look like now: the key of the palette group and of each tree. */
   const wanted = () => {

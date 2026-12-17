@@ -203,7 +203,7 @@ describe('the skeleton follows the gait', () => {
       skin(horse, jointMatrices(rig, JOINTS, frame), position, normal);
       let low = Infinity;
       for (let i = 0; i < horse.count; i++) {
-        if (horse.part[i] === PART.hoof || horse.part[i] === PART.legFar) {
+        if (horse.part[i] === PART.hoof) {
           low = Math.min(low, position[i * 3 + 1]);
         }
       }

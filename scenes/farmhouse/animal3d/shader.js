@@ -9,6 +9,7 @@ in vec3 aNormal;
 in float aPart;
 in float aShade;
 in vec3 aRest;
+in vec3 aLeg;
 
 uniform mat3 uProjectionMatrix;
 uniform mat3 uWorldTransformMatrix;
@@ -16,22 +17,23 @@ uniform mat3 uTransformMatrix;
 uniform vec4 uWorldColorAlpha;
 uniform vec4 uColor;
 uniform float uSlot;
-uniform float uFlip;
 uniform float uYaw;
 
 out vec3 vNormal;
 out vec3 vObject;
 out vec4 vColor;
 out float vShade;
+out float vNear;
 flat out int vPart;
 
 const float TILT = 0.17; // how far from the side it is seen: a little from above
 
-// The animal turned about its vertical axis (a turn through the depth) and then mirrored when it faces left.
+// The animal turned about its vertical axis to face the way it walks: 0 is to the right, a quarter turn is towards the
+// viewer, a half turn is to the left (the nose, +x, goes to (cos, sin) in the ground's x and z).
 vec3 heading(vec3 v) {
   float c = cos(uYaw);
   float s = sin(uYaw);
-  return vec3((v.x * c + v.z * s) * uFlip, v.y, -v.x * s + v.z * c);
+  return vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
 }
 
 void main() {
@@ -49,6 +51,8 @@ void main() {
   vNormal = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   vObject = aRest; // where it is at rest, so that the patches stay on the animal
   vShade = aShade;
+  // Which leg is nearer to the viewer, whichever way the animal faces: the near ones are lit, the far ones in shade.
+  vNear = aLeg.z > 0.5 ? smoothstep(-12.0, 12.0, heading(vec3(aLeg.x, 0.0, aLeg.y)).z) : 1.0;
   vColor = uColor * uWorldColorAlpha;
   vPart = int(aPart + 0.5);
 }
@@ -59,6 +63,7 @@ in vec3 vNormal;
 in vec3 vObject;
 in vec4 vColor;
 in float vShade;
+in float vNear;
 flat in int vPart;
 
 uniform vec3 uCoat;
@@ -89,12 +94,12 @@ void main() {
     albedo = mix(albedo, uHair * mix(0.8, 1.0, top), smoothstep(0.0, 0.12, blobs));
   }
   if (vPart == 2) albedo = mix(uCoatDark * 0.92, uCoat * 0.85, top * 0.5);
-  else if (vPart == 8) albedo = mix(uCoatDark * 0.7, uCoat * 0.62, top * 0.5);
   else if (vPart == 3) albedo = uHair;
   else if (vPart == 4) albedo = uHoof;
   else if (vPart == 7) albedo = mix(uCoatDark, uCoat, 0.4);
   else if (vPart == 6) albedo = uMuzzle;
   else if (vPart == 5) albedo = vec3(0.1, 0.08, 0.07);
+  albedo *= mix(0.74, 1.0, vNear); // the far legs
 
   // A soft sun in three tones (the half-lambert, stepped a little, so it reads like the flat art), and the sky's fill.
   float d = dot(n, normalize(uSunDir)) * 0.5 + 0.5;
