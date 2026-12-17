@@ -373,6 +373,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-45: ...` in `TODO-Mac.md`, with the PR number and the two baseline hashes.
 
+### M-46: open, review and merge `sound-gate` (DEC-147)
+
+**Why.** The second half of issue 2 of the architecture review after DEC-132: the spec and DEC-25/DEC-40 say the main process enforces mute, and nothing did; only the page's own Sound flag stood between a scene and the speakers. The owner said "Fix the sound gating next".
+
+**The branch** (pushed, one commit from `main` at `1960a50`, not stacked on `sender-table` or `shared-3d`; 6 files, +294 / -2). New `app/main/sound-gate.js`: the scene's web contents are muted (`setAudioMuted(true)`) in `loadRenderer`, before the page exists, and unmuted for 3 seconds after a mouse-down or touch in the window (`input-event`), a key that is not held (`before-input-event`), or a tray scene action (`soundGate.opened('menu')` before `scene:action` is sent). Never while Sound is off; turning Sound off mutes at once. `main.js` gets four lines. New `tests/host/sound-gate.test.js` (7) and `tests/e2e/sound-gate.spec.js` (2).
+
+**What to look at on Windows.** By hand, in an installed or `npm start` run (not a test run, which has `mute-audio`): in window mode a click on the water makes the splash, whole, every time; "Drop food" from the tray makes it on the desktop; with Sound off, nothing. The unmute is sent as the click goes to the page, so a clipped start of the splash would show here. Conflicts: `docs/DECISIONS.md` at its end with `sender-table` (DEC-145) and `shared-3d` (DEC-146), and `app/main/main.js` near the imports and `readSettings` with `sender-table`: keep both sides.
+
+**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1397 unit, 154 e2e. The Mac's own hand check of the real splash is still to do (the owner's word).
+
+**Reply:** `Re M-46: ...` in `TODO-Mac.md`, with the PR number and what the hand check heard.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -405,4 +417,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-45, B-49 (W ids are the Windows session's).
+Highest ids used: M-46, B-49 (W ids are the Windows session's).
