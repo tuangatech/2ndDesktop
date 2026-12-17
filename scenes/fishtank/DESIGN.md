@@ -93,7 +93,7 @@ The contents of the tank are in `game/tank.js` (pure data: the six fish and the 
 | Need | Why |
 | --- | --- |
 | Capabilities | **None.** No network, no data kinds, no place; it needs no consent dialog |
-| `host.rng` (to become `host.seed`) | the species and seeds of fish added by the development helpers (tests and measurements only); `Math.random` only for effects |
+| `host.rng` | the species and seeds of fish added by the development helpers (tests and measurements only); `Math.random` only for effects |
 | `host.art` | the atlas, loaded and uploaded by the host (`docs/platform/01` section 13, point 4a) |
 | `host.sound` | `define` and `play` for the three sounds |
 | `host.ui` | window mode only: the HTML over the canvas |
