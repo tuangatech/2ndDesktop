@@ -215,6 +215,33 @@ describe('desktop mode on the display of the window (DEC-139)', () => {
   });
 });
 
+describe('a double click on the header of the window (DEC-140)', () => {
+  it('shows on the desktop when the system maximizes the window', async () => {
+    const controller = makeController();
+    await controller.start('window');
+    controller.getWindow().emit('maximize');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(controller.getMode()).toBe('desktop');
+    expect(logs.some((line) => line.includes('maximized'))).toBe(true);
+    controller.dispose();
+  });
+
+  it('does nothing in desktop mode, and does not switch twice', async () => {
+    const controller = makeController();
+    await controller.start('window');
+    const win = controller.getWindow();
+    win.emit('maximize');
+    win.emit('maximize');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(controller.getMode()).toBe('desktop');
+    expect(logs.filter((line) => line.includes('switching to desktop'))).toHaveLength(1);
+    win.emit('maximize'); // an old window that was destroyed
+    await vi.advanceTimersByTimeAsync(10);
+    expect(controller.getMode()).toBe('desktop');
+    controller.dispose();
+  });
+});
+
 describe('desktop mode controller', () => {
   it('tells a page that started again that the tank is still paused', async () => {
     const controller = makeController();
