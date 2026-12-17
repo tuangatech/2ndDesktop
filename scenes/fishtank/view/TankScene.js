@@ -188,6 +188,7 @@ export class TankScene {
         species: this.art.species[record.species],
         bubbles: this.bubbles,
         layout: this.layout,
+        reef: this.reef,
       });
       this.fishes.set(record.id, fish);
       this.water.fish.addChild(fish.container);

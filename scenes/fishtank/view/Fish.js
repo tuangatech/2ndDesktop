@@ -1,7 +1,13 @@
 // One fish: what it wants and where it is. How it is drawn is its body (fish3d/Body3D.js).
 import { makeRng } from '../../../shared/rng.js';
 import { Body3D } from './fish3d/Body3D.js';
-import { createHeading, depthScale, sidewaysSpeed, stepHeading } from './fish3d/heading.js';
+import {
+  DEPTH_GL,
+  createHeading,
+  depthScale,
+  sidewaysSpeed,
+  stepHeading,
+} from './fish3d/heading.js';
 import { paletteFor } from './palette.js';
 import { NO_REACTION, chooseReaction, personalityOf, reactionVelocity } from './pointer.js';
 import {
@@ -26,9 +32,13 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export class Fish {
   /**
    * @param {{record: {id:string, seed:number}, species: object,
-   *          bubbles: import('./Bubbles.js').BubbleSystem, layout: object}} options
+   *          bubbles: import('./Bubbles.js').BubbleSystem, layout: object,
+   *          reef?: import('./reef3d/Reef3D.js').Reef3D|null}} options  `reef`: the 3D rock it swims round
    */
-  constructor({ record, species, bubbles, layout }) {
+  constructor({ record, species, bubbles, layout, reef = null }) {
+    this.reef = reef;
+    /** With a rock the fish use the whole height, down among the stone. */
+    this.depthRange = reef ? [0.08, 0.93] : species.depthRange;
     this.id = record.id;
     this.species = species;
     this.seed = record.seed;
@@ -47,7 +57,7 @@ export class Fish {
     const swim = layout.swim;
     this.pos = {
       x: swim.x + swim.width * this.rng.range(0.2, 0.8),
-      y: depthToY(chooseDepth(this.rng, species.depthRange), swim),
+      y: depthToY(chooseDepth(this.rng, this.depthRange), swim),
     };
     this.vel = { x: 0, y: 0 };
     this.faceSign = this.rng.next() < 0.5 ? -1 : 1;
@@ -56,6 +66,8 @@ export class Fish {
     this.faceScale = this.faceSign;
     this.pitch = 0;
     this.body = new Body3D(species);
+    // Round a rock, near and far show much more.
+    if (reef) this.body.hazeMost = 0.36;
     this.container = this.body.container;
     this.body.setTints(paletteFor(species, this.seed));
     this.body.wave(0, 1);
@@ -107,13 +119,17 @@ export class Fish {
 
   /** The length on screen: a fish farther back looks a little smaller. */
   get lengthPx() {
-    return this.adultLengthPx * depthScale(this.heading.z);
+    const z = this.heading.z;
+    return this.adultLengthPx * (this.reef ? 0.97 + 0.27 * z : depthScale(z));
   }
 
   /** Its place from the back of the tank (0) in the order of drawing. */
   setOrder(index) {
     this.container.zIndex = index;
-    this.body.setSlot(Math.max(-0.9, 0.8 - index * 0.12));
+    // With a rock the slot is the true depth, so stone and fish hide each other rightly.
+    this.body.setSlot(
+      this.reef ? -DEPTH_GL * this.heading.z - index * 0.0004 : Math.max(-0.9, 0.8 - index * 0.12),
+    );
   }
 
   /** A click on the fish (window mode): a short wiggle. It changes no game numbers. */
@@ -301,7 +317,7 @@ export class Fish {
         if (this.hopTimer <= 0 || toHop < 10 * u) {
           this.hopTimer = this.rng.range(...cfg.hopSeconds);
           this.hop.x = chooseHopX(this.rng, swim, this.pos.x);
-          this.hop.y = chooseHopY(this.rng, swim, this.species.depthRange, this.pos.y);
+          this.hop.y = chooseHopY(this.rng, swim, this.depthRange, this.pos.y);
         }
         const dx = this.hop.x - this.pos.x;
         const dy = this.hop.y - this.pos.y;
@@ -333,6 +349,7 @@ export class Fish {
     if (!food && Math.abs(desired.x) > baseSpeed * cfg.turnAt) this.faceSign = Math.sign(desired.x);
     stepHeading(this.heading, dt, this.faceSign, Boolean(food), length(desired), u);
     const wantedX = sidewaysSpeed(this.heading, desired.x, this.faceSign);
+    if (this.reef) this.goRound(dt, Boolean(food));
 
     // It loses time in its turns, so while it chases its speed follows its wish more quickly.
     const follow = Math.min(1, dt * (food ? cfg.chaseAcceleration : cfg.acceleration));
@@ -366,6 +383,23 @@ export class Fish {
     this.phase += dt * (wave.idleSpeed + wave.speed * speedRatio + wiggle * wave.speed * 0.9);
     this.body.wave(this.phase, wiggle ? 2.3 : 0.6 + 0.4 * Math.min(1, speedRatio), this.time);
     this.applyTransform();
+  }
+
+  /** Moves in depth, in front of the rock or behind it, when stone is in its way. */
+  goRound(dt, chasing) {
+    const h = this.heading;
+    const target = this.reef.clearDepth({
+      x: this.pos.x,
+      y: this.pos.y,
+      vx: this.vel.x,
+      vy: this.vel.y,
+      z: h.z,
+      radius: this.lengthPx * 0.3,
+      front: chasing,
+    });
+    // The first step puts a fish that starts inside the rock clear of it at once.
+    const rate = this.time <= dt ? 100 : chasing ? 2 : 0.9;
+    if (target !== null) h.z += clamp(target - h.z, -rate * dt, rate * dt);
   }
 
   /** The positions of the other fish (one array, reused every frame). */

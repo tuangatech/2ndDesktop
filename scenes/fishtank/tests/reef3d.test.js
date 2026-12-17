@@ -147,3 +147,39 @@ describe('what grows on the 3D rock', () => {
     expect(stone).toBeGreaterThan(10000);
   }, 60_000);
 });
+
+describe('the balls a fish swims round', () => {
+  it('cover the stone: nearly every point of stone is inside a ball', () => {
+    for (const [name, rock, built] of [
+      ['main', ROCKS.main, main.grid],
+      ['side', ROCKS.side, side.grid],
+    ]) {
+      const { balls } = reefOf(1)[name];
+      const { low, high } = built;
+      let stone = 0;
+      let covered = 0;
+      for (let x = low[0]; x <= high[0]; x += 4)
+        for (let y = low[1]; y <= high[1]; y += 4)
+          for (let z = low[2]; z <= high[2]; z += 4) {
+            if (built.at(x, y, z) > -2) continue;
+            stone++;
+            if (balls.some((b) => Math.hypot(b.x - x, b.y - y, b.z - z) < b.r)) covered++;
+          }
+      expect(stone, name).toBeGreaterThan(200);
+      expect(covered / stone, name).toBeGreaterThan(0.97);
+      expect(rock.width).toBeGreaterThan(0);
+    }
+  });
+
+  it('stay close to the stone: a ball does not stand in open water', () => {
+    for (const [name, built] of [
+      ['main', main.grid],
+      ['side', side.grid],
+    ]) {
+      const { balls } = reefOf(1)[name];
+      // The coral on the stone makes some balls reach out; a ball centre is never far from the stone itself.
+      const far = balls.filter((b) => built.at(b.x, b.y, b.z) > 12);
+      expect(far.length / balls.length, name).toBeLessThan(0.08);
+    }
+  });
+});

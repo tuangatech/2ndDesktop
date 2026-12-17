@@ -92,3 +92,121 @@ test('without the option there is no 3D rock, and the flat decor is drawn', asyn
     await close();
   }
 });
+
+const SIZES = [
+  [1280, 720],
+  [1200, 800],
+  [1680, 720],
+];
+
+test('with the rock the fish swim round it: they are almost never in the stone', async () => {
+  test.setTimeout(180_000);
+  const { page, close } = await launch({ env: on });
+  try {
+    const result = await page.evaluate(
+      ([sizes]) => {
+        const { scene, tank, fishtank } = window.__scene;
+        const species = Object.keys(scene.art.species);
+        let frames = 0;
+        let inside = 0;
+        let behind = 0;
+        let before = 0;
+        for (const [width, height] of sizes) {
+          scene.resize(width, height);
+          for (let set = 0; set < 4; set++) {
+            tank.dev.setFish(
+              Array.from({ length: 6 }, (_, i) => ({
+                species: species[(set + i) % species.length],
+                seed: 9100 + set * 17 + i,
+              })),
+            );
+            for (let frame = 0; frame < 30 * 50; frame++) {
+              fishtank.update(1 / 30);
+              for (const fish of scene.fishes.values()) {
+                frames++;
+                const z = fish.heading.z;
+                // A little smaller than the balls: touching the edge of the stone is not being in it.
+                if (
+                  scene.reef.balls.some(
+                    (b) =>
+                      Math.hypot(fish.pos.x - b.x, fish.pos.y - b.y) < b.r * 0.85 &&
+                      Math.abs(z - b.z) < b.rz * 0.85,
+                  )
+                )
+                  inside++;
+                if (z < -0.2) behind++;
+                if (z > 0.2) before++;
+              }
+            }
+          }
+        }
+        return { frames, inside, behind, before };
+      },
+      [SIZES],
+    );
+    // The plan's gate is 2% of their time (measured 0.8%; with no going round 15%).
+    expect(result.inside / result.frames).toBeLessThan(0.02);
+    // And they are not all hidden behind the rock, nor all in front of it.
+    expect(result.behind / result.frames).toBeLessThan(0.6);
+    expect(result.before / result.frames).toBeGreaterThan(0.15);
+  } finally {
+    await close();
+  }
+});
+
+test('with the rock the fish still catch the flakes before the sand', async () => {
+  test.setTimeout(180_000);
+  const { page, close } = await launch({ env: on });
+  try {
+    const result = await page.evaluate(
+      ([sizes]) => {
+        const { scene, tank, fishtank } = window.__scene;
+        const species = Object.keys(scene.art.species);
+        const step = (times) => {
+          for (let k = 0; k < times; k++) fishtank.update(1 / 30);
+        };
+        let dropped = 0;
+        let landed = 0;
+        let left = 0;
+        for (const [width, height] of sizes) {
+          scene.resize(width, height);
+          const layout = scene.layout;
+          let s = 777 + width;
+          const at = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+          for (let no = 0; no < 6; no++) {
+            tank.dev.setFish(
+              Array.from({ length: 4 }, (_, i) => ({
+                species: species[(no + i) % species.length],
+                seed: 8300 + no * 10 + i,
+              })),
+            );
+            for (let round = 0; round < 6; round++) {
+              for (let i = 0; i < 1 + (round % 4); i++) {
+                const x = layout.width * (0.04 + 0.92 * at());
+                const high = layout.dropBand.y + 2;
+                const y = round % 3 === 2 ? high + at() * layout.height * 0.35 : high;
+                if (scene.dropAt(x, y).ok) dropped++;
+                step(8);
+              }
+              const resting = new Set();
+              for (let t = 0; scene.food.pellets.length > 0 && t < 20; t += 1 / 30) {
+                step(1);
+                for (const p of scene.food.pellets) if (p.state === 'resting') resting.add(p);
+              }
+              landed += resting.size;
+              left += scene.food.pellets.length;
+              step(90);
+            }
+          }
+        }
+        return { dropped, landed, left };
+      },
+      [SIZES],
+    );
+    expect(result.dropped).toBeGreaterThan(200);
+    expect(result.left).toBe(0);
+    expect(result.landed / result.dropped).toBeLessThan(0.05);
+  } finally {
+    await close();
+  }
+});
