@@ -144,14 +144,14 @@ Concerns, for the owner to weigh:
 | Capabilities | `data: ["weather@1"]`, `place: "coarse"`; **no `net`** (the host's weather connector does the request, so the scene declares no host) |
 | `host.time` | the real clock, the season curve, sun position, `nightness` (first user; shared with the desk) |
 | `host.place` | the typed city (default "Atlanta, GA"): latitude, the climate for simulated weather, the length of the day |
-| `host.data` (`weather@1`) | live weather, with `updatedAt` and `source` |
+| `host.world` (with `weather@1`) | live weather inside the world snapshot, simulated without the grant (`platform/01` 10.2; the weather never came as `host.data`, DEC-132) |
 | `host.safeArea` | the house and the animals stay out of the icon column and the Dock |
 | `pointer(x, y)` | clouds and fog drift from the pointer |
 | `resume(gapMs)` | settle after a gap |
 | `fps` in the manifest | ask for 15 and measure (12 to 20); clouds, grass and a few walking animals read fine at a low rate [owner: it does not need many frames] |
 | Options | none of its own (DEC-108); the host's Time and weather holds the weather mode, the season and the place (a typed city); Scatter hay is a tray item |
 
-First-user cost: this scene is why `host.time`, `host.place` and `host.data` exist, and it is the first scene to need the network module and the consent dialog (document 2).
+First-user cost: this scene is why `host.time`, `host.place` and `host.world` exist, and it is the first scene to need the network module and the consent dialog (document 2).
 
 ## 7. Budget and performance
 
