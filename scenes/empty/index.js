@@ -22,6 +22,7 @@ export default async function create(host) {
   root.addChild(fill);
   let visible = true;
   const heard = []; // [id, value] of every onOption, for the tests
+  const settingsHeard = []; // every onSettings, for the tests
 
   return {
     id: EMPTY_ID,
@@ -44,6 +45,9 @@ export default async function create(host) {
     onOption(id, value) {
       heard.push([id, value]);
     },
+    onSettings(settings) {
+      settingsHeard.push({ ...settings });
+    },
     serialize: () => ({ ...state }),
     dispose() {
       root.destroy({ children: true });
@@ -53,6 +57,8 @@ export default async function create(host) {
       isVisible: () => visible,
       options: () => ({ ...host.settings?.options }),
       heard: () => heard.map((entry) => [...entry]),
+      settingsHeard: () => settingsHeard.map((entry) => ({ ...entry })),
+      reducedAtStart: host.settings?.reducedMotion === true,
     },
   };
 }

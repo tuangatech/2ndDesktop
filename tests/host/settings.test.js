@@ -337,3 +337,23 @@ describe('the saved place', () => {
     expect(saved().place.name).toBe('Atlanta, Georgia');
   });
 });
+
+describe('the display of desktop mode (DEC-139)', () => {
+  it('keeps a display id and drops anything else', () => {
+    expect(normalizeSettings({ desktopDisplay: 2 }).desktopDisplay).toBe(2);
+    expect(normalizeSettings({ desktopDisplay: '2' })).toEqual(DEFAULTS);
+    expect(normalizeSettings({ desktopDisplay: 1.5 })).toEqual(DEFAULTS);
+    expect(normalizeSettings({ desktopDisplay: null })).toEqual(DEFAULTS);
+  });
+
+  it('saves the id and refuses what is not one', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fishtank-settings-'));
+    const file = path.join(dir, 'settings.json');
+    const store = createSettingsStore({ file });
+    expect(store.setDesktopDisplay('2')).toBe(false);
+    expect(store.setDesktopDisplay(2)).toBe(true);
+    expect(store.get().desktopDisplay).toBe(2);
+    expect(createSettingsStore({ file }).get().desktopDisplay).toBe(2);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});

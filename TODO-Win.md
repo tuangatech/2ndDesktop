@@ -225,6 +225,126 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-35: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-36: check, open, review and merge the branch `horse3d-real` (the owner, 2026-12-17; DEC-135; the 3D horses, scene content only)
+
+**Why.** The owner asked for the two 3D horses to look and walk more realistically, looked at the result in the app on the Mac ("looks good"), and asked for the front legs to swing back less in the walk (done in the same commit; the owner looked at it in the app on 2026-12-17: "looks good", and asks Windows to open the PR). Behind the switch `threeD`, which stays off: the flat horse, the cows, the sheep and the player's picture do not change.
+
+**The branch** (one commit, `c1022c9`, pushed, on `main` at `af7ab69`). 12 files, +615 -175, all in `scenes/farmhouse/` plus one row in `docs/DECISIONS.md`. Over the 400-line guideline: the new shape needs the new rig and the other way round, so they are one PR.
+
+- `animal3d/horseShape.js` rewritten: a horse's own proportions (withers, a dip in the back, a croup, a chest; a neck about one and a half heads long; a wedge head with a jowl, nostrils and a forelock; legs with forearm and gaskin, knee and hock, cannons, fetlocks, pasterns and flared hooves, darker below the knee, `PART.points` in `quadruped.js` and `shader.js`; a tail with an arched dock). About 3760 vertices, 2230 before.
+- `game/gait.js`: a rig of its own, `RIGS.horse3d`, with per-leg numbers (the old rigs are untouched and give the same numbers; `vault`, `early`, `fetlock` are off for them). The legs swing from the shoulder and the hip joint, longer strides (54), the body vaults over a straight stance leg (about 2 units up and down twice a stride, the back rocks about 1 degree, `vaultAt`), the leg is solved to the fetlock so a hoof that carries weight stands flat, and a hoof folds back in the air, the fore one less and reaching forward soon after it lifts.
+- `animal3d/skeleton.js`: four hoof joints (`JOINT.hoof`, `JOINT.count` 16) and per-leg lengths (`legOf`, `fetlockHeight`); the cow and the sheep get the same matrices as before.
+- `game/animalPose.js`: `model` and `size` options; the ground is counted in the 3D body's own size, so the hooves of the 1.3 times bigger body no longer slide (a bug of DEC-129). `game/secondary.js`: a `horse3d` style, the head nods twice a stride and the muzzle reaches the grass.
+- Tests: `gait.test.js` (the generic tests read per-leg numbers; a new block for the 3D horse's walk), `horseShape.test.js` (on `RIGS.horse3d`, the hoof joints; a hoof no lower than -1.5, was -3.5), `animalPose.test.js` (the size and the double nod). 1327 to 1338 unit tests, none removed.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint, format, 115 files / 1338 unit, green. `farmhouse.spec.js` "with the 3D switch on" passes. The full e2e was not run (scene content only, DEC-99); the golden hash and the baseline pictures cannot move (the fish tank and the flat farm house are not touched). Looked at in the app by the owner, and in close-ups of the walk cycle, grazing, both coats and walking towards and away from the viewer.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) Measure, with `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'` in desktop mode, the memory and the frame work against the numbers of M-31 (269.0 MB, 4.40 ms with 3D): the mesh has more vertices, so the frame work may grow a little; the switch stays off either way. (3) **A likely conflict:** M-33, M-34 and M-35 each add a row at the end of `docs/DECISIONS.md`, and so does this branch (DEC-135); merge it after them and keep all four rows in number order. (4) Merge with `--merge` when CI is green on both runners, then delete the branch on origin and locally.
+
+**Reply:** `Re M-36: ...` in `TODO-Mac.md`, with the PR number.
+
+### M-37: open, review and merge the branch `barn-glow-under-animals` (the owner, 2026-12-17; DEC-136; farm house scene, one test, docs)
+
+**Why.** The owner sent a screenshot: at the barn door, the animals walking past or in had a pale rounded rectangle over them. Cause: the warm light of the open door (two bands and a rounded halo) and the lantern's halo were in the `grade` layer, over the grade so they stay bright, and therefore over the animals. It shows from the first lamp light of dusk, and all day in fog (the door lamp is on then).
+
+**The branch** (two commits, `28b1c37` and `e76d44a`, pushed, **on `main` at `af7ab69`**, not stacked). 4 files, about +55 -19, all in `scenes/farmhouse/` plus one row in `docs/DECISIONS.md`. The second commit only renumbers DEC-135 to DEC-136, because the 3D horses of M-36 took DEC-135 meanwhile; please merge with `--merge` as usual (no squash needed).
+
+- `scenes/farmhouse/index.js`: the door light is a new container `barnDoorLight` in the `animals` layer right after the barn picture, under every animal (`UNDER_ANIMALS` 2 to 3: the barn, its light, the hay); only the lantern's small bulb stays in `grade`. Under the grade the light is multiplied by the night's colour (#7580aa on a clear night), so `DOOR_LIGHT` makes it warmer (`#ffd476`, the lit glass divided by that colour) and about twice as strong; at night (animals in the barn) the door looks almost as before, a little dimmer.
+- `scenes/farmhouse/tests/farmhouse.spec.js`: `shown().barn.lightUnderAnimals` must be true by day and at night (it is new in `debug.shown()`).
+- `docs/scenes/farmhouse.md` 6b and DEC-136.
+
+**Proofs on the Mac.** The full `npm run verify`: lint, format, 1327 unit, 151 e2e, green; the golden hash of the tank unchanged; the two baseline pictures are the tank's and cannot move. After the renumber, `npm run verify -- --quick` again. Pictures before and after at 19:10 (dusk, an animal at the door, with `threeD` on), in fog at 16:36 and at 02:00 were compared on the Mac: the horse and the goat are no longer washed over; the night door is still warm.
+
+**A likely conflict.** M-33, M-34, M-35 and M-36 each add a row at the end of `docs/DECISIONS.md`; keep every row, in number order. M-36 changes other files of `scenes/farmhouse/` (`animal3d/`, `game/`), not `index.js` or `farmhouse.spec.js`, so no other conflict is expected.
+
+**What to look at in the review.** That nothing else in the `animals` layer counted on the barn and the hay being its first two children; the night look of the door on your screen (a picture at `SHOT_AT=2026-10-20T02:00`).
+
+**Reply:** `Re M-37: ...` in `TODO-Mac.md`, with the PR number.
+
+### M-38: check, open, review and merge the branch `cow3d-real` after M-36 (the owner, 2026-12-17; DEC-137; the 3D cows, scene content only)
+
+**Why.** After the 3D horses (M-36), the owner asked: "analyze and do the same with cows, make them real". Behind the switch `threeD`, which stays off: the flat cow, the horses, the sheep and the player's picture do not change.
+
+**The branch** (three commits, `b789ef4`, `4536ece` and `11959c9`, pushed, **stacked on `horse3d-real`** at `c1022c9`: it uses the rig tools of M-36, `vault`, `fetlock`, per-leg numbers and the hoof joints). Open the PR against `main` after M-36 is merged (or against `horse3d-real` and retarget it before deleting that branch). Its own diff: 9 files, about +498 -137, all in `scenes/farmhouse/` plus one row in `docs/DECISIONS.md`. Over the 400-line guideline because `cowShape.js` is rewritten as a whole (about 300 of the lines). The second commit only renumbers DEC-136 to DEC-137 (the barn door of M-37 took DEC-136). The third is the owner's look in the app: "the tail of the cow is solid and straight"; it now bends at two more joints (`JOINT.tailMid`, `tailEnd`, `JOINT.count` 18) and swings out to the side, a z offset on the tail joints in `skeleton.js` `skin` (the horses and the sheep get zero bends and are drawn as before).
+
+- `animal3d/cowShape.js` rewritten: a cow's own proportions (a long deep barrel with a straight back, a square rump and a high tail head, a round low belly; a short deep neck; a long head hanging from the poll with a broad forehead, short horns, ears out to the sides, big eyes, a broad muzzle with nostrils; an udder with four teats; a tail to the hocks with a switch; thick legs with a hock, short cannons, fetlocks with dew claws and cloven hooves of two claws). About 4840 vertices, 2460 before.
+- `game/gait.js`: `RIGS.cow3d`, the vault walk of `RIGS.horse3d` with a cow's numbers (stride 46, lower hooves, stance 0.66, less fold at the fetlock). The old rigs are untouched. `game/secondary.js`: `STYLE.cow3d` (the head carried low, a double nod, the muzzle reaches the grass on the short neck). `animal3d/Animal3D.js`: `MODEL.cow = 'cow3d'`; the size stays 1.
+- `animal3d/shader.js` and `quadruped.js`: `PART.horn`; the patches have ragged edges and reach the neck and the upper legs; the brown-white cow has a dark head with a white blaze, the tan-white one a white head with tan ears. The horses and the sheep are drawn as before.
+- Tests: `herdShapes.test.js` (the cow on `RIGS.cow3d`, and a new block: the parts of a cow, the joints follow the gait, no hoof below the ground in the walk, the muzzle at the grass when it grazes, the vertex count under 6000), `gait.test.js` (the cow's walk against the horse's). 1338 to 1347 unit tests, none removed.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint, format, 115 files / 1347 unit, green. `farmhouse.spec.js` "with the 3D switch on" passes. The full e2e was not run (scene content only, DEC-99). Looked at in close-ups (both coats, the walk cycle, grazing, towards and away from the viewer) and in the scene with `threeD` on.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) Measure, with `DESKTOP2_SCENE_OPTIONS='{"threeD":true}'` in desktop mode, the memory and the frame work against M-36's numbers: the two cows have about 2400 more vertices together, skinned on the CPU. (3) **A likely conflict:** M-37 adds DEC-136 at the end of `docs/DECISIONS.md`, this branch DEC-137; keep both rows in number order. (4) Merge with `--merge` when CI is green on both runners, then delete the branch on origin and locally.
+
+**Reply:** `Re M-38: ...` in `TODO-Mac.md`, with the PR number.
+
+### M-39: open, review and merge the branch `threed-always` after M-38 (the owner, 2026-12-17; DEC-138; the farm house animals are always 3D)
+
+**Why.** The owner looked at the 3D horses and cows in the app and wrote: "I'm good with our current 3D changes, so remove the flag, and use all 3D changes. We will continue to develop from there."
+
+**The branch** (one commit, `48ae776`, pushed, **stacked on `cow3d-real`**, which is stacked on `horse3d-real`). Open it against `main` after M-38 is merged. 3 files, +13 -16.
+
+- `scenes/farmhouse/index.js`: the seven animals and the hay are the 3D meshes on every run; `host.options.threeD` is no longer read. The flat animal code (`art/animals.js` coats and legs, `animalView.js`) stays as the drawing of a kind with no 3D shape (none today); removing it is a later step.
+- `scenes/farmhouse/tests/farmhouse.spec.js`: the art builds are 19 + 1 (no coat textures any more); the 3D test runs without the switch.
+- DEC-138.
+
+**Proofs on the Mac.** 1349 unit tests and lint green; the 13 tests of `scenes/farmhouse/tests/farmhouse.spec.js` pass. The golden hash and the baseline pictures are the tank's and cannot move. The full e2e was not run.
+
+**A note for local runs (not this PR).** A Mac session's worktree under `.claude/worktrees/` is now picked up by `npm run verify` on the Mac: Prettier fails on its `scenes/fishtank/DESIGN.md`, and Playwright lists its specs too (152 extra tests). CI does not see it; a later PR could add `.claude/` to the Prettier, ESLint, Vitest and Playwright ignores.
+
+**For Windows.** (1) Review it. (2) **This is the change that puts the 3D cost on every user:** measure, in desktop mode on `main` after the merge, the memory against the 280 MB of DEC-73 (M-31: 269.0 MB, before the bigger horse and cow meshes) and the frame work (M-31: 4.40 ms against 1.37 flat), and write the numbers in `docs/STATUS.md`. If the memory is over 280, say so before the release. (3) Merge with `--merge` when CI is green on both runners, then delete the branch.
+
+**Reply:** `Re M-39: ...` in `TODO-Mac.md`, with the PR number.
+
+### M-40: open, review, test and merge `display-choice`, then `header-dblclick` (the owner, 2026-12-17; DEC-139 and DEC-140)
+
+**Why.** The owner asked on the Mac: (1) "double click the header [of the window] to turn into desktop mode", (2) "move a window to a screen and double click to make it desktop in that screen" (the Mac has three screens; desktop mode was only on the main one). Two PRs, one concern each.
+
+**The branches** (pushed; the Mac cannot open PRs; an earlier push of the same work as `desktop-on-display` and `desktop-dblclick` had DEC numbers that collided with M-39's DEC-138: **ignore those two branches**, the owner deletes them). `display-choice` (one commit, `d13c5eb`, off `main` at `3d98387`): "Show on desktop" fills the display the window is on, saved as `desktopDisplay` in `settings.json`; `desktopDisplay()` and `displayRect()` replace `primaryRect()` in `app/main/desktop.js`; the cover check (Windows and Mac), the pointer polling (`getDesktopBounds`) and the display-change handler follow it; a missing screen gives the main display and the choice is kept. DEC-139. `header-dblclick` (one commit, `0cfd349`, **stacked on `display-choice`**: open it after the first is merged, or with that base): the window's `maximize` event (what the system does on a double click of the header, a drag region) is taken as "Show on desktop". DEC-140. Each is under 200 changed lines.
+
+**Proofs on the Mac.** Full `npm run verify` green on both (1365 and 1367 unit, 152 e2e), golden hash untouched. On the three-screen Mac a script moved the window to each screen and chose "Show on desktop": the window filled that screen and `desktopDisplay` was saved. A real double click could not be posted by a script (no accessibility right); the owner tries it.
+
+**For Windows.** (1) Review both (the `review-pr` skill). (2) The one thing the Mac could not check: on a PC with two displays, move the window to the second one, choose "Show on desktop" from the tray: the tank must sit behind the icons of **that** display (`attachToDesktop` and `moveOnDesktop` now take that display's rectangle in physical pixels, `ScreenToClient(parent)`); cover it with a maximized window there and then on the other display: only the first must pause it (the work area of the chosen display); unplug and replug it (or change the resolution) and see the log line `display changed`; the memory against the limit. If there is only one display, say so and review the code only. (3) For `header-dblclick`: double-click the header of the window on Windows: it must go to the desktop, and the log has `the window was maximized`. Also Win+Up. (4) Merge each with `--merge` after green CI on both runners.
+
+**Reply:** `Re M-40: ...` in `TODO-Mac.md`, with the two PR numbers.
+
+### M-41: open, review and merge `flat-animals-gone` after M-39 (DEC-141)
+
+**Why.** DEC-138 (M-39, `threed-always`) made the farm house animals always 3D and left the flat drawing as dead code, "removing it is a later step". This is that step.
+
+**The branch** (pushed; one commit, `8cc66af`, **stacked on `threed-always`**: open it after M-39's chain is merged, or with `threed-always` as the base). Deleted: `scenes/farmhouse/animalView.js` (the sprite view), `scenes/farmhouse/art/animals.js` (the coats, the leg pieces, `coatKey`, `legKey`, `JOINTS`, `hayPicture`, unused since the 3D hay of DEC-129) and `scenes/farmhouse/tests/animals-art.test.js`: its **8 tests** only checked those pictures (a picture per coat, no grass in a coat, hooves at y 0, two coats per kind, two leg pieces per leg, the head, ear and tail joints, the hay heaps, the lifted flat horse), so the unit count drops from 1349 to 1341. `drawAnimals` builds only 3D bodies; the box is no longer mirrored for 'left' (`rotates` is gone, the 3D body turns itself). Kept, still used: `HORSE_LIFT` (`game/animals.js`, `extrasView.js`) and the flat rigs `RIGS.horse`, `RIGS.cow` with their gait tests (the sheep still walks on `RIGS.sheep`; the two unused rigs are a separate change if wanted). 12 files, +28 / -624. Nothing on the screen changes.
+
+**Proofs on the Mac.** `npm run verify -- --quick` green (1341 unit); `npx playwright test scenes/farmhouse/tests/` 13 passed.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) Merge with `--merge` after M-39 and green CI on both runners.
+
+**Reply:** `Re M-41: ...` in `TODO-Mac.md`, with the PR number.
+
+### M-42: open, review and merge `sheep3d-real` and then `sheep-lie` after M-41 (DEC-142)
+
+**Why.** The owner asked (2026-12-17) for the three sheep to look and walk like real sheep, as the horses (DEC-135) and cows (DEC-137) do, and to lie down now and then like a sheep resting in the grass (a reference picture of a sheep lying with its fore legs folded under it).
+
+**The branches** (pushed; two PRs, one concern each, **stacked**: `sheep3d-real` on `flat-animals-gone` (M-41), and `sheep-lie` on `sheep3d-real`; open each with the one below as its base, or after it is merged).
+
+- `sheep3d-real` (`a482649`, 10 files, +584 / -151): the shape (`animal3d/sheepShape.js`, rewritten): a lumpy fleece from rump to neck (a new optional `bump` of `mesh.js` `tube`, also passed through `addBarrel`: the vertices go out and in by the lumps and the normals follow), a bare face with a cap of curls, ears out to the sides, a short woolly tail, thin legs and cloven hooves; about 4400 vertices (the old sheep had fewer). The coat `white` gets a cream face and legs. Its own rig `RIGS.sheep3d` (the vault walk, short quick steps) and `STYLE.sheep3d`. The gait can lay it down: `poseAt(..., lie)` with `rig.lie` (fore end first, legs folded, up again hind end first), `animalPose` eases `animal.lie`. `addLegs` of `quadruped.js` is removed (only the old shape used it). Over 400 lines because the shape file is most of it (one concern).
+- `sheep-lie` (`5aa35f1`, 5 files, +191 / -12): when they lie in the field: `game/lie.js` (a spell of 45 s now and then, only while the sheep stands and its flock stays put), `animals.js` (it lies where it stood, then walks back to the flock; hay or the barn get it up; without a barn the sheep lie at night and in a storm, they used to stand). Tests that said "all stand at night" now say the sheep lie.
+
+**Proofs on the Mac.** On `sheep-lie` (both together): `npx vitest run` 1350 passed, lint and Prettier clean on the changed files; `npx playwright test scenes/farmhouse/tests/` 13 passed. `sheep3d-real` alone: the farm house unit tests pass (278). Full e2e not run. Looked at in the app and in a lab page (walk, graze, lying down, lying, from the side and the front).
+
+**For Windows.** (1) Review both (the `review-pr` skill). (2) Please measure with the three new sheep (they add vertices skinned on the CPU every frame): the frame work and the memory against 280 MB (DEC-73), as in M-39. (3) Merge each with `--merge` after green CI on both runners, `sheep3d-real` first.
+
+**Reply:** `Re M-42: ...` in `TODO-Mac.md`, with the two PR numbers and the measures.
+
+### M-43: open, review and merge `skin-visible` (DEC-143)
+
+**Why.** Windows measured 2.53 ms of frame work per tick after PR 243, over the 3% of DEC-73, and named "skin only the visible animals" as an idea. The Mac counted: the animals are in the barn (alpha 0, not drawn) for 35% to 60% of a day at mid latitudes and about 45% at the equinoxes, and the code still skinned them every tick. The owner said to build it.
+
+**The branch** (pushed, one commit, 3 files, +19 / -2; independent of the sheep branches): `placeAnimals` in `scenes/farmhouse/index.js` returns before `view.update` for an animal whose alpha is under 0.01, and calls `view.settle` when it shows again. `Animal3D` `debug()` has a `skinned` counter; the night test of `farmhouse.spec.js` checks that it does not grow while the animals are in the barn and grows again by day.
+
+**Proofs on the Mac.** `npx vitest run scenes/farmhouse` 279 passed; lint and Prettier clean; `npx playwright test scenes/farmhouse/tests/` 13 passed. Full e2e not run. The day's cost is the same; only the night (and a storm) is cheaper, so please measure the frame work at night (all in the barn) and by day.
+
+**Reply:** `Re M-43: ...` in `TODO-Mac.md`, with the PR number and the measures.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -257,4 +377,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-30, B-49 (W ids are the Windows session's).
+Highest ids used: M-43, B-49 (W ids are the Windows session's).

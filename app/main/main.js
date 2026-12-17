@@ -325,7 +325,7 @@ function syncPointerPolling() {
   pointerTimer = setInterval(() => {
     const win = controller?.getWindow();
     if (!win || win.isDestroyed()) return;
-    const bounds = screen.getPrimaryDisplay().bounds;
+    const bounds = controller.getDesktopBounds();
     const cursor = screen.getCursorScreenPoint();
     const inside =
       cursor.x >= bounds.x &&
@@ -1309,6 +1309,8 @@ app.whenReady().then(async () => {
     },
     getWindowBounds: () => settingsStore.get().window ?? null,
     saveWindowBounds: (bounds) => settingsStore.setWindow(bounds),
+    getDesktopDisplay: () => settingsStore.get().desktopDisplay ?? null,
+    saveDesktopDisplay: (id) => settingsStore.setDesktopDisplay(id),
   });
 
   // Lock, sleep and suspend pause the tank; it catches up when it resumes.
