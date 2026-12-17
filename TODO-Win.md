@@ -381,7 +381,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **What to look at on Windows.** By hand, in an installed or `npm start` run (not a test run, which has `mute-audio`): in window mode a click on the water makes the splash, whole, every time; "Drop food" from the tray makes it on the desktop; with Sound off, nothing. The unmute is sent as the click goes to the page, so a clipped start of the splash would show here. Conflicts: `docs/DECISIONS.md` at its end with `sender-table` (DEC-145) and `shared-3d` (DEC-146), and `app/main/main.js` near the imports and `readSettings` with `sender-table`: keep both sides.
 
-**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1397 unit, 154 e2e. The Mac's own hand check of the real splash is still to do (the owner's word).
+**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1397 unit, 154 e2e. Hand check by the owner on the Mac (2026-12-17, `npm start` of the branch in window mode): the splash plays whole on a click on the water and on the tray's "Feed fish", and nothing is heard with Sound off or while the tank is covered. Windows still to hear it on its side.
 
 **Reply:** `Re M-46: ...` in `TODO-Mac.md`, with the PR number and what the hand check heard.
 
