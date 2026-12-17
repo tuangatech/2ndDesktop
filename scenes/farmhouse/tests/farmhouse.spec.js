@@ -508,7 +508,7 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('with the 3D switch on, the horses are meshes with depth that stand and walk on the field (DEC-127)', async () => {
+  test('with the 3D switch on, the animals are meshes with depth that stand and walk on the field (DEC-127)', async () => {
     const dir = farmhouseDir();
     let run;
     try {
@@ -536,7 +536,7 @@ test.describe('the farm house scene', () => {
           shown: scene.debug.shown().animals.length,
         };
       });
-      expect(info.meshes).toBe(2); // the two horses; cows and sheep stay flat until their shapes are built
+      expect(info.meshes).toBe(7); // all seven animals
       expect(info.finite).toBe(true);
       expect(info.vertices).toBeGreaterThan(1000);
       // Standing or walking, a horse has turned right round (0) or is part way through a turn (towards the viewer).

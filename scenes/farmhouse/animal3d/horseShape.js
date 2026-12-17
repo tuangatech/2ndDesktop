@@ -2,20 +2,10 @@
 // (mesh.js). The numbers follow the flat horse of art/animals.js (the body 108 long and 43 to 85 high, the head joint at
 // (32, 74), the legs of the rig) so that the 3D horse stands where the drawn one did. Pure.
 import { curve, createBuilder, ellipsoidRings, resample, smoothstep } from './mesh.js';
+import { PART, addBarrel, addLegs } from './quadruped.js';
 import { JOINT } from './skeleton.js';
 
-/** The parts: what the shader colours (the coat, the mane, the hooves, ...). */
-export const PART = {
-  body: 0,
-  head: 1,
-  leg: 2,
-  hair: 3,
-  hoof: 4,
-  eye: 5,
-  muzzle: 6,
-  ear: 7,
-  legFar: 8,
-};
+export { PART };
 
 /** Where the head, the ear and the tail turn, in the space of the gait (y down); the same as the drawn horse. */
 export const JOINTS = { head: [32, -74], ear: [60, -115], tail: [-48, -70] };
@@ -79,26 +69,14 @@ const headWeight = (t) => smoothstep(0.04, 0.4, t);
 export function buildHorse(rig) {
   const b = createBuilder();
 
-  // The barrel.
-  const barrel = [];
-  const rings = 30;
-  for (let k = 0; k < rings; k++) {
-    // Rings are closer together at the ends, where the surface turns quickly.
-    const s = 0.5 - 0.5 * Math.cos((k / (rings - 1)) * Math.PI);
-    const x = -51 + s * 102.5;
-    const top = TOP(x);
-    const bottom = BOTTOM(x);
-    const end = k === 0 || k === rings - 1;
-    barrel.push({
-      p: [x, (top + bottom) / 2, 0],
-      a: end ? 0 : (top - bottom) / 2,
-      b: end ? 0 : WIDTH(x),
-    });
-  }
-  b.tube(barrel, {
+  addBarrel(b, {
+    top: TOP,
+    bottom: BOTTOM,
+    width: WIDTH,
+    from: -51,
+    to: 51.5,
+    rings: 30,
     segments: SEGMENTS,
-    skin: () => [JOINT.torso, JOINT.torso, 0],
-    part: () => PART.body,
   });
 
   // The neck and the head, one tube from the withers up to the poll and down to the nose.
@@ -186,42 +164,28 @@ export function buildHorse(rig) {
   );
   b.tube(tail, { segments: 8, skin: () => [JOINT.tail, JOINT.tail, 0], part: () => PART.hair });
 
-  // The legs: an upper leg and a lower leg in one tube, from inside the body down to the hoof; the weight passes from the
-  // upper joint to the lower one around the knee.
-  const knee = rig.hipRest - rig.thigh;
-  const sole = knee - rig.shin;
-  rig.legs.forEach((leg, i) => {
-    const near = leg.layer === 'near';
-    const hind = leg.bend < 0;
-    const z = near ? SIDE : -SIDE;
-    const topR = hind ? 7.6 : 6.4;
-    const part = near ? PART.leg : PART.legFar;
-    const hoof = near ? PART.hoof : PART.legFar;
-    const column = (y, r, w = 0.9) => ({ p: [leg.x, y, z], a: r, b: r * w });
-    const controls = [
-      column(rig.hipRest + 6, topR),
-      column(rig.hipRest - 5, topR - 0.4),
-      column(knee + 4, 4.9),
-      column(knee, 5.1),
-      column(knee - 4, 4.2),
-      column(knee - rig.shin * 0.45, 3.9),
-      column(sole + 9, 4),
-      column(sole + 6.4, 4.4),
-      column(sole + 5.6, 4.1),
-      column(sole + 4.8, 4.9),
-      column(sole + 0.4, 5.3),
-      column(sole, 4.2),
-      column(sole - 0.05, 0),
-    ];
-    // Two rings for a hard edge between the pastern and the hoof would be better; the smooth join does for the size.
-    const tube = resample(controls, 26);
-    b.tube(tube, {
-      segments: 10,
-      up: [1, 0, 0],
-      skin: (t, p) => [JOINT.thigh + i, JOINT.shin + i, smoothstep(knee + 3.5, knee - 3.5, p[1])],
-      part: (t, p) => (p[1] < sole + 5.4 ? hoof : part),
-      shade: (t, p) => 0.62 + 0.38 * smoothstep(rig.hipRest + 4, rig.hipRest - 14, p[1]),
-    });
+  // The legs.
+  addLegs(b, rig, {
+    side: SIDE,
+    hoofTop: 5.4,
+    controls: ({ hind, knee, sole, column }) => {
+      const topR = hind ? 7.6 : 6.4;
+      return [
+        column(rig.hipRest + 6, topR),
+        column(rig.hipRest - 5, topR - 0.4),
+        column(knee + 4, 4.9),
+        column(knee, 5.1),
+        column(knee - 4, 4.2),
+        column(knee - rig.shin * 0.45, 3.9),
+        column(sole + 9, 4),
+        column(sole + 6.4, 4.4),
+        column(sole + 5.6, 4.1),
+        column(sole + 4.8, 4.9),
+        column(sole + 0.4, 5.3),
+        column(sole, 4.2),
+        column(sole - 0.05, 0),
+      ];
+    },
   });
 
   return b.build();

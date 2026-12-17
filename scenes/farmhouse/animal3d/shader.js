@@ -8,6 +8,7 @@ in vec3 aPosition;
 in vec3 aNormal;
 in float aPart;
 in float aShade;
+in vec3 aRest;
 
 uniform mat3 uProjectionMatrix;
 uniform mat3 uWorldTransformMatrix;
@@ -46,7 +47,7 @@ void main() {
   // The normal on the screen: turned and tilted the same way.
   vec3 n = heading(aNormal);
   vNormal = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
-  vObject = aPosition;
+  vObject = aRest; // where it is at rest, so that the patches stay on the animal
   vShade = aShade;
   vColor = uColor * uWorldColorAlpha;
   vPart = int(aPart + 0.5);
@@ -64,6 +65,8 @@ uniform vec3 uCoat;
 uniform vec3 uCoatDark;
 uniform vec3 uHair;
 uniform vec3 uHoof;
+uniform vec3 uMuzzle;
+uniform float uPatches;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform vec3 uFill;
@@ -75,12 +78,22 @@ void main() {
   // The colour: the coat is lighter on the back and darker under the belly, as the flat horse was.
   float top = smoothstep(-0.7, 0.8, n.y);
   vec3 albedo = mix(uCoatDark, uCoat, top);
+  // The patches of a cow: soft blobs of the hair's colour, seen the same from both sides (they depend on x and y only).
+  if (uPatches != 0.0 && (vPart == 0 || vPart == 1 || vPart == 7)) {
+    vec2 q = vec2(vObject.x * uPatches, vObject.y);
+    float blobs = max(max(1.0 - length((q - vec2(-18.0, 70.0)) / vec2(20.0, 14.0)),
+                          1.0 - length((q - vec2(22.0, 52.0)) / vec2(14.0, 11.0))),
+                      1.0 - length((q - vec2(-38.0, 52.0)) / vec2(10.0, 12.0)));
+    if (vPart == 7) blobs = 1.0;
+    else if (vPart == 1) blobs = -1.0;
+    albedo = mix(albedo, uHair * mix(0.8, 1.0, top), smoothstep(0.0, 0.12, blobs));
+  }
   if (vPart == 2) albedo = mix(uCoatDark * 0.92, uCoat * 0.85, top * 0.5);
   else if (vPart == 8) albedo = mix(uCoatDark * 0.7, uCoat * 0.62, top * 0.5);
   else if (vPart == 3) albedo = uHair;
   else if (vPart == 4) albedo = uHoof;
   else if (vPart == 7) albedo = mix(uCoatDark, uCoat, 0.4);
-  else if (vPart == 6) albedo = uCoatDark * 0.62;
+  else if (vPart == 6) albedo = uMuzzle;
   else if (vPart == 5) albedo = vec3(0.1, 0.08, 0.07);
 
   // A soft sun in three tones (the half-lambert, stepped a little, so it reads like the flat art), and the sky's fill.

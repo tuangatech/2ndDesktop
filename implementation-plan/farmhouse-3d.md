@@ -28,3 +28,12 @@ The horses, then the cows and sheep, are 3D meshes that walk with the gait the s
 - The flat vector look and 3D can clash: the soft light, the limited tones and the colours of the coats are the same as the sprites'.
 - No edge smoothing (the renderer has `antialias: false`, as in DEC-121).
 - Memory is tight on Windows (259.6 of 280 MB in desktop mode); the 3D body needs no coat textures, which is expected to pay for the buffers. Measured in step 5.
+
+## Where it stands (2026-12-15, end of the Mac session's run)
+
+Five local branches, each on the one before (nothing pushed; the Windows session opens the PRs): `farm3d-1-pose`, `farm3d-2-horse-shape`, `farm3d-3-horse-body`, `farm3d-4-look`, `farm3d-5-herd`.
+
+- Step 4: the animal turns about its feet through the depth in 0.6 s when the scene flips the box (the scene's mirror is undone on the mesh and done in the shader, half way through the turn); the shadow shifts away from the sun, is longer when the sun is low and fainter under cloud; the horse has a mane along the neck, bigger ears and thicker shins.
+- Step 5: `quadruped.js` (the barrel and the legs, shared; the horse's output is byte for byte the same as before the move), `cowShape.js`, `sheepShape.js` (a cluster of wool puffs, a dark head). The cow's patches are painted by the shader on the rest position (two cows, patches mirrored), so no texture is made for any 3D animal.
+- Memory (Mac, `measure:switch`, 15 s settled, farm house): flat 332 MB, 3D 345 MB (Tab +11, GPU +1). The first reading of a run is sometimes 80 MB high in the GPU line, with and without 3D. Work per frame 1.2 ms flat, 3 ms with 3D (CPU skinning of seven animals). Windows was not measured; at 259.6 of 280 MB the +13 MB is close: measure there before the switch goes on.
+- The switch is still off by default. Not done: the barn, house, trees and truck (still painted), a real turn in the e2e (only the yaw range is checked), pictures of the other weathers at night, the cow's horns and the sheep's face.
