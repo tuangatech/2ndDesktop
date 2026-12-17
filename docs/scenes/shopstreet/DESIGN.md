@@ -150,7 +150,7 @@ The weights are the chance, in an outing that stops at all, that this shop is th
 | Manifest | `id: shopstreet`, `fps: 15`, two `options` (3), `budget.memoryMB` from the measure (7). `capabilities: { data: ["weather@1"], place: "coarse", net: null }` **from the first `index.js`** (two manifest lines, no code; DEC-94), so that the street and the farm house show the same weather for a player who allowed live weather (a scene with no grant gets the simulated world) |
 | `host.clock` and `host.rng` (or `makeRng` with the scene's own seed) | the only time source; the seeded outings, slots and camera offset |
 | `host.safeArea` | the icon strip and the taskbar or Dock (4.2) |
-| `host.settings.reducedMotion` and `onSettings` | R2. **Not built yet** (`platform/01` 8.3, Planned): this scene is the first to need them |
+| `host.settings.reducedMotion` and `onSettings` | R2. **Built in the host** (DEC-134): the system's setting, the lower frame cap and the change in `onSettings` |
 | `resume(gapMs)` | repaint what was freed; no catching up |
 | Shared art code | one colour module and one set of builders for both scenes (backlog B-2, B-3): a move in a PR of its own, no rename, before `index.js` |
 | Shared dev kit | the World panel and the options panel of the host (`platform/01` 12): the street adds no panel; it adds the pinned camera stop and the cast's day plan to the tests |
