@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { launch } from '../../../tests/e2e/helpers.js';
 
 // The 3D rock (DEC-123): its shaders are compiled by the graphics driver of the machine, in the built app with its
-// Content-Security-Policy, so only a run of the app can tell that they draw. It is off unless the scene option is set.
+// Content-Security-Policy, so only a run of the app can tell that they draw. It is on unless the scene option says false.
 
 const on = { DESKTOP2_SCENE_OPTIONS: '{"rock3d":true}', DESKTOP2_WINDOW_SIZE: '1280x720' };
 
@@ -80,8 +80,8 @@ test('with the option on, the rocks and the far rocks are drawn, without an erro
   }
 });
 
-test('without the option there is no 3D rock, and the flat decor is drawn', async () => {
-  const { page, close } = await launch();
+test('with the option off there is no 3D rock, and the flat decor is drawn', async () => {
+  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"rock3d":false}' } });
   try {
     const state = await page.evaluate(() => {
       const { scene } = window.__scene;

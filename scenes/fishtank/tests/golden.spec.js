@@ -67,7 +67,10 @@ const GOLDEN = {
   // 2026-12-13 (DEC-124, no eggs): the state hash changed from de7c6d07418bdf12 and the graph hash from 7837250297b94b4e, on
   // purpose. Checked with GOLDEN_DUMP on both builds: without the keys eggsClaimed, eggs and eggReady the two states are
   // identical, and the only node gone from the graph is the empty egg container (its parent has one child less).
-  graph: '264bc28240883d1a',
+  // 2026-12-17 (DEC-123, the 3D rock is the tank, the owner's yes): the graph hash changed from 264bc28240883d1a to
+  // 34ccd62734c51d12 on purpose, re-recorded three times with the same result: the flat decor, the far reef and the haze
+  // layer are gone and the rock, its shadows and the 3D bubbles are in the graph (57 nodes). The state hash did not move.
+  graph: '34ccd62734c51d12',
 };
 
 const snapshot = `(steps) => {

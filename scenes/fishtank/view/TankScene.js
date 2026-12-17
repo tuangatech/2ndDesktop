@@ -124,8 +124,9 @@ export class TankScene {
       this.water.shadows.addChild(this.reef.shadows);
       // After the crabs, which it hides; before the bubbles and the fish.
       water.addChildAt(this.reef.container, water.getChildIndex(this.water.bubbles));
-      // The stingray lies nearer than the rock.
+      // The stingray lies nearer than the rock, and the crab walks on the sand below the foot of it, behind the ray.
       this.ray.setDepth(-0.56);
+      this.crabs.inFrontOfRock(0.62, -0.5);
     }
     if (this.reef) {
       // Bubbles with depth, drawn after the fish and the rock, which they are seen through (DEC-123).

@@ -33,12 +33,26 @@ function createView(shader) {
 export class Crabs {
   constructor() {
     // One shader for all of them: everything that differs from crab to crab is in the vertices.
-    this.shader = Shader.from({ gl: { vertex, fragment } });
+    this.shader = Shader.from({
+      gl: { vertex, fragment },
+      resources: { crab: { uDepth: { value: 0.95, type: 'f32' } } },
+    });
+    /** Where its feet are in the sand band (a fraction of the band). */
+    this.row = cfg.sandRow;
     this.container = new Container();
     this.container.eventMode = 'none';
     this.layout = null;
     this.crabs = [];
     this.time = 0;
+  }
+
+  /**
+   * Walks in front of the 3D rock, on the sand below its foot (DEC-123): nearer than the rock in the depth buffer,
+   * farther than the stingray, which lies in front of it.
+   */
+  inFrontOfRock(row, depth) {
+    this.row = row;
+    this.shader.resources.crab.uniforms.uDepth = depth;
   }
 
   /** (Re)builds the crabs for this tank size; each keeps its place (as a share of the width) over a resize. */
@@ -70,7 +84,7 @@ export class Crabs {
 
   place() {
     const { unit, sandTop, height } = this.layout;
-    const baseY = sandTop + (height - sandTop) * cfg.sandRow;
+    const baseY = sandTop + (height - sandTop) * this.row;
     this.crabs.forEach((crab, i) => {
       // Now and then it opens its claws, one crab not at the same moment as the other.
       const pinch = Math.max(0, Math.sin(this.time * 1.3 + i * 2.4)) ** 10;
