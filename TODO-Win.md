@@ -243,6 +243,24 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-36: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-37: open, review and merge the branch `barn-glow-under-animals` (the owner, 2026-12-17; DEC-136; farm house scene, one test, docs)
+
+**Why.** The owner sent a screenshot: at the barn door, the animals walking past or in had a pale rounded rectangle over them. Cause: the warm light of the open door (two bands and a rounded halo) and the lantern's halo were in the `grade` layer, over the grade so they stay bright, and therefore over the animals. It shows from the first lamp light of dusk, and all day in fog (the door lamp is on then).
+
+**The branch** (two commits, `28b1c37` and `e76d44a`, pushed, **on `main` at `af7ab69`**, not stacked). 4 files, about +55 -19, all in `scenes/farmhouse/` plus one row in `docs/DECISIONS.md`. The second commit only renumbers DEC-135 to DEC-136, because the 3D horses of M-36 took DEC-135 meanwhile; please merge with `--merge` as usual (no squash needed).
+
+- `scenes/farmhouse/index.js`: the door light is a new container `barnDoorLight` in the `animals` layer right after the barn picture, under every animal (`UNDER_ANIMALS` 2 to 3: the barn, its light, the hay); only the lantern's small bulb stays in `grade`. Under the grade the light is multiplied by the night's colour (#7580aa on a clear night), so `DOOR_LIGHT` makes it warmer (`#ffd476`, the lit glass divided by that colour) and about twice as strong; at night (animals in the barn) the door looks almost as before, a little dimmer.
+- `scenes/farmhouse/tests/farmhouse.spec.js`: `shown().barn.lightUnderAnimals` must be true by day and at night (it is new in `debug.shown()`).
+- `docs/scenes/farmhouse.md` 6b and DEC-136.
+
+**Proofs on the Mac.** The full `npm run verify`: lint, format, 1327 unit, 151 e2e, green; the golden hash of the tank unchanged; the two baseline pictures are the tank's and cannot move. After the renumber, `npm run verify -- --quick` again. Pictures before and after at 19:10 (dusk, an animal at the door, with `threeD` on), in fog at 16:36 and at 02:00 were compared on the Mac: the horse and the goat are no longer washed over; the night door is still warm.
+
+**A likely conflict.** M-33, M-34, M-35 and M-36 each add a row at the end of `docs/DECISIONS.md`; keep every row, in number order. M-36 changes other files of `scenes/farmhouse/` (`animal3d/`, `game/`), not `index.js` or `farmhouse.spec.js`, so no other conflict is expected.
+
+**What to look at in the review.** That nothing else in the `animals` layer counted on the barn and the hay being its first two children; the night look of the door on your screen (a picture at `SHOT_AT=2026-10-20T02:00`).
+
+**Reply:** `Re M-37: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
