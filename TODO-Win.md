@@ -227,7 +227,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 ### M-36: check, open, review and merge the branch `horse3d-real` (the owner, 2026-12-17; DEC-135; the 3D horses, scene content only)
 
-**Why.** The owner asked for the two 3D horses to look and walk more realistically, looked at the result in the app on the Mac ("looks good"), and asked for the front legs to swing back less in the walk (done in the same commit). Behind the switch `threeD`, which stays off: the flat horse, the cows, the sheep and the player's picture do not change.
+**Why.** The owner asked for the two 3D horses to look and walk more realistically, looked at the result in the app on the Mac ("looks good"), and asked for the front legs to swing back less in the walk (done in the same commit; the owner looked at it in the app on 2026-12-17: "looks good", and asks Windows to open the PR). Behind the switch `threeD`, which stays off: the flat horse, the cows, the sheep and the player's picture do not change.
 
 **The branch** (one commit, `c1022c9`, pushed, on `main` at `af7ab69`). 12 files, +615 -175, all in `scenes/farmhouse/` plus one row in `docs/DECISIONS.md`. Over the 400-line guideline: the new shape needs the new rig and the other way round, so they are one PR.
 
