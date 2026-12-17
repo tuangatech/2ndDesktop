@@ -308,6 +308,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-40: ...` in `TODO-Mac.md`, with the two PR numbers.
 
+### M-41: open, review and merge `flat-animals-gone` after M-39 (DEC-141)
+
+**Why.** DEC-138 (M-39, `threed-always`) made the farm house animals always 3D and left the flat drawing as dead code, "removing it is a later step". This is that step.
+
+**The branch** (pushed; one commit, `8cc66af`, **stacked on `threed-always`**: open it after M-39's chain is merged, or with `threed-always` as the base). Deleted: `scenes/farmhouse/animalView.js` (the sprite view), `scenes/farmhouse/art/animals.js` (the coats, the leg pieces, `coatKey`, `legKey`, `JOINTS`, `hayPicture`, unused since the 3D hay of DEC-129) and `scenes/farmhouse/tests/animals-art.test.js`: its **8 tests** only checked those pictures (a picture per coat, no grass in a coat, hooves at y 0, two coats per kind, two leg pieces per leg, the head, ear and tail joints, the hay heaps, the lifted flat horse), so the unit count drops from 1349 to 1341. `drawAnimals` builds only 3D bodies; the box is no longer mirrored for 'left' (`rotates` is gone, the 3D body turns itself). Kept, still used: `HORSE_LIFT` (`game/animals.js`, `extrasView.js`) and the flat rigs `RIGS.horse`, `RIGS.cow` with their gait tests (the sheep still walks on `RIGS.sheep`; the two unused rigs are a separate change if wanted). 12 files, +28 / -624. Nothing on the screen changes.
+
+**Proofs on the Mac.** `npm run verify -- --quick` green (1341 unit); `npx playwright test scenes/farmhouse/tests/` 13 passed.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) Merge with `--merge` after M-39 and green CI on both runners.
+
+**Reply:** `Re M-41: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
