@@ -240,6 +240,18 @@ Different tests each time, both runners, no common code: a flake of the runner o
 
 **Reply:** `Re M-32: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-33: open, review and merge the branch `contract-v0-built` (the owner, 2026-12-16; DEC-132; docs and comments only)
+
+**Why.** A staff-level review of the platform and scene split found that `docs/platform/01` 8.3 and `app/page/host.js` described two different contracts (`host.seed`/`host.rng`, `host.assets`/`host.art`, `host.data` for the weather, `resize(..., unit)`, a capped `dt`, a host wrapper of the record with `migrate`, `serialize` called by the host). The owner chose "Settle the contract": the built code wins, and `host.js` is the one source of truth (DEC-132).
+
+**The branch** (one commit, `8aa18f0`, pushed): 6 files, +83 -41. `platform/01` 8.3 is rewritten as a table of what `host` gives today plus a "Planned, not built" table (`reducedMotion` and `onSettings`, `host.data`, `host.assets`, `host.net`, `host.ui.prompt`, Edit mode, `apiVersion` and `minHost`); 8.4, 8.5, 10 and 10.2 follow. `host.js` gets comments only. The old names are fixed in `2nddesktop-specs.md` (and `host.world` is marked built), `scenes/farmhouse.md` and `scenes/shopstreet/DESIGN.md`. DEC-132 is the new line in `docs/DECISIONS.md`.
+
+**Proofs.** No code changes, so by the table of `CLAUDE.md` only `npm run verify -- --quick` (green on the Mac: lint, format, 1327 unit) and the green CI of both runners. No golden hash or picture can move.
+
+**What to look at in the review.** That every row of the new 8.3 table matches `host.js` and `app/page/main.js`; that nothing built is listed as planned or the other way round; that no other document still names `host.seed`, `host.assets` or `host.data` as built (`grep -rn` in `docs/`).
+
+**Reply:** `Re M-33: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-30 (open a PR for `fewer-e2e-tests`): done, PR 168 merged (`8dad73b`) with all four rows green; `faster-tests` is deleted (origin and local, 2026-12-05, the owner's yes). Three further ideas for a faster CI are with the owner, none done.
