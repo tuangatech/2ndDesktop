@@ -121,7 +121,7 @@ export class Reef3D {
     this.shadows = new Container();
     /** What a fish swims round, in pixels of the tank (x, y, r) and tank depth (z, rz). */
     this.balls = [];
-    /** Where bubbles rise from, in pixels. */
+    /** Where bubbles rise from, in pixels, and at what depth of the tank. */
     this.vents = [];
     this.data = null;
     this.parts = null;
@@ -156,9 +156,11 @@ export class Reef3D {
     if (wide) this.place(this.parts.side, this.data.side, width * 0.05, foot, factor, layout);
     const s = factor * unit;
     const left = this.parts.main.mesh.x;
+    // A little in front of the stone (14 rock units toward the viewer), so a chain is seen going up its face.
+    const z = (14 * factor) / DEPTH_UNITS;
     this.vents = [
-      { x: left + 222 * s, y: foot - 170 * s },
-      { x: left + 34 * s, y: foot - 62 * s },
+      { x: left + 222 * s, y: foot - 170 * s, z },
+      { x: left + 34 * s, y: foot - 62 * s, z },
     ];
   }
 

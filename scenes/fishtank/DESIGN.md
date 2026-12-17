@@ -98,7 +98,7 @@ The contents of the tank are in `game/tank.js` (pure data: the six fish and the 
 | `host.sound` | `define` and `play` for the three sounds |
 | `host.ui` | window mode only: the HTML over the canvas |
 | `host.settings.options`, `onOption` | the player's preferences from "This scene" in Settings: `bubbles` (Normal, Fewer, Off) and `followPointer` (on by default). A look only, saved by the host in `settings.json`, applied at once to the running tank |
-| `host.options` | measurement and test switches (`DESKTOP2_SCENE_OPTIONS`, for example `{"fish":8}` gives a tank of that many fish; `dev` shows the development panel; `rock3d: true` draws the 3D rock and the far rocks of DEC-123 instead of the flat scenery, off by default until the last step of `implementation-plan/fishtank-3d-rock.md`) |
+| `host.options` | measurement and test switches (`DESKTOP2_SCENE_OPTIONS`, for example `{"fish":8}` gives a tank of that many fish; `dev` shows the development panel; `rock3d: true` draws the 3D rock and the far rocks of DEC-123 instead of the flat scenery, with fish that go round the rock and bubbles with depth (DEC-148), off by default until the last step of `implementation-plan/fishtank-3d-rock.md`) |
 | `pointer(x, y)`, `click(x, y)` | pointer reactions in both modes; clicks in window mode only |
 | `status()`, `menuItems()`, `onMenu(id)` | the tray menu |
 | Not built yet | `resume(gapMs)`, `host.safeArea` (the layout already takes a `usable` area), `host.time`, `onSettings` (reduced motion), the manifest fields of contract v0 (see below) |

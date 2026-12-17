@@ -36,7 +36,7 @@ Branch `tank-rock-prototype` (commit `3d9acf2`); `DESKTOP2_SCENE_OPTIONS='{"rock
 2. **The flat scenery goes away.** Every tank gets the same rock; today each tank's seed arranges its own rocks and corals.
 3. **Crab:** it walks on the sand in front of the rock's foot, because behind it the crab is mostly hidden.
 4. **Very wide screens** (21:9 and wider) get a third small pile, so the sides are not bare.
-5. **Flakes and bubbles** stay in front of the rock, so food is always seen.
+5. **Flakes** stay in front of the rock, so food is always seen. (Bubbles were here too; since DEC-148 they have depth.)
 
 ## How it fits the code
 

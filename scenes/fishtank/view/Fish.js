@@ -424,6 +424,7 @@ export class Fish {
         mouth.x + this.rng.range(-1, 1) * u,
         mouth.y + this.rng.range(-1, 1) * u,
         u * this.rng.range(1.6, 2.6),
+        this.heading.z,
       );
     }
   }

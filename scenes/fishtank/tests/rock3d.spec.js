@@ -16,6 +16,7 @@ async function drawnBy(page, part) {
           main: scene.reef.parts.main.mesh,
           side: scene.reef.parts.side.mesh,
           far: scene.layers.background.children.at(-1),
+          bubbles: scene.bubbles.mesh,
         };
         targets[part].visible = visible;
         // Two frames: one to draw, one to be sure it is on the screen.
@@ -206,6 +207,30 @@ test('with the rock the fish still catch the flakes before the sand', async () =
     expect(result.dropped).toBeGreaterThan(200);
     expect(result.left).toBe(0);
     expect(result.landed / result.dropped).toBeLessThan(0.05);
+  } finally {
+    await close();
+  }
+});
+
+test('the bubbles have depth: the rock hides one behind it and one in front of it is seen', async () => {
+  const { page, close } = await launch({ env: on });
+  try {
+    const bubbleAt = async (z) => {
+      await page.evaluate((z) => {
+        const { scene } = window.__scene;
+        // No chains of their own: only the one bubble, in the middle of the rock where the stone is thick.
+        scene.emitters.length = 0;
+        scene.bubbles.clear();
+        const ball = scene.reef.balls.reduce((best, b) => (b.r > best.r ? b : best));
+        scene.bubbles.emit(ball.x, ball.y, ball.r * 0.9, z);
+        scene.bubbles.update(0);
+      }, z);
+      return drawnBy(page, 'bubbles');
+    };
+    const front = await bubbleAt(0.95);
+    const behind = await bubbleAt(-0.95);
+    expect(front).toBeGreaterThan(600);
+    expect(behind).toBeLessThan(front / 5);
   } finally {
     await close();
   }
