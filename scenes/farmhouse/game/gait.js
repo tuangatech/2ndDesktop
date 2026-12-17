@@ -1,7 +1,7 @@
 // How a four-legged animal walks (docs/scenes/farmhouse.md rule R21, DEC-65 and DEC-66). One pure module for every
 // animal: a rig (the legs of a kind: where the hips are, how long the two pieces of a leg are, how long a stride is) and a
 // few functions that turn the phase of the walk into the angles of the two joints of each leg. A new animal (a goat, a
-// dog) is a new entry in `RIGS` and a picture of its pieces; nothing else changes.
+// dog) is a new entry in `RIGS` and its 3D shape (animal3d/); nothing else changes.
 //
 // The rules of a natural walk that this module keeps:
 //  - the feet do not slide: the phase is the ground covered divided by the stride (`advancePhase`), and a foot that is on
@@ -40,7 +40,8 @@
 
 /**
  * How much longer the legs of a horse are than in the first drawing (hips at 38 units): the owner asked for longer legs and a
- * somewhat taller horse. The art lifts the whole horse by this much (`art/animals.js`), so the body stays on its legs.
+ * somewhat taller horse. The flat art lifted the whole horse by this much, so the body stayed on its legs; the scene still counts it in the
+ * horse's height.
  */
 export const HORSE_LIFT = 12;
 

@@ -1,5 +1,5 @@
 // The shape of a sheep (DEC-127): a body of wool made of a cluster of round puffs, a dark head with its ears out to the sides
-// and four thin dark legs, from the numbers of the flat sheep of art/animals.js (the body 60 long and 12 to 48 high, the head
+// and four thin dark legs, from the numbers of the flat sheep (DEC-141 removed it; the body 60 long and 12 to 48 high, the head
 // joint at (24, 34), no tail). Pure.
 import { createBuilder, ellipsoidRings, resample, smoothstep } from './mesh.js';
 import { PART, addLegs } from './quadruped.js';
