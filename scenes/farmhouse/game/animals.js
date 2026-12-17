@@ -14,6 +14,7 @@
 import { progressOf, visibility, walked } from './barn.js';
 import { HORSE_LIFT } from './gait.js';
 import { clamp, lerp, smooth, unit } from './hash.js';
+import { LIE, lieSpell, lieWeight } from './lie.js';
 import { NOMINAL, headingOf, roam } from './roam.js';
 
 // Each animal roams a wide zone of the field (R6, DEC-66). The two horses have the left and right halves of the width and
@@ -243,8 +244,10 @@ function keepApart(list) {
  *        (`shelterAt`, 0 to 1): they walk to the door one by one, the sheep first, and fade in it; `leaving` is whether it
  *        is the morning side of the change (so they face away from the door while they come out)
  * @returns {{id: string, kind: string, coat: string, x: number, depth: number, scale: number,
- *            facing: 'left'|'right', heading: number, pose: 'walk'|'graze'|'stand'|'eat', alpha: number, inside: number}[]}
- *          `alpha` is how much of the animal is seen (0 in the barn) and `inside` how far in it is, 0 to 1
+ *            facing: 'left'|'right', heading: number, pose: 'walk'|'graze'|'stand'|'eat'|'lie', lie: number,
+ *            alpha: number, inside: number}[]}
+ *          `alpha` is how much of the animal is seen (0 in the barn) and `inside` how far in it is, 0 to 1; `lie` how far a
+ *          sheep has lain down, 0 to 1 (DEC-142)
  */
 export function animalsAt(
   ms,
@@ -288,6 +291,8 @@ export function animalsAt(
     let facing = own.facing;
     let heading = own.heading;
     let pose = own.pose;
+    // Hay or the barn get a lying sheep up at once.
+    const lie = hay > 0.02 || toBarn > 0 ? 0 : wandering[index].lie;
     if (place) {
       const [fromX, fromDepth] = goingIn
         ? [before[index].x, before[index].depth]
@@ -320,6 +325,7 @@ export function animalsAt(
     }
     if (hayHere >= 0.97) pose = 'eat';
     else if (hayHere > 0.02) pose = 'walk';
+    else if (lie > 0) pose = 'lie';
     else if (wandering.rest >= 0.5) pose = 'stand';
     if (barn && toBarn > 0) {
       // The way to the door is a straight walk (after the clamp, so that the door is reached even at the screen's edge).
@@ -344,6 +350,7 @@ export function animalsAt(
       facing,
       heading,
       pose,
+      lie,
       alpha: barn ? visibility(progress) : 1,
       inside: barn ? progress : 0,
     };
@@ -352,10 +359,64 @@ export function animalsAt(
   return animals.sort((a, b) => a.depth - b.depth);
 }
 
+/** Where a sheep of the flock would be at a moment of the day, as it roams (shares, before it is kept apart). */
+function flockSpot(seed, spec, index, seconds) {
+  const own = roam(seed, spec.roam, index, seconds);
+  const flock = roam(seed, FLOCK.roam, 100, seconds);
+  return {
+    at: [flock.x + spec.flock[0] + own.x, flock.depth + spec.flock[1] + own.depth],
+    walking: own.walking || flock.walking,
+    facing: own.facing,
+    heading: own.heading,
+  };
+}
+
+/**
+ * A sheep in a spell of lying (`lie.js`), or on its walk back to the flock after one: where it is, how far down, and what
+ * it does; null when it is in neither. It lies where it stood when the spell began, and walks from there to where it
+ * would be now, at a sheep's pace.
+ * @param {[number, number]} now  where it would be now
+ */
+function lieAround(seed, spec, index, seconds, now) {
+  const spell = lieSpell(seed, index, seconds, (start, end) => {
+    if (flockSpot(seed, spec, index, start).walking) return false;
+    for (let t = start; t < end + 5; t += 4)
+      if (roam(seed, FLOCK.roam, 100, t).walking) return false;
+    return true;
+  });
+  if (!spell) return null;
+  const held = flockSpot(seed, spec, index, spell.start);
+  if (seconds <= spell.end) {
+    return {
+      x: held.at[0],
+      depth: held.at[1],
+      lie: lieWeight(seconds - spell.start),
+      own: { pose: 'lie', walking: false, facing: held.facing, heading: held.heading },
+    };
+  }
+  const away = px(now[0] - held.at[0], now[1] - held.at[1]);
+  const length = clamp(away / LIE.pace, 2, LIE.catchUp);
+  const f = (seconds - spell.end) / length;
+  if (f >= 1) return null;
+  const e = smooth(f);
+  const at = [lerp(held.at[0], now[0], e), lerp(held.at[1], now[1], e)];
+  const own = {};
+  if (away > 3) {
+    const heading = headingOf(held.at, now);
+    Object.assign(own, {
+      pose: 'walk',
+      walking: true,
+      heading,
+      facing: Math.cos(heading) >= 0 ? 'right' : 'left',
+    });
+  }
+  return { x: at[0], depth: at[1], lie: 0, own };
+}
+
 /**
  * Where the seven animals are when they go about their day, with no hay: the roaming, the resting places, kept apart, in the
  * field's own x and depth, kept in the field.
- * @returns {{x: number, depth: number, own: object}[] & {rest: number}}
+ * @returns {{x: number, depth: number, own: object, lie: number}[] & {rest: number}}
  */
 function wanderAt(ms, { seed, restDay, still, bounds, barn }) {
   const seconds = ms / 1000;
@@ -386,14 +447,29 @@ function wanderAt(ms, { seed, restDay, still, bounds, barn }) {
     const toRest = smooth(rest);
     x = lerp(x, resting[0], toRest);
     depth = lerp(depth, resting[1], toRest);
-    return { kind: spec.kind, own, x, depth };
+    // A sheep lies down now and then where it stands, and walks back to the flock after (DEC-142); it lies at its resting
+    // place too, once it is there.
+    let lie = 0;
+    if (spec.flock) {
+      lie = smooth((rest - 0.9) / 0.1);
+      if (rest === 0) {
+        const lying = lieAround(seed, spec, index, seconds, [x, depth]);
+        if (lying) {
+          ({ x, depth, lie } = lying);
+          Object.assign(own, lying.own);
+        }
+      }
+      if (lie > 0) own.pose = 'lie';
+    }
+    return { kind: spec.kind, own, x, depth, lie };
   });
   keepApart(roamed);
   // From a share of the width on the screen to the field's x.
-  const list = roamed.map(({ x, depth, own }) => ({
+  const list = roamed.map(({ x, depth, own, lie }) => ({
     x: clamp(xMin + x * (xMax - xMin), xMin, xMax),
     depth: clamp(depth, FIELD.depthMin, FIELD.depthMax),
     own,
+    lie,
   }));
   return Object.assign(list, { rest });
 }

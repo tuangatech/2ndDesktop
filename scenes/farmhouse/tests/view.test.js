@@ -72,7 +72,9 @@ describe('the view of a moment', () => {
   it('the animals stand still at night and in a storm, and the truck stays in the drive at night', () => {
     const night = make(at(12, 21, 23, 55));
     expect(night.slow.still).toBe(1);
-    expect(night.motion.animals.every((a) => a.pose === 'stand')).toBe(true);
+    // The sheep lie down to rest (DEC-142).
+    const rests = (a) => a.pose === (a.kind === 'sheep' ? 'lie' : 'stand');
+    expect(night.motion.animals.every(rests)).toBe(true);
     expect(make(at(10, 20, 12, 0), { previewKind: 'storm' }).slow.still).toBe(1);
     expect(make(at(10, 20, 12, 0)).slow.still).toBe(0);
     for (let m = 0; m < 60; m++) expect(make(at(12, 21, 23, m)).motion.truck.phase).toBe('parked');

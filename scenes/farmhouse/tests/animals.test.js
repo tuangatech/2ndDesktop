@@ -99,10 +99,53 @@ describe('R7 near and far', () => {
 });
 
 describe('R8 behaviour', () => {
-  it('graze, wander and stand, and all of them are seen over a day', () => {
+  it('graze, wander and stand, and all of them are seen over a day; only a sheep lies down (DEC-142)', () => {
     const poses = new Set();
-    for (let s = 0; s < 6 * 3600; s += 7) for (const a of at(s)) poses.add(a.pose);
-    expect([...poses].sort()).toEqual(['graze', 'stand', 'walk']);
+    for (let s = 0; s < 6 * 3600; s += 7)
+      for (const a of at(s)) {
+        poses.add(a.pose);
+        if (a.pose === 'lie') expect(a.kind).toBe('sheep');
+        expect(a.lie > 0).toBe(a.pose === 'lie');
+      }
+    expect([...poses].sort()).toEqual(['graze', 'lie', 'stand', 'walk']);
+  });
+
+  it('a sheep lies down now and then where it stands, gets up, and walks back to the flock (DEC-142)', () => {
+    let lying = 0;
+    let samples = 0;
+    let spells = 0;
+    const was = {};
+    for (let s = 0; s < 6 * 3600; s += 2) {
+      for (const a of at(s).filter((b) => b.kind === 'sheep')) {
+        samples++;
+        if (a.pose === 'lie') lying++;
+        const down = a.lie > 0;
+        if (down && !was[a.id]) spells++;
+        if (down && was[a.id]) {
+          // It does not move while it is down.
+          expect(Math.abs(a.x - was[a.id].x)).toBeLessThan(1e-9);
+        }
+        was[a.id] = down ? a : null;
+      }
+    }
+    // Every now and then: some spells an hour, a small share of the time.
+    expect(spells).toBeGreaterThan(6 * 3);
+    expect(lying / samples).toBeGreaterThan(0.02);
+    expect(lying / samples).toBeLessThan(0.2);
+  });
+
+  it('hay gets a lying sheep up', () => {
+    let seen = false;
+    for (let s = 0; s < 3 * 3600 && !seen; s += 5) {
+      const sheep = at(s).find((a) => a.pose === 'lie' && a.lie === 1);
+      if (!sheep) continue;
+      seen = true;
+      const ms = START + s * 1000;
+      const hay = animalsAt(ms, ctx({ hayStartedAt: ms - 5000 })).find((a) => a.id === sheep.id);
+      expect(hay.lie).toBe(0);
+      expect(hay.pose).not.toBe('lie');
+    }
+    expect(seen).toBe(true);
   });
 
   it('are a function of the time and the seed: the same moment gives the same herd, another seed another herd', () => {
@@ -145,8 +188,8 @@ describe('R8 behaviour', () => {
     }
   });
 
-  it('at night and in a storm they stand still: they go to resting places, and all stand', () => {
-    for (const a of at(0, { still: 1 })) expect(a.pose).toBe('stand');
+  it('at night and in a storm they stand still: they go to resting places, and all stand (the sheep lie, DEC-142)', () => {
+    for (const a of at(0, { still: 1 })) expect(a.pose).toBe(a.kind === 'sheep' ? 'lie' : 'stand');
     // a resting herd does not move through the night: the same resting places all day
     const place = (animals) => animals.map(({ id, x, depth }) => ({ id, x, depth }));
     expect(place(at(0, { still: 1 }))).toEqual(place(at(6 * 3600, { still: 1 })));
