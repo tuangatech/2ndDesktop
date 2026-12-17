@@ -94,6 +94,12 @@ void main() {
     albedo = mix(albedo, uHair * mix(0.8, 1.0, top), smoothstep(0.0, 0.12, blobs));
   }
   if (vPart == 2) albedo = mix(uCoatDark * 0.92, uCoat * 0.85, top * 0.5);
+  else if (vPart == 8) {
+    // A horse's leg: the body's coat where it leaves the body, the leg's shade lower down, then the colour of the mane
+    // from the knee to the hoof.
+    vec3 leg = mix(albedo, mix(uCoatDark * 0.92, uCoat * 0.85, top * 0.5), smoothstep(46.0, 36.0, vObject.y));
+    albedo = mix(leg, uHair * 0.95, smoothstep(31.0, 21.0, vObject.y));
+  }
   else if (vPart == 3) albedo = uHair;
   else if (vPart == 4) albedo = uHoof;
   else if (vPart == 7) albedo = mix(uCoatDark, uCoat, 0.4);

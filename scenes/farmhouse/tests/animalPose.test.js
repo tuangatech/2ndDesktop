@@ -61,4 +61,20 @@ describe('the pose of an animal (DEC-127)', () => {
   it('a phase of more than one turn is brought back into one', () => {
     expect(createAnimalPose({ kind: 'horse', phase: 2.25 }).debug().phase).toBeCloseTo(0.25, 9);
   });
+  it('a body drawn bigger counts the ground in its own size, so its hooves do not slide (DEC-135)', () => {
+    const rig = RIGS.horse3d;
+    const pose = createAnimalPose({ kind: 'horse', model: 'horse3d', phase: 0, size: 1.3 });
+    expect(pose.rig).toBe(rig);
+    pose.update(walking, 0, 0, 1 / 30, 0);
+    pose.update(walking, 13, 0, 1 / 30, 1 / 30);
+    // 13 units of the scene at scale 1 are 10 units of a body drawn 1.3 times bigger
+    expect(pose.debug().phase).toBeCloseTo(10 / rig.stride, 9);
+  });
+
+  it('the 3D horse nods twice in a stride, the flat horse once', () => {
+    const at = (kind, phase) =>
+      secondaryAt(kind, { seconds: 3, seed: 1, index: 0, phase, swing: 1, down: 0 }).head;
+    expect(at('horse3d', 0.1)).toBeCloseTo(at('horse3d', 0.6), 9);
+    expect(at('horse', 0.1)).not.toBeCloseTo(at('horse', 0.6), 3);
+  });
 });

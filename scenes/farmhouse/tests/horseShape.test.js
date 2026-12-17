@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { RIGS } from '../game/gait.js';
 import { createAnimalPose } from '../game/animalPose.js';
-import { JOINT, apply, jointMatrices, skin } from '../animal3d/skeleton.js';
+import { JOINT, apply, fetlockHeight, jointMatrices, legOf, skin } from '../animal3d/skeleton.js';
 import { JOINTS, PART, buildHorse } from '../animal3d/horseShape.js';
 import { curve, createBuilder, resample } from '../animal3d/mesh.js';
 
-const rig = RIGS.horse;
+const rig = RIGS.horse3d;
 const horse = buildHorse(rig);
 const NEUTRAL = {
   drop: 0,
@@ -16,7 +16,7 @@ const NEUTRAL = {
   ear: 0,
   tail: 0,
   legs: rig.legs.map((leg) => ({
-    hip: [leg.x, -rig.hipRest],
+    hip: [leg.x, -legOf(rig, leg).hip],
     thigh: 0,
     shin: 0,
   })),
@@ -159,24 +159,33 @@ describe('the horse', () => {
 });
 
 describe('the skeleton follows the gait', () => {
-  const pose = createAnimalPose({ kind: 'horse', phase: 0.1, seed: 5, index: 1 });
+  const pose = createAnimalPose({
+    kind: 'horse',
+    model: 'horse3d',
+    phase: 0.1,
+    seed: 5,
+    index: 1,
+    size: 1.3,
+  });
   const frames = [];
   for (let i = 0; i < 90; i++) {
     const animal = { pose: i < 60 ? 'walk' : 'graze', scale: 1 };
     frames.push(pose.update(animal, i * 3, 0, 1 / 15, 20 + i / 15));
   }
 
-  it('puts every knee and foot where the gait puts it', () => {
-    const knee = rig.hipRest - rig.thigh;
-    const sole = knee - rig.shin;
+  it('puts every knee, fetlock and hoof where the gait puts it', () => {
     for (const frame of frames) {
       const matrices = jointMatrices(rig, JOINTS, frame);
       rig.legs.forEach((leg, i) => {
         const posed = frame.legs[i];
+        const { knee, sole } = legOf(rig, leg);
         const k = apply(matrices[JOINT.shin + i], leg.x, knee);
         expect(k[0]).toBeCloseTo(posed.knee[0], 4);
         expect(k[1]).toBeCloseTo(-posed.knee[1], 4);
-        const f = apply(matrices[JOINT.shin + i], leg.x, sole);
+        const fet = apply(matrices[JOINT.shin + i], leg.x, fetlockHeight(rig, leg));
+        expect(fet[0]).toBeCloseTo(posed.fetlock[0], 4);
+        expect(fet[1]).toBeCloseTo(-posed.fetlock[1], 4);
+        const f = apply(matrices[JOINT.hoof + i], leg.x, sole);
         expect(f[0]).toBeCloseTo(posed.foot[0], 4);
         expect(f[1]).toBeCloseTo(-posed.foot[1], 4);
       });
@@ -187,11 +196,12 @@ describe('the skeleton follows the gait', () => {
     for (const frame of frames) {
       const matrices = jointMatrices(rig, JOINTS, frame);
       rig.legs.forEach((leg, i) => {
-        const hip = apply(matrices[JOINT.thigh + i], leg.x, rig.hipRest);
-        const knee = apply(matrices[JOINT.shin + i], leg.x, rig.hipRest - rig.thigh);
-        const foot = apply(matrices[JOINT.shin + i], leg.x, rig.hipRest - rig.thigh - rig.shin);
-        expect(Math.hypot(knee[0] - hip[0], knee[1] - hip[1])).toBeCloseTo(rig.thigh, 4);
-        expect(Math.hypot(foot[0] - knee[0], foot[1] - knee[1])).toBeCloseTo(rig.shin, 4);
+        const { hip, upper, lower, knee: kneeY, sole } = legOf(rig, leg);
+        const h = apply(matrices[JOINT.thigh + i], leg.x, hip);
+        const knee = apply(matrices[JOINT.shin + i], leg.x, kneeY);
+        const foot = apply(matrices[JOINT.shin + i], leg.x, sole);
+        expect(Math.hypot(knee[0] - h[0], knee[1] - h[1])).toBeCloseTo(upper, 4);
+        expect(Math.hypot(foot[0] - knee[0], foot[1] - knee[1])).toBeCloseTo(lower, 4);
       });
     }
   });
@@ -207,7 +217,7 @@ describe('the skeleton follows the gait', () => {
           low = Math.min(low, position[i * 3 + 1]);
         }
       }
-      expect(low).toBeGreaterThan(-3.5);
+      expect(low).toBeGreaterThan(-1.5); // a hoof that carries weight stands flat, it does not dig in
       expect(low).toBeLessThan(1.5);
     }
   });

@@ -14,6 +14,8 @@ export const PART = {
   eye: 5,
   muzzle: 6,
   ear: 7,
+  /** A leg that darkens towards the hoof below the knee (a horse's points, DEC-135). */
+  points: 8,
 };
 
 /**
