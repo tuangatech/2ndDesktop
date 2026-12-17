@@ -47,6 +47,19 @@ export const STYLE = Object.freeze({
     ear: 0.4,
     sway: 0.012,
   },
+  // The 3D cow (DEC-136): it carries its head low as it walks and nods with each fore hoof, as a horse does but less; its
+  // neck is short, so the head turns far down to reach the grass; its tail swishes at the flies more.
+  cow3d: {
+    down: 0.98,
+    reach: 12,
+    nod: 0.045,
+    nodRate: 2,
+    carry: 0.05,
+    tail: 0.12,
+    swish: 0.45,
+    ear: 0.35,
+    sway: 0.01,
+  },
 });
 
 /** A smooth bump: 0 at both ends of 0..1 and 1 in the middle. */

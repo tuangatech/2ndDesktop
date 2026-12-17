@@ -270,3 +270,18 @@ describe('the walk of the 3D horse (DEC-135)', () => {
     expect(rig.stride * rig.stance).toBeGreaterThan(30);
   });
 });
+
+describe('the walk of the 3D cow (DEC-136)', () => {
+  it('takes shorter steps than the 3D horse, keeps its hooves lower and three of them down longer', () => {
+    const cow = RIGS.cow3d;
+    const horse = RIGS.horse3d;
+    expect(cow.vault).toBe(true);
+    expect(cow.stride).toBeLessThan(horse.stride);
+    expect(cow.stance).toBeGreaterThan(horse.stance);
+    for (const leg of cow.legs) {
+      const twin = horse.legs.find((l) => l.id === leg.id);
+      expect(leg.lift).toBeLessThan(twin.lift);
+      expect(leg.flex).toBeLessThan(twin.flex);
+    }
+  });
+});

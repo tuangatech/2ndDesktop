@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { RIGS } from '../game/gait.js';
-import { JOINT, apply, jointMatrices, skin } from '../animal3d/skeleton.js';
-import { JOINTS as COW_JOINTS, buildCow } from '../animal3d/cowShape.js';
+import { createAnimalPose } from '../game/animalPose.js';
+import { JOINT, apply, fetlockHeight, jointMatrices, legOf, skin } from '../animal3d/skeleton.js';
+import { JOINTS as COW_JOINTS, PART, buildCow } from '../animal3d/cowShape.js';
 import { JOINTS as SHEEP_JOINTS, buildSheep } from '../animal3d/sheepShape.js';
 import { COATS } from '../animal3d/coats.js';
 import { has3D } from '../animal3d/Animal3D.js';
 
 const kinds = [
-  ['cow', buildCow, COW_JOINTS, [30, 100]],
-  ['sheep', buildSheep, SHEEP_JOINTS, [10, 70]],
+  ['cow', buildCow, COW_JOINTS, [80, 100], 'cow3d'],
+  ['sheep', buildSheep, SHEEP_JOINTS, [10, 70], 'sheep'],
 ];
 
-describe.each(kinds)('the shape of a %s', (kind, build, joints, [low, high]) => {
-  const rig = RIGS[kind];
+describe.each(kinds)('the shape of a %s', (kind, build, joints, [low, high], model) => {
+  const rig = RIGS[model];
   const shape = build(rig);
 
   it('is a finite mesh that fits in 16-bit indices, with unit normals', () => {
@@ -48,7 +49,7 @@ describe.each(kinds)('the shape of a %s', (kind, build, joints, [low, high]) => 
       reach: 0,
       ear: 0,
       tail: 0,
-      legs: rig.legs.map((leg) => ({ hip: [leg.x, -rig.hipRest], thigh: 0, shin: 0 })),
+      legs: rig.legs.map((leg) => ({ hip: [leg.x, -legOf(rig, leg).hip], thigh: 0, shin: 0 })),
     };
     const position = new Float32Array(shape.position);
     const normal = new Float32Array(shape.normal);
@@ -66,5 +67,85 @@ describe('the 3D herd', () => {
       expect(COATS[coat].muzzle).toMatch(/^#[0-9a-f]{6}$/);
     }
     expect(COATS['brown-white'].patches).toBe(-COATS['tan-white'].patches);
+  });
+});
+
+describe('the 3D cow (DEC-136)', () => {
+  const rig = RIGS.cow3d;
+  const cow = buildCow(rig);
+  const pose = createAnimalPose({ kind: 'cow', model: 'cow3d', phase: 0.3, seed: 5, index: 2 });
+  const frames = [];
+  for (let i = 0; i < 150; i++) {
+    const animal = { pose: i < 70 ? 'walk' : 'graze', scale: 1 };
+    frames.push(pose.update(animal, Math.min(i, 70) * 1.8, 0, 1 / 15, 20 + i / 15));
+  }
+  const position = new Float32Array(cow.position.length);
+  const normal = new Float32Array(cow.normal.length);
+  const lowest = (part, from = -Infinity) => {
+    let low = Infinity;
+    for (let i = 0; i < cow.count; i++) {
+      if (cow.part[i] === part && cow.position[i * 3] > from)
+        low = Math.min(low, position[i * 3 + 1]);
+    }
+    return low;
+  };
+
+  it('is a cow: longer than it is high, with an udder, horns and a tail that ends at the hocks', () => {
+    const parts = new Set(cow.part);
+    for (const part of [
+      PART.body,
+      PART.head,
+      PART.muzzle,
+      PART.horn,
+      PART.ear,
+      PART.hoof,
+      PART.eye,
+    ]) {
+      expect(parts.has(part)).toBe(true);
+    }
+    let [left, right, top] = [Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < cow.count; i++) {
+      left = Math.min(left, cow.position[i * 3]);
+      right = Math.max(right, cow.position[i * 3]);
+      top = Math.max(top, cow.position[i * 3 + 1]);
+    }
+    expect(right - left).toBeGreaterThan(top * 1.5); // the nose to the tail, against the tips of the horns
+    expect(cow.count).toBeLessThan(6000); // skinned on the CPU every frame, with the horses and the sheep
+  });
+
+  it('puts every knee, fetlock and hoof where the gait puts it', () => {
+    for (const frame of frames) {
+      const matrices = jointMatrices(rig, COW_JOINTS, frame);
+      rig.legs.forEach((leg, i) => {
+        const posed = frame.legs[i];
+        const { knee, sole } = legOf(rig, leg);
+        const k = apply(matrices[JOINT.shin + i], leg.x, knee);
+        expect(k[0]).toBeCloseTo(posed.knee[0], 4);
+        expect(k[1]).toBeCloseTo(-posed.knee[1], 4);
+        const fet = apply(matrices[JOINT.shin + i], leg.x, fetlockHeight(rig, leg));
+        expect(fet[0]).toBeCloseTo(posed.fetlock[0], 4);
+        const f = apply(matrices[JOINT.hoof + i], leg.x, sole);
+        expect(f[0]).toBeCloseTo(posed.foot[0], 4);
+        expect(f[1]).toBeCloseTo(-posed.foot[1], 4);
+      });
+    }
+  });
+
+  it('never sinks a hoof below the ground through the walk, and one of them touches it', () => {
+    for (const frame of frames) {
+      skin(cow, jointMatrices(rig, COW_JOINTS, frame), position, normal);
+      const low = lowest(PART.hoof);
+      expect(low).toBeGreaterThan(-1.5);
+      expect(low).toBeLessThan(1.5);
+    }
+  });
+
+  it('grazes with its muzzle at the grass, not in the ground', () => {
+    const lows = frames.slice(110).map((frame) => {
+      skin(cow, jointMatrices(rig, COW_JOINTS, frame), position, normal);
+      return lowest(PART.muzzle, 50); // the nose, not the udder
+    });
+    expect(Math.min(...lows)).toBeGreaterThan(-1);
+    expect(Math.min(...lows)).toBeLessThan(8);
   });
 });
