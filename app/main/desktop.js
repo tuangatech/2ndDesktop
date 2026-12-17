@@ -1,5 +1,5 @@
 // Display mode controller.
-// Desktop mode: the tank fills the primary display, behind the icons and all windows.
+// Desktop mode: the tank fills one display (the main one, or the one the player chose, DEC-139), behind the icons and all windows.
 // Window mode: a small frameless window.
 // Switching re-creates the window, which is simpler and safer than re-parenting a live one.
 
@@ -59,6 +59,8 @@ const FAILURE_WINDOW_MS = 60_000;
  * @param {(state: 'trying' | 'ok') => void} [deps.onDesktopAttempt]  the safe start: 'trying' before an attach, 'ok' after it was stable
  * @param {() => ({x: number, y: number, width: number, height: number} | null)} [deps.getWindowBounds]  the remembered window rectangle
  * @param {(bounds: {x: number, y: number, width: number, height: number}) => void} [deps.saveWindowBounds]
+ * @param {() => (number | null)} [deps.getDesktopDisplay]  the id of the display the player chose for desktop mode (DEC-139); null: the main display
+ * @param {(id: number) => void} [deps.saveDesktopDisplay]
  */
 export function createDesktopController({
   preloadPath,
@@ -73,6 +75,8 @@ export function createDesktopController({
   quiet: quietRun = false,
   getWindowBounds = () => null,
   saveWindowBounds = () => {},
+  getDesktopDisplay = () => null,
+  saveDesktopDisplay = () => {},
   onDesktopAttempt = () => {},
   onAttachResult = () => {},
 }) {
@@ -130,8 +134,17 @@ export function createDesktopController({
   const isWindows = process.platform === 'win32';
   const isMac = process.platform === 'darwin';
 
-  function primaryRect() {
-    const bounds = screen.getPrimaryDisplay().bounds;
+  // The display desktop mode is on (DEC-139): the one the window was on when the player chose "Show on desktop" (or double-clicked
+  // its header), remembered between launches. A display that is not there now (a screen unplugged) gives the main display for as
+  // long as it is away; the choice is kept, so the screen is used again when it returns.
+  let desktopDisplayId = null;
+  function desktopDisplay() {
+    const id = desktopDisplayId ?? getDesktopDisplay();
+    return screen.getAllDisplays().find((d) => d.id === id) ?? screen.getPrimaryDisplay();
+  }
+
+  function displayRect() {
+    const bounds = desktopDisplay().bounds;
     return isWindows ? screen.dipToScreenRect(null, bounds) : { ...bounds };
   }
 
@@ -271,7 +284,7 @@ export function createDesktopController({
     const variant = VARIANTS[variantName] ?? VARIANTS[DEFAULT_VARIANT];
     clearStable();
     if (!lab) onDesktopAttempt('trying');
-    const bounds = screen.getPrimaryDisplay().bounds;
+    const bounds = desktopDisplay().bounds;
     // A window that is shown first starts small, in a corner, so the player sees no full-screen flash.
     const small = isWindows && variant.showFirst;
     const options = {
@@ -318,7 +331,7 @@ export function createDesktopController({
         await new Promise((resolve) => setTimeout(resolve, 200));
         if (!win) return;
       }
-      const result = win32.attachToDesktop(win.getNativeWindowHandle(), primaryRect(), variant);
+      const result = win32.attachToDesktop(win.getNativeWindowHandle(), displayRect(), variant);
       log(`variant ${variantName}: desktop tree: ${win32.describeDesktopTree()}`);
       if (!result.ok) {
         log(`attach failed (${variantName}): ${result.reason}`);
@@ -368,7 +381,7 @@ export function createDesktopController({
       setTimeout(() => {
         if (win && mode === 'desktop')
           log(
-            `window geometry: ${win32.describeWindow(hwnd)} content ${JSON.stringify(win.getContentBounds())} primary ${JSON.stringify(primaryRect())}`,
+            `window geometry: ${win32.describeWindow(hwnd)} content ${JSON.stringify(win.getContentBounds())} display ${JSON.stringify(displayRect())}`,
           );
       }, 2500);
     }
@@ -438,9 +451,9 @@ export function createDesktopController({
         }
         let nowCovered = false;
         try {
-          // Every visible window of the primary display, as on the Mac (DEC-45): the share of the work area (the
+          // Every visible window of the desktop display, as on the Mac (DEC-45): the share of the work area (the
           // screen without the taskbar) that they hide together, in physical pixels.
-          const workArea = screen.dipToScreenRect(null, screen.getPrimaryDisplay().workArea);
+          const workArea = screen.dipToScreenRect(null, desktopDisplay().workArea);
           const windows = coverWindowsWin(win32.listWindows(), process.pid);
           const share = coveredShare(windows, workArea, process.pid);
           nowCovered = share >= WIN_COVER_SHARE;
@@ -468,7 +481,7 @@ export function createDesktopController({
       } else if (isMac && mac) {
         let nowCovered = false;
         try {
-          const display = screen.getPrimaryDisplay();
+          const display = desktopDisplay();
           const windows = mac.listWindows();
           // With Show Desktop active the desktop is visible, even where windows are still reported over it.
           const share = isShowDesktopMac(windows, display.bounds)
@@ -534,9 +547,9 @@ export function createDesktopController({
     if (mode !== 'desktop' || !win) return;
     clearTimeout(displayTimer);
     displayTimer = setTimeout(() => {
-      const bounds = screen.getPrimaryDisplay().bounds;
+      const bounds = desktopDisplay().bounds;
       log(`display changed; resizing to ${bounds.width}x${bounds.height}`);
-      if (isWindows && attachment) win32.moveOnDesktop(attachment, primaryRect());
+      if (isWindows && attachment) win32.moveOnDesktop(attachment, displayRect());
       else win?.setBounds(bounds);
     }, 500);
   }
@@ -570,6 +583,11 @@ export function createDesktopController({
     log('LAB: finished');
   }
 
+  function rememberDesktopDisplay(id) {
+    desktopDisplayId = id;
+    saveDesktopDisplay(id);
+  }
+
   async function setMode(nextMode) {
     if (nextMode === mode) return;
     log(`switching to ${nextMode} mode`);
@@ -579,6 +597,9 @@ export function createDesktopController({
       clearStable();
       if (mode === 'window') flushBounds();
       const old = win;
+      if (nextMode === 'desktop' && mode === 'window' && old && !old.isDestroyed()) {
+        rememberDesktopDisplay(screen.getDisplayMatching(old.getBounds()).id);
+      }
       win = null;
       attachment = null;
       old?.destroy();
@@ -641,6 +662,8 @@ export function createDesktopController({
     setMode,
     applyAlwaysOnTop,
     getMode: () => mode,
+    /** The rectangle desktop mode fills, in the coordinates of the screen (the chosen display, or the main one). */
+    getDesktopBounds: () => ({ ...desktopDisplay().bounds }),
     getWindow: () => win,
     /** Puts the Dock icon away again (macOS, desktop mode): the host-window helper asks after it hid the app. */
     hideDock: () => hideDock(),

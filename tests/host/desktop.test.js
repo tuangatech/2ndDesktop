@@ -73,6 +73,7 @@ vi.mock('electron', () => {
     }
   }
   const display = {
+    id: 1,
     bounds: { x: 0, y: 0, width: 1512, height: 982 },
     workArea: { x: 0, y: 25, width: 1512, height: 957 },
   };
@@ -97,10 +98,21 @@ vi.mock('electron', () => {
     },
     screen: {
       getPrimaryDisplay: () => display,
-      getAllDisplays: () => [display],
-      getDisplayMatching: () => display,
+      // `__displays` stands for a Mac or PC with more screens; without it there is one.
+      getAllDisplays: () => globalThis.__displays ?? [display],
+      getDisplayMatching: (rect) =>
+        (globalThis.__displays ?? [display]).find(
+          (d) =>
+            rect.x >= d.bounds.x &&
+            rect.x < d.bounds.x + d.bounds.width &&
+            rect.y >= d.bounds.y &&
+            rect.y < d.bounds.y + d.bounds.height,
+        ) ?? display,
       dipToScreenRect: (_w, rect) => rect,
-      on() {},
+      // The last listener of each event, so a test can say a screen came or went.
+      on: (name, fn) => {
+        (globalThis.__screenEvents ??= {})[name] = fn;
+      },
       removeListener() {},
     },
   };
@@ -131,8 +143,76 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  delete globalThis.__displays;
   vi.useRealTimers();
   Object.defineProperty(process, 'platform', { value: realPlatform });
+});
+
+// The main display and a second screen to its right.
+const MAIN = {
+  id: 1,
+  bounds: { x: 0, y: 0, width: 1512, height: 982 },
+  workArea: { x: 0, y: 25, width: 1512, height: 957 },
+};
+const RIGHT = {
+  id: 2,
+  bounds: { x: 1512, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 1512, y: 0, width: 1920, height: 1040 },
+};
+
+describe('desktop mode on the display of the window (DEC-139)', () => {
+  it('fills the main display when the window is on it, and when nothing was chosen', async () => {
+    globalThis.__displays = [MAIN, RIGHT];
+    const saved = [];
+    const controller = makeController({ saveDesktopDisplay: (id) => saved.push(id) });
+    await controller.start('desktop');
+    expect(controller.getWindow().options).toMatchObject(MAIN.bounds);
+    expect(saved).toEqual([]);
+    controller.dispose();
+  });
+
+  it('fills the display the window was on, and remembers it', async () => {
+    globalThis.__displays = [MAIN, RIGHT];
+    const saved = [];
+    const controller = makeController({ saveDesktopDisplay: (id) => saved.push(id) });
+    await controller.start('window');
+    controller.getWindow().setBounds({ x: 1700, y: 100, width: 900, height: 600 });
+    await controller.setMode('desktop');
+    expect(controller.getWindow().options).toMatchObject(RIGHT.bounds);
+    expect(controller.getDesktopBounds()).toEqual(RIGHT.bounds);
+    expect(saved).toEqual([2]);
+    controller.dispose();
+  });
+
+  it('starts on the remembered display, and on the main one while that screen is away', async () => {
+    globalThis.__displays = [MAIN, RIGHT];
+    const controller = makeController({ getDesktopDisplay: () => 2 });
+    await controller.start('desktop');
+    expect(controller.getWindow().options).toMatchObject(RIGHT.bounds);
+    controller.dispose();
+
+    globalThis.__displays = [MAIN];
+    const alone = makeController({ getDesktopDisplay: () => 2 });
+    await alone.start('desktop');
+    expect(alone.getWindow().options).toMatchObject(MAIN.bounds);
+    alone.dispose();
+  });
+
+  it('moves to the main display when the screen goes away, and back when it returns', async () => {
+    globalThis.__displays = [MAIN, RIGHT];
+    const controller = makeController({ getDesktopDisplay: () => 2 });
+    await controller.start('desktop');
+    const win = controller.getWindow();
+    globalThis.__displays = [MAIN];
+    globalThis.__screenEvents['display-removed']();
+    vi.advanceTimersByTime(500);
+    expect(win.getBounds()).toEqual(MAIN.bounds);
+    globalThis.__displays = [MAIN, RIGHT];
+    globalThis.__screenEvents['display-added']();
+    vi.advanceTimersByTime(500);
+    expect(win.getBounds()).toEqual(RIGHT.bounds);
+    controller.dispose();
+  });
 });
 
 describe('desktop mode controller', () => {
