@@ -66,6 +66,18 @@ export const LAYERS = [
   'weather',
   'grade',
 ];
+/**
+ * The light in the barn's open door (DEC-135). It is drawn under the grade, which multiplies it by the colour of the night
+ * (#7580aa on a clear night: blue, about half). So its colour is the lit glass divided by that colour (warmer: less blue)
+ * and its alphas about twice what they were over the grade (0.08, 0.22, 0.12, 0.09): at night it looks as it did.
+ */
+const DOOR_LIGHT = Object.freeze({
+  color: '#ffd476',
+  high: 0.16,
+  low: 0.45,
+  halo: 0.24,
+  lantern: 0.18,
+});
 /** How often the slow view (season, weather, lights) is worked out again, in clock milliseconds. */
 const SLOW_MS = 1000;
 /** The record is saved again at most this often when only the time moved. */
@@ -244,33 +256,43 @@ export default async function create(host) {
   const truckBox = new Container(); // the truck, moved and mirrored by the scene
   layers['drive-truck'].addChild(truckBox);
 
-  // The barn: its picture (in `barnBox`, under the animals) and, over the grade, the warm glow of its open door and its
-  // lantern at night, with the light of the house's door lamp (rule R3: it stays on all night).
+  // The barn: its picture (in `barnBox`, under the animals), the warm light of its open door and its lantern at night just
+  // over the picture and still under the animals, so an animal in front of the door hides it (DEC-135: drawn over the grade it
+  // lay over the animals like a pale rectangle), and over the grade only the lantern's small bulb, so it stays bright
+  // (rule R3: the door lamp stays on all night). Under the grade the light is multiplied by the night's colour, so it is
+  // warmer and stronger than it was over the grade (`DOOR_LIGHT`).
   const barnBox = new Container();
   barnBox.scale.set(BARN.scale);
   layers.animals.addChild(barnBox);
-  const barnGlow = new Container();
-  barnGlow.scale.set(BARN.scale);
-  barnGlow.visible = false;
+  const barnDoorLight = new Container();
+  barnDoorLight.scale.set(BARN.scale);
+  barnDoorLight.visible = false;
   {
     const g = new Graphics();
     // The warm light inside: faint high up, stronger near the floor and the hay.
     g.rect(BARN_DOOR.x, BARN_DOOR.y, BARN_DOOR.w, BARN_DOOR.h * 0.55).fill({
-      color: GLASS.lit,
-      alpha: 0.08,
+      color: DOOR_LIGHT.color,
+      alpha: DOOR_LIGHT.high,
     });
     g.rect(BARN_DOOR.x, BARN_DOOR.y + BARN_DOOR.h * 0.55, BARN_DOOR.w, BARN_DOOR.h * 0.45).fill({
-      color: GLASS.lit,
-      alpha: 0.22,
+      color: DOOR_LIGHT.color,
+      alpha: DOOR_LIGHT.low,
     });
     g.roundRect(BARN_DOOR.x - 6, BARN_DOOR.y - 6, BARN_DOOR.w + 12, BARN_DOOR.h + 8, 8).fill({
-      color: GLASS.lit,
-      alpha: 0.12,
+      color: DOOR_LIGHT.color,
+      alpha: DOOR_LIGHT.halo,
     });
-    g.circle(BARN_LANTERN.x, BARN_LANTERN.y, 14).fill({ color: GLASS.lit, alpha: 0.09 });
-    g.circle(BARN_LANTERN.x, BARN_LANTERN.y, 3.2).fill(GLASS.lit);
-    barnGlow.addChild(g);
+    g.circle(BARN_LANTERN.x, BARN_LANTERN.y, 14).fill({
+      color: DOOR_LIGHT.color,
+      alpha: DOOR_LIGHT.lantern,
+    });
+    barnDoorLight.addChild(g);
   }
+  layers.animals.addChild(barnDoorLight);
+  const barnGlow = new Container();
+  barnGlow.scale.set(BARN.scale);
+  barnGlow.visible = false;
+  barnGlow.addChild(new Graphics().circle(BARN_LANTERN.x, BARN_LANTERN.y, 3.2).fill(GLASS.lit));
   layers.grade.addChild(barnGlow);
   const FIELD_Y = 690; // the fence line of the field and how far down it reaches (the concept's numbers)
   const FIELD_DEPTH = 185;
@@ -281,6 +303,7 @@ export default async function create(host) {
   function placeBarn() {
     const y = fieldY(BARN.depth);
     barnBox.position.set(barnLeft(), y);
+    barnDoorLight.position.set(barnLeft(), y);
     barnGlow.position.set(barnLeft(), y);
     extras.placeBarn(barnLeft(), y, BARN.scale);
   }
@@ -294,8 +317,8 @@ export default async function create(host) {
   const hay = { sprite: null, view: null, key: 'hay' };
   const animalTextures = new Map();
   const legTextures = new Map(); // legKey -> {far, near} of {thigh, shin}, each {texture, picture}
-  // The barn and the hay are the first two children of the animals' layer: the animals come after them.
-  const UNDER_ANIMALS = 2;
+  // The barn, the light of its door and the hay are the first three children of the animals' layer: the animals come after them.
+  const UNDER_ANIMALS = 3;
   function placeAnimals(dt) {
     motion.animals.forEach((a, i) => {
       const view = herd.get(a.id);
@@ -330,6 +353,8 @@ export default async function create(host) {
     const doorLamp = slow.lights.door ?? 0;
     barnGlow.visible = doorLamp > 0.01;
     barnGlow.alpha = doorLamp;
+    barnDoorLight.visible = barnGlow.visible;
+    barnDoorLight.alpha = doorLamp;
     smoke.visible = motion.smoke > 0.01;
     if (smoke.visible) {
       const t = now() / 1000;
@@ -760,6 +785,13 @@ export default async function create(host) {
           y: barnBox.position.y,
           door: barnDoor(),
           glow: barnGlow.visible ? barnGlow.alpha : 0,
+          // The door's light is in the animals' layer, under every animal (DEC-135).
+          lightUnderAnimals:
+            barnDoorLight.parent === layers.animals &&
+            [...herd.values()].every(
+              (v) =>
+                layers.animals.getChildIndex(v.box) > layers.animals.getChildIndex(barnDoorLight),
+            ),
         },
         truck: {
           visible: truckBox.visible,

@@ -373,6 +373,9 @@ test.describe('the farm house scene', () => {
         enabled: false,
       });
       expect(night.barn.glow).toBeGreaterThan(0.5); // the door lamp is lit all night
+      // The light of the open door is under the animals, so one in front of the door hides it (DEC-135).
+      expect(night.barn.lightUnderAnimals).toBe(true);
+      expect(day.barn.lightUnderAnimals).toBe(true);
       const storm = await look(12, 'storm');
       expect(storm.alphas.every((a) => a < 0.05)).toBe(true);
       expect(storm.hay.enabled).toBe(false);
