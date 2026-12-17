@@ -1,18 +1,7 @@
 // The corals, sponges and weeds of the rock (DEC-123), built from tubes, ruffled cups and leaves. Pure.
 // Every builder takes the mesh, a place ([x, y, z] in rock units), a size and a random generator.
-import {
-  add,
-  clamp,
-  cross,
-  lit,
-  mix3,
-  noise3,
-  norm,
-  quad,
-  takeRoot,
-  triangle,
-  vertex,
-} from './mesh.js';
+import { add, clamp, cross, mix3, unit } from '../../../../shared/three-d/vec3.js';
+import { lit, noise3, quad, takeRoot, triangle, vertex } from './mesh.js';
 
 const TAU = Math.PI * 2;
 
@@ -24,10 +13,10 @@ function tube(mesh, points, radii, sides, colour, { bumps = 0, sway = () => 0, p
   const rings = [];
   for (let i = 0; i < points.length; i++) {
     const t = i / (points.length - 1);
-    const along = norm(
+    const along = unit(
       add(points[Math.min(i + 1, points.length - 1)], points[Math.max(i - 1, 0)], -1),
     );
-    const side = norm(cross(along, Math.abs(along[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+    const side = unit(cross(along, Math.abs(along[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
     const other = cross(along, side);
     const ring = [];
     for (let k = 0; k < sides; k++) {
@@ -62,7 +51,7 @@ function knob(mesh, centre, radius, colour, sides = 7) {
 /** Branches that fork, knobbly, lighter at the tips. */
 export function branching(mesh, at, size, rng, { base, tip, fork = 3, levels = 3, thick = 0.14 }) {
   const grow = (from, direction, length, radius, level) => {
-    const bent = norm([
+    const bent = unit([
       direction[0] + rng.range(-0.25, 0.25),
       direction[1] + 0.15,
       direction[2] + rng.range(-0.2, 0.2),
@@ -80,7 +69,7 @@ export function branching(mesh, at, size, rng, { base, tip, fork = 3, levels = 3
     // Bumps all over, as stony corals have.
     for (let i = 0; i < 3; i++) {
       const t = rng.range(0.15, 1);
-      const out = norm([rng.range(-1, 1), rng.range(-0.4, 1), rng.range(-0.2, 1)]);
+      const out = unit([rng.range(-1, 1), rng.range(-0.4, 1), rng.range(-0.2, 1)]);
       const on = add(add(from, add(end, from, -1), t), out, radius * 0.75);
       const far = clamp((levels - level + t) / levels);
       knob(
@@ -99,7 +88,7 @@ export function branching(mesh, at, size, rng, { base, tip, fork = 3, levels = 3
       const spread = [rng.range(-1, 1), rng.range(0.1, 1), rng.range(-0.5, 0.8)];
       grow(
         end,
-        norm(add(bent, spread, 0.9)),
+        unit(add(bent, spread, 0.9)),
         length * rng.range(0.66, 0.9),
         radius * 0.74,
         level - 1,
@@ -108,7 +97,7 @@ export function branching(mesh, at, size, rng, { base, tip, fork = 3, levels = 3
   };
   if (!takeRoot(mesh, at)) return;
   for (let i = 0; i < fork + 1; i++) {
-    const direction = norm([
+    const direction = unit([
       (i / fork - 0.5) * 1.8 + rng.range(-0.2, 0.2),
       rng.range(0.5, 1),
       rng.range(-0.1, 0.8),
@@ -131,10 +120,10 @@ export function ruffle(mesh, at, size, rng, { colour, rim, lobes = 8 }) {
     );
     if (!centre) continue;
     // The cup opens up and toward the viewer.
-    const axis = norm([rng.range(-0.55, 0.55), rng.range(0.35, 0.8), rng.range(0.6, 0.9)]);
+    const axis = unit([rng.range(-0.55, 0.55), rng.range(0.35, 0.8), rng.range(0.6, 0.9)]);
     // A cup stands a little out of the stone, or the stone cuts it into loose leaves.
     const heart = add(centre, axis, radius * 0.28);
-    const side = norm(cross(axis, [0, 1, 0]));
+    const side = unit(cross(axis, [0, 1, 0]));
     const other = cross(axis, side);
     const waves = rng.int(5, 7);
     const turn = rng.range(0, TAU);
@@ -156,7 +145,7 @@ export function ruffle(mesh, at, size, rng, { colour, rim, lobes = 8 }) {
         const p = point(i, k);
         const du = add(point(Math.min(i + 1, across), k), point(Math.max(i - 1, 0), k), -1);
         const dv = add(point(Math.max(i, 1), k + 1), point(Math.max(i, 1), k - 1), -1);
-        const n = norm(cross(du, dv));
+        const n = unit(cross(du, dv));
         const streak = 0.82 + 0.3 * Math.sin((k / around) * TAU * 23 + u * 3) * u;
         let c = colour.map((v) => clamp(v * streak * (0.6 + 0.4 * u)));
         c = mix3(c, rim, clamp((u - 0.74) * 4));
@@ -177,8 +166,8 @@ export function brain(mesh, at, size, rng, { colour, groove }) {
   if (!takeRoot(mesh, at)) return;
   const [rows, around] = [22, 44];
   const offset = rng.range(0, 90);
-  const front = norm([rng.range(-0.3, 0.3), rng.range(0.25, 0.55), 1]);
-  const side = norm(cross(front, [0, 1, 0]));
+  const front = unit([rng.range(-0.3, 0.3), rng.range(0.25, 0.55), 1]);
+  const side = unit(cross(front, [0, 1, 0]));
   const up = cross(side, front);
   const rings = [];
   for (let i = 0; i <= rows; i++) {
@@ -194,7 +183,7 @@ export function brain(mesh, at, size, rng, { colour, groove }) {
       const line = Math.abs(Math.sin(wind * 11 + on[1] * 0.45));
       const p = add(at, n, size * (0.93 + 0.11 * Math.min(1, line * 1.6)));
       const c = mix3(groove, colour, clamp(line * 1.7));
-      ring.push(vertex(mesh, p, lit(c, norm(n), 0.75 + 0.25 * clamp(line * 2)), n[1]));
+      ring.push(vertex(mesh, p, lit(c, unit(n), 0.75 + 0.25 * clamp(line * 2)), n[1]));
     }
     rings.push(ring);
   }
@@ -217,7 +206,7 @@ export function tubes(mesh, at, size, rng, { colour, inside, count = 7 }) {
       ]),
     );
     if (!foot) continue;
-    const direction = norm([rng.range(-0.45, 0.45), rng.range(0.2, 0.9), rng.range(0.45, 1)]);
+    const direction = unit([rng.range(-0.45, 0.45), rng.range(0.2, 0.9), rng.range(0.45, 1)]);
     const length = size * rng.range(0.45, 0.85);
     const radius = size * rng.range(0.2, 0.3);
     const mouth = add(foot, direction, length);
@@ -242,9 +231,9 @@ export function tubes(mesh, at, size, rng, { colour, inside, count = 7 }) {
 
 /** A flat leaf from `from` to `to`, `wide` across. */
 function leaf(mesh, from, to, wide, colour, sway, phase) {
-  const along = norm(add(to, from, -1));
-  const side = norm(cross(along, [0, 0, 1]));
-  const n = norm(cross(side, along));
+  const along = unit(add(to, from, -1));
+  const side = unit(cross(along, [0, 0, 1]));
+  const n = unit(cross(side, along));
   const middle = add(from, add(to, from, -1), 0.55);
   const shade = lit(colour, n, 1, true);
   const a = vertex(mesh, from, shade, Math.abs(n[1]), sway, phase);
@@ -279,7 +268,7 @@ export function plant(
   // A thick foot, so the tuft is seen to sit on the stone.
   knob(mesh, at, size * 0.11, () => colour);
   for (let s = 0; s < stems; s++) {
-    const direction = norm([rng.range(-1, 1), rng.range(0.25, 1.2), rng.range(-0.35, 0.8)]);
+    const direction = unit([rng.range(-1, 1), rng.range(0.25, 1.2), rng.range(-0.35, 0.8)]);
     const length = size * rng.range(0.6, 1.1);
     const phase = rng.range(0, TAU);
     const points = [0, 0.33, 0.66, 1].map((t) =>
@@ -293,7 +282,7 @@ export function plant(
       const t = i / 7;
       const k = Math.min(2, Math.floor(t * 3));
       const from = add(points[k], add(points[k + 1], points[k], -1), t * 3 - k);
-      const out = norm(
+      const out = unit(
         add(direction, [rng.range(-1, 1), rng.range(-0.6, 0.9), rng.range(-0.6, 0.9)], 1),
       );
       const to = add(from, out, size * leafLength * rng.range(0.7, 1.2));
@@ -328,7 +317,7 @@ export function ribbon(mesh, at, size, rng, { colour, tip, blades = 6 }) {
       const side = [Math.cos(swing), 0, Math.sin(swing)];
       const n = [-side[2], 0.25, side[0]];
       const half = wide * (1 - t ** 3 * 0.65);
-      const shade = lit(mix3(colour, tip, t), norm(n), 1, true);
+      const shade = lit(mix3(colour, tip, t), unit(n), 1, true);
       const sway = t ** 1.5 * size * 0.13;
       const row = [-1, 1].map((e) => vertex(mesh, add(p, side, half * e), shade, 0.3, sway, phase));
       if (previous) quad(mesh, previous[0], previous[1], row[1], row[0]);

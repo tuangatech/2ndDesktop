@@ -1,6 +1,7 @@
 // Draws the 3D rock (DEC-123), as the plan of the tank gives it. Each rock is one mesh with depth; its
 // colours are fixed once, the shader only adds grain, ripples of light and the haze of the water, and sways plants.
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
+import { f32 } from '../../../../shared/three-d/uniforms.js';
 import { DEPTH_UNITS } from '../fish3d/heading.js';
 import { buildReef } from './reefPlan.js';
 
@@ -93,8 +94,6 @@ void main() {
   finalColor = vec4(col, 1.0) * vColor;
 }
 `;
-
-const f32 = (value) => ({ value, type: 'f32' });
 
 function makeMesh(data) {
   const geometry = new Geometry({

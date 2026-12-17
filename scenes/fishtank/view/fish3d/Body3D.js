@@ -1,6 +1,7 @@
 // How one 3D fish is drawn (DEC-121): one mesh with depth, bent and turned by the vertex shader and coloured per
 // pixel. Fish.js says what the fish does; this file only draws it.
 import { Container, Geometry, Mesh, Shader } from 'pixi.js';
+import { f32, vec3 } from '../../../../shared/three-d/uniforms.js';
 import { profiles } from './profiles.js';
 import { buildShape } from './shape.js';
 import { fragment, vertex } from './shader.js';
@@ -34,9 +35,6 @@ function shapeOf(id) {
 
 // Depth shading never exceeds 15% on fish (DEC-121).
 const HAZE = 0.15;
-
-const f32 = (value) => ({ value, type: 'f32' });
-const vec3 = (values) => ({ value: new Float32Array(values), type: 'vec3<f32>' });
 
 const setColour = (target, hex) => {
   target[0] = ((hex >> 16) & 255) / 255;
