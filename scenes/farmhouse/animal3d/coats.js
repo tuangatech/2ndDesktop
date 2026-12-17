@@ -34,12 +34,13 @@ export const COATS = {
     muzzle: '#e3a79b',
     patches: -1,
   },
+  // A sheep (DEC-142): cream wool, a bare face and legs a shade darker, a soft grey-pink nose.
   white: {
     coat: '#f2ecdc',
     dark: '#cfc6b0',
-    hair: '#5a4f47',
+    hair: '#d6c2a2',
     hoof: '#4a403a',
-    muzzle: '#5a4f47',
+    muzzle: '#b9a196',
     patches: 0,
   },
 };

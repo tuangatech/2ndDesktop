@@ -63,6 +63,19 @@ export const STYLE = Object.freeze({
     flex: 0.16,
     side: 0.18,
   },
+  // The 3D sheep (DEC-142): a short neck that turns far down to graze, quick small nods with each fore hoof, ears that
+  // flick often, and a short tail that wags a little.
+  sheep3d: {
+    down: 1.05,
+    reach: 7,
+    nod: 0.05,
+    nodRate: 2,
+    carry: 0.02,
+    tail: 0.12,
+    swish: 0.3,
+    ear: 0.5,
+    sway: 0.012,
+  },
 });
 
 /** A smooth bump: 0 at both ends of 0..1 and 1 in the middle. */
@@ -104,20 +117,22 @@ function wander(seconds, seed, index, salt, period) {
  * @param {number} state.phase    the phase of the walk, 0 to 1 (game/gait.js)
  * @param {number} state.swing    how much it walks, 0 to 1
  * @param {number} state.down     how much its head is down to graze or eat, 0 to 1
+ * @param {number} [state.lie]    how far it has lain down, 0 to 1: a lying sheep chews the cud, its head up
  * @returns {{head: number, reach: number, ear: number, tail: number, breath: number, sway: number,
  *   tailBend: number[], tailSide: number[]}}
  *   `head` the rotation of the head and neck, `reach` how far the head is lowered with it (units), `ear` and `tail` their
  *   rotations, `breath` the stretch of the body up and down (1 is none) and `sway` the slow rocking of the body;
  *   `tailBend` and `tailSide` bend a tail with joints along it (zero for the others).
  */
-export function secondaryAt(kind, { seconds, seed, index, phase, swing, down }) {
+export function secondaryAt(kind, { seconds, seed, index, phase, swing, down, lie = 0 }) {
   const style = STYLE[kind];
   const idle = 1 - swing;
   // The head comes up to look about now and then while it grazes (and goes down less for a moment).
   const look = pulse(seconds, seed, index, 21, 32, 0.8, 4.5);
   const low = down * (1 - 0.75 * look);
   // The chew: a small quick nod, only while the head is down.
-  const chew = down * 0.03 * Math.sin(TAU * 1.7 * seconds + TAU * unit(seed, index, 22));
+  const chew =
+    (down * 0.03 + lie * 0.025) * Math.sin(TAU * 1.7 * seconds + TAU * unit(seed, index, 22));
   // Looking about: the head drifts a little up and down and, now and then, lifts to look at something.
   const lift = pulse(seconds, seed, index, 23, 24, 0.5, 5);
   const drift = (0.05 * wander(seconds, seed, index, 24, 11) - 0.07 * lift) * (1 - down) * idle;

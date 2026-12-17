@@ -131,6 +131,8 @@ export function createBuilder() {
      * @param {(t: number, p: number[]) => number} [options.shade]
      * @param {[number, number]} [options.leg]  for the tube of a leg: where its middle is (x and z), so that the shader can tell
      *   which leg is nearer to the viewer whichever way the animal turns; the other tubes leave it out
+     * @param {(p: number[]) => number} [options.bump]  how far a vertex is pushed out from the axis (or in, below 0), by
+     *   its place: a lumpy surface such as the wool of the sheep (DEC-142); the normals follow the lumps
      */
     tube(
       rings,
@@ -141,6 +143,7 @@ export function createBuilder() {
         part: partAt = () => 0,
         shade: shadeAt = () => 1,
         leg: legAt = null,
+        bump = null,
       },
     ) {
       const first = position.length / 3;
@@ -160,9 +163,11 @@ export function createBuilder() {
         const row = [];
         for (let j = 0; j < segments; j++) {
           const phi = (j / segments) * Math.PI * 2;
-          row.push(
-            add(ring.p, add(mul(u, ring.a * Math.cos(phi)), mul(v, ring.b * Math.sin(phi)))),
-          );
+          const off = add(mul(u, ring.a * Math.cos(phi)), mul(v, ring.b * Math.sin(phi)));
+          const p = add(ring.p, off);
+          // A bump fades out where the tube is thin (at its ends), so it never turns a ring inside out.
+          const fade = Math.min(1, Math.hypot(...off) / 7);
+          row.push(bump && fade > 0 ? add(p, mul(unit(off), bump(p) * fade)) : p);
         }
         return row;
       });
