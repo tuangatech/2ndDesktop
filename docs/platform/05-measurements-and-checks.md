@@ -137,6 +137,20 @@ Mac M1, the built app in a window, the footprint of section 2 summed over the pr
 - **Not an audio leak:** the page grows by about 0.3 MB a second with or without sound (58 to 69 MB in a minute) and falls back at a collection: garbage waiting, as in section 3. The review of 2026-12-17 had read that growth as the audio's.
 - **Not measured:** Windows, desktop mode (the cap there is unchanged), the farm house.
 
+### 4.7 The CPU of the scene's renderer (Mac, DEC-163)
+
+Mac M1, the built app, `app.getAppMetrics()` `cumulativeCPUUsage` of the Tab process over the last 60 s after 20 s of settling (the frame watchdog's own reading), real time, 2026-12-18. One run per row.
+
+| State | Renderer, percent of one core |
+| --- | --- |
+| The empty scene, window (60 fps) | 9.7% |
+| The fish tank, desktop mode (30 fps) | 6.8% |
+| The farm house, window | 8.7% (a 15 s window right after the start: 10.4%) |
+| A page with a loop of 40 ms every 50 ms (the end-to-end test) | about 80% |
+
+- These are the renderer alone, in percent of **one** core; the totals of section 3 are a different reading. The host itself (the empty scene) costs as much as a scene, so the limit of 60% leaves a slower computer about six times this Mac's use before a bundled scene is slowed.
+- **Not measured:** Windows, an integrated-graphics laptop, an Intel Mac. If a bundled scene is slowed there (the log line `frame watch: ... its frame rate is halved`), the limit moves, not the scene.
+
 ## 5. Desktop attach: the scene behind the icons
 
 ### 5.1 Windows (W1, build 26200) (Measured and passed)

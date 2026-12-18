@@ -9,15 +9,17 @@ const LOWEST_REDUCED_FPS = 10;
 
 /**
  * The frame cap of the page.
- * @param {{modeCap: number, sceneFps?: unknown, reduced: boolean}} input  the cap of the mode (30 on the desktop, 60 in a
- *        window), the scene's `fps` from `scene.json`, and whether motion is reduced
+ * @param {{modeCap: number, sceneFps?: unknown, reduced: boolean, slowed?: boolean}} input  the cap of the mode (30 on
+ *        the desktop, 60 in a window), the scene's `fps` from `scene.json`, whether motion is reduced, and whether the
+ *        frame watchdog slowed the scene (half, never below 10; DEC-163)
  * @returns {number}
  */
-export function frameCap({ modeCap, sceneFps, reduced }) {
+export function frameCap({ modeCap, sceneFps, reduced, slowed = false }) {
   const asked = Number(sceneFps);
-  const base = Number.isFinite(asked) && asked > 0 ? Math.min(modeCap, asked) : modeCap;
-  if (!reduced) return base;
-  return Math.min(base, Math.max(LOWEST_REDUCED_FPS, Math.round((base * 2) / 3)));
+  let cap = Number.isFinite(asked) && asked > 0 ? Math.min(modeCap, asked) : modeCap;
+  if (reduced) cap = Math.min(cap, Math.max(LOWEST_REDUCED_FPS, Math.round((cap * 2) / 3)));
+  if (slowed) cap = Math.min(cap, Math.max(LOWEST_REDUCED_FPS, Math.round(cap / 2)));
+  return cap;
 }
 
 /**

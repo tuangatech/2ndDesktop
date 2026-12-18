@@ -70,10 +70,18 @@ async function boot() {
   const modeCap = mode === 'desktop' ? 30 : 60;
   const motion = createMotion(globalThis.matchMedia?.bind(globalThis));
   let reducedMotion = motion.reduced();
+  // The frame watchdog of the main process may halve the cap of a scene that costs too much CPU (DEC-163).
+  let frameSlowed = info.frameSlowed === true;
+  const capNow = () =>
+    frameCap({ modeCap, sceneFps: manifest.fps, reduced: reducedMotion, slowed: frameSlowed });
   const applyFrameCap = () => {
-    app.ticker.maxFPS = frameCap({ modeCap, sceneFps: manifest.fps, reduced: reducedMotion });
+    app.ticker.maxFPS = capNow();
   };
   applyFrameCap();
+  api?.onFrameSlow?.((slowed) => {
+    frameSlowed = slowed;
+    applyFrameCap();
+  });
 
   // A scene names its atlas in scene.json (`atlas`; the id when it is left out). `"atlas": null` is a procedural scene
   // that draws everything in code: it gets no textures and nothing to release.
@@ -309,13 +317,24 @@ async function boot() {
   // Average frame rate over 10 seconds, reported for the performance notes.
   let frames = 0;
   let windowStart = performance.now();
+  let capRestored = false; // said once a page
   app.ticker.add((ticker) => {
     // In a test with manual time the scene moves only when the test calls `fishtank.update` itself.
     if (!info.test?.manualTime) scene.update(ticker.deltaMS / 1000);
     frames++;
     const now = performance.now();
     if (now - windowStart >= 10_000) {
-      api?.reportFps(Math.round((frames * 1000) / (now - windowStart)));
+      const fps = Math.round((frames * 1000) / (now - windowStart));
+      api?.reportFps(fps);
+      // Frames above the cap: something moved the ticker's cap (a scene can reach it). The host sets it back; the main
+      // process's watchdog is the backstop for a scene that keeps doing it (DEC-163).
+      const cap = capNow();
+      if (fps > cap * 1.15 + 1) {
+        if (!capRestored)
+          api?.reportNote?.(`frame cap: ${fps} fps against a cap of ${cap}; set back`);
+        capRestored = true;
+        applyFrameCap();
+      }
       frames = 0;
       windowStart = now;
     }

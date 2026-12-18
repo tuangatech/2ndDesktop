@@ -56,4 +56,8 @@ contextBridge.exposeInMainWorld('desktop2', {
   onPause: (callback) => {
     ipcRenderer.on('scene:pause', (_event, paused) => callback(Boolean(paused)));
   },
+  // The frame watchdog of the main process halved (true) or gave back (false) the frame cap (DEC-163).
+  onFrameSlow: (callback) => {
+    ipcRenderer.on('scene:frame-slow', (_event, slowed) => callback(Boolean(slowed)));
+  },
 });

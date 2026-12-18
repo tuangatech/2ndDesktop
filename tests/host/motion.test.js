@@ -17,6 +17,14 @@ describe('frameCap', () => {
     expect(frameCap({ modeCap: 30, sceneFps: 6, reduced: true })).toBe(6); // a slow scene is not sped up
   });
 
+  it('is half when the frame watchdog slowed the scene, never below 10 and never above the cap (DEC-163)', () => {
+    expect(frameCap({ modeCap: 30, reduced: false, slowed: true })).toBe(15);
+    expect(frameCap({ modeCap: 60, reduced: false, slowed: true })).toBe(30);
+    expect(frameCap({ modeCap: 30, sceneFps: 15, reduced: false, slowed: true })).toBe(10);
+    expect(frameCap({ modeCap: 30, sceneFps: 6, reduced: false, slowed: true })).toBe(6);
+    expect(frameCap({ modeCap: 60, reduced: true, slowed: true })).toBe(20); // two thirds, then half
+  });
+
   it('ignores an fps that is not a positive number', () => {
     for (const sceneFps of [0, -5, 'fast', null, Number.NaN]) {
       expect(frameCap({ modeCap: 30, sceneFps, reduced: false })).toBe(30);
