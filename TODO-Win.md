@@ -111,6 +111,14 @@ Findings (none blocks anything; all are in M-29): (1) the chosen pill in the dar
 - **B6 PASS** (script, with a stub): Down goes to the first town and stops at the last; Up from the first goes back to the box with its text; Escape on a town goes back to the box and the window stays (the test with a real Escape also passes); Enter in the box chooses the first town. Not tried by hand, and "Enter right after one more letter does nothing" only by the spec.
 - **C1 PASS** (owner, by hand, real FreeIPAPI, GeoJS and Open-Meteo, on `9d439c1`, desktop mode, an empty data folder): the box held a guess from the real IP address and the owner says the town is near; the yes was taken and the tray named the live weather. The town is not written here.
 
+### Re W-144, A4 only (`main` at `6f0f9fa`, built app, Mac, 2026-12-18): **FAIL for A4**; A1 to A3, A5 to A7 not done yet
+
+- **A4 memory, FAIL against the 375 MB of DEC-63** (`measure:switch`, desktop mode, 30 s settle, the Mac footprint of each process): the 3D tank, which is the default since DEC-150, reads **400.2 MB and 407.2 MB** (two runs; Browser 56 to 64, GPU 256 to 258, Tab 79 to 80, Utility 7). The flat tank (`{"rock3d":false}`) reads **348.2 MB** in the same session (GPU 226, Tab 59). So the 3D rock, the 3D bubbles and the fish that go round them cost about 52 MB on the Mac (GPU +30, Tab +20), and the default tank is 25 to 32 MB over the limit. Frame work is fine: 1.4 to 1.7 ms a tick at 30 fps (flat 1.0 ms).
+- **In a window** (480 x 320, 15 s settle, four alternating pairs on one machine): `main` now 390 to 394 MB; `main` at `1b8051b`, before PRs 252 to 254 (the rock off by default then), 334 to 337 MB (one run read 368). A first run of the new `main` read 472 MB, a stray; not repeated.
+- **The farm house** (always 3D) in desktop mode: **383.3 MB**, 8 MB over; in a window 367.3 MB. It runs at 15 fps by its manifest, frame work 4.2 ms a tick.
+- **Switches:** 20 switches with a forced collection (`--gc 1`) show no leak (391.1 MB before, 384.2 MB after). The total read mid-burst (one reading, no settling) was 542 to 602 MB, worse than the 479 to 540 MB seen before the 3D tank became the default (item 16 of the Mac's memory review).
+- Not measured: the time the tank takes to appear, and where the 52 MB sits (the GPU part may be shader programs and buffers of the reef and the bubbles, the Tab part the meshes' arrays). No code is changed; the owner decides whether this is one more memory branch or a change of the Mac's limit.
+
 ## Requests
 
 ### M-20: review the branch `shopstreet-design` (`docs/scenes/shopstreet/DESIGN.md`) and open a PR (docs only, no code)
