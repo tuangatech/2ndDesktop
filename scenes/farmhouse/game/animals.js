@@ -15,7 +15,7 @@ import { progressOf, visibility, walked } from './barn.js';
 import { HORSE_LIFT } from './gait.js';
 import { clamp, lerp, smooth, unit } from './hash.js';
 import { LIE, lieSpell, lieWeight } from './lie.js';
-import { GROUND_DEPTH, NOMINAL, headingOf, roam } from './roam.js';
+import { GROUND_DEPTH, NOMINAL, TURN_LIMIT, headingOf, roam } from './roam.js';
 
 // Each animal roams a wide zone of the field (R6, DEC-66). The two horses have the left and right halves of the width and
 // the back of the field, the two cows the left and right halves and the front, so two of a kind never meet (a gap of 0.14
@@ -94,8 +94,9 @@ export const FIELD = Object.freeze({ depthMin: 0.04, depthMax: 0.74, xMin: 0.04,
 /** Scatter hay (R12): seconds to gather, to eat, and to wander off again; and the pause after a use. */
 export const HAY = Object.freeze({ gather: 20, eat: 60, leave: 20, pause: 30, spot: [0.5, 0.52] });
 
-/** The size of an animal at a depth: about half at the fence to 1.5 times at the bottom of the screen (R7). */
-export const depthScale = (depth) => 0.5 + depth;
+/** The size of an animal at a depth: about 0.68 at the fence to 1.07 at the nearest they go, 1.6 times as big near as far;
+ * the size at the barn's depth (a depth of 0.35) is as before, 0.85 (R7, DEC-153; it was 0.5 + depth, 2.3 times). */
+export const depthScale = (depth) => 0.66 + 0.55 * depth;
 
 /** Where the animals sleep or shelter: near home, a seeded spot for the day. */
 function restSpot(seed, spec, index, centre, dayIndex) {
@@ -327,6 +328,7 @@ function herdAt(
     else if (hayHere > 0.02) pose = 'walk';
     else if (lie > 0) pose = 'lie';
     else if (wandering.rest >= 0.5) pose = 'stand';
+    if (pose === 'lie' && lie === 0) pose = 'stand'; // got up for the hay or the barn, though not a guest
     if (barn && toBarn > 0) {
       // The way to the door is a straight walk (after the clamp, so that the door is reached even at the screen's edge).
       x = lerp(x, barn.door[0], toBarn);
@@ -359,20 +361,23 @@ function herdAt(
   return animals.sort((a, b) => a.depth - b.depth);
 }
 
-/** How long the sheep take, after the flock has stopped, to come round from the way it walked to their own way (seconds). */
-const FLOCK_SETTLE = 5;
+/** How far a standing sheep may face to one side of the flock's way, at the most (radians). */
+const ASKEW = 0.35;
 
 /** The time either side of a moment over which the way an animal really goes is measured (milliseconds). */
 const LOOK = 300;
 /** The painted width and the field's depth, in design units: what a share of `x` and of `depth` is on the screen. */
 const SCREEN = { width: 2100, depth: 185 };
 
+/** How far round from one angle to another, the short way: between -PI and PI. */
+const gapOf = (from, to) => to - from - 2 * Math.PI * Math.round((to - from) / (2 * Math.PI));
+
 /**
  * An angle `from` turned towards `to` by a share `w` (radians): the short way round, but the way `side` goes (1 or -1) when
  * the two are nearly opposite, so that a turn that is on its way does not turn back at the half.
  */
 const aim = (from, to, w, side = 0) => {
-  let gap = to - from - 2 * Math.PI * Math.round((to - from) / (2 * Math.PI));
+  let gap = gapOf(from, to);
   if (side !== 0 && Math.abs(gap) > 2.6 && gap * side < 0) gap += side * 2 * Math.PI;
   const at = from + gap * w;
   return at - 2 * Math.PI * Math.round(at / (2 * Math.PI));
@@ -391,6 +396,8 @@ const aim = (from, to, w, side = 0) => {
 export function animalsAt(ms, context) {
   const now = herdAt(ms, context);
   if (!now.some((a) => a.pose === 'walk')) return now; // nobody walks: nobody is measured
+  // Only a roaming animal may step back or aside; one that goes to the hay or the barn faces the way it goes.
+  const free = !context.barn && hayWeight(ms, context.hayStartedAt) === 0;
   const before = herdAt(ms - LOOK, context);
   const after = herdAt(ms + LOOK, context);
   for (const a of now) {
@@ -400,22 +407,24 @@ export function animalsAt(ms, context) {
     const seconds = (2 * LOOK) / 1000;
     const vx = ((c.x - b.x) * SCREEN.width) / seconds;
     const vy = ((c.depth - b.depth) * SCREEN.depth * GROUND_DEPTH) / seconds;
-    const w = smooth((Math.hypot(vx, vy) - 8) / 10);
+    const w = smooth((Math.hypot(vx, vy) - 3) / 6);
     if (w <= 0) continue;
-    a.heading = aim(a.heading, Math.atan2(vy, vx), w);
+    const way = Math.atan2(vy, vx);
+    // A step back or to the side (more than a third of a circle off the nose) is a step, not a turn: the nose stays.
+    if (free && Math.abs(gapOf(a.heading, way)) > TURN_LIMIT) continue;
+    a.heading = aim(a.heading, way, w);
   }
   return now;
 }
 
 /** Where a sheep of the flock would be at a moment of the day, as it roams (shares, before it is kept apart). */
 function flockSpot(seed, spec, index, seconds) {
-  const own = roam(seed, spec.roam, index, seconds);
   const flock = roam(seed, FLOCK.roam, 100, seconds);
   return {
-    at: [flock.x + spec.flock[0] + own.x, flock.depth + spec.flock[1] + own.depth],
-    walking: own.walking || flock.walking,
-    facing: own.facing,
-    heading: own.heading,
+    at: [flock.x + spec.flock[0], flock.depth + spec.flock[1]],
+    walking: flock.walking,
+    facing: flock.facing,
+    heading: flock.heading,
   };
 }
 
@@ -450,7 +459,9 @@ function lieAround(seed, spec, index, seconds, now) {
   const at = [lerp(held.at[0], now[0], e), lerp(held.at[1], now[1], e)];
   const own = {};
   if (away > 3) {
-    const heading = headingOf(held.at, now);
+    // It goes back facing the way it goes, unless that is more than a third of a circle off the way it lay: a step back.
+    const way = headingOf(held.at, now);
+    const heading = Math.abs(gapOf(held.heading, way)) > TURN_LIMIT ? held.heading : way;
     Object.assign(own, {
       pose: 'walk',
       walking: true,
@@ -484,17 +495,18 @@ function wanderAt(ms, { seed, restDay, still, bounds, barn }) {
     // A sheep roams a little round its place in the flock; the flock's centre roams the field on its own, and when the
     // flock walks every sheep walks with it.
     const own = roam(seed, spec.roam, index, seconds);
-    // When the flock walks every sheep walks, and when it turns on the spot to set off, every sheep comes round with it
-    // from the way it faced.
-    if (spec.flock && flock.walking) {
-      own.pose = 'walk';
-      own.facing = flock.facing;
-      own.heading = flock.heading;
-    } else if (spec.flock && flock.turning) {
-      own.heading = aim(own.heading, flock.heading, smooth(flock.turned), flock.side);
-    } else if (spec.flock && flock.settled < FLOCK_SETTLE) {
-      // The flock has stopped: the sheep keep the way of the walk for a moment and come round to their own way.
-      own.heading = aim(flock.heading, own.heading, smooth(flock.settled / FLOCK_SETTLE));
+    // A sheep faces the way the flock does, whether it stands, turns on the spot or walks with it (a sheep that went its own
+    // way left the flock facing every way, and came round to it in one go: DEC-152); each stands a little askew.
+    if (spec.flock) {
+      // It keeps its place in the flock: its own steps about the flock were a walk of its own to face, and a walk that
+      // slid sideways beside the flock's; it grazes and stands there.
+      own.x = 0;
+      own.depth = 0;
+      if (own.pose === 'walk') own.pose = 'stand';
+      const askew = flock.walking || flock.turning ? 0 : (unit(seed, index, 77) * 2 - 1) * ASKEW;
+      own.heading = aim(flock.heading, flock.heading + askew, 1);
+      own.facing = Math.cos(own.heading) >= 0 ? 'right' : 'left';
+      if (flock.walking) own.pose = 'walk';
     }
     let x = spec.flock ? flockAt[0] + spec.flock[0] + own.x : own.x;
     let depth = spec.flock ? flockAt[1] + spec.flock[1] + own.depth : own.depth;

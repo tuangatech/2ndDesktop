@@ -75,14 +75,15 @@ describe('R6 the horses and cows do not stand on each other on any screen shape'
 });
 
 describe('R7 near and far', () => {
-  it('the size follows the depth: about half at the fence to 1.5 times at the bottom', () => {
-    expect(depthScale(0)).toBe(0.5);
-    expect(depthScale(1)).toBe(1.5);
+  it('the size follows the depth: about 0.7 at the fence to 1.05 at the nearest they go', () => {
+    expect(depthScale(0.35)).toBeCloseTo(0.85, 2); // the barn's depth: as it was
+    expect(depthScale(FIELD.depthMax) / depthScale(FIELD.depthMin)).toBeGreaterThan(1.4);
+    expect(depthScale(FIELD.depthMax) / depthScale(FIELD.depthMin)).toBeLessThan(1.7); // it was 2.3 before DEC-153
     for (const a of at(1234)) expect(a.scale).toBeCloseTo(depthScale(a.depth), 10);
     const all = Array.from({ length: 500 }, (_, i) => at(i * 173).map((a) => a.scale)).flat();
-    expect(Math.min(...all)).toBeGreaterThanOrEqual(0.5);
-    expect(Math.max(...all)).toBeLessThanOrEqual(1.5);
-    expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(0.6); // they really use the depth
+    expect(Math.min(...all)).toBeGreaterThanOrEqual(0.66);
+    expect(Math.max(...all)).toBeLessThanOrEqual(1.1);
+    expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(0.25); // they really use the depth
   });
 
   it('are listed back to front', () => {
@@ -201,7 +202,7 @@ describe('R8 behaviour', () => {
   });
 });
 
-describe('a walking animal faces the way its body goes (DEC-143)', () => {
+describe('a walking animal faces the way its body goes (DEC-151)', () => {
   // Whatever moves it: its roaming, the push of another kind, the hay, the door of the barn. It used to slide sideways with
   // its legs stepping forward (the nose followed the rule's own way, not the sum).
   const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -233,6 +234,50 @@ describe('a walking animal faces the way its body goes (DEC-143)', () => {
       expect(off / walking).toBeLessThan(0.02);
     });
   }
+});
+
+describe('no animal turns round in one go, and the sheep face the way of the flock (DEC-152)', () => {
+  const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+  const bounds = { xMin: 0.186, xMax: 0.814 };
+
+  it('the sheep stand and walk facing about the same way, not every way', () => {
+    let samples = 0;
+    let apart = 0;
+    for (let s = 0; s < 6 * 3600; s += 10) {
+      const sheep = animalsAt(START + s * 1000, ctx({ bounds })).filter(
+        (a) => a.kind === 'sheep' && a.pose !== 'lie',
+      );
+      if (sheep.length < 3) continue;
+      samples++;
+      for (const a of sheep)
+        for (const b of sheep) if (Math.abs(wrap(a.heading - b.heading)) > 1.2) apart++;
+    }
+    expect(samples).toBeGreaterThan(1500);
+    expect(apart / (samples * 6)).toBeLessThan(0.05);
+  });
+
+  it('what the eye sees of the heading, at a turn speed it can follow, never goes over a third of a circle in two seconds, hardly ever', () => {
+    // What `Animal3D` does with the heading: it comes round at 1.1 radians a second at the most (TURN_SPEED).
+    const rate = 1.1;
+    const seen = {};
+    const window = {};
+    let frames = 0;
+    let over = 0;
+    for (let s = 0; s < 3 * 3600; s += 0.2) {
+      for (const a of animalsAt(START + s * 1000, ctx({ bounds }))) {
+        const was = seen[a.id] ?? a.heading;
+        const gap = wrap(a.heading - was);
+        seen[a.id] = wrap(was + Math.sign(gap) * Math.min(Math.abs(gap), rate * 0.2));
+        const list = (window[a.id] ??= []);
+        list.push(seen[a.id]);
+        if (list.length <= 10) continue;
+        frames++;
+        if (Math.abs(wrap(list[10] - list[0])) > (2 * Math.PI) / 3 + 0.05) over++;
+        list.shift();
+      }
+    }
+    expect(over / frames).toBeLessThan(0.0005);
+  });
 });
 
 describe('R12 Scatter hay', () => {

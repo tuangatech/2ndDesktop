@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { wx } from './world-helpers.js';
 import {
   BREATH,
+  PLUME,
   OWL,
   PERCHES,
   TREE_LEAF,
   breathAmount,
   owlAt,
+  plumeAt,
   puffProgress,
   vaneHeading,
   vaneWidth,
@@ -227,5 +229,39 @@ describe('R17 the breath', () => {
     let apart = 0;
     for (let t = 0; t < 60; t += 0.5) if (puffProgress(t, 2) !== puffProgress(t, 3)) apart++;
     expect(apart).toBeGreaterThan(40); // not in step
+  });
+
+  it('a plume is a few soft clouds one after the other: each drifts on, rises, swells and thins out, and is gone within the puff (DEC-154)', () => {
+    for (let index = 0; index < 4; index++) {
+      for (let k = 0; k < PLUME.clouds; k++) {
+        let last = null;
+        let seen = 0;
+        for (let p = 0; p < 1; p += 0.01) {
+          const c = plumeAt(p, k, index);
+          if (!c) {
+            expect(last === null || p > 0.5).toBe(true); // out between its birth and its end only
+            continue;
+          }
+          seen++;
+          expect(c.density).toBeGreaterThanOrEqual(0);
+          expect(c.density).toBeLessThanOrEqual(1.2);
+          if (last) {
+            expect(c.travel).toBeGreaterThanOrEqual(last.travel); // drifts on
+            expect(c.rise).toBeGreaterThan(last.rise); // rises
+            expect(c.size).toBeGreaterThan(last.size); // swells
+          }
+          last = c;
+        }
+        expect(seen).toBeGreaterThan(40);
+      }
+    }
+    // The last cloud is born and gone before the puff ends, and the first is out at the start.
+    expect(plumeAt(0.001, 0, 0)).not.toBeNull();
+    expect(plumeAt(0.999, PLUME.clouds - 1, 0)).toBeNull();
+    expect(PLUME.gap * (PLUME.clouds - 1) + PLUME.life).toBeLessThan(1);
+    // Not all of one plume is the same: the clouds sway their own ways.
+    expect(
+      new Set([0, 1, 2, 3, 4].map((k) => plumeAt(0.45, k, 1)?.sway?.toFixed(2))).size,
+    ).toBeGreaterThan(2);
   });
 });

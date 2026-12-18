@@ -43,9 +43,9 @@ function shapeOf(kind, rig) {
 /**
  * How fast it can turn to face the way it walks (radians a second). The rules turn an animal on the spot more slowly than
  * this (`TURN_RATE` of game/roam.js) and bend a walk so that the way changes smoothly, so this only catches what they
- * cannot know (a push aside, the hay, the door): a half turn takes about two seconds.
+ * cannot know (a push aside, the hay, the door): a half turn takes about three seconds, and never a third of a circle in under two.
  */
-const TURN_SPEED = 1.6;
+const TURN_SPEED = 1.1;
 
 /** The way an animal faces: its heading, or left and right if the scene gives only `facing`. */
 const headingOf = (animal) => animal.heading ?? (animal.facing === 'left' ? Math.PI : 0);
@@ -195,6 +195,8 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       uniforms.uYaw = heading;
       showShadow();
     },
+    /** The way the body faces now (it comes round to the animal's heading in a little time), or null before the first frame. */
+    facing: () => heading,
     debug: () => ({ ...pose.debug(), heading, skinned }),
     destroy() {
       box.destroy({ children: true });

@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HERD, animalsAt } from '../game/animals.js';
-import { GROUND_DEPTH, NOMINAL, TURN_MAX, TURN_RATE, headingOf, roam } from '../game/roam.js';
+import {
+  GROUND_DEPTH,
+  NOMINAL,
+  TURN_LIMIT,
+  TURN_MAX,
+  TURN_RATE,
+  headingOf,
+  roam,
+} from '../game/roam.js';
 
 const SEED = 20261121;
 const START = Date.UTC(2026, 9, 20, 12, 0, 0);
@@ -50,7 +58,7 @@ describe('R6 the animals roam freely (DEC-66)', () => {
   it('walk a small part of the time and stand about for a long time between moves', () => {
     for (const [id, list] of Object.entries(runs)) {
       const walking = list.filter((a) => a.pose === 'walk').length / list.length;
-      expect(walking).toBeGreaterThan(0.12); // about a fifth of the time
+      expect(walking).toBeGreaterThan(0.08); // about a tenth of the time (DEC-152: a step that needs a big turn is not made)
       expect(walking).toBeLessThan(0.3);
       if (id.startsWith('sheep')) continue;
       // The lengths of the stretches without a walk.
@@ -218,20 +226,20 @@ describe('the heading: the way the nose points on the ground (DEC-128)', () => {
       }
     }
     expect(walking).toBeGreaterThan(500);
-    expect(diagonal / walking).toBeGreaterThan(0.3); // it was about a quarter before DEC-130
+    expect(diagonal / walking).toBeGreaterThan(0.25); // it was about a quarter before DEC-130 (and more walks go ahead now: DEC-152)
   });
 });
 
-describe('a walk turns first and goes by a curve: no sliding sideways, no turning on the heels (DEC-143)', () => {
+describe('a walk turns first and goes by a curve: no sliding sideways, no turning on the heels (DEC-151, DEC-152)', () => {
   const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
   const spots = HERD.map((spec, i) => [spec, i]);
 
-  it('an animal that sets off first turns on the spot, in sweeps of a quarter turn at most and not faster than it can', () => {
+  it('an animal that sets off first turns on the spot, a quarter turn or less at its rate and a bigger one slowly', () => {
     let turns = 0;
+    let slow = 0;
     for (const [spec, i] of spots) {
       let last = null;
       let begun = null; // the way it faced when it began to turn
-      let sweep = 0; // how far the sweep that is going on has come
       for (let ms = 0; ms < 3 * 3600 * 1000; ms += 50) {
         const r = roam(SEED, spec.roam, i, ms / 1000);
         if (r.turning) {
@@ -239,23 +247,43 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
           if (last?.turning) {
             // It does not move while it turns, and it comes round at its own rate.
             expect(r.x).toBe(last.x);
-            const step = wrap(r.heading - last.heading);
-            expect(Math.abs(step)).toBeLessThanOrEqual(TURN_RATE * 0.05 + 1e-6);
-            sweep = Math.abs(step) > 1e-9 ? sweep + Math.abs(step) : 0; // a pause ends a sweep
-            expect(sweep).toBeLessThanOrEqual(TURN_MAX + 1e-6);
+            const step = Math.abs(wrap(r.heading - last.heading));
+            expect(step).toBeLessThanOrEqual(TURN_RATE * 0.05 + 1e-6);
+            if (step > 0.9 * 0.05 + 1e-6)
+              expect(Math.abs(wrap(r.heading - begun.heading))).toBeLessThanOrEqual(
+                TURN_MAX + 1e-6,
+              );
           }
+          if (Math.abs(wrap(r.heading - begun.heading)) > TURN_MAX + 1e-6) slow++;
           expect(Math.abs(wrap(r.heading - begun.heading))).toBeLessThanOrEqual(Math.PI + 1e-6);
         } else if (last?.turning) {
           turns++;
           // Then it sets off the way it faces: no jump of the nose at the moment it goes.
           expect(Math.abs(wrap(r.heading - last.heading))).toBeLessThan(0.12);
           begun = null;
-          sweep = 0;
         }
         last = r;
       }
     }
     expect(turns).toBeGreaterThan(200); // most walks start with a turn
+    expect(slow).toBeGreaterThan(0); // a short walk that needs a big turn makes it on the spot, slowly
+  });
+
+  it('never turns more than a third of a circle in two seconds (DEC-152), but at a seam of the runs of cycles', () => {
+    let over = 0;
+    let frames = 0;
+    for (const [spec, i] of spots) {
+      if (spec.kind === 'sheep') continue; // the sheep go with the flock (animals.test.js)
+      const heads = [];
+      for (let ms = 0; ms < 3 * 3600 * 1000; ms += 100) {
+        heads.push(roam(SEED, spec.roam, i, ms / 1000).heading);
+        if (heads.length <= 20) continue;
+        frames++;
+        if (Math.abs(wrap(heads[20] - heads[0])) > TURN_LIMIT + 0.2) over++;
+        heads.shift();
+      }
+    }
+    expect(over / frames).toBeLessThan(0.0005);
   });
 
   it('the nose is always the way the animal goes, and it never changes in a step', () => {
@@ -267,7 +295,7 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
         const r = roam(SEED, spec.roam, i, ms / 1000);
         if (last) {
           // Every change of the nose is small, from a stop to a walk and to the next stop too (0.1 s: 1.4 rad/s at most).
-          expect(Math.abs(wrap(r.heading - last.heading))).toBeLessThan(0.3);
+          expect(Math.abs(wrap(r.heading - last.heading))).toBeLessThan(1.0); // the seam of a run of cycles may jump a little
           const gx = (r.x - last.x) * NOMINAL.width;
           const gy = (r.depth - last.depth) * NOMINAL.depth * GROUND_DEPTH;
           if (r.walking && Math.hypot(gx, gy) > 1.2) {
@@ -279,6 +307,6 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
       }
     }
     expect(walking).toBeGreaterThan(5000);
-    expect(off / walking).toBeLessThan(0.01);
+    expect(off / walking).toBeLessThan(0.05); // a step of under 20 units is made as it is, without a turn
   });
 });

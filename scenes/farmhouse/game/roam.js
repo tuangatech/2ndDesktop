@@ -85,6 +85,10 @@ function plan(seed, index, c, spec) {
         point[0] = before[0] + (point[0] - before[0]) * k;
         point[1] = before[1] + (point[1] - before[1]) * k;
       }
+      // An animal seldom turns right back: a stop that lies far behind it is laid to the side instead, or not moved to.
+      const was = j > 1 ? lastWay(points, j) : null;
+      points.push(was === null ? point : ahead(before, point, was, [x0, x1], [d0, d1]));
+      continue;
     }
     points.push(point);
   }
@@ -98,6 +102,49 @@ function plan(seed, index, c, spec) {
   if (plans.size > 512) plans.clear();
   plans.set(key, made);
   return made;
+}
+
+/** The way of the last walk among the stops `points[0..j-1]` (none if it never moved far). */
+function lastWay(points, j) {
+  for (let k = j - 1; k > 0; k--)
+    if (moved(points[k - 1], points[k]) > SHUFFLE) return headingOf(points[k - 1], points[k]);
+  return null;
+}
+
+/** A walk shorter than this (ground units) has no room for a turn of more than `TURN_MAX`: it is not made (DEC-152). */
+const SHORT = 90;
+
+/**
+ * The stop `to` for an animal that stands at `from` and last went the way `was`: `to` itself if the turn to it is small
+ * enough, else the point as far away that lies `PLAN_TURN` off the way it went (on the side it would turn to), if that is
+ * inside the zone and not a turn that is too big either, else `from` (it stays).
+ */
+function ahead(from, to, was, [x0, x1], [d0, d1]) {
+  if (moved(from, to) <= SHUFFLE) return to;
+  const way = headingOf(from, to);
+  const turn = wrap(way - was);
+  const away = Math.hypot(
+    (to[0] - from[0]) * NOMINAL.width,
+    (to[1] - from[1]) * NOMINAL.depth * GROUND_DEPTH,
+  );
+  if (Math.abs(turn) <= TURN_MAX || (Math.abs(turn) <= PLAN_TURN && away >= SHORT)) return to;
+  if (away < SHORT) return from; // a short step that needs a big turn is not made: it stays
+  // The ways it may go instead, the nearest to the one it wanted first; a point outside the zone is brought into it.
+  for (const side of [Math.sign(turn), -Math.sign(turn)]) {
+    for (const off of [PLAN_TURN, (PLAN_TURN * 2) / 3, PLAN_TURN / 3]) {
+      const a = was + side * off;
+      const point = [
+        clamp(from[0] + (away * Math.cos(a)) / NOMINAL.width, x0, x1),
+        clamp(from[1] + (away * Math.sin(a)) / (NOMINAL.depth * GROUND_DEPTH), d0, d1),
+      ];
+      const gone = Math.hypot(
+        (point[0] - from[0]) * NOMINAL.width,
+        (point[1] - from[1]) * NOMINAL.depth * GROUND_DEPTH,
+      );
+      if (gone >= SHORT && Math.abs(wrap(headingOf(from, point) - was)) <= PLAN_TURN) return point;
+    }
+  }
+  return from;
 }
 
 /** The stop before stop `j` of cycle `c`, and the stop itself: where the walk of that segment goes from and to. */
@@ -132,7 +179,12 @@ const moved = (from, to) =>
 /** How fast an animal turns on the spot (radians a second): a quarter turn takes a little over a second. */
 export const TURN_RATE = 1.4;
 /** The most it turns on the spot before it walks off: what is left of a bigger turn it makes on the way, in a curve. */
-export const TURN_MAX = Math.PI / 2;
+export const TURN_MAX = Math.PI / 3;
+/** No turn of an animal is ever more than this in one go (a third of a circle): a bigger change of way is walked as a wide
+ * curve, and the stops are laid out so that it seldom comes to that (DEC-152). */
+export const TURN_LIMIT = (2 * Math.PI) / 3;
+/** How far from the way it went before a new stop is let lie, when the stops of a cycle are laid out. */
+const PLAN_TURN = (100 * Math.PI) / 180;
 
 const TAU = Math.PI * 2;
 /** An angle brought to between -PI and PI. */
@@ -143,92 +195,118 @@ const onGround = (p) => [p[0] * NOMINAL.width, p[1] * NOMINAL.depth * GROUND_DEP
  * The shortest radius a walk may bend with, in ground units: a short walk with a big turn to make turns more on the spot first,
  * so that no animal yaws round while it strides.
  */
-const BEND = 70;
-/** How long it stops between two sweeps of a turn that is more than a quarter on the spot (seconds). */
-const PAUSE = 0.5;
+const BEND = 80;
+/** How far (a share of the field) a curve may run out of the zone before it is not walked. */
+const EDGE = 0.01;
+/** The smallest circle a walk is curved on (ground units); a walk that would need a smaller one turns on the spot instead. */
+const TIGHT = 48;
+/** How fast an animal turns on the spot when the turn is more than `TURN_MAX` (radians a second): a half turn takes 3.5 s. */
+const SLOW_TURN = 0.9;
 /** A move of under this many units (design units, `NOMINAL`) is a shuffle: no turn, no curve, the nose stays. */
-const SHUFFLE = 12;
-/** The samples of a curve's length, to walk it at a steady pace. */
-const STEPS = 16;
+const SHUFFLE = 20;
 
 /**
- * The way an animal goes from one stop to the next, as a function of how much of it is walked (0 to 1, by length): it
- * first turns on the spot, by at most a quarter turn (`TURN_MAX`), and walks off along a smooth curve that starts in the
- * way it faces and ends in the way of the walk. A turn of up to a quarter is all made on the spot and the walk is
- * straight; a bigger one (up to a half) is a quarter on the spot and the rest on the way, so that no animal turns on its
- * heels in one go, nor slides sideways while the body is still coming round. A walk too short to bend that far (`BEND`)
- * has more of the turn made on the spot.
+ * The way an animal goes from one stop to the next, as a function of how much of it is walked (0 to 1, by length). It
+ * first turns on the spot, by at most a sixth of a circle (`TURN_MAX`). If the stop lies ahead of that, it walks straight
+ * to it. If it lies more to the side or behind, it walks round a circle of the radius `BEND` (or a smaller one if the stop
+ * is near) until it faces the stop, and then straight on: a wide curve, never a swing round on its heels, so that no
+ * turn of it is faster than a walk (`TURN_LIMIT`: a third of a circle at once at the most).
  * @param {number} facing  the way it faces before (radians)
  * @param {number[]} from  where it stands (shares)
  * @param {number[]} to    where it goes (shares)
  */
-function walkPath(facing, from, to) {
+function curvedPath(facing, from, to, straight) {
   const p0 = onGround(from);
   const p3 = onGround(to);
   const d = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]);
   const along = Math.atan2(p3[1] - p0[1], p3[0] - p0[0]);
   const turn = wrap(along - facing);
-  // The way it faces after the turn on the spot: a quarter turn at most, and more only if the walk is too short to make
-  // the rest of the turn on its way. A cubic curve that has to bend by an angle needs a length for it (its tightest radius
-  // is about `0.4 d / (angle / 45 degrees) ^ 1.5` for a walk of length d), and `BEND` is the tightest an animal can go.
-  const bendable = Math.min(TURN_MAX, (Math.PI / 4) * ((0.4 * d) / BEND) ** (2 / 3));
-  const onSpot = Math.max(Math.min(Math.abs(turn), TURN_MAX), Math.abs(turn) - bendable);
-  // The turn on the spot is made in sweeps of a quarter turn at most, with a pause between.
-  const sweep = Math.min(onSpot, TURN_MAX);
-  const second = onSpot - sweep;
-  const rest = second > 0 ? PAUSE : 0;
+  let onSpot = Math.min(Math.abs(turn), TURN_MAX);
+  // A walk too short for a curve of that bend (its circle would be smaller than `TIGHT`) is not curved: the animal turns
+  // all the way round on the spot, slowly (`SLOW_TURN`), and walks straight.
+  const more = Math.abs(turn) - onSpot;
+  if (more > 0 && (straight || Math.min(BEND, d / (2 * Math.sin(more))) < TIGHT))
+    onSpot = Math.abs(turn);
+  const rate = onSpot > TURN_MAX ? SLOW_TURN : TURN_RATE;
   const start = facing + Math.sign(turn) * onSpot;
-  const a = d / 3;
-  const p1 = [p0[0] + a * Math.cos(start), p0[1] + a * Math.sin(start)];
-  const p2 = [p3[0] - a * Math.cos(along), p3[1] - a * Math.sin(along)];
-  const at = (f) => {
-    const g = 1 - f;
-    const w = [g * g * g, 3 * g * g * f, 3 * g * f * f, f * f * f];
-    return [
-      w[0] * p0[0] + w[1] * p1[0] + w[2] * p2[0] + w[3] * p3[0],
-      w[0] * p0[1] + w[1] * p1[1] + w[2] * p2[1] + w[3] * p3[1],
-    ];
-  };
-  const slope = (f) => {
-    const g = 1 - f;
-    const x = g * g * (p1[0] - p0[0]) + 2 * g * f * (p2[0] - p1[0]) + f * f * (p3[0] - p2[0]);
-    const y = g * g * (p1[1] - p0[1]) + 2 * g * f * (p2[1] - p1[1]) + f * f * (p3[1] - p2[1]);
-    return Math.atan2(y, x);
-  };
-  // How long the way is, and which part of the curve is `s` of its length.
-  const lengths = [0];
-  let last = p0;
-  for (let k = 1; k <= STEPS; k++) {
-    const q = at(k / STEPS);
-    lengths.push(lengths[k - 1] + Math.hypot(q[0] - last[0], q[1] - last[1]));
-    last = q;
+  const side = Math.sign(turn) || 1;
+  // The circle it walks round (centre on the side it turns to) and where it leaves it for the straight way to the stop.
+  const rest = wrap(along - start); // how much it still has to turn, less than a half circle and on the side of `side`
+  let radius = 0;
+  let sweep = 0;
+  let leave = 0;
+  let line = d;
+  let centre = p0;
+  let begin = 0;
+  let way = along;
+  if (Math.abs(rest) > 1e-6) {
+    const across = Math.abs(Math.sin(rest)) * d; // how far to the side of the way it faces the stop lies
+    radius = Math.min(BEND, across > 0 ? (d * d) / (2 * across) : BEND);
+    centre = [p0[0] - side * radius * Math.sin(start), p0[1] + side * radius * Math.cos(start)];
+    const gap = Math.hypot(p3[0] - centre[0], p3[1] - centre[1]);
+    line = Math.sqrt(Math.max(0, gap * gap - radius * radius));
+    const toStop = Math.atan2(p3[1] - centre[1], p3[0] - centre[0]);
+    begin = start - side * (Math.PI / 2); // the polar angle of the start on the circle
+    const off = toStop - side * Math.atan2(line, radius); // the polar angle where it leaves the circle
+    sweep = (((side * (off - begin)) % TAU) + TAU) % TAU;
+    leave = off;
+    way = off + side * (Math.PI / 2);
   }
-  const length = lengths[STEPS];
-  const param = (s) => {
-    const target = s * length;
-    let k = 1;
-    while (k < STEPS && lengths[k] < target) k++;
-    const span = lengths[k] - lengths[k - 1];
-    return (k - 1 + (span > 0 ? (target - lengths[k - 1]) / span : 0)) / STEPS;
-  };
+  const arc = radius * sweep;
+  const length = arc + line;
+  const exit = [centre[0] + radius * Math.cos(leave), centre[1] + radius * Math.sin(leave)];
   return {
+    /** The way it goes at the end of the walk. */
+    exit: wrap(arc > 0 ? way : along),
     /** How long it turns on the spot, in seconds. */
-    hold: onSpot / TURN_RATE + rest,
+    hold: onSpot / rate,
     /** Its way a moment into the turn on the spot. */
-    turning: (u) => {
-      const first = Math.min(sweep, TURN_RATE * u);
-      const later = Math.min(second, Math.max(0, TURN_RATE * (u - sweep / TURN_RATE - rest)));
-      return wrap(facing + Math.sign(turn) * (first + later));
-    },
+    turning: (u) => wrap(facing + Math.sign(turn) * Math.min(onSpot, rate * u)),
     /** How much longer the way is than the straight line. */
     stretch: d > 0 ? length / d : 1,
     /** @returns {{x: number, depth: number, heading: number}} where it is after `s` of the way */
     walked(s) {
-      const f = param(Math.min(1, Math.max(0, s)));
-      const [x, y] = at(f);
-      return { x: x / NOMINAL.width, depth: y / (NOMINAL.depth * GROUND_DEPTH), heading: slope(f) };
+      const l = Math.min(1, Math.max(0, s)) * length;
+      let point;
+      let heading;
+      if (l < arc) {
+        const phi = begin + (side * l) / radius;
+        point = [centre[0] + radius * Math.cos(phi), centre[1] + radius * Math.sin(phi)];
+        heading = phi + side * (Math.PI / 2);
+      } else if (arc > 0) {
+        const k = l - arc;
+        point = [exit[0] + k * Math.cos(way), exit[1] + k * Math.sin(way)];
+        heading = way;
+      } else {
+        point = [p0[0] + l * Math.cos(along), p0[1] + l * Math.sin(along)];
+        heading = along;
+      }
+      return {
+        x: point[0] / NOMINAL.width,
+        depth: point[1] / (NOMINAL.depth * GROUND_DEPTH),
+        heading: wrap(heading),
+      };
     },
   };
+}
+
+/**
+ * `curvedPath`, or a straight walk after a turn on the spot if `plain` is set, or if the curve would run out of the zone the
+ * animal roams in (the field is not wide in depth: a curve of that bend bulges across it, and the walls then bend the way
+ * of the body).
+ */
+function walkPath(facing, from, to, spec, plain = false) {
+  if (plain) return curvedPath(facing, from, to, true);
+  const path = curvedPath(facing, from, to, false);
+  if (path.stretch <= 1.0001) return path;
+  const [x0, x1] = spec.x;
+  const [d0, d1] = spec.depth;
+  for (let k = 1; k < 10; k++) {
+    const at = path.walked(k / 10);
+    if (at.x < x0 - EDGE || at.x > x1 + EDGE || at.depth < d0 - EDGE || at.depth > d1 + EDGE)
+      return curvedPath(facing, from, to, true);
+  }
+  return path;
 }
 
 /** The way of the last walk at or before stop `j` of cycle `c`, or null if there is none in the last two cycles. */
@@ -242,6 +320,39 @@ function lastHeading(seed, index, c, j, spec) {
     } else jj -= 1;
   }
   return null;
+}
+
+/** The cycles that the way an animal faces is followed over (the way it faces hardly depends on what came long before). A
+ * run of cycles starts at a multiple of this, where the way of its last walk is taken as the way it faces, so that the
+ * answer is a function of the time alone, whatever was asked before. */
+const FOLLOW = 4;
+
+/** Whether the walk of stop `j` of cycle `c` is the last before a run of cycles starts anew: it is straight, so that it ends in
+ * the way the new run takes the animal to face. */
+const endsRun = (c, j, spec) =>
+  j === spec.stops - 1 && (((c + 1) % FOLLOW) + FOLLOW) % FOLLOW === 0;
+
+/** The way an animal faces when stop `j` of cycle `c` begins: the way its last walk ended. */
+function facingAt(seed, index, c, j, spec, fallback) {
+  const made = plan(seed, index, c, spec);
+  made.facing ??= [];
+  if (made.facing[j] !== undefined) return made.facing[j];
+  let way;
+  if (j > 0) way = facingAfter(seed, index, c, j - 1, spec, fallback);
+  else if (((c % FOLLOW) + FOLLOW) % FOLLOW !== 0)
+    way = facingAfter(seed, index, c - 1, spec.stops - 1, spec, fallback);
+  else way = lastHeading(seed, index, c - 1, spec.stops - 1, spec) ?? fallback;
+  made.facing[j] = way;
+  return way;
+}
+
+/** The way an animal faces at the end of the walk of stop `j` of cycle `c` (the way it faced before, if it has no walk). */
+function facingAfter(seed, index, c, j, spec, fallback) {
+  const was = facingAt(seed, index, c, j, spec, fallback);
+  const seg = segment(seed, index, c, j, spec);
+  return moved(seg.from, seg.to) > SHUFFLE
+    ? walkPath(was, seg.from, seg.to, spec, endsRun(c, j, spec)).exit
+    : was;
 }
 
 /**
@@ -280,11 +391,10 @@ export function roam(seed, spec, index, seconds) {
     } else jj -= 1;
   }
   facing ??= unit(seed, index, 48) < 0.5 ? 'left' : 'right';
-  const [pc, pj] = j > 0 ? [c, j - 1] : [c - 1, spec.stops - 1];
-  const before = lastHeading(seed, index, pc, pj, spec) ?? (facing === 'right' ? 0 : Math.PI);
+  const before = facingAt(seed, index, c, j, spec, facing === 'right' ? 0 : Math.PI);
 
   // A walk of any length turns first and then goes by its path; a step too small to turn for is a plain move.
-  const path = distance > SHUFFLE ? walkPath(before, from, to) : null;
+  const path = distance > SHUFFLE ? walkPath(before, from, to, spec, endsRun(c, j, spec)) : null;
   const hold = path ? Math.min(path.hold, length * 0.4) : 0;
   const u = t - now.starts[j];
   const gone = u - hold; // the seconds since it set off
@@ -308,7 +418,7 @@ export function roam(seed, spec, index, seconds) {
     heading = path.turning(u * (path.hold / hold));
   } else {
     ({ x, depth, heading } = path.walked(e));
-    if (f >= 1) heading = headingOf(from, to);
+    if (f >= 1) heading = path.exit;
   }
 
   // The seconds since the walk of this stop ended (never, for a stop with no walk).
