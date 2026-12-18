@@ -4,7 +4,7 @@
 import { makeRng } from '../../../../shared/rng.js';
 import { brain, branching, plant, ribbon, ruffle, tubes } from './coralShape.js';
 import { unit } from '../../../../shared/three-d/vec3.js';
-import { createMesh, finish } from './mesh.js';
+import { createMesh, finish, release } from './mesh.js';
 import { addRock } from './rockShape.js';
 
 const limb = (a, b, ra, rb = ra) => [a, b, ra, rb];
@@ -173,6 +173,7 @@ function build({ limbs, growth, offset, width, height }, seed) {
     builder(mesh, at, size, rng, COLOURS[name]);
     if (solid) balls.push({ x, y: at[1] + size * 0.3, z: at[2] + size * 0.2, r: size * 0.8 });
   }
+  release(grid.values); // the grid of distances is only for placing the growth
   return { ...finish(mesh), balls, roots: mesh.roots, width, height };
 }
 

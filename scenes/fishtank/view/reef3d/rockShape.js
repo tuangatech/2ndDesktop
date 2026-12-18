@@ -1,7 +1,7 @@
 // A rock with openings (DEC-123): thick limbs melted into one another, roughened with noise and
 // pitted, turned into a surface of triangles ("surface nets"), and coloured once, point by point. Pure, no drawing.
 import { clamp, mix3, smoothstep, unit } from '../../../../shared/three-d/vec3.js';
-import { LIGHT, Stream, lit, noise3, quad, vertex } from './mesh.js';
+import { LIGHT, Stream, lit, noise3, quad, release, vertex } from './mesh.js';
 
 const CELL = 2.0; // rock units between two points of the grid
 const BLEND = 6; // how far two limbs melt into each other
@@ -75,6 +75,7 @@ function dropChips(values, nx, ny) {
     }
   }
   for (let i = 0; i < values.length; i++) if (piece[i] && piece[i] !== largest) values[i] = 0.5;
+  release(piece, todo);
 }
 
 /** The grid of distances around the limbs. */
@@ -287,5 +288,8 @@ export function addRock(mesh, limbs, offset) {
           quad(mesh, use(ids[0]), use(ids[1]), use(ids[2]), use(ids[3]));
         }
   }
+  release(cell, made);
+  where.release();
+  facing.release();
   return grid;
 }
