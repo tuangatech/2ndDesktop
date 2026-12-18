@@ -72,34 +72,36 @@ export const COLOURS = {
   straw: { colour: [0.36, 0.28, 0.15], tip: [0.72, 0.62, 0.38], blades: 5 },
 };
 
-// [builder, colours, x, height or 'top', size] and the id of docs/scenes/fishtank-cast.md
+// [builder, colours, x, height or 'top', size, solid] and the id of docs/scenes/fishtank-cast.md. A `solid` one is a
+// body of its own that a fish goes round, like the stone (the corals with thick branches or a heavy head); the weeds
+// and the thin tubes are not, a fish may brush through them.
 const MAIN_GROWTH = [
   [plant, 'rose', 28, 'top', 28], // W1
   [tubes, 'orange', 58, 58, 12], // S1
-  [branching, 'cream', 30, 24, 40], // C1
-  [ruffle, 'sky', 80, 'top', 17], // C2
+  [branching, 'cream', 30, 24, 40, true], // C1
+  [ruffle, 'sky', 80, 'top', 17, true], // C2
   [plant, 'amber', 70, 30, 17], // W2
-  [brain, 'brain', 66, 14, 15], // C3
-  [branching, 'green', 136, 'top', 36], // C4
+  [brain, 'brain', 66, 14, 15, true], // C3
+  [branching, 'green', 136, 'top', 36, true], // C4
   [plant, 'frost', 162, 70, 18], // W3
   [branching, 'violet', 170, 16, 18], // C5
   [tubes, 'orange', 180, 62, 11], // S2
-  [branching, 'blue', 210, 60, 48], // C6
+  [branching, 'blue', 210, 60, 48, true], // C6
   [tubes, 'orange', 184, 134, 14], // S3
   [plant, 'grass', 238, 74, 30], // W4
   [plant, 'red', 262, 46, 24], // W5
-  [brain, 'brain', 216, 15, 14], // C7
-  [ruffle, 'pink', 256, 30, 23], // C8
+  [brain, 'brain', 216, 15, 14, true], // C7
+  [ruffle, 'pink', 256, 30, 23, true], // C8
   // The two long weeds that wave. Last in the list, so what stands before them keeps its shape.
   [ribbon, 'kelp', 112, 'top', 54], // W6
   [ribbon, 'straw', 262, 'top', 44], // W7
 ];
 const SIDE_GROWTH = [
   [plant, 'grass', 34, 'top', 18], // W8
-  [ruffle, 'pink', 8, 18, 10], // C9
+  [ruffle, 'pink', 8, 18, 10, true], // C9
   [tubes, 'orange', 26, 44, 8], // S4
-  [branching, 'blue', 56, 24, 20], // C10
-  [brain, 'brain', 36, 10, 9], // C11
+  [branching, 'blue', 56, 24, 20, true], // C10
+  [brain, 'brain', 36, 10, 9, true], // C11
 ];
 
 /** `offset` moves the noise, so the two rocks are not alike; `width` and `height` are how far a rock reaches. */
@@ -140,16 +142,37 @@ function surfaceAt(grid, x, height) {
   return null;
 }
 
+/** Balls along the limbs: what a fish has to swim round (avoid.js). Rock units, the same space as the mesh. */
+function ballsOf(limbs) {
+  const balls = [];
+  for (const [a, b, ra, rb] of limbs) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.min(ra, rb)));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      balls.push({
+        x: a[0] + (b[0] - a[0]) * t,
+        y: a[1] + (b[1] - a[1]) * t,
+        z: a[2] + (b[2] - a[2]) * t,
+        r: ra + (rb - ra) * t + 2,
+      });
+    }
+  }
+  return balls;
+}
+
 function build({ limbs, growth, offset, width, height }, seed) {
   const rng = makeRng((seed ^ offset) >>> 0);
   const mesh = createMesh();
   const grid = addRock(mesh, limbs, offset);
   mesh.ground = (p) => rootAt(grid, p);
-  for (const [builder, name, x, high, size] of growth) {
+  const balls = ballsOf(limbs);
+  for (const [builder, name, x, high, size, solid] of growth) {
     const at = surfaceAt(grid, x, high);
-    if (at) builder(mesh, at, size, rng, COLOURS[name]);
+    if (!at) continue;
+    builder(mesh, at, size, rng, COLOURS[name]);
+    if (solid) balls.push({ x, y: at[1] + size * 0.3, z: at[2] + size * 0.2, r: size * 0.8 });
   }
-  return { ...finish(mesh), roots: mesh.roots, width, height };
+  return { ...finish(mesh), balls, roots: mesh.roots, width, height };
 }
 
 /** The two rocks, with everything that grows on them. */

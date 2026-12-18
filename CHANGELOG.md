@@ -4,16 +4,38 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
+The fish tank is a 3D reef now, and the farm house animals are solid 3D bodies. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.3.0 it is not signed, so each system warns once when it is first opened.
+
 **Fish Tank**
 
 - The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other.
 - A small blue-spotted stingray rests on the sand and swims up into the water and down again. Click it and it takes off.
 - Light from the surface: a slow net of light on the sand and faint rays in the water.
-- The tank is always the same: six fish, two of each kind, the same rocks, corals and weeds every time you open it. Nothing is saved, so there is nothing to lose, and the tank you had before is replaced by this one.
+- A big rock with two openings, corals, sponges and a few weeds now stands in the tank, with gray rocks far behind it, out of focus. The fish swim in front of it, behind it and round it, and a flake of food is still eaten before it reaches the sand.
+- The bubbles are balls of glass with depth: the rock hides the ones behind it.
+- The tank is always the same: six fish, two of each kind, the same rock, corals and weeds every time you open it. Nothing is saved, so there is nothing to lose, and the tank you had before is replaced by this one.
 - No more growing or hunger: every fish is full size and full colour. There is no daily limit and no drowsy fish; feeding is just for fun.
 - "Feed fish" drops up to five flakes, and the closest fish come to eat them. "Feed everyone" is gone.
 - No more eggs: there are no new fish, and the tray no longer offers "Hatch egg".
-- The crab is new too: solid, with eyes on stalks, claws and eight jointed legs that step as it walks.
+- The crab is new too: solid, with eyes on stalks, claws and eight jointed legs that step as it walks, on the sand below the rock.
+- The tank asks a little more of the computer: about 20 MB more memory and half a second more to open.
+
+**Farm House**
+
+- The horses, cows and sheep are solid 3D animals that look and walk like the real ones: they face the way they walk, in any direction, walk across the yard near and far, and the sheep lie down now and then. The hay is a heap of straw, and the horses are a little bigger.
+- The light of the barn door lies under the animals, not over them.
+
+**The app**
+
+- Desktop mode opens on the screen the window is on, and remembers it. A double click on the window's header puts the scene on the desktop.
+- The app follows your system's "reduce motion" setting with a lower frame rate.
+
+**Known problems**
+
+- The 3D scenes ask more of the computer than 0.3.0 did, more memory and a little more time to open; on a weak computer they may run less smoothly.
+- The tank has no third rock pile yet, so on a very wide screen (21:9 and wider) the sides of the tank are bare.
 
 ## [0.3.0] - 2026-12-10
 

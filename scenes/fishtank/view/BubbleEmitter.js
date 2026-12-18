@@ -7,10 +7,12 @@ const rand = (min, max) => min + Math.random() * (max - min);
 
 /** A vent on a rock or coral: a chain of 5 to 12 bubbles, then a pause of 4 to 15 seconds. */
 export class BubbleEmitter {
-  constructor(system, x, y) {
+  /** `z`: the depth of the tank it rises at, for a system with depth (reef3d/Bubbles3D.js); the flat one ignores it. */
+  constructor(system, x, y, z) {
     this.system = system;
     this.x = x;
     this.y = y;
+    this.z = z;
     this.state = 'pause';
     this.timer = rand(0.5, config.firstPauseMax);
     this.remaining = 0;
@@ -34,7 +36,10 @@ export class BubbleEmitter {
     }
     while (this.timer <= 0 && this.remaining > 0) {
       const u = this.system.unit;
-      this.system.emit(this.x, this.y, rand(config.sizeMin, config.sizeMax) * u);
+      const size = rand(config.sizeMin, config.sizeMax) * u;
+      // A chain drifts a little in depth, so some of it goes behind a branch.
+      if (this.z === undefined) this.system.emit(this.x, this.y, size);
+      else this.system.emit(this.x, this.y, size, this.z + rand(-0.06, 0.06));
       this.remaining--;
       this.timer += config.spacing;
     }

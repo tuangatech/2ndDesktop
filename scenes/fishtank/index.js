@@ -22,8 +22,9 @@ export default async function create(host) {
   // The same six fish on every launch: the tank saves nothing and reads no record (DEC-131).
   const tank = createTank({ speciesIds, rng: host.rng });
   const scene = new TankScene(art, tank, {
-    // Measurements and tests (DESKTOP2_SCENE_OPTIONS='{"rock3d":true}'): the 3D rock of DEC-123, until it is switched on.
-    rock3d: host.options?.rock3d === true,
+    // The 3D rock of DEC-123 is the tank. DESKTOP2_SCENE_OPTIONS='{"rock3d":false}' brings back the flat scenery (tests and
+    // measurements); it goes in the last step of implementation-plan/fishtank-3d-rock.md.
+    rock3d: host.options?.rock3d !== false,
   });
   if (host.sound) scene.sound = host.sound;
   defineSounds(host.sound);

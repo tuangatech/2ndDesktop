@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { launch } from '../../../tests/e2e/helpers.js';
 
 // The 3D rock (DEC-123): its shaders are compiled by the graphics driver of the machine, in the built app with its
-// Content-Security-Policy, so only a run of the app can tell that they draw. It is off unless the scene option is set.
+// Content-Security-Policy, so only a run of the app can tell that they draw. It is on unless the scene option says false.
 
 const on = { DESKTOP2_SCENE_OPTIONS: '{"rock3d":true}', DESKTOP2_WINDOW_SIZE: '1280x720' };
 
@@ -16,6 +16,7 @@ async function drawnBy(page, part) {
           main: scene.reef.parts.main.mesh,
           side: scene.reef.parts.side.mesh,
           far: scene.layers.background.children.at(-1),
+          bubbles: scene.bubbles.mesh,
         };
         targets[part].visible = visible;
         // Two frames: one to draw, one to be sure it is on the screen.
@@ -79,8 +80,8 @@ test('with the option on, the rocks and the far rocks are drawn, without an erro
   }
 });
 
-test('without the option there is no 3D rock, and the flat decor is drawn', async () => {
-  const { page, close } = await launch();
+test('with the option off there is no 3D rock, and the flat decor is drawn', async () => {
+  const { page, close } = await launch({ env: { DESKTOP2_SCENE_OPTIONS: '{"rock3d":false}' } });
   try {
     const state = await page.evaluate(() => {
       const { scene } = window.__scene;
@@ -88,6 +89,148 @@ test('without the option there is no 3D rock, and the flat decor is drawn', asyn
     });
     expect(state.reef).toBeNull();
     expect(state.decor).toBeGreaterThan(0);
+  } finally {
+    await close();
+  }
+});
+
+const SIZES = [
+  [1280, 720],
+  [1200, 800],
+  [1680, 720],
+];
+
+test('with the rock the fish swim round it: they are almost never in the stone', async () => {
+  test.setTimeout(180_000);
+  const { page, close } = await launch({ env: on });
+  try {
+    const result = await page.evaluate(
+      ([sizes]) => {
+        const { scene, tank, fishtank } = window.__scene;
+        const species = Object.keys(scene.art.species);
+        let frames = 0;
+        let inside = 0;
+        let behind = 0;
+        let before = 0;
+        for (const [width, height] of sizes) {
+          scene.resize(width, height);
+          for (let set = 0; set < 4; set++) {
+            tank.dev.setFish(
+              Array.from({ length: 6 }, (_, i) => ({
+                species: species[(set + i) % species.length],
+                seed: 9100 + set * 17 + i,
+              })),
+            );
+            for (let frame = 0; frame < 30 * 50; frame++) {
+              fishtank.update(1 / 30);
+              for (const fish of scene.fishes.values()) {
+                frames++;
+                const z = fish.heading.z;
+                // A little smaller than the balls: touching the edge of the stone is not being in it.
+                if (
+                  scene.reef.balls.some(
+                    (b) =>
+                      Math.hypot(fish.pos.x - b.x, fish.pos.y - b.y) < b.r * 0.85 &&
+                      Math.abs(z - b.z) < b.rz * 0.85,
+                  )
+                )
+                  inside++;
+                if (z < -0.2) behind++;
+                if (z > 0.2) before++;
+              }
+            }
+          }
+        }
+        return { frames, inside, behind, before };
+      },
+      [SIZES],
+    );
+    // The plan's gate is 2% of their time (measured 0.8%; with no going round 15%).
+    expect(result.inside / result.frames).toBeLessThan(0.02);
+    // And they are not all hidden behind the rock, nor all in front of it.
+    expect(result.behind / result.frames).toBeLessThan(0.6);
+    expect(result.before / result.frames).toBeGreaterThan(0.15);
+  } finally {
+    await close();
+  }
+});
+
+test('with the rock the fish still catch the flakes before the sand', async () => {
+  test.setTimeout(180_000);
+  const { page, close } = await launch({ env: on });
+  try {
+    const result = await page.evaluate(
+      ([sizes]) => {
+        const { scene, tank, fishtank } = window.__scene;
+        const species = Object.keys(scene.art.species);
+        const step = (times) => {
+          for (let k = 0; k < times; k++) fishtank.update(1 / 30);
+        };
+        let dropped = 0;
+        let landed = 0;
+        let left = 0;
+        for (const [width, height] of sizes) {
+          scene.resize(width, height);
+          const layout = scene.layout;
+          let s = 777 + width;
+          const at = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+          for (let no = 0; no < 6; no++) {
+            tank.dev.setFish(
+              Array.from({ length: 4 }, (_, i) => ({
+                species: species[(no + i) % species.length],
+                seed: 8300 + no * 10 + i,
+              })),
+            );
+            for (let round = 0; round < 6; round++) {
+              for (let i = 0; i < 1 + (round % 4); i++) {
+                const x = layout.width * (0.04 + 0.92 * at());
+                const high = layout.dropBand.y + 2;
+                const y = round % 3 === 2 ? high + at() * layout.height * 0.35 : high;
+                if (scene.dropAt(x, y).ok) dropped++;
+                step(8);
+              }
+              const resting = new Set();
+              for (let t = 0; scene.food.pellets.length > 0 && t < 20; t += 1 / 30) {
+                step(1);
+                for (const p of scene.food.pellets) if (p.state === 'resting') resting.add(p);
+              }
+              landed += resting.size;
+              left += scene.food.pellets.length;
+              step(90);
+            }
+          }
+        }
+        return { dropped, landed, left };
+      },
+      [SIZES],
+    );
+    expect(result.dropped).toBeGreaterThan(200);
+    expect(result.left).toBe(0);
+    expect(result.landed / result.dropped).toBeLessThan(0.05);
+  } finally {
+    await close();
+  }
+});
+
+test('the bubbles have depth: the rock hides one behind it and one in front of it is seen', async () => {
+  const { page, close } = await launch({ env: on });
+  try {
+    const bubbleAt = async (z) => {
+      await page.evaluate((z) => {
+        const { scene } = window.__scene;
+        // No chains of their own: only the one bubble, in the middle of the rock where the stone is thick.
+        scene.emitters.length = 0;
+        scene.bubbles.clear();
+        const ball = scene.reef.balls.reduce((best, b) => (b.r > best.r ? b : best));
+        scene.bubbles.emit(ball.x, ball.y, ball.r * 0.9, z);
+        scene.bubbles.update(0);
+      }, z);
+      return drawnBy(page, 'bubbles');
+    };
+    const front = await bubbleAt(0.95);
+    const behind = await bubbleAt(-0.95);
+    expect(front).toBeGreaterThan(600);
+    expect(behind).toBeLessThan(front / 5);
   } finally {
     await close();
   }

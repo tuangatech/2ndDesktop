@@ -42,7 +42,8 @@ import {
 import { buildAppMenuTemplate, buildTrayTemplate, sanitizeSceneMenu } from './menu.js';
 import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-restart.js';
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
-import { createLogFile, limitHandler, pageLine } from './log-file.js';
+import { createLogFile } from './log-file.js';
+import { registerChannels } from './ipc-channels.js';
 import { createSoundGate } from './sound-gate.js';
 import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
@@ -740,36 +741,35 @@ function makeReportWindow() {
   });
 }
 
-ipcMain.handle('report:build', (event, what) =>
-  fromReport(event) ? buildReport(reportData(what), who()).text : '',
-);
-ipcMain.handle('report:copy', (event, what) => {
-  if (!fromReport(event)) return false;
-  clipboard.writeText(buildReport(reportData(what), who()).text);
-  return true;
-});
-ipcMain.handle('report:issue', async (event, what) => {
-  if (!fromReport(event)) return false;
-  const { text, facts } = buildReport(reportData(what), who());
-  const url = issueUrl(facts, what, who());
-  if (!url.startsWith(`${NEW_ISSUE_URL}?`)) return false;
-  clipboard.writeText(text);
-  try {
-    await openExternalUrl(url);
+// The calls of the report window; who may call them, and what they answer when refused, is in app/main/ipc-channels.js.
+const reportCalls = {
+  'report:build': (_event, what) => buildReport(reportData(what), who()).text,
+  'report:copy': (_event, what) => {
+    clipboard.writeText(buildReport(reportData(what), who()).text);
     return true;
-  } catch (error) {
-    log(`error report: the browser did not open (${error?.message ?? error})`);
-    return false;
-  }
-});
-ipcMain.handle('report:copy-address', (event) => {
-  if (!fromReport(event) || !SUPPORT_ADDRESS) return false;
-  clipboard.writeText(SUPPORT_ADDRESS);
-  return true;
-});
-ipcMain.on('report:cancel', (event) => {
-  if (fromReport(event) && !reportWindow.isDestroyed()) reportWindow.close();
-});
+  },
+  'report:issue': async (_event, what) => {
+    const { text, facts } = buildReport(reportData(what), who());
+    const url = issueUrl(facts, what, who());
+    if (!url.startsWith(`${NEW_ISSUE_URL}?`)) return false;
+    clipboard.writeText(text);
+    try {
+      await openExternalUrl(url);
+      return true;
+    } catch (error) {
+      log(`error report: the browser did not open (${error?.message ?? error})`);
+      return false;
+    }
+  },
+  'report:copy-address': () => {
+    if (!SUPPORT_ADDRESS) return false;
+    clipboard.writeText(SUPPORT_ADDRESS);
+    return true;
+  },
+  'report:cancel': () => {
+    if (!reportWindow.isDestroyed()) reportWindow.close();
+  },
+};
 
 // The Settings window (docs/platform/01 section 11.1, app/main/settings-window.js, v0.3 V5): a host page (the second
 // Vite entry, `settings.html`) with a bridge of its own. It opens on demand and is destroyed when it closes. A change
@@ -1059,86 +1059,72 @@ const makeSettingsWindow = () =>
     preload: 'preload-settings.cjs',
   });
 
-ipcMain.handle('settings-window:state', (event) => (fromSettings(event) ? settingsState() : null));
-ipcMain.handle('settings-window:set', (event, key, value) => {
-  if (!fromSettings(event)) return null;
-  const setWorld = (patch) => void changeWorld(patch); // saved before it returns, so the answer shows it
-  applySetting(key, value, {
-    setSetting,
-    setWhenCovered,
-    setWeatherConsent: switchLiveWeather,
-    setWorld,
-  });
-  return settingsState();
-});
-// One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest
-// (a value that does not fit, or an option the scene does not declare, changes nothing) and the answer is the state as it is.
-ipcMain.handle('settings-window:scene-option', async (event, id, value) => {
-  if (!fromSettings(event)) return null;
-  if (typeof id === 'string') await changeSceneOption(id, value);
-  return settingsState();
-});
-ipcMain.handle('settings-window:scene-reset', async (event) => {
-  if (!fromSettings(event)) return null;
-  await resetSceneOptions();
-  return settingsState();
-});
-
-// One "Check now" at a time: a second request while one is out gets the answer of the first (the page draws its button
-// disabled too, but the main process does not rely on that).
+// The calls of the Settings window; who may call them is in app/main/ipc-channels.js (a refused call answers null).
 let settingsCheck = null;
-ipcMain.handle('settings-window:check', async (event) => {
-  if (!fromSettings(event)) return null;
-  settingsCheck ??= updates.checkNow().finally(() => {
-    settingsCheck = null;
-  });
-  const result = await settingsCheck;
-  pushSettingsState();
-  return checkAnswer(result, app.getVersion());
-});
-ipcMain.on('settings-window:download', (event) => {
-  if (fromSettings(event)) openDownloadPage();
-});
-// The city box: a search, the choice of one of its results (by number: the page never writes a place of its own), and
-// going back to the default place.
-ipcMain.handle('settings-window:city-search', (event, typed) =>
-  fromSettings(event) ? citySearch.search(typed) : null,
-);
-ipcMain.handle('settings-window:city', (event, id) => {
-  if (!fromSettings(event)) return null;
-  const place = citySearch.pick(id);
-  if (place) choosePlace(place);
-  return settingsState();
-});
-// The guess of the city from the IP address, asked when "Time and weather" is drawn with no city chosen: the page gets the name
-// only, and keeps it by the switch (`switchLiveWeather`), never by writing a place.
-ipcMain.handle('settings-window:city-guess', async (event) => {
-  // The main process is the boundary: no guess while the selected scene does not read the weather (it has no use for a city).
-  if (!fromSettings(event) || settingsStore.get().place) return null;
-  if (!hasWeatherGrant(manifestOf(chosenScene()))) return null;
-  const guess = await ipGuess.guess();
-  return guess ? { name: guess.name } : null;
-});
-// The credit link of the weather data (CC BY 4.0 asks for a link): one fixed address, never one the page names.
-ipcMain.on('settings-window:open-meteo', (event) => {
-  if (fromSettings(event)) void openExternalUrl(OPEN_METEO_PAGE);
-});
-ipcMain.handle('settings-window:diagnostics', async (event) => {
-  if (!fromSettings(event)) return false;
-  await copyDiagnostics();
-  return true;
-});
-ipcMain.on('settings-window:report', (event) => {
-  if (fromSettings(event)) showErrorReport();
-});
-ipcMain.on('settings-window:close', (event) => {
-  if (fromSettings(event)) settingsWindow.close();
-});
-// While a town of the city list has the focus the page takes the Escape key (back to the box): it only decides whether the
-// next Escape closes the window, nothing else.
-ipcMain.on('settings-window:escape-mine', (event, yes) => {
-  if (fromSettings(event)) settingsEscapeIsMine = yes === true;
-});
+const settingsCalls = {
+  'settings-window:state': () => settingsState(),
+  'settings-window:set': (_event, key, value) => {
+    const setWorld = (patch) => void changeWorld(patch); // saved before it returns, so the answer shows it
+    applySetting(key, value, {
+      setSetting,
+      setWhenCovered,
+      setWeatherConsent: switchLiveWeather,
+      setWorld,
+    });
+    return settingsState();
+  },
+  // One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest
+  // (a value that does not fit, or an option the scene does not declare, changes nothing) and the answer is the state as it is.
+  'settings-window:scene-option': async (_event, id, value) => {
+    if (typeof id === 'string') await changeSceneOption(id, value);
+    return settingsState();
+  },
+  'settings-window:scene-reset': async () => {
+    await resetSceneOptions();
+    return settingsState();
+  },
+  // One "Check now" at a time: a second request while one is out gets the answer of the first (the page draws its button
+  // disabled too, but the main process does not rely on that).
+  'settings-window:check': async () => {
+    settingsCheck ??= updates.checkNow().finally(() => {
+      settingsCheck = null;
+    });
+    const result = await settingsCheck;
+    pushSettingsState();
+    return checkAnswer(result, app.getVersion());
+  },
+  'settings-window:download': () => openDownloadPage(),
+  // The city box: a search, the choice of one of its results (by number: the page never writes a place of its own), and
+  // going back to the default place.
+  'settings-window:city-search': (_event, typed) => citySearch.search(typed),
+  'settings-window:city': (_event, id) => {
+    const place = citySearch.pick(id);
+    if (place) choosePlace(place);
+    return settingsState();
+  },
+  // The guess of the city from the IP address, asked when "Time and weather" is drawn with no city chosen: the page gets the name
+  // only, and keeps it by the switch (`switchLiveWeather`), never by writing a place.
+  'settings-window:city-guess': async () => {
+    // The main process is the boundary: no guess while the selected scene does not read the weather (it has no use for a city).
+    if (settingsStore.get().place) return null;
+    if (!hasWeatherGrant(manifestOf(chosenScene()))) return null;
+    const guess = await ipGuess.guess();
+    return guess ? { name: guess.name } : null;
+  },
+  // The credit link of the weather data (CC BY 4.0 asks for a link): one fixed address, never one the page names.
+  'settings-window:open-meteo': () => void openExternalUrl(OPEN_METEO_PAGE),
+  'settings-window:diagnostics': async () => {
+    await copyDiagnostics();
+    return true;
+  },
+  'settings-window:report': () => showErrorReport(),
+  'settings-window:close': () => settingsWindow.close(),
+  // While a town of the city list has the focus the page takes the Escape key (back to the box): it only decides whether the
+  // next Escape closes the window, nothing else.
+  'settings-window:escape-mine': (_event, yes) => {
+    settingsEscapeIsMine = yes;
+  },
+};
 
 // The scene switch (docs/platform/01 section 4): the old page saves, main writes the records, the choice goes to
 // settings.json, and the page loads again. The tray and the macOS menu call `switchScene`.
@@ -1275,6 +1261,122 @@ function refreshAppMenu() {
   );
 }
 
+// The calls of the scene's page (preload.cjs). Who may call each one, how its arguments are checked and how often, is the
+// table of app/main/ipc-channels.js; the handlers below get only calls that passed it.
+let startupLogged = false;
+const pageCalls = {
+  'app:info': (event) => ({
+    name: app.getName(),
+    version: app.getVersion(),
+    platform: process.platform,
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    mode: controller.getMode(),
+    // The scene this page was assigned (the same one its record calls use).
+    activeScene: sceneOf.get(event.sender) ?? chosenScene(),
+    tuning: readTuning(),
+    // Test runs only (DESKTOP2_TEST=1): a fixed random seed, and time that moves only when a test steps the scene.
+    test:
+      process.env.DESKTOP2_TEST === '1'
+        ? {
+            seed: process.env.DESKTOP2_SEED ? Number(process.env.DESKTOP2_SEED) >>> 0 : null,
+            manualTime: process.env.DESKTOP2_MANUAL_TIME === '1',
+          }
+        : null,
+  }),
+  // The hourly table of the weather for the page that asks: only a scene with the grant is given one.
+  'weather:table': (event) => weatherTableFor(event.sender),
+  // The options in the answer are those of the scene the main process assigned to the page that asks.
+  'settings:get': (event) => {
+    const id = sceneOf.get(event.sender) ?? chosenScene();
+    zoneOfPage = clockZoneFor(id);
+    const world = pageWorld(settingsStore.get());
+    const mayHavePlace = !world && hasPlaceGrant(manifestOf(id)); // a simulated world uses no city
+    return {
+      sound: readSettings().sound,
+      options: sceneOptions.values(id),
+      // The saved city, only for a scene that is granted the place; null means the default one.
+      place: mayHavePlace ? (settingsStore.get().place ?? null) : null,
+      // The simulated world the player chose (`{season, weather, startedAt}`), or null: real time.
+      world,
+      // The city's own time zone while the scene's clock follows it, else null (the computer's clock).
+      clockZone: zoneOfPage,
+      // The label of a place just chosen: `{text, until}` for a minute, else null (DEC-114).
+      placeNotice: placeNoticeNow(),
+    };
+  },
+  // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
+  // carries an id, so a scene reaches only its own record.
+  'record:load': (event, generation) => {
+    const id = sceneOf.get(event.sender, generation);
+    return id ? records.load(id) : { status: 'missing' };
+  },
+  // The renderer sends the whole record on every change, main writes it after one second of quiet, and `before-quit` writes
+  // whatever is still waiting. A save over the limit of the table is not lost: the newest one is kept and goes through when
+  // the second ends, because the scene relies on the next call to carry its last state.
+  'record:save': (event, record, generation) => {
+    const id = sceneOf.get(event.sender, generation);
+    if (!id || !records.queue(id, record)) log(`record:save refused (${id ?? 'no scene'})`);
+  },
+  // A record the renderer had to repair or replace: main keeps the original next to it and says if it could not.
+  // Every call is a synchronous write with `fsync`, and a scene needs it once, when it repairs a record.
+  'record:keep-copy': (event, record, generation) => {
+    const id = sceneOf.get(event.sender, generation);
+    const result = id ? records.keepCopy(id, record) : { ok: false, reason: 'no_scene' };
+    if (!result.ok) {
+      log(`record:keep-copy of ${id ?? 'no scene'} failed (${result.code ?? result.reason})`);
+    }
+  },
+  'window:minimize': (event) => BrowserWindow.fromWebContents(event.sender)?.minimize(),
+  'window:close': (event) => BrowserWindow.fromWebContents(event.sender)?.close(),
+  'menu:open': async (event) => {
+    const template = await buildMenuTemplate();
+    Menu.buildFromTemplate(template).popup({
+      window: BrowserWindow.fromWebContents(event.sender) ?? undefined,
+    });
+  },
+  'scene:ready': (_event, info) => {
+    if (typeof info?.name === 'string' && info.name !== sceneName) {
+      sceneName = info.name.slice(0, 40);
+      refreshAppMenu(); // the Tank menu of the macOS menu bar is named after the scene
+    }
+    controller.rendererReady();
+    // The time from the start of the process to a running tank, once per start.
+    if (!startupLogged) {
+      startupLogged = true;
+      usage.startup(process.uptime() * 1000);
+    }
+  },
+  'diag:activity': () => usage.activity(),
+  // Lines from the page are limited to 20 a second each (docs/platform/02 section 4) and cut and cleaned by the table
+  // (`pageLine`), whatever the preload did.
+  'diag:visibility': (_event, state) => log(`renderer visibility: ${state}`),
+  'diag:fps': (_event, fps) => {
+    log(`renderer frame rate: ${fps} fps`);
+    usage.frameRate(fps);
+  },
+  'diag:error': (_event, text) => {
+    log(`renderer error: ${text}`);
+    usage.error(`renderer: ${text}`);
+  },
+  'diag:note': (_event, text) => log(`renderer: ${text}`),
+};
+
+registerChannels(
+  ipcMain,
+  { ...pageCalls, ...settingsCalls, ...reportCalls },
+  {
+    log,
+    isFrom: {
+      // A page the main process gave a scene before it loaded (`loadRenderer`): a host window never has one.
+      scene: (event) => sceneOf.get(event.sender) !== null,
+      sceneWindow: (event) => event.sender === controller?.getWindow()?.webContents,
+      settings: fromSettings,
+      report: fromReport,
+    },
+  },
+);
+
 app.whenReady().then(async () => {
   if (!gotLock) return;
   // No permissions and no request outside the app's own files (the dev server in a development run), for every window.
@@ -1355,136 +1457,6 @@ app.whenReady().then(async () => {
   } else {
     Menu.setApplicationMenu(null);
   }
-
-  ipcMain.handle('app:info', (event) => ({
-    name: app.getName(),
-    version: app.getVersion(),
-    platform: process.platform,
-    electron: process.versions.electron,
-    chrome: process.versions.chrome,
-    mode: controller.getMode(),
-    // The scene this page was assigned (the same one its record calls use).
-    activeScene: sceneOf.get(event.sender) ?? chosenScene(),
-    tuning: readTuning(),
-    // Test runs only (DESKTOP2_TEST=1): a fixed random seed, and time that moves only when a test steps the scene.
-    test:
-      process.env.DESKTOP2_TEST === '1'
-        ? {
-            seed: process.env.DESKTOP2_SEED ? Number(process.env.DESKTOP2_SEED) >>> 0 : null,
-            manualTime: process.env.DESKTOP2_MANUAL_TIME === '1',
-          }
-        : null,
-  }));
-  // Lines from the page are limited to 20 a second each (docs/platform/02 section 4); a count of the lines left out
-  // follows. What a page sends is cut and cleaned here (`pageLine`), whatever the preload did.
-  const limited = (handler, options) => limitHandler(handler, { log, ...options });
-  // The saved progress of a scene: the renderer sends the whole record on every change, main writes it
-  // after one second of quiet, and `before-quit` writes whatever is still waiting.
-  // The options in the answer are those of the scene the main process assigned to the page that asks.
-  // The hourly table of the weather for the page that asks: only a scene with the grant is given one.
-  ipcMain.handle('weather:table', (event) => weatherTableFor(event.sender));
-  ipcMain.handle('settings:get', (event) => {
-    const id = sceneOf.get(event.sender) ?? chosenScene();
-    zoneOfPage = clockZoneFor(id);
-    const world = pageWorld(settingsStore.get());
-    const mayHavePlace = !world && hasPlaceGrant(manifestOf(id)); // a simulated world uses no city
-    return {
-      sound: readSettings().sound,
-      options: sceneOptions.values(id),
-      // The saved city, only for a scene that is granted the place; null means the default one.
-      place: mayHavePlace ? (settingsStore.get().place ?? null) : null,
-      // The simulated world the player chose (`{season, weather, startedAt}`), or null: real time.
-      world,
-      // The city's own time zone while the scene's clock follows it, else null (the computer's clock).
-      clockZone: zoneOfPage,
-      // The label of a place just chosen: `{text, until}` for a minute, else null (DEC-114).
-      placeNotice: placeNoticeNow(),
-    };
-  });
-  // The scene of a record call is the one the main process assigned to the page that asks (`sceneOf`, above); no call
-  // carries an id, so a scene reaches only its own record.
-  ipcMain.handle('record:load', (event, generation) => {
-    const id = sceneOf.get(event.sender, generation);
-    return id ? records.load(id) : { status: 'missing' };
-  });
-  // A scene sends the whole record on every change, a few times a second at most. A page that sends more than 60 a
-  // second is left out (each call costs a copy and a `JSON.stringify` before the size check), with one line of count.
-  ipcMain.on(
-    'record:save',
-    limited(
-      (event, record, generation) => {
-        const id = sceneOf.get(event.sender, generation);
-        if (!id || !records.queue(id, record)) log(`record:save refused (${id ?? 'no scene'})`);
-      },
-      // A save that is over the limit is not lost: the newest one is kept and goes through when the second ends, because the
-      // scene relies on the next call to carry its last state.
-      { perSecond: 60, what: 'record saves', keepNewest: true },
-    ),
-  );
-  // A record the renderer had to repair or replace: main keeps the original next to it and says if it could not.
-  // Every call is a synchronous write with `fsync`, and a scene needs it once, when it repairs a record: 5 a second.
-  ipcMain.on(
-    'record:keep-copy',
-    limited(
-      (event, record, generation) => {
-        const id = sceneOf.get(event.sender, generation);
-        const result = id ? records.keepCopy(id, record) : { ok: false, reason: 'no_scene' };
-        if (!result.ok) {
-          log(`record:keep-copy of ${id ?? 'no scene'} failed (${result.code ?? result.reason})`);
-        }
-      },
-      { perSecond: 5, what: 'record copies' },
-    ),
-  );
-  ipcMain.on('window:minimize', (event) => BrowserWindow.fromWebContents(event.sender)?.minimize());
-  ipcMain.on('window:close', (event) => BrowserWindow.fromWebContents(event.sender)?.close());
-  ipcMain.on('menu:open', async (event) => {
-    const template = await buildMenuTemplate();
-    Menu.buildFromTemplate(template).popup({
-      window: BrowserWindow.fromWebContents(event.sender) ?? undefined,
-    });
-  });
-  let startupLogged = false;
-  ipcMain.on('scene:ready', (event, info) => {
-    if (event.sender !== controller.getWindow()?.webContents) return;
-    if (typeof info?.name === 'string' && info.name !== sceneName) {
-      sceneName = info.name.slice(0, 40);
-      refreshAppMenu(); // the Tank menu of the macOS menu bar is named after the scene
-    }
-    controller.rendererReady();
-    // The time from the start of the process to a running tank, once per start.
-    if (!startupLogged) {
-      startupLogged = true;
-      usage.startup(process.uptime() * 1000);
-    }
-  });
-  ipcMain.on('diag:activity', (event) => {
-    if (event.sender === controller.getWindow()?.webContents) usage.activity();
-  });
-  ipcMain.on(
-    'diag:visibility',
-    limited((_event, state) => log(`renderer visibility: ${pageLine(state, 20)}`)),
-  );
-  ipcMain.on(
-    'diag:fps',
-    limited((_event, fps) => {
-      if (typeof fps !== 'number' || !Number.isFinite(fps)) return;
-      log(`renderer frame rate: ${fps} fps`);
-      usage.frameRate(fps);
-    }),
-  );
-  ipcMain.on(
-    'diag:error',
-    limited((_event, raw) => {
-      const text = pageLine(raw, 2000);
-      log(`renderer error: ${text}`);
-      usage.error(`renderer: ${text}`);
-    }),
-  );
-  ipcMain.on(
-    'diag:note',
-    limited((_event, text) => log(`renderer: ${pageLine(text, 2000)}`)),
-  );
 
   if (process.env.DESKTOP2_ATTACH_LAB === '1') {
     const names = process.env.DESKTOP2_LAB_VARIANTS?.split(',').filter(Boolean);
