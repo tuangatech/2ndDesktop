@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { RIGS } from '../game/gait.js';
 import { createAnimalPose } from '../game/animalPose.js';
-import { JOINT, apply, fetlockHeight, jointMatrices, legOf, skin } from '../animal3d/skeleton.js';
+import { apply, skin } from '../../../shared/three-d/skin.js';
+import { JOINT, fetlockHeight, jointMatrices, legOf } from '../animal3d/skeleton.js';
 import { JOINTS, PART, buildHorse } from '../animal3d/horseShape.js';
-import { curve, createBuilder, resample } from '../animal3d/mesh.js';
+import { curve, resample } from '../../../shared/three-d/curve.js';
+import { createBuilder } from '../../../shared/three-d/tube.js';
 
 const rig = RIGS.horse3d;
 const horse = buildHorse(rig);

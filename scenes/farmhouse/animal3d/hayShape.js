@@ -2,7 +2,8 @@
 // straws sticking out of them and a few lying on the grass round them. No joints: it never moves. Pure, and seeded, so
 // the hay always looks the same. Same space as the animals (y up, z towards the viewer, origin on the ground in the middle).
 import { makeRng } from '../../../shared/rng.js';
-import { createBuilder, ellipsoidRings } from './mesh.js';
+import { ellipsoidRings } from '../../../shared/three-d/curve.js';
+import { createBuilder } from '../../../shared/three-d/tube.js';
 import { PART } from './quadruped.js';
 
 /** The heaps: where (x, z), how long, how high and how deep. */

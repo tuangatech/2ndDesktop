@@ -2,6 +2,7 @@
 // `debug`, `setLight` and the `box`); the pose is game/animalPose.js and the skinning is skeleton.js. Every kind of the herd
 // has one (DEC-141: the flat drawing is gone).
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
+import { f32, vec3 } from '../../../shared/three-d/uniforms.js';
 import { createAnimalPose } from '../game/animalPose.js';
 import { COATS, rgb } from './coats.js';
 import { JOINTS as COW_JOINTS, buildCow } from './cowShape.js';
@@ -9,7 +10,8 @@ import { JOINTS as HORSE_JOINTS, buildHorse } from './horseShape.js';
 import { lightAt } from './light.js';
 import { JOINTS as SHEEP_JOINTS, buildSheep } from './sheepShape.js';
 import { fragment, vertex } from './shader.js';
-import { jointMatrices, skin } from './skeleton.js';
+import { skin } from '../../../shared/three-d/skin.js';
+import { jointMatrices } from './skeleton.js';
 
 /** The kinds that have a 3D body: every kind of the herd (a new kind needs its shape here). */
 const BUILDERS = {
@@ -54,9 +56,6 @@ const turnTowards = (angle, target, step) => {
   const gap = wrap(target - angle);
   return Math.abs(gap) <= step ? target : wrap(angle + Math.sign(gap) * step);
 };
-
-const f32 = (value) => ({ value, type: 'f32' });
-const vec3 = (values) => ({ value: new Float32Array(values), type: 'vec3<f32>' });
 
 /** The light of a plain day, until the scene says what the day is. */
 const NOON = lightAt({ night: 0, golden: 0, sun: 0.5, moon: null }, { cloud: 0, storminess: 0 });
