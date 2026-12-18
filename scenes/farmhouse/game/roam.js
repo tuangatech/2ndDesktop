@@ -69,6 +69,19 @@ function plan(seed, index, c, spec) {
   }
   for (let j = 0; j < spec.stops; j++) {
     lengths.push(bases[j] + (free * weights[j]) / sum);
+    const was = j > 1 ? lastWay(points, j) : null;
+    if (was !== null && unit(seed, index, c, j, 48) < STEP) {
+      // A short step on, a few strides with a small turn, in place of a stop far off.
+      const side = unit(seed, index, c, j, 49) < 0.5 ? -1 : 1;
+      const off = side * TURN_MAX * unit(seed, index, c, j, 50);
+      const length = Math.min(reach, lerp(60, 160, unit(seed, index, c, j, 51)));
+      points.push(
+        stepFrom(points[j - 1], was, off, length, [x0, x1], [d0, d1]) ??
+          stepFrom(points[j - 1], was, -off, length, [x0, x1], [d0, d1]) ??
+          points[j - 1],
+      );
+      continue;
+    }
     if (j > 0 && unit(seed, index, c, j, 43) < spec.stay) {
       points.push(points[j - 1]);
       continue;
@@ -86,7 +99,6 @@ function plan(seed, index, c, spec) {
         point[1] = before[1] + (point[1] - before[1]) * k;
       }
       // An animal seldom turns right back: a stop that lies far behind it is laid to the side instead, or not moved to.
-      const was = j > 1 ? lastWay(points, j) : null;
       points.push(was === null ? point : ahead(before, point, was, [x0, x1], [d0, d1]));
       continue;
     }
@@ -114,6 +126,45 @@ function lastWay(points, j) {
 /** A walk shorter than this (ground units) has no room for a turn of more than `TURN_MAX`: it is not made (DEC-152). */
 const SHORT = 90;
 
+/** The shortest step worth walking (ground units): a smaller one is a shuffle with no stride. */
+const NUDGE = 45;
+/** The share of the stops that are a short step instead (DEC-155): a few strides ahead, with a small turn. */
+const STEP = 0.4;
+
+/**
+ * The point `length` ground units from `from` that lies `off` (radians) to one side of the way `was`, brought into the
+ * zone; null if it has no room for a step of at least `NUDGE`.
+ */
+function stepFrom(from, was, off, length, [x0, x1], [d0, d1]) {
+  const a = was + off;
+  const point = [
+    clamp(from[0] + (length * Math.cos(a)) / NOMINAL.width, x0, x1),
+    clamp(from[1] + (length * Math.sin(a)) / (NOMINAL.depth * GROUND_DEPTH), d0, d1),
+  ];
+  const gone = Math.hypot(
+    (point[0] - from[0]) * NOMINAL.width,
+    (point[1] - from[1]) * NOMINAL.depth * GROUND_DEPTH,
+  );
+  return gone >= NUDGE && Math.abs(wrap(headingOf(from, point) - was)) <= TURN_MAX + 0.02
+    ? point
+    : null;
+}
+
+/**
+ * A short step for an animal that wanted to go `away` units a way that needs a big turn: instead it turns a little (at most
+ * `TURN_MAX`, towards the side it wanted) and takes a short step that way, so it stays on its feet and its next stop,
+ * which turns further, is nearer to the way it wanted. When the step has no room in the zone it stays.
+ */
+function nudge(from, was, turn, away, xs, ds) {
+  const length = Math.max(away, NUDGE);
+  for (const side of [Math.sign(turn), -Math.sign(turn)])
+    for (const off of [TURN_MAX, TURN_MAX / 2]) {
+      const point = stepFrom(from, was, side * off, length, xs, ds);
+      if (point) return point;
+    }
+  return from;
+}
+
 /**
  * The stop `to` for an animal that stands at `from` and last went the way `was`: `to` itself if the turn to it is small
  * enough, else the point as far away that lies `PLAN_TURN` off the way it went (on the side it would turn to), if that is
@@ -128,7 +179,7 @@ function ahead(from, to, was, [x0, x1], [d0, d1]) {
     (to[1] - from[1]) * NOMINAL.depth * GROUND_DEPTH,
   );
   if (Math.abs(turn) <= TURN_MAX || (Math.abs(turn) <= PLAN_TURN && away >= SHORT)) return to;
-  if (away < SHORT) return from; // a short step that needs a big turn is not made: it stays
+  if (away < SHORT) return nudge(from, was, turn, away, [x0, x1], [d0, d1]);
   // The ways it may go instead, the nearest to the one it wanted first; a point outside the zone is brought into it.
   for (const side of [Math.sign(turn), -Math.sign(turn)]) {
     for (const off of [PLAN_TURN, (PLAN_TURN * 2) / 3, PLAN_TURN / 3]) {

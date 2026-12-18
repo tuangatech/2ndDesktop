@@ -21,7 +21,7 @@ import { GROUND_DEPTH, NOMINAL, TURN_LIMIT, headingOf, roam } from './roam.js';
 // the back of the field, the two cows the left and right halves and the front, so two of a kind never meet (a gap of 0.14
 // of the width between their zones) and a horse and a cow are kept apart in depth by `keepApart` below. `home` is where
 // the region of a cycle is drawn towards, `speed` is the pace in design units a second.
-const BIG = { cycle: 240, stops: 7, stay: 0.1, pull: 0.2, local: [0.22, 0.42], minStop: 14 };
+const BIG = { cycle: 240, stops: 10, stay: 0.1, pull: 0.2, local: [0.22, 0.42], minStop: 14 };
 const zone = (x, depth, home, speed) => ({ ...BIG, x, depth, home, speed });
 /** A sheep roams a small zone round its place in the flock (shares); the flock's centre roams the field (below). */
 const SHEEP = {
@@ -76,7 +76,7 @@ const FLOCK = Object.freeze({
   home: [0.5, 0.4],
   roam: {
     cycle: 300,
-    stops: 7,
+    stops: 9,
     stay: 0.15,
     minStop: 15,
     pull: 0.3,

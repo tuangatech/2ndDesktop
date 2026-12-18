@@ -58,7 +58,7 @@ describe('R6 the animals roam freely (DEC-66)', () => {
   it('walk a small part of the time and stand about for a long time between moves', () => {
     for (const [id, list] of Object.entries(runs)) {
       const walking = list.filter((a) => a.pose === 'walk').length / list.length;
-      expect(walking).toBeGreaterThan(0.08); // about a tenth of the time (DEC-152: a step that needs a big turn is not made)
+      expect(walking).toBeGreaterThan(0.1); // about a tenth of the time or a little more (DEC-155: more stops, a share of them short steps)
       expect(walking).toBeLessThan(0.3);
       if (id.startsWith('sheep')) continue;
       // The lengths of the stretches without a walk.
