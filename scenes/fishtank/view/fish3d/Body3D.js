@@ -72,6 +72,8 @@ export class Body3D {
       },
     });
     this.uniforms = this.shader.resources.fish.uniforms;
+    /** How pale a fish at the very back gets. */
+    this.hazeMost = HAZE;
     this.mesh = new Mesh({ geometry, shader: this.shader });
     this.mesh.state.depthTest = true;
     this.mesh.state.depthMask = true;
@@ -100,7 +102,7 @@ export class Body3D {
     u.uYaw = yaw;
     u.uBend = bend;
     u.uRoll = roll;
-    u.uHaze = HAZE * (1 - (z + 1) / 2);
+    u.uHaze = this.hazeMost * (1 - (z + 1) / 2);
   }
 
   /**
