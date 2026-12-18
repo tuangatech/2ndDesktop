@@ -401,6 +401,22 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-47: ...` in `TODO-Mac.md`, with the PR number and what Windows measured and heard.
 
+### M-48: open, review and merge `walk-turns` (DEC-151)
+
+**Why.** The owner asked (2026-12-17) to fix two things that did not look real in the farm house: the animals' legs step forward while the whole body slides to the side (near and far), and the animals turn over a quarter turn in one go.
+
+**The branch** (pushed, two commits, 8 files, about +370 / -45; one concern: how an animal turns and faces when it walks; independent of the other open branches, but `animals.js` is also touched by `sheep-lie` if that is still open; it merges on its own):
+- `game/roam.js`: a walk first turns on the spot (1.4 rad/s, in sweeps of a quarter turn at most with a pause between; more than one only when the walk is too short to bend), then goes along a cubic curve (`walkPath`) that starts in the way it faces and ends in the way of the walk; `PLAN_SHARE` leaves room in a stop for it; `turning`, `turned`, `settled`, `side` are new.
+- `game/animals.js`: `animalsAt` measures the way the body really goes (0.3 s before and after) and the nose of a walking animal follows it (the push of `keepApart`, the hay and the barn door moved the body in another way than the rule's); the sheep come round with the flock; `keepApart` has a wider window.
+- `game/animalPose.js` and `animal3d/Animal3D.js`: the legs count the depth as longer on the ground and step as the animal turns on the spot; the view turns at 1.6 rad/s (was 3.2).
+- Tests: two new groups (`roam.test.js`: the turn first, the nose is the way it goes; `animals.test.js`: facing the way the body goes when roaming, at the hay and at dusk); two limits changed with their reasons: "not in step" now allows a few moments of all seven walking together (the sheep walk as one), and "never faster than a trot" runs with the 16:9 bounds of the real screen.
+
+**Proofs on the Mac.** `npx vitest run` 1419 passed; ESLint and Prettier clean on the changed files; `npx playwright test scenes/farmhouse/tests/` 13 passed after `npm run build`. Full e2e not run. Measured on the rules over 3 hours (the numbers are in DEC-151): sliding while walking 30% to 4%; changes of the nose over a quarter turn 2015 to 189; at dusk 38% to 13%; by the hay 27% to 5%. Not looked at in the app yet (the Mac owner will).
+
+**For Windows.** (1) Review (the `review-pr` skill). (2) The rules cost about 50 microseconds a frame now (was 11); please glance at the frame work of a tick. (3) Merge with `--merge` after green CI on both runners.
+
+**Reply:** `Re M-48: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -433,4 +449,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-47, B-49 (W ids are the Windows session's).
+Highest ids used: M-48, B-49 (W ids are the Windows session's).
