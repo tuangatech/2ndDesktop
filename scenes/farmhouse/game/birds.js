@@ -10,9 +10,9 @@ export const BIRDS = Object.freeze({
   /** One flight in each slot of this many seconds, at a time of the slot that comes from the seed. */
   period: 1200,
   /** How long one bird takes to cross the design's width, in seconds. */
-  crossing: 34,
+  crossing: 26,
   /** How long the second bird follows the first, in seconds. */
-  lag: 1,
+  lag: 0.77,
   /** The design's width, and how far past each edge they start and end (so they come from outside the screen). */
   width: 2100,
   margin: 90,
@@ -20,7 +20,7 @@ export const BIRDS = Object.freeze({
   waves: 5,
   rise: 58,
   /** Wing beats a second: the robin beats faster than the jay. */
-  beats: { robin: 2.4, jay: 2 },
+  beats: { robin: 3.1, jay: 2.6 },
 });
 
 /** The kinds: each flight is two birds of one of them. */

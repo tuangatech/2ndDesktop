@@ -44,6 +44,7 @@ import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-r
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
 import { createLogFile } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
+import { createSoundGate } from './sound-gate.js';
 import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
 import { wirePowerPause } from './power-pause.js';
@@ -166,6 +167,8 @@ const chosenScene = () =>
 function readSettings() {
   return { ...settingsStore.get(), activeScene: chosenScene() };
 }
+// The sound rule, held by the main process (DEC-147): the scene's page is muted except just after a player action.
+const soundGate = createSoundGate({ soundOn: () => readSettings().sound !== false, log });
 // The options of the scenes (docs/platform/01 section 11.2): the manifests declare them, `settings.json` keeps the values
 // and the main process checks every change. The page gets the full set of its own scene and never decides a value.
 const sceneOptions = createSceneOptionState({
@@ -247,6 +250,8 @@ app.on('child-process-gone', (_event, details) =>
 async function loadRenderer(win, mode, extra = {}) {
   // Before the page exists, so that no record call of this page can come first.
   sceneOf.assign(win.webContents, chosenScene());
+  // Muted before the page exists too: the scene sounds only just after a player action (app/main/sound-gate.js).
+  soundGate.attach(win.webContents);
   if (process.env.DESKTOP2_DEBUG === '1') {
     win.webContents.on('console-message', (event) => log('renderer console: ' + event.message));
   }
@@ -380,6 +385,7 @@ function setSetting(key, value) {
   if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
   if (key === 'updateCheck') updates.start(); // starts or stops the daily check
   if (key === 'placeLabelAlways') armPlaceLabelClock();
+  if (key === 'sound') soundGate.settingChanged(); // Sound off mutes the scene at once, in the main process too
   pushSettingsToPage();
   refreshAppMenu();
 }
@@ -1259,6 +1265,7 @@ async function buildMenuTemplate() {
     action: (id) => {
       if (!allowedIds.has(id)) return;
       usage.activity(); // a tray menu action counts as player activity
+      soundGate.opened('menu'); // before the scene hears it, so its answer can be heard
       controller.getWindow()?.webContents.send('scene:action', id);
     },
     quit: () => app.quit(),

@@ -116,3 +116,29 @@ export function puffProgress(seconds, index) {
   const k = (seconds / BREATH.cycle + (hash(index, 92) % 1000) / 1000) % 1;
   return k < BREATH.out ? k / BREATH.out : null;
 }
+
+/** The breath of a horse or cow is a plume of this many clouds that leave the nose one after the other (DEC-154). */
+export const PLUME = Object.freeze({ clouds: 5, gap: 0.1, life: 0.58 });
+
+/**
+ * One cloud of a plume: how far it has drifted the way the animal faces, how far it has risen, how far it has swayed, how
+ * big it is (1 is a cloud 6 units across) and how thick (0 to 1), or null if it is not out. A cloud is born a little after
+ * the one before, drifts quickly at first and slows, rises, swells and thins out; each sways its own way. `progress` is the
+ * puff's own (`puffProgress`).
+ * @param {number} progress  0 to 1, the puff
+ * @param {number} k         which cloud of the plume, 0 to PLUME.clouds - 1
+ * @param {number} index     the animal's place in the herd (the sway of each is its own)
+ */
+export function plumeAt(progress, k, index) {
+  const u = (progress - k * PLUME.gap) / PLUME.life;
+  if (u <= 0 || u >= 1) return null;
+  const side = hash(index, 93, k) % 2 === 0 ? 1 : -1;
+  const lean = 0.4 + ((hash(index, 94, k) % 1000) / 1000) * 0.6;
+  return {
+    travel: 8 + 36 * (1 - (1 - u) ** 2) * (0.7 + 0.3 * lean),
+    rise: 2 + 20 * u * u + 6 * u,
+    sway: side * Math.sin(u * Math.PI) * 5 * lean,
+    size: 0.4 + 1.9 * Math.sqrt(u),
+    density: Math.min(1, Math.min(1, u * 6) * (1 - u) ** 1.1 * 1.7),
+  };
+}

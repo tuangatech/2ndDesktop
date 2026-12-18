@@ -385,7 +385,11 @@ export default async function create(host) {
       parts,
       dayIndex: slow.when.dayIndex,
       seed: SEED,
-      animals: motion.animals,
+      // The breath leaves the nose the way the body faces, which comes round to the rule's heading a moment later.
+      animals: motion.animals.map((a) => ({
+        ...a,
+        heading: herd.get(a.id)?.facing() ?? a.heading,
+      })),
     });
     birdsView?.update({ ms: now(), seed: SEED, nightness: slow.nightness, weather: slow.weather });
     gardenView?.update({ garden: slow.garden, snowCover: slow.snowCover });

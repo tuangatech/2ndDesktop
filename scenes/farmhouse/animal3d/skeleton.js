@@ -13,7 +13,15 @@
 //
 // The gait works with y down (a hip is at a negative y); a shape is built with y up. `skin` (shared/three-d/skin.js) turns
 // one into the other.
-import { about, chain, mul, rotate, scaleY, translate } from '../../../shared/three-d/skin.js';
+import {
+  about,
+  chain,
+  mul,
+  rotate,
+  scaleY,
+  skin,
+  translate,
+} from '../../../shared/three-d/skin.js';
 
 export const JOINT = {
   torso: 0,
@@ -115,3 +123,40 @@ export function legOf(rig, leg) {
 
 /** The height of a leg's fetlock at rest (y up), where its hoof folds. */
 export const fetlockHeight = (rig, leg) => legOf(rig, leg).sole + (rig.fetlock?.height ?? 0);
+
+/**
+ * The pose of a mesh (the shared `skin`) and then the head turned `look.yaw` radians to one side about the vertical axis
+ * through the base of the neck, `look.at` (DEC-157, the same sense as the body's heading: positive goes to the viewer's
+ * side); the ear goes with the head and the neck only partly, by its weights.
+ * @param {Parameters<typeof skin>[0]} mesh
+ * @param {number[][]} matrices
+ * @param {Float32Array} position  out
+ * @param {Float32Array} normal  out
+ * @param {{yaw: number, at: number[]} | null} [look]
+ */
+export function skinLooking(mesh, matrices, position, normal, look = null) {
+  skin(mesh, matrices, position, normal);
+  if (look && Math.abs(look.yaw) > 1e-4) turnHead(mesh, position, normal, look);
+}
+
+/** The head (and its ear) turned to one side, each vertex by its weight on the head: a turn about the vertical axis. */
+function turnHead({ count, ja, jb, wb }, position, normal, { yaw, at }) {
+  for (let i = 0; i < count; i++) {
+    const w = wb[i];
+    const weight =
+      (ja[i] === JOINT.head || ja[i] === JOINT.ear ? 1 - w : 0) +
+      (jb[i] === JOINT.head || jb[i] === JOINT.ear ? w : 0);
+    if (weight <= 0) continue;
+    const c = Math.cos(yaw * weight);
+    const s = Math.sin(yaw * weight);
+    const k = i * 3;
+    const dx = position[k] - at[0];
+    const dz = position[k + 2];
+    position[k] = at[0] + dx * c - dz * s;
+    position[k + 2] = dx * s + dz * c;
+    const nx = normal[k];
+    const nz = normal[k + 2];
+    normal[k] = nx * c - nz * s;
+    normal[k + 2] = nx * s + nz * c;
+  }
+}
