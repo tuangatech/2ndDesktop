@@ -3,7 +3,7 @@
 //
 // The scene shows the tank (game/tank.js): the same six fish on every launch. Food is only a picture: a flake that a fish comes to eat,
 // with no number behind it (DEC-125). A click and the tray action end in the same drop.
-import { Container, FillGradient, Graphics, Sprite, TilingSprite } from 'pixi.js';
+import { Container, FillGradient, Graphics, MeshPlane, Sprite, TilingSprite } from 'pixi.js';
 import { BubbleEmitter, BubbleSystem } from './Bubbles.js';
 import { Fish } from './Fish.js';
 import { FoodSystem } from './Food.js';
@@ -300,8 +300,14 @@ export class TankScene {
   }
 
   clearDynamic() {
+    // PixiJS does not destroy a mesh's geometry with the mesh: the swaying plants' planes (and their buffers on the
+    // graphics card) would stay behind at every resize of the flat scenery (DEC-162).
     const clear = (container) => {
-      for (const child of container.removeChildren()) child.destroy({ children: true });
+      for (const child of container.removeChildren()) {
+        const geometry = child instanceof MeshPlane ? child.geometry : null;
+        child.destroy({ children: true });
+        geometry?.destroy(true);
+      }
     };
     clear(this.layers.background);
     clear(this.layers.sandLip);

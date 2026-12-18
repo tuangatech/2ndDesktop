@@ -89,6 +89,16 @@ test('with the option off there is no 3D rock, and the flat decor is drawn', asy
     });
     expect(state.reef).toBeNull();
     expect(state.decor).toBeGreaterThan(0);
+    // A resize builds the decor again: the swaying planes it drops take their geometry with them (DEC-162).
+    const freed = await page.evaluate(() => {
+      const { scene } = window.__scene;
+      const plane = scene.sway[0].mesh;
+      const geometry = plane.geometry;
+      const { width, height } = scene.layout;
+      scene.resize(width - 40, height - 20);
+      return { before: scene.sway.length > 0, gone: geometry.buffers === null };
+    });
+    expect(freed).toEqual({ before: true, gone: true });
   } finally {
     await close();
   }
