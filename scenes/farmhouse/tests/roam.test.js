@@ -71,8 +71,8 @@ describe('R6 the animals roam freely (DEC-66)', () => {
         } else run++;
       }
       stills.sort((p, q) => p - q);
-      expect(stills[Math.floor(stills.length / 2)]).toBeGreaterThan(15); // half the stops last over a quarter of a minute
-      expect(stills[stills.length - 1]).toBeGreaterThan(90); // and some over a minute and a half
+      expect(stills[Math.floor(stills.length / 2)]).toBeGreaterThanOrEqual(14); // half the rests last a stop at least (14 s: DEC-157 has many short walks)
+      expect(stills[stills.length - 1]).toBeGreaterThan(60); // and some over a minute
     }
   });
 
@@ -298,6 +298,44 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
     expect(walks).toBeGreaterThan(1000);
     expect(pivots / walks).toBeLessThan(0.55); // it was about 0.7 before DEC-156
     expect(curved).toBeGreaterThan(walks * 0.2); // many walks begin to turn at the first step
+  });
+
+  it('most walks are short with a small turn, and a big turn is seldom (DEC-157)', () => {
+    let walks = 0;
+    let small = 0; // turned less than 45 degrees from the way it faced
+    let big = 0; // turned more than 75 degrees
+    let short = 0; // under 80 units
+    for (const [spec, i] of spots) {
+      if (spec.kind === 'sheep') continue;
+      let last = null;
+      let facing = null;
+      let start = null;
+      for (let ms = 0; ms < 3 * 3600 * 1000; ms += 100) {
+        const r = roam(SEED, spec.roam, i, ms / 1000);
+        if (r.walking && !last?.walking) {
+          start = last ?? r;
+          facing = last ? last.heading : r.heading;
+        }
+        if (!r.walking && last?.walking && start) {
+          const gx = (last.x - start.x) * NOMINAL.width;
+          const gy = (last.depth - start.depth) * NOMINAL.depth * GROUND_DEPTH;
+          const length = Math.hypot(gx, gy);
+          if (length > 20) {
+            walks++;
+            const turn = Math.abs(wrap(Math.atan2(gy, gx) - facing));
+            if (turn < (45 * Math.PI) / 180) small++;
+            if (turn > (75 * Math.PI) / 180) big++;
+            if (length < 80) short++;
+          }
+          start = null;
+        }
+        last = r;
+      }
+    }
+    expect(walks).toBeGreaterThan(1500);
+    expect(small / walks).toBeGreaterThan(0.6); // it was about a third before DEC-157
+    expect(big / walks).toBeLessThan(0.25); // it was about half
+    expect(short / walks).toBeGreaterThan(0.5);
   });
 
   it('never turns more than a third of a circle in two seconds (DEC-152), but at a seam of the runs of cycles', () => {

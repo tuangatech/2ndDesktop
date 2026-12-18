@@ -144,8 +144,11 @@ export function apply(m, x, y) {
  * @param {number[][]} matrices
  * @param {Float32Array} position  out
  * @param {Float32Array} normal  out
+ * @param {{yaw: number, at: number[]} | null} [look]  the head turned `yaw` radians to one side about the vertical axis through
+ *        the base of the neck, `at` (DEC-157, the same sense as the body's heading: positive goes to the viewer's side); the
+ *        ear goes with the head and the neck only partly, by its weights
  */
-export function skin(mesh, matrices, position, normal) {
+export function skin(mesh, matrices, position, normal, look = null) {
   const { count, ja, jb, wb } = mesh;
   const rp = mesh.position;
   const rn = mesh.normal;
@@ -185,6 +188,29 @@ export function skin(mesh, matrices, position, normal) {
     normal[k] = ox / len;
     normal[k + 1] = -oy / len;
     normal[k + 2] = nz / len;
+  }
+  if (look && Math.abs(look.yaw) > 1e-4) turnHead(mesh, position, normal, look);
+}
+
+/** The head (and its ear) turned to one side, each vertex by its weight on the head: a turn about the vertical axis. */
+function turnHead({ count, ja, jb, wb }, position, normal, { yaw, at }) {
+  for (let i = 0; i < count; i++) {
+    const w = wb[i];
+    const weight =
+      (ja[i] === JOINT.head || ja[i] === JOINT.ear ? 1 - w : 0) +
+      (jb[i] === JOINT.head || jb[i] === JOINT.ear ? w : 0);
+    if (weight <= 0) continue;
+    const c = Math.cos(yaw * weight);
+    const s = Math.sin(yaw * weight);
+    const k = i * 3;
+    const dx = position[k] - at[0];
+    const dz = position[k + 2];
+    position[k] = at[0] + dx * c - dz * s;
+    position[k + 2] = dx * s + dz * c;
+    const nx = normal[k];
+    const nz = normal[k + 2];
+    normal[k] = nx * c - nz * s;
+    normal[k + 2] = nx * s + nz * c;
   }
 }
 

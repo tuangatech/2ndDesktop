@@ -58,6 +58,9 @@ function plan(seed, index, c, spec) {
   const free = spec.cycle - bases.reduce((sum, v) => sum + v, 0);
   if (free <= 0) throw new Error('roam: the stops do not fit in the cycle');
   const reach = spec.speed * PLAN_SHARE * minStop; // the farthest a later stop may be from the one before
+  // The cycle before it goes on from (but every `FOLLOW` cycles starts anew, so that the plan does not reach back for ever).
+  const prev = ((c % FOLLOW) + FOLLOW) % FOLLOW !== 0 ? plan(seed, index, c - 1, spec) : null;
+  const trail = prev ? prev.points : [];
   const points = [];
   const lengths = [];
   const weights = [];
@@ -69,29 +72,49 @@ function plan(seed, index, c, spec) {
   }
   for (let j = 0; j < spec.stops; j++) {
     lengths.push(bases[j] + (free * weights[j]) / sum);
-    const was = j > 1 ? lastWay(points, j) : null;
-    if (was !== null && unit(seed, index, c, j, 48) < STEP) {
-      // A short step on, a few strides with a small turn, in place of a stop far off.
-      const side = unit(seed, index, c, j, 49) < 0.5 ? -1 : 1;
-      const off = side * STEP_TURN * unit(seed, index, c, j, 50);
-      const length = Math.min(reach, lerp(60, 160, unit(seed, index, c, j, 51)));
-      points.push(
-        stepFrom(points[j - 1], was, off, length, [x0, x1], [d0, d1]) ??
-          stepFrom(points[j - 1], was, -off, length, [x0, x1], [d0, d1]) ??
-          points[j - 1],
-      );
+    const was = lastWay([...trail, ...points], trail.length + j);
+    const before = j > 0 ? points[j - 1] : (trail.at(-1) ?? null);
+    if (before !== null && unit(seed, index, c, j, 43) < spec.stay) {
+      points.push(before);
       continue;
     }
-    if (j > 0 && unit(seed, index, c, j, 43) < spec.stay) {
-      points.push(points[j - 1]);
-      continue;
+    if (was !== null) {
+      // It drifts on: a few strides, mostly little off the way it went (DEC-157). Of three tries the one that leaves it nearest
+      // to the region of the cycle is taken, so that it wanders about the zone and does not leave it.
+      let best = null;
+      for (let k = 0; k < 6 && (k < 3 || best === null); k++) {
+        // The last three tries are for a stop near a wall, where it has to turn more.
+        const inward = Math.sign(wrap(headingOf(before, [cx, cd]) - was)) || 1; // the side the region lies on
+        const side = unit(seed, index, c, j, 49, k) < 0.75 ? inward : -inward;
+        const draw = unit(seed, index, c, j, 50, k);
+        const off = side * (k < 3 ? DRIFT_TURN * draw ** 2 : DRIFT_MAX * (0.6 + 0.4 * draw));
+        const length = Math.min(
+          reach,
+          DRIFT_MIN + DRIFT_SPAN * unit(seed, index, c, j, 51, k) ** 1.8,
+        );
+        const point = stepFrom(before, was, off, length, [x0, x1], [d0, d1], DRIFT_MAX + 0.1);
+        if (!point) continue;
+        const gap = moved(point, [cx, cd]);
+        if (best === null || gap < best.gap) best = { point, gap };
+      }
+      if (!best) {
+        // Last of all, with a wall in front: it turns back towards the region (a big turn, but one, and it is not stuck).
+        const back = wrap(headingOf(before, [cx, cd]) - was);
+        best = {
+          point: stepFrom(before, was, back, DRIFT_MIN + 20, [x0, x1], [d0, d1], Math.PI + 0.1),
+        };
+        if (!best.point) best = null;
+      }
+      if (best) {
+        points.push(best.point);
+        continue;
+      }
     }
     const point = [
       clamp(cx + (unit(seed, index, c, j, 46) * 2 - 1) * spec.local[0], x0, x1),
       clamp(cd + (unit(seed, index, c, j, 47) * 2 - 1) * spec.local[1], d0, d1),
     ];
-    if (j > 0) {
-      const before = points[j - 1];
+    if (before !== null) {
       const away = moved(before, point);
       if (away > reach) {
         const k = reach / away; // nearer along the same line (inside the zone, which is convex)
@@ -128,8 +151,12 @@ const SHORT = 90;
 
 /** The shortest step worth walking (ground units): a smaller one is a shuffle with no stride. */
 const NUDGE = 45;
-/** The share of the stops that are a short step instead (DEC-155): a few strides ahead, with a small turn. */
-const STEP = 0.4;
+/** How a stop drifts on from the one before (DEC-157): the turn off the way it went is up to this, mostly far less (the square of a
+ * number from 0 to 1), the length from `DRIFT_MIN` to that and `DRIFT_SPAN` more, mostly short; and a clamped step turns by this at most. */
+const DRIFT_TURN = (40 * Math.PI) / 180;
+const DRIFT_MAX = (100 * Math.PI) / 180;
+const DRIFT_MIN = 50;
+const DRIFT_SPAN = 170;
 /** The most a short step turns off the way it went: a curve of its own length can take it without a pivot (DEC-156). */
 const STEP_TURN = (40 * Math.PI) / 180;
 
@@ -137,7 +164,7 @@ const STEP_TURN = (40 * Math.PI) / 180;
  * The point `length` ground units from `from` that lies `off` (radians) to one side of the way `was`, brought into the
  * zone; null if it has no room for a step of at least `NUDGE`.
  */
-function stepFrom(from, was, off, length, [x0, x1], [d0, d1]) {
+function stepFrom(from, was, off, length, [x0, x1], [d0, d1], maxTurn = TURN_MAX + 0.02) {
   const a = was + off;
   const point = [
     clamp(from[0] + (length * Math.cos(a)) / NOMINAL.width, x0, x1),
@@ -147,9 +174,7 @@ function stepFrom(from, was, off, length, [x0, x1], [d0, d1]) {
     (point[0] - from[0]) * NOMINAL.width,
     (point[1] - from[1]) * NOMINAL.depth * GROUND_DEPTH,
   );
-  return gone >= NUDGE && Math.abs(wrap(headingOf(from, point) - was)) <= TURN_MAX + 0.02
-    ? point
-    : null;
+  return gone >= NUDGE && Math.abs(wrap(headingOf(from, point) - was)) <= maxTurn ? point : null;
 }
 
 /**
@@ -426,7 +451,7 @@ function lastHeading(seed, index, c, j, spec) {
 /** The cycles that the way an animal faces is followed over (the way it faces hardly depends on what came long before). A
  * run of cycles starts at a multiple of this, where the way of its last walk is taken as the way it faces, so that the
  * answer is a function of the time alone, whatever was asked before. */
-const FOLLOW = 4;
+const FOLLOW = 12;
 
 /** Whether the walk of stop `j` of cycle `c` is the last one before a run of cycles starts anew (no stop after it, up to the end
  * of its run of cycles, moves): it is straight, so that it ends in the way the new run takes the animal to face. */

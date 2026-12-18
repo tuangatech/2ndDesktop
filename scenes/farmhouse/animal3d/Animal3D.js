@@ -9,7 +9,7 @@ import { JOINTS as HORSE_JOINTS, buildHorse } from './horseShape.js';
 import { lightAt } from './light.js';
 import { JOINTS as SHEEP_JOINTS, buildSheep } from './sheepShape.js';
 import { fragment, vertex } from './shader.js';
-import { jointMatrices, skin } from './skeleton.js';
+import { JOINT, apply, jointMatrices, skin } from './skeleton.js';
 
 /** The kinds that have a 3D body: every kind of the herd (a new kind needs its shape here). */
 const BUILDERS = {
@@ -46,6 +46,11 @@ function shapeOf(kind, rig) {
  * cannot know (a push aside, the hay, the door): a half turn takes about three seconds, and never a third of a circle in under two.
  */
 const TURN_SPEED = 1.1;
+/** How far the head turns off the body to look the way it will go before the body comes round (radians), the most, by kind:
+ * the sheep's neck is the most free (DEC-157). */
+const HEAD_REACH = { horse: 0.75, cow: 0.8, sheep: 0.95 };
+/** How fast the head swings (radians a second). */
+const HEAD_SPEED = 3.2;
 
 /** The way an animal faces: its heading, or left and right if the scene gives only `facing`. */
 const headingOf = (animal) => animal.heading ?? (animal.facing === 'left' ? Math.PI : 0);
@@ -148,6 +153,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   // way it walks, `animal.heading`, and the animal turns to it in a little time). The scene does not mirror the box: the mesh
   // itself turns, so it can be seen from the front and the back.
   let heading = null;
+  let headYaw = 0; // how far the head is turned off the body (radians)
   let skinned = 0; // how many times the body was skinned (for tests: a hidden animal is not)
   let shadowLook = { shift: 0, stretch: 1, strength: 1 };
   const showShadow = () => {
@@ -170,10 +176,20 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       // order of the children does. It turns before the legs are posed: they step as it comes round (`turned`).
       const target = headingOf(animal);
       const was = heading;
-      heading = heading === null ? target : turnTowards(heading, target, dt * TURN_SPEED);
+      // The head looks the way it will go first, and the body comes round after it: the body is slow to set off until the head
+      // has swung out, and slow to arrive when the head has come back.
+      const reach = HEAD_REACH[spec.kind] ?? 0.8;
+      const gap = was === null ? 0 : wrap(target - was);
+      const want = Math.max(-reach, Math.min(reach, gap));
+      headYaw = turnTowards(headYaw, want, dt * HEAD_SPEED);
+      const lead = Math.min(1, Math.abs(headYaw) / (0.7 * reach));
+      const rate = TURN_SPEED * (0.15 + 0.85 * lead * lead * (3 - 2 * lead));
+      heading = heading === null ? target : turnTowards(heading, target, dt * rate);
       const turned = was === null ? 0 : Math.abs(wrap(heading - was));
       const frame = pose.update(animal, x, y, dt, seconds, turned);
-      skin(rest, jointMatrices(rig, joints, frame), position, normal);
+      const matrices = jointMatrices(rig, joints, frame);
+      const at = apply(matrices[JOINT.head], joints.head[0], -joints.head[1]);
+      skin(rest, matrices, position, normal, { yaw: headYaw, at });
       skinned++;
       geometry.getBuffer('aPosition').update();
       geometry.getBuffer('aNormal').update();
@@ -192,12 +208,13 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
     settle(animal) {
       pose.settle(animal);
       heading = headingOf(animal);
+      headYaw = 0;
       uniforms.uYaw = heading;
       showShadow();
     },
     /** The way the body faces now (it comes round to the animal's heading in a little time), or null before the first frame. */
     facing: () => heading,
-    debug: () => ({ ...pose.debug(), heading, skinned }),
+    debug: () => ({ ...pose.debug(), heading, headYaw, skinned }),
     destroy() {
       box.destroy({ children: true });
       geometry.destroy();
