@@ -443,6 +443,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-49: ...` in `TODO-Mac.md` with the PR number.
 
+### M-50: open, review and merge `place-label-always` (DEC-161)
+
+**Why.** The owner asked (2026-12-18) for a setting to keep the label of the city, its time and its weather (DEC-114, shown for a minute) on the desktop for good, limited to scenes that use the weather or the location. One PR, branch `place-label-always` off `main` at `19442a3` (one commit, 15 files: `place-notice.js`, `main.js`, `settings.js`, `settings-window.js`, `placeLabel.js`, `style.css`, the Settings page, tests, DEC-161, STATUS, `platform/01`).
+
+**What it does.** A switch **"Keep the city, time and weather on the desktop"** (`placeLabelAlways`, off by default) in "Time and weather", drawn only when the scene selected declares `place: "coarse"` (the farm house; not the fish tank) and a city is chosen. On: the label is there from the start, ticks at every full minute (a main-process timer sends `{text, until, always: true}`), smaller and quieter (`#place-label.always`); the weather part needs live weather and the weather grant. Off: the minute notice of DEC-114 as before. No new capability: `place: "coarse"` is the location grant. The DEC number may need a renumber if another branch took DEC-161.
+
+**Proofs on the Mac.** Full `npm run verify`: lint ok, format ok, 1422 unit, 157 e2e (4 in `place-label.spec.js`, 2 new); the golden hash is untouched.
+
+**For Windows.** (1) Review (the `review-pr` skill). (2) Look at the label on the real desktop: farm house, switch on, the line sits clear of the taskbar and of the strip of desktop icons, and the minute changes by itself; switch off takes it away; the fish tank shows no switch and no kept line. (3) Merge with `--merge` when CI is green on both runners.
+
+**Reply:** `Re M-50: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -475,4 +487,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-49, B-49 (W ids are the Windows session's).
+Highest ids used: M-50, B-49 (W ids are the Windows session's).
