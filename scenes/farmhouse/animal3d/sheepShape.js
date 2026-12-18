@@ -5,7 +5,9 @@
 // out flat to the sides below the cap. A short tail of wool hangs at the rump. The legs are thin and bare below the
 // fleece, the fore legs straight under the chest and the hind legs angled at the hock, with small cloven hooves. Units
 // are the rig's (`RIGS.sheep3d`): the back stands about 48 high, the body is about 66 long. Pure.
-import { createBuilder, curve, ellipsoidRings, resample, smoothstep } from './mesh.js';
+import { createBuilder } from '../../../shared/three-d/tube.js';
+import { curve, ellipsoidRings, resample } from '../../../shared/three-d/curve.js';
+import { smoothstep } from '../../../shared/three-d/vec3.js';
 import { PART, addBarrel } from './quadruped.js';
 import { JOINT, fetlockHeight, legOf } from './skeleton.js';
 

@@ -375,7 +375,19 @@ function realRows(view) {
     ),
   );
   const status = el('p', { class: 'status', role: 'status', text: view.status });
-  return [group('City', ...placeRows(view)), group('Live weather', live, [status, note])];
+  const groups = [group('City', ...placeRows(view)), group('Live weather', live, [status, note])];
+  // The label of the city, its time and its weather: for a scene that is told the city, once a city is chosen (DEC-161).
+  if (state.placeLabelShows && view.placeSaved) {
+    groups.push(
+      group(
+        'Label',
+        toggle('placeLabelAlways', 'Keep the city, time and weather on the desktop', {
+          hint: 'A small line at the bottom left. Without it, the line shows for a minute after you choose a city or turn on live weather.',
+        }),
+      ),
+    );
+  }
+  return groups;
 }
 
 // The city: a search of three letters or more, 300 ms after the typing stops. Only the results and the line under the box are

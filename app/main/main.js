@@ -44,6 +44,7 @@ import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-r
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
 import { createLogFile } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
+import { createSoundGate } from './sound-gate.js';
 import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
 import { createFrameWatch } from './frame-watch.js';
@@ -66,7 +67,7 @@ import {
   weatherAllowed,
   weatherState,
 } from './weather/allowance.js';
-import { NOTICE_MS, createPlaceNotice } from './place-notice.js';
+import { NOTICE_MS, createPlaceNotice, msToNextMinute } from './place-notice.js';
 import { isSimulated, pageWorld, worldView } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
@@ -167,6 +168,8 @@ const chosenScene = () =>
 function readSettings() {
   return { ...settingsStore.get(), activeScene: chosenScene() };
 }
+// The sound rule, held by the main process (DEC-147): the scene's page is muted except just after a player action.
+const soundGate = createSoundGate({ soundOn: () => readSettings().sound !== false, log });
 // The options of the scenes (docs/platform/01 section 11.2): the manifests declare them, `settings.json` keeps the values
 // and the main process checks every change. The page gets the full set of its own scene and never decides a value.
 const sceneOptions = createSceneOptionState({
@@ -249,6 +252,8 @@ app.on('child-process-gone', (_event, details) =>
 async function loadRenderer(win, mode, extra = {}) {
   // Before the page exists, so that no record call of this page can come first.
   sceneOf.assign(win.webContents, chosenScene());
+  // Muted before the page exists too: the scene sounds only just after a player action (app/main/sound-gate.js).
+  soundGate.attach(win.webContents);
   frameWatch?.loaded(); // the first seconds of a page (its shaders and pictures) are not counted
   if (process.env.DESKTOP2_DEBUG === '1') {
     win.webContents.on('console-message', (event) => log('renderer console: ' + event.message));
@@ -382,6 +387,8 @@ function setSetting(key, value) {
   if (!settingsStore.set(key, value)) return;
   if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
   if (key === 'updateCheck') updates.start(); // starts or stops the daily check
+  if (key === 'placeLabelAlways') armPlaceLabelClock();
+  if (key === 'sound') soundGate.settingChanged(); // Sound off mutes the scene at once, in the main process too
   pushSettingsToPage();
   refreshAppMenu();
 }
@@ -895,12 +902,33 @@ const placeNotice = createPlaceNotice({
       ? Number(process.env.DESKTOP2_PLACE_NOTICE_MS)
       : NOTICE_MS,
 });
+// A scene that is told the place may show the label for good (DEC-161); the weather in it needs the weather grant too.
+const placeLabelKept = () =>
+  readSettings().placeLabelAlways === true && hasPlaceGrant(manifestOf(chosenScene()));
 function placeNoticeNow() {
   const settings = settingsStore.get();
   const rows = weather.rows();
   const live =
+    hasWeatherGrant(manifestOf(chosenScene())) &&
     weatherState(settings, { stub: weatherStub !== null, live: rows !== null }) === 'live';
-  return placeNotice.get(settings, { rows, live, locale: app.getLocale() });
+  return placeNotice.get(settings, {
+    rows,
+    live,
+    locale: app.getLocale(),
+    always: placeLabelKept(),
+  });
+}
+// A label that stays shows the minute of the city, so the page is told again at every full minute while the switch is on.
+let placeLabelClock = null;
+function armPlaceLabelClock() {
+  clearTimeout(placeLabelClock);
+  placeLabelClock = null;
+  if (readSettings().placeLabelAlways !== true) return;
+  placeLabelClock = setTimeout(() => {
+    if (placeLabelKept()) pushSettingsToPage();
+    armPlaceLabelClock();
+  }, msToNextMinute(Date.now()));
+  placeLabelClock.unref?.();
 }
 function startPlaceNotice() {
   if (placeNotice.show(settingsStore.get(), { locale: app.getLocale() })) pushSettingsToPage();
@@ -971,6 +999,8 @@ function settingsState() {
     canLaunchAtLogin: canLaunchAtLogin(),
     sound: settings.sound,
     updateCheck: settings.updateCheck,
+    placeLabelAlways: settings.placeLabelAlways,
+    placeLabelShows: hasPlaceGrant(manifestOf(scene)),
     whenCovered: settings.whenCovered,
     version: app.getVersion(),
     updateVersion: updates.available(),
@@ -1291,6 +1321,7 @@ async function buildMenuTemplate() {
     action: (id) => {
       if (!allowedIds.has(id)) return;
       usage.activity(); // a tray menu action counts as player activity
+      soundGate.opened('menu'); // before the scene hears it, so its answer can be heard
       controller.getWindow()?.webContents.send('scene:action', id);
     },
     quit: () => app.quit(),
@@ -1494,6 +1525,7 @@ app.whenReady().then(async () => {
 
   // The daily check (`canRun`, above): "Check for updates..." works everywhere.
   updates.start();
+  armPlaceLabelClock(); // the label that stays shows the minute of its city
 
   // No default menu anywhere (it has Reload and Developer Tools). Windows has no menu bar; macOS gets its own.
   if (process.platform === 'darwin') {

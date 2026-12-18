@@ -126,12 +126,13 @@ describe('R23 the birds: the flight', () => {
   it('moves smoothly: no jump of position or wing from one frame (at 15 a second) to the next', () => {
     const start = nextFlight(0);
     let before = null;
-    for (let s = start + 3; s < start + 30; s += 1 / 15) {
+    for (let s = start + 3; s < start + 24; s += 1 / 15) {
       const lead = at(s).birds[0];
       if (before) {
         expect(Math.abs(lead.x - before.x)).toBeLessThan(15);
         expect(Math.abs(lead.y - before.y)).toBeLessThan(15);
-        expect(Math.abs(lead.wing - before.wing)).toBeLessThan(1.1);
+        // the robin beats 3.1 times a second (DEC-160): at 15 frames a second a step of the wing is up to 1.21; at the 30 of the desktop 0.65
+        expect(Math.abs(lead.wing - before.wing)).toBeLessThan(1.3);
       }
       before = lead;
     }

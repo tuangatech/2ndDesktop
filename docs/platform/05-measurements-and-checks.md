@@ -105,7 +105,7 @@ On W1, real desktop mode, 8 fish, steady: 256 MB before the changes (GPU 151, re
 | `--in-process-gpu` | -8 MB, but a graphics crash takes the app down |
 | `NetworkServiceInProcess2`, `--use-angle` d3d9, gl or d3d11on12, Pixi `depth/stencil: false` | no effect or worse |
 
-**Applied and measured together:** antialiasing off in both modes, the atlas image closed after upload, the desktop cap `MAX_DESKTOP_PIXELS` 1600 x 900. Result: desktop **256 to 229 MB**, window at the default size **238 to 218 to 222 MB**. The cap looks nearly the same at the real screen size (only slightly softer sand grain and fish detail at 1280 x 720). **2ndDesktop keeps all three as host defaults.**
+**Applied and measured together:** antialiasing off in both modes, the atlas image closed after upload, the desktop cap `MAX_DESKTOP_PIXELS` 1600 x 900 (since DEC-148 `MAX_DRAWING_PIXELS`, the cap of the window too, section 4.6). Result: desktop **256 to 229 MB**, window at the default size **238 to 218 to 222 MB**. The cap looks nearly the same at the real screen size (only slightly softer sand grain and fish detail at 1280 x 720). **2ndDesktop keeps all three as host defaults.**
 
 ### 4.3 Garbage per frame (Mac)
 
@@ -121,6 +121,21 @@ A frame allocated 9.7 KB (about 580 KB a second at 60 fps); after pooling the st
 ### 4.5 Where the Windows GPU memory is not counted
 
 Chromium on W1 used the Intel UHD adapter (vendor 0x8086), not the NVIDIA card, and the diagnostics line does not say which one is active. The Intel driver also uses shared system memory that private bytes do not count.
+
+### 4.6 The window's pixels and the audio context (Mac, DEC-148)
+
+Mac M1, the built app in a window, the footprint of section 2 summed over the processes, one reading every 15 s, 2026-12-17. One run per row.
+
+| State | `main` (1b8051b) | `page-memory` |
+| --- | --- | --- |
+| The tank at the default size (480 x 320 at 2x) | 327 to 343 MB | 327 to 334 MB (the same) |
+| The tank, window made 1200 x 800 (the largest) at 2x | **443 MB** (GPU 296), drawn at 2x: 3.8 million pixels | **391 MB** (GPU 235), drawn at 1.22x: 1.44 million |
+| The page (Tab) 60 s after one sound, then a forced collection | 82 MB, **59 MB** after; the context stays `running` | 84 MB, **48 MB** after; the context is closed after 5 s |
+| The same with no sound (the control) | | 69 MB, **46 MB** after |
+
+- **What it means:** at the largest window the cap saves about 60 MB of the graphics process. An open audio context holds about 13 MB of the page that a collection does not give back; closed, about 2 MB. The empty host itself read 297 MB in a window on this run, above the 242 to 249 MB of section 3 (not explained here).
+- **Not an audio leak:** the page grows by about 0.3 MB a second with or without sound (58 to 69 MB in a minute) and falls back at a collection: garbage waiting, as in section 3. The review of 2026-12-17 had read that growth as the audio's.
+- **Not measured:** Windows, desktop mode (the cap there is unchanged), the farm house.
 
 ### 4.7 The CPU of the scene's renderer (Mac, DEC-163)
 

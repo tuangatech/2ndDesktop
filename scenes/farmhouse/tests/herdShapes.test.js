@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { RIGS } from '../game/gait.js';
 import { createAnimalPose } from '../game/animalPose.js';
-import { JOINT, apply, fetlockHeight, jointMatrices, legOf, skin } from '../animal3d/skeleton.js';
+import { apply, skin } from '../../../shared/three-d/skin.js';
+import { JOINT, fetlockHeight, jointMatrices, legOf, skinLooking } from '../animal3d/skeleton.js';
 import { JOINTS as COW_JOINTS, PART, buildCow } from '../animal3d/cowShape.js';
 import { JOINTS as SHEEP_JOINTS, buildSheep } from '../animal3d/sheepShape.js';
 import { COATS } from '../animal3d/coats.js';
@@ -56,6 +57,52 @@ describe.each(kinds)('the shape of a %s', (kind, build, joints, [low, high], mod
     skin(shape, jointMatrices(rig, joints, neutral), position, normal);
     for (let i = 0; i < position.length; i++) expect(position[i]).toBeCloseTo(shape.position[i], 3);
     expect(apply([1, 0, 0, 1, 0, 0], 3, 4)).toEqual([3, 4]);
+  });
+
+  it('turns its head to one side about the neck, and leaves the body and the legs (DEC-157)', () => {
+    const neutral = {
+      drop: 0,
+      rotation: 0,
+      breath: 1,
+      head: 0,
+      reach: 0,
+      ear: 0,
+      tail: 0,
+      legs: rig.legs.map((leg) => ({ hip: [leg.x, -legOf(rig, leg).hip], thigh: 0, shin: 0 })),
+    };
+    const matrices = jointMatrices(rig, joints, neutral);
+    const at = apply(matrices[JOINT.head], joints.head[0], -joints.head[1]);
+    const straight = new Float32Array(shape.position);
+    const normal = new Float32Array(shape.normal);
+    skin(shape, matrices, straight, normal);
+    const turned = new Float32Array(shape.position);
+    const turnedNormal = new Float32Array(shape.normal);
+    skinLooking(shape, matrices, turned, turnedNormal, { yaw: 0.6, at });
+    let head = 0;
+    let moved = 0;
+    for (let i = 0; i < shape.count; i++) {
+      const k = i * 3;
+      const onHead = [shape.ja[i], shape.jb[i]].some((j) => j === JOINT.head || j === JOINT.ear);
+      const whole = shape.ja[i] === JOINT.head || shape.ja[i] === JOINT.ear;
+      const shift = Math.abs(turned[k + 2] - straight[k + 2]);
+      if (!onHead) expect(shift).toBeLessThan(1e-4);
+      else if (whole && shape.wb[i] === 0) {
+        head++;
+        if (shift > 1) moved++;
+        // Its height is the same, and it is as far from the neck as before.
+        expect(turned[k + 1]).toBeCloseTo(straight[k + 1], 3);
+        expect(Math.hypot(turned[k] - at[0], turned[k + 2])).toBeCloseTo(
+          Math.hypot(straight[k] - at[0], straight[k + 2]),
+          3,
+        );
+      }
+      expect(Math.hypot(turnedNormal[k], turnedNormal[k + 1], turnedNormal[k + 2])).toBeCloseTo(
+        1,
+        3,
+      );
+    }
+    expect(head).toBeGreaterThan(50);
+    expect(moved).toBeGreaterThan(head * 0.5); // the front of the head goes to the side
   });
 });
 

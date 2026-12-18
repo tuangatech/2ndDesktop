@@ -54,7 +54,7 @@ async function boot() {
   await app.init({
     preference: 'webgl',
     resizeTo: window,
-    resolution: drawingResolution(mode, innerWidth, innerHeight, devicePixelRatio),
+    resolution: drawingResolution(innerWidth, innerHeight, devicePixelRatio),
     autoDensity: true,
     antialias: false, // multisampling costs 12 MB at the default window and 97 MB at the largest, with no visible gain on this art
     backgroundColor: 0x14507c,
@@ -343,17 +343,17 @@ async function boot() {
     }
   });
 
-  // The drawing resolution depends on the size in desktop mode (at most about 1080p of pixels), so it
-  // follows every resize, for example when the window is moved onto the desktop or the display changes.
+  // The drawing resolution depends on the size (at most 1600 x 900 of pixels, drawing.js), so it follows every resize,
+  // for example when the window is made bigger, moved onto the desktop or the display changes.
   const syncResolution = () => {
-    const wanted = drawingResolution(mode, innerWidth, innerHeight, devicePixelRatio);
+    const wanted = drawingResolution(innerWidth, innerHeight, devicePixelRatio);
     if (Math.abs(wanted - app.renderer.resolution) < 0.01) return;
     app.renderer.resolution = wanted;
     app.renderer.resize(...(devKit?.size() ?? [innerWidth, innerHeight]));
   };
   addEventListener('resize', syncResolution);
 
-  // Keep the picture sharp when the pixel ratio changes, within the desktop cap.
+  // Keep the picture sharp when the pixel ratio changes, within the cap.
   const watchRatio = () => {
     const query = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
     query.addEventListener(
@@ -380,6 +380,8 @@ async function boot() {
     if (running) app.ticker.start();
     else app.ticker.stop();
     scene.setVisible(running);
+    // Nothing is heard from a paused scene: its audio context is closed, and the next sound opens a new one (DEC-148).
+    if (!running) sound.release();
     // A scene may settle what happened meanwhile (the optional `resume`, with the length of the pause).
     if (!running && wasRunning) stoppedAt = clock.now();
     if (running && !wasRunning) scene.resume?.(Math.max(0, clock.now() - stoppedAt));

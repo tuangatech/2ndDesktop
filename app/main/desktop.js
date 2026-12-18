@@ -156,6 +156,8 @@ export function createDesktopController({
       nodeIntegration: false,
       sandbox: true,
       autoplayPolicy: 'no-user-gesture-required',
+      // The scene page has no text field to check; the checker and its dictionaries are not loaded (DEC-148).
+      spellcheck: false,
     };
   }
 

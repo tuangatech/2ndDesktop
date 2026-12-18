@@ -154,7 +154,11 @@ test.describe('the farm house scene', () => {
       expect(snow.weather.rain).toBe(0);
       const storm = await shown({ kind: 'storm' });
       expect(storm.weather.rain).toBeGreaterThan(200);
+      // The pools grow to what the weather asked for and keep it (DEC-162): the snow's sprites are still there in the storm.
+      expect(storm.weather.made).toBeGreaterThanOrEqual(storm.weather.rain + snow.weather.snow);
+      expect(storm.weather.made).toBeLessThanOrEqual(866);
       const fog = await shown({ kind: 'fog' });
+      expect(fog.weather.made).toBeGreaterThanOrEqual(storm.weather.made);
       expect(fog.weather.fog.every((alpha) => alpha > 0)).toBe(true);
       const winter = await shown({ season: 'winter', kind: 'snow' });
       expect(winter.status).toMatch(/^Winter, snow/);
@@ -511,6 +515,85 @@ test.describe('the farm house scene', () => {
       });
       expect(looks.second).toEqual(looks.first);
       expect(looks.third).toEqual(looks.first);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('the animals look the way they will go before the body comes round (DEC-157)', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const errors = [];
+      run.page.on('pageerror', (e) => errors.push(e.message));
+      const seen = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        window.__scene.clock.setSpeed(0);
+        scene.debug.preview({ kind: 'clear' });
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        let most = 0;
+        let turned = 0; // animal-frames with the head clearly off the body
+        let finite = true;
+        for (let k = 0; k < 4 * 60 * 15; k++) {
+          scene.debug.setTime(d.getTime() + (k * 1000) / 15);
+          scene.update(1 / 15);
+          for (const a of scene.debug.herd()) {
+            if (!Number.isFinite(a.headYaw)) finite = false;
+            most = Math.max(most, Math.abs(a.headYaw));
+            if (Math.abs(a.headYaw) > 0.2) turned++;
+          }
+        }
+        return { most, turned, finite };
+      });
+      expect(seen.finite).toBe(true);
+      expect(seen.most).toBeGreaterThan(0.3); // a head did turn off its body
+      expect(seen.most).toBeLessThanOrEqual(1.3 + 1e-6); // and never past the sheep's reach in a glance
+      expect(seen.turned).toBeGreaterThan(20);
+      expect(errors).toEqual([]);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a standing animal now and then looks aside at a noise for a few seconds (DEC-158, DEC-159)', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const errors = [];
+      run.page.on('pageerror', (e) => errors.push(e.message));
+      const seen = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        window.__scene.clock.setSpeed(0);
+        scene.debug.preview({ kind: 'clear' });
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        const was = new Map();
+        const run = new Map(); // frames in a row with the head aside and the body still
+        const lengths = [];
+        for (let k = 0; k < 4 * 60 * 15; k++) {
+          scene.debug.setTime(d.getTime() + (k * 1000) / 15);
+          scene.update(1 / 15);
+          scene.debug.herd().forEach((a, i) => {
+            const still = a.swing < 0.05 && Math.abs(a.heading - (was.get(i) ?? a.heading)) < 1e-4;
+            was.set(i, a.heading);
+            if (still && Math.abs(a.headYaw) > 0.25) run.set(i, (run.get(i) ?? 0) + 1);
+            else if (run.get(i)) {
+              lengths.push(run.get(i) / 15);
+              run.set(i, 0);
+            }
+          });
+        }
+        return lengths;
+      });
+      expect(seen.length).toBeGreaterThan(10); // in four minutes, among seven animals
+      expect(Math.max(...seen)).toBeLessThan(5);
+      expect(seen.filter((v) => v >= 1.5 && v <= 4.2).length).toBeGreaterThan(seen.length * 0.6);
+      expect(errors).toEqual([]);
     } finally {
       await run?.close().catch(() => {});
       fs.rmSync(dir, { recursive: true, force: true });

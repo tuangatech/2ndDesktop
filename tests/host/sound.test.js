@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SoundPlayer } from '../../app/page/SoundPlayer.js';
+import { SOUND_IDLE_MS, SoundPlayer } from '../../app/page/SoundPlayer.js';
 import { fakeContext } from '../support/fake-audio.js';
 
 // The engine only: the sounds of a scene are its own recipes (the tank's are tested in scenes/fishtank/tests/).
@@ -211,5 +211,68 @@ describe('what a scene and a recipe can reach', () => {
     expect(seen.ctx).toBeUndefined();
     expect(seen.define).toBeUndefined();
     expect(seen.setEnabled).toBeUndefined();
+    expect(seen.release).toBeUndefined();
+  });
+});
+
+// DEC-148: an open audio context keeps the audio thread and its memory for the life of the page.
+describe('SoundPlayer closes its context when it is not needed', () => {
+  const withTimers = () => {
+    const timers = new Map();
+    let next = 1;
+    const contexts = [];
+    const player = new SoundPlayer({
+      createContext: () => {
+        const fake = fakeContext();
+        contexts.push(fake);
+        return fake.ctx;
+      },
+      setTimer: (fn, ms) => {
+        timers.set(next, { fn, ms });
+        return next++;
+      },
+      clearTimer: (id) => timers.delete(id),
+    });
+    player.define('note', recipes.note);
+    const fire = () => {
+      const pending = [...timers.values()];
+      timers.clear();
+      for (const timer of pending) timer.fn();
+    };
+    return { player, timers, contexts, fire };
+  };
+
+  it('closes the context 5 seconds after the last sound, and a later sound opens a new one', () => {
+    const { player, timers, contexts, fire } = withTimers();
+    player.play('note');
+    player.play('note');
+    expect(timers.size).toBe(1); // a new sound moves the one timer, it does not add one
+    expect([...timers.values()][0].ms).toBe(SOUND_IDLE_MS);
+    fire();
+    expect(contexts[0].made.closed).toBe(1);
+    expect(player.ctx).toBeNull();
+    expect(player.play('note')).toBe(true);
+    expect(contexts).toHaveLength(2);
+    expect(contexts[1].made.buffers).toBe(2); // the room and the noise are made again on the new context
+  });
+
+  it('closes the context when the sounds are turned off, and plays nothing while off', () => {
+    const { player, timers, contexts } = withTimers();
+    player.play('note');
+    player.setEnabled(false);
+    expect(contexts[0].made.closed).toBe(1);
+    expect(timers.size).toBe(0);
+    expect(player.play('note')).toBe(false);
+    expect(contexts).toHaveLength(1);
+  });
+
+  it('release (the page pausing) closes an open context once and is harmless without one', () => {
+    const { player, contexts } = withTimers();
+    player.release();
+    expect(contexts).toHaveLength(0);
+    player.play('note');
+    player.release();
+    player.release();
+    expect(contexts[0].made.closed).toBe(1);
   });
 });

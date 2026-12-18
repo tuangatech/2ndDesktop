@@ -2,7 +2,15 @@
 // `made` holds the nodes by kind; `log` is every call in order (create, connect, disconnect, start, stop, parameter
 // events), so a test can pin exactly what a sound does: the same log means the same sound.
 export function fakeContext() {
-  const made = { oscillators: [], sources: [], buffers: 0, resumed: 0, gains: [], nodes: [] };
+  const made = {
+    oscillators: [],
+    sources: [],
+    buffers: 0,
+    resumed: 0,
+    closed: 0,
+    gains: [],
+    nodes: [],
+  };
   const log = [];
   let nextId = 0;
   const param = (id, name, events = []) => ({
@@ -70,6 +78,10 @@ export function fakeContext() {
     destination: {},
     resume() {
       made.resumed++;
+      return Promise.resolve();
+    },
+    close() {
+      made.closed++;
       return Promise.resolve();
     },
     createGain() {

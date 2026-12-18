@@ -2,6 +2,7 @@
 // `debug`, `setLight` and the `box`); the pose is game/animalPose.js and the skinning is skeleton.js. Every kind of the herd
 // has one (DEC-141: the flat drawing is gone).
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
+import { f32, vec3 } from '../../../shared/three-d/uniforms.js';
 import { createAnimalPose } from '../game/animalPose.js';
 import { COATS, rgb } from './coats.js';
 import { JOINTS as COW_JOINTS, buildCow } from './cowShape.js';
@@ -9,7 +10,8 @@ import { JOINTS as HORSE_JOINTS, buildHorse } from './horseShape.js';
 import { lightAt } from './light.js';
 import { JOINTS as SHEEP_JOINTS, buildSheep } from './sheepShape.js';
 import { fragment, vertex } from './shader.js';
-import { jointMatrices, skin } from './skeleton.js';
+import { apply } from '../../../shared/three-d/skin.js';
+import { JOINT, jointMatrices, skinLooking } from './skeleton.js';
 
 /** The kinds that have a 3D body: every kind of the herd (a new kind needs its shape here). */
 const BUILDERS = {
@@ -40,8 +42,20 @@ function shapeOf(kind, rig) {
   return shape;
 }
 
-/** How fast it turns to face the way it walks (radians a second): a half turn takes about a second. */
-const TURN_SPEED = 3.2;
+/**
+ * How fast it can turn to face the way it walks (radians a second). The rules turn an animal on the spot more slowly than
+ * this (`TURN_RATE` of game/roam.js) and bend a walk so that the way changes smoothly, so this only catches what they
+ * cannot know (a push aside, the hay, the door): a half turn takes about three seconds, and never a third of a circle in under two.
+ */
+const TURN_SPEED = 1.1;
+/** How far the head turns off the body to look the way it will go before the body comes round (radians), the most, by kind:
+ * the sheep's neck is the most free (DEC-157). */
+const HEAD_REACH = { horse: 0.75, cow: 0.8, sheep: 0.95 };
+/** How far the head turns aside to look at a noise (DEC-158; wider than the look-ahead turn, DEC-159): the sheep's neck is
+ * the most free. */
+const GLANCE_REACH = { horse: 1.05, cow: 1.1, sheep: 1.3 };
+/** How fast the head swings (radians a second). */
+const HEAD_SPEED = 3.2;
 
 /** The way an animal faces: its heading, or left and right if the scene gives only `facing`. */
 const headingOf = (animal) => animal.heading ?? (animal.facing === 'left' ? Math.PI : 0);
@@ -54,9 +68,6 @@ const turnTowards = (angle, target, step) => {
   const gap = wrap(target - angle);
   return Math.abs(gap) <= step ? target : wrap(angle + Math.sign(gap) * step);
 };
-
-const f32 = (value) => ({ value, type: 'f32' });
-const vec3 = (values) => ({ value: new Float32Array(values), type: 'vec3<f32>' });
 
 /** The light of a plain day, until the scene says what the day is. */
 const NOON = lightAt({ night: 0, golden: 0, sun: 0.5, moon: null }, { cloud: 0, storminess: 0 });
@@ -144,6 +155,9 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   // way it walks, `animal.heading`, and the animal turns to it in a little time). The scene does not mirror the box: the mesh
   // itself turns, so it can be seen from the front and the back.
   let heading = null;
+  let headYaw = 0; // how far the head is turned off the body (radians)
+  let shake = 0; // the shake of the head of the last frame (radians, the horse)
+  let glance = 0; // the glance of the last frame, -1 to 1 (game/secondary.js): the head looks aside at a noise
   let skinned = 0; // how many times the body was skinned (for tests: a hidden animal is not)
   let shadowLook = { shift: 0, stretch: 1, strength: 1 };
   const showShadow = () => {
@@ -162,15 +176,32 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
      * @param {number} seconds  the clock: the small movements are a function of it (game/secondary.js)
      */
     update(animal, x, y, dt, seconds = 0) {
-      const frame = pose.update(animal, x, y, dt, seconds);
-      skin(rest, jointMatrices(rig, joints, frame), position, normal);
+      // Which way it faces, and how far back it stands: the depth buffer puts a near animal in front of a far one, as the
+      // order of the children does. It turns before the legs are posed: they step as it comes round (`turned`).
+      const target = headingOf(animal);
+      const was = heading;
+      // The head looks the way it will go first, and the body comes round after it: the body is slow to set off until the head
+      // has swung out, and slow to arrive when the head has come back.
+      const reach = HEAD_REACH[spec.kind] ?? 0.8;
+      const gap = was === null ? 0 : wrap(target - was);
+      // A glance at a noise only counts while the body keeps its way: in a turn the head already looks where it is going.
+      const calm = 1 - Math.min(1, Math.abs(gap) / 0.35);
+      const want =
+        Math.max(-reach, Math.min(reach, gap)) + glance * (GLANCE_REACH[spec.kind] ?? 1.1) * calm;
+      headYaw = turnTowards(headYaw, want, dt * HEAD_SPEED);
+      const lead = Math.min(1, Math.abs(headYaw) / (0.7 * reach));
+      const rate = TURN_SPEED * (0.15 + 0.85 * lead * lead * (3 - 2 * lead));
+      heading = heading === null ? target : turnTowards(heading, target, dt * rate);
+      const turned = was === null ? 0 : Math.abs(wrap(heading - was));
+      const frame = pose.update(animal, x, y, dt, seconds, turned);
+      glance = frame.glance;
+      shake = frame.shake;
+      const matrices = jointMatrices(rig, joints, frame);
+      const at = apply(matrices[JOINT.head], joints.head[0], -joints.head[1]);
+      skinLooking(rest, matrices, position, normal, { yaw: headYaw + shake, at });
       skinned++;
       geometry.getBuffer('aPosition').update();
       geometry.getBuffer('aNormal').update();
-      // Which way it faces, and how far back it stands: the depth buffer puts a near animal in front of a far one, as the
-      // order of the children does.
-      const target = headingOf(animal);
-      heading = heading === null ? target : turnTowards(heading, target, dt * TURN_SPEED);
       uniforms.uYaw = heading;
       showShadow();
       uniforms.uSlot = 0.8 - 1.6 * (animal.depth ?? 0);
@@ -186,10 +217,15 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
     settle(animal) {
       pose.settle(animal);
       heading = headingOf(animal);
+      headYaw = 0;
+      glance = 0;
+      shake = 0;
       uniforms.uYaw = heading;
       showShadow();
     },
-    debug: () => ({ ...pose.debug(), heading, skinned }),
+    /** The way the body faces now (it comes round to the animal's heading in a little time), or null before the first frame. */
+    facing: () => heading,
+    debug: () => ({ ...pose.debug(), heading, headYaw, shake, skinned }),
     destroy() {
       box.destroy({ children: true });
       geometry.destroy();
