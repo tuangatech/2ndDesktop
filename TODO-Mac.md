@@ -90,6 +90,20 @@ Windows is done: `npm run verify` green. `git switch main`, `git pull --rebase`,
 
 **Reply** as `Re W-143`: PASS, FAIL or SKIPPED for A1 to A5, one line each. Do not push a code change.
 
+### W-144: the Mac look at the 3D fish tank (DEC-123, DEC-149, DEC-150, `main` at `35f765b`, tag `v0.3.1`)
+
+Windows is done: `npm run verify` green, CI green on both runners. The 3D rock, the fish that swim round it, the 3D bubbles and the crab below the rock are on by default since 2026-12-17 (DEC-150), and `v0.3.1` is the release that carries them. Nothing of this has been looked at on a Mac. `git switch main`, `git pull --rebase`, `npm ci`, `npm run build && npm start`. The flat tank, for comparison, is `DESKTOP2_SCENE_OPTIONS='{"rock3d":false}'`.
+
+- **A1 window mode:** the rock draws whole (no missing, black or torn shapes); the far rocks are grey and blurred; the fish go round the rock and do not pass through it; a click on the water drops flakes in front of the rock and the fish eat them; a click on a crab makes it scuttle away.
+- **A2 desktop mode:** the same, on a Retina screen; the crab walks on the sand below the rock and the Dock does not hide it; say if the rock or the fish edges look jagged (edges are not smoothed, on purpose, for memory).
+- **A3 bubbles:** the bubbles look like glass balls, rise in front of and behind the fish by depth, and the vents sit in front of the rock.
+- **A4 memory:** `npm run measure:switch -- --switches 0 --mode desktop --settle 30` twice; under 375 MB (Windows reads 269 to 290 MB against its 320 MB). Then `npm run measure:switch` (leave the window open). Also say how long the tank takes to appear after the start, with the rock on and with the rock off.
+- **A5 heat:** 10 minutes in desktop mode; CPU and GPU percentages from Activity Monitor for the app, with the rock on and with `{"rock3d":false}`.
+- **A6 pictures:** the two `npm run shot` commands of `docs/STATUS.md`, twice each; send the `shasum -a 256` values (the Windows hashes are not the Mac's; two equal pairs on the Mac are the proof).
+- **A7 the release:** when the draft pre-release `v0.3.1` is on the Releases page (the owner approves its build), download the zip or dmg for the Mac, check `SHA256SUMS.txt`, open it as the README says (Not Opened, Open Anyway) and look at A1 once on that build.
+
+Known: no third rock pile on screens 21:9 and wider. **Reply** as `Re W-144`: PASS, FAIL or SKIPPED for A1 to A7, one line each. Do not push a code change.
+
 ## Closed
 
 - W-140 (the Mac look at Time and weather as a whole): PASS for A1 to C1 (`Re W-140`, 2026-12-06 and 2026-12-07). Notes taken: A1 meant no "Live weather for" line (the farm house tray has a simulated weather line); the one-frame `#14507c` sample at B4 in window mode is a follow-up if the owner wants it, not a fail.
@@ -230,4 +244,4 @@ Windows is done: `npm run verify` green. `git switch main`, `git pull --rebase`,
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-142 (M ids are the Mac's).
+Highest ids used: W-144 (M ids are the Mac's).

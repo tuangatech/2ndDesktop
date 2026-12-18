@@ -10,6 +10,8 @@ export const TURN = {
   // Chasing a flake it turns sharply, or the flake would be on the sand first.
   chase: { gain: 6, max: 8, ease: 14 },
 };
+/** A tank depth of 1 (front) is this far toward the viewer in the depth buffer (a number of the drawing, not of the tank). */
+export const DEPTH_GL = 0.8;
 export const DEPTH_UNITS = 60; // units swum toward the viewer that take a fish from the middle to the front
 const MAX_LEAN = 0.45; // radians a swimming fish angles toward its wanted depth
 

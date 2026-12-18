@@ -93,3 +93,29 @@ describe('a bubble emitter at each level', () => {
     expect(system.emit).toHaveBeenCalled();
   });
 });
+
+describe('the depth of a chain of bubbles (DEC-149)', () => {
+  const chain = (z) => {
+    const calls = [];
+    const system = { level: 1, unit: 1, emit: (...args) => calls.push(args) };
+    const emitter = new BubbleEmitter(system, 10, 20, z);
+    for (let i = 0; i < 400 && calls.length < 30; i++) emitter.update(0.1);
+    return calls;
+  };
+
+  it('gives every bubble a depth near the one of the vent, and never more than the flat one takes', () => {
+    const calls = chain(0.3);
+    expect(calls.length).toBeGreaterThan(5);
+    for (const [x, y, size, z] of calls) {
+      expect([x, y]).toEqual([10, 20]);
+      expect(size).toBeGreaterThan(0);
+      expect(Math.abs(z - 0.3)).toBeLessThanOrEqual(0.06);
+    }
+    // Not all at the same depth: a chain drifts.
+    expect(new Set(calls.map((c) => c[3])).size).toBeGreaterThan(3);
+  });
+
+  it('gives the flat system what it always got: three arguments', () => {
+    for (const call of chain(undefined)) expect(call).toHaveLength(3);
+  });
+});

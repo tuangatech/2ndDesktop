@@ -9,6 +9,7 @@ import { Fish } from './Fish.js';
 import { FoodSystem } from './Food.js';
 import { Light } from './Light.js';
 import { makeFarRocks } from './reef3d/farRocks.js';
+import { Bubbles3D } from './reef3d/Bubbles3D.js';
 import { Reef3D } from './reef3d/Reef3D.js';
 import { PointerTracker } from './pointer.js';
 import { Stingray } from './Stingray.js';
@@ -123,11 +124,18 @@ export class TankScene {
       this.water.shadows.addChild(this.reef.shadows);
       // After the crabs, which it hides; before the bubbles and the fish.
       water.addChildAt(this.reef.container, water.getChildIndex(this.water.bubbles));
-      // The stingray lies nearer than the rock.
+      // The stingray lies nearer than the rock, and the crab walks on the sand below the foot of it, behind the ray.
       this.ray.setDepth(-0.56);
+      this.crabs.inFrontOfRock(0.62, -0.5);
     }
-    this.bubbles = new BubbleSystem(art.textures.bubble);
-    this.water.bubbles.addChild(this.bubbles.container);
+    if (this.reef) {
+      // Bubbles with depth, drawn after the fish and the rock, which they are seen through (DEC-123).
+      this.bubbles = new Bubbles3D();
+      this.water.pellets.addChild(this.bubbles.container);
+    } else {
+      this.bubbles = new BubbleSystem(art.textures.bubble);
+      this.water.bubbles.addChild(this.bubbles.container);
+    }
     this.food = new FoodSystem(art.textures.flake);
     this.water.pellets.addChild(this.food.container);
     // The picture follows the tank: a fish added or removed by the development helpers gets or loses its drawing.
@@ -188,6 +196,7 @@ export class TankScene {
         species: this.art.species[record.species],
         bubbles: this.bubbles,
         layout: this.layout,
+        reef: this.reef,
       });
       this.fishes.set(record.id, fish);
       this.water.fish.addChild(fish.container);
@@ -409,7 +418,7 @@ export class TankScene {
   buildReef(layout) {
     this.reef.setLayout(layout, this.seed);
     for (const vent of this.reef.vents)
-      this.emitters.push(new BubbleEmitter(this.bubbles, vent.x, vent.y));
+      this.emitters.push(new BubbleEmitter(this.bubbles, vent.x, vent.y, vent.z));
   }
 
   buildDecor(layout) {
@@ -495,6 +504,7 @@ export class TankScene {
     for (const fish of this.fishes.values()) fish.destroy();
     this.fishes.clear();
     this.ray.destroy();
+    if (this.reef) this.bubbles.destroy();
     this.reef?.destroy();
     this.farRocks?.destroy(true);
     this.crabs.destroy();

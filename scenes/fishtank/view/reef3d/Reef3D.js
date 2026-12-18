@@ -1,11 +1,11 @@
 // Draws the 3D rock (DEC-123), as the plan of the tank gives it. Each rock is one mesh with depth; its
 // colours are fixed once, the shader only adds grain, ripples of light and the haze of the water, and sways plants.
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
-import { DEPTH_UNITS } from '../fish3d/heading.js';
+import { DEPTH_GL, DEPTH_UNITS } from '../fish3d/heading.js';
+import { clearDepth } from './avoid.js';
 import { buildReef } from './reefPlan.js';
 
-/** A tank depth of 1 (front) is this far toward the viewer in the depth buffer. */
-export const DEPTH_GL = 0.8;
+export { DEPTH_GL };
 
 const vertex = `#version 300 es
 in vec3 aPosition;
@@ -119,7 +119,9 @@ export class Reef3D {
   constructor() {
     this.container = new Container();
     this.shadows = new Container();
-    /** Where bubbles rise from, in pixels. */
+    /** What a fish swims round, in pixels of the tank (x, y, r) and tank depth (z, rz). */
+    this.balls = [];
+    /** Where bubbles rise from, in pixels, and at what depth of the tank. */
     this.vents = [];
     this.data = null;
     this.parts = null;
@@ -132,6 +134,7 @@ export class Reef3D {
       this.container.addChild(this.parts.side.mesh, this.parts.main.mesh);
     }
     for (const child of this.shadows.removeChildren()) child.destroy();
+    this.balls = [];
     const { width, height, sandTop, unit, swim } = layout;
     const widthUnits = width / unit;
     const foot = sandTop + (height - sandTop) * 0.42;
@@ -153,9 +156,11 @@ export class Reef3D {
     if (wide) this.place(this.parts.side, this.data.side, width * 0.05, foot, factor, layout);
     const s = factor * unit;
     const left = this.parts.main.mesh.x;
+    // A little in front of the stone (14 rock units toward the viewer), so a chain is seen going up its face.
+    const z = (14 * factor) / DEPTH_UNITS;
     this.vents = [
-      { x: left + 222 * s, y: foot - 170 * s },
-      { x: left + 34 * s, y: foot - 62 * s },
+      { x: left + 222 * s, y: foot - 170 * s, z },
+      { x: left + 34 * s, y: foot - 62 * s, z },
     ];
   }
 
@@ -167,12 +172,26 @@ export class Reef3D {
     u.uDepthK = (DEPTH_GL * factor) / DEPTH_UNITS;
     u.uBase = y / layout.height;
     u.uRise = s / layout.height;
+    for (const ball of data.balls) {
+      this.balls.push({
+        x: x + ball.x * s,
+        y: y - ball.y * s,
+        r: ball.r * s,
+        z: (ball.z * factor) / DEPTH_UNITS,
+        rz: (ball.r * factor) / DEPTH_UNITS,
+      });
+    }
     const shadow = new Graphics()
       .ellipse(data.width / 2, 2, data.width * 0.54, data.width * 0.045)
       .fill({ color: 0x4a3a22, alpha: 0.3 });
     shadow.position.set(x, y);
     shadow.scale.set(s);
     this.shadows.addChild(shadow);
+  }
+
+  /** @see clearDepth */
+  clearDepth(fish) {
+    return clearDepth(this.balls, fish);
   }
 
   update(time) {
