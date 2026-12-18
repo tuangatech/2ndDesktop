@@ -219,6 +219,8 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Added to the same branch later (3 commits in all on top of `walk-turns`; the owner wants one PR, not another):** `47e8acb` (DEC-155: more short walks with small turns: 10 stops a cycle for horses and cows, a share of the stops a short step) and `2072882` (DEC-156: an animal turns while it steps, a turn of up to 100 degrees is on the curve from the first step, only a bigger one is first made on the spot; the sheep take short steps of their own in the rests of the flock, face their own ways and go with the flock one after the other; `roam.js` has `restsAt`, `timing` and a bigger `curvedPath`, `animals.js` has `ownSteps` and `sheepAt`). DEC-156 has the numbers. 1424 unit tests pass here; the full e2e was not run. The text above on the sheep ("a sheep keeps its place in the flock ... no longer walks about on its own") is replaced by DEC-156.
 
+**And one more commit** (`4ccae2e`, DEC-157): the planner drifts on in short steps with small turns (`plan` in `roam.js`; 13 stops a cycle for a horse or a cow; runs of 12 cycles), and the head looks the way it will go before the body comes round (`skin` has a `look` that turns the head about the neck, `Animal3D.js` leads the body with the head; `herdShapes.test.js` and a new Playwright test in `farmhouse.spec.js` cover it). DEC-157 has the numbers. 1428 unit tests pass here.
+
 **Proofs on the Mac.** The full `npm run verify`: lint, format, 1359 unit, 152 e2e, green, with the golden spec unchanged. Reduce motion is off on this Mac, so no picture can move (the code changes nothing while it is off). **Not covered:** that run was on the stack, whose base is `main` at `ef8e6ff`, before PRs 230 to 236; the CI of the PR once it targets `main` is the run with the 3D farm house. The hand check of the real system settings (Windows "Show animations", macOS "Reduce motion": the cap and `__scene.host.settings.reducedMotion` follow without a restart) is still to do on both systems; the Mac does its half when the owner says so.
 
 **What to look at in the review.** That the cap never goes above the scene's own `fps` (a 6 fps scene stays at 6); that `onSettings` is optional in the contract and in `host.js`; that nothing else in the page set `ticker.maxFPS` (the dev kit does not).
@@ -419,7 +421,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-48: ...` in `TODO-Mac.md` with the PR number.
 
-### M-49: open, review and merge `farm-motion-look` (DEC-152 to DEC-156): one PR
+### M-49: open, review and merge `farm-motion-look` (DEC-152 to DEC-157): one PR
 
 **Why.** The owner asked (2026-12-18, after looking at `walk-turns` in the app) for three things in the farm house and, because running CI is painful, for **one PR**: (1) animals never turn more than a third of a circle (120 degrees) in one go, "walking left and right is a 2D history, now animals walk in any direction"; (2) a smaller near/far size difference; (3) the breath in the cold looks like a puff of breath, not a circle.
 
