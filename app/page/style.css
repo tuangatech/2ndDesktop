@@ -108,6 +108,13 @@ html[data-mode='desktop'] #hud {
 #place-label.shown {
   opacity: 1;
 }
+/* The label the player keeps on (DEC-141): smaller and quieter, a part of the picture. */
+#place-label.always {
+  padding: 4px 10px;
+  background: rgba(20, 24, 30, 0.42);
+  color: rgba(244, 251, 255, 0.85);
+  font-size: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   #place-label {
     transition: none;

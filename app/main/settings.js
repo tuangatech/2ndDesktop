@@ -18,7 +18,13 @@ const CHOICES = Object.freeze({
 });
 
 // `updateCheck` is "Tell me about updates" (docs/platform/03 section 3.5): on until the player turns it off.
-export const DEFAULTS = Object.freeze({ alwaysOnTop: false, sound: true, updateCheck: true });
+// `placeLabelAlways` keeps the label of the city, its time and its weather on the desktop (DEC-141): off until the player turns it on.
+export const DEFAULTS = Object.freeze({
+  alwaysOnTop: false,
+  sound: true,
+  updateCheck: true,
+  placeLabelAlways: false,
+});
 const BOOLEAN_KEYS = Object.keys(DEFAULTS);
 
 /**

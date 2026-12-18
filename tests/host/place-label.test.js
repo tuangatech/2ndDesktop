@@ -31,7 +31,11 @@ function setup() {
   const element = {
     textContent: '',
     style: {},
-    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (...names) => names.forEach((c) => classes.delete(c)),
+      toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
+    },
   };
   const label = createPlaceLabel({
     element,
@@ -92,5 +96,28 @@ describe('the label of a place', () => {
       label.set(notice);
       expect(classes.has('shown'), JSON.stringify(notice)).toBe(false);
     }
+  });
+
+  it('keeps a label the player turned on (DEC-141): no end, no timer, the quiet look, and null takes it away', () => {
+    const { label, element, classes, timers } = setup();
+    label.set({ text: 'London 11:02 PM', until: 1_120_000, always: true });
+    expect(element.textContent).toBe('London 11:02 PM');
+    expect(classes.has('shown')).toBe(true);
+    expect(classes.has('always')).toBe(true);
+    expect(timers).toHaveLength(0);
+    label.set({ text: 'London 11:03 PM', always: true }); // the next minute, with no end given
+    expect(element.textContent).toBe('London 11:03 PM');
+    expect(timers).toHaveLength(0);
+    label.set(null);
+    expect(classes.has('shown')).toBe(false);
+    expect(classes.has('always')).toBe(false);
+  });
+
+  it('a minute notice that comes after a kept label goes back to the plain look and its timer', () => {
+    const { label, classes, timers } = setup();
+    label.set({ text: 'London 11:02 PM', always: true });
+    label.set({ text: 'Oslo 12:02 AM', until: 1_060_000 });
+    expect(classes.has('always')).toBe(false);
+    expect(timers).toHaveLength(1);
   });
 });

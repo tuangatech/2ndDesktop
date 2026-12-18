@@ -10,7 +10,13 @@ import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover
 import { answerFor } from './update-check.js';
 
 /** The on/off settings the window may change, and the only ones. */
-export const TOGGLES = Object.freeze(['alwaysOnTop', 'launchAtLogin', 'sound', 'updateCheck']);
+export const TOGGLES = Object.freeze([
+  'alwaysOnTop',
+  'launchAtLogin',
+  'sound',
+  'updateCheck',
+  'placeLabelAlways',
+]);
 
 /** The sections of the window, in order. "This scene" is left out while the running scene has no option (`settingsView`). */
 export const SECTIONS = Object.freeze([
@@ -60,6 +66,8 @@ export const CREDITS = Object.freeze([
  * @param {boolean} input.canLaunchAtLogin
  * @param {boolean} input.sound
  * @param {boolean} input.updateCheck
+ * @param {boolean} [input.placeLabelAlways]  keep the label of the city on the desktop (DEC-141)
+ * @param {boolean} [input.placeLabelShows]  the scene selected now uses the place, so the switch has something to show
  * @param {string|undefined} input.whenCovered
  * @param {string} input.version
  * @param {string|null} input.updateVersion  a newer version the last check found
@@ -79,6 +87,8 @@ export function settingsView(input) {
     canLaunchAtLogin: input.canLaunchAtLogin !== false,
     sound: input.sound !== false,
     updateCheck: input.updateCheck !== false,
+    placeLabelAlways: input.placeLabelAlways === true,
+    placeLabelShows: input.placeLabelShows === true,
     whenCovered: normalizeWhenCovered(input.whenCovered),
     whenCoveredChoices: WHEN_COVERED.map((word) => ({ word, label: WHEN_COVERED_LABELS[word] })),
     version: String(input.version),

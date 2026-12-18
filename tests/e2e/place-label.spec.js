@@ -9,11 +9,11 @@ import { startWeatherStub } from './weather-stub.js';
 // runs, with no clicks. The provider is a stub server; nothing here reaches the network.
 const ATLANTA = { name: 'Atlanta, GA', latitude: 33.7, longitude: -84.4 };
 
-async function start(stub, activeScene = 'farmhouse', noticeMs = 25_000) {
+async function start(stub, activeScene = 'farmhouse', noticeMs = 25_000, extra = {}) {
   const dir = makeDataDir();
   fs.writeFileSync(
     path.join(dir, 'settings.json'),
-    JSON.stringify({ activeScene, consent: { weather: true }, place: ATLANTA }),
+    JSON.stringify({ activeScene, consent: { weather: true }, place: ATLANTA, ...extra }),
   );
   const run = await launch({
     dataDir: dir,
@@ -92,6 +92,56 @@ test('the label shows in the fish tank too, for every scene, and goes by itself 
     await expect(label).not.toHaveClass(/shown/, { timeout: 40_000 });
   } finally {
     await finish(ctx);
+    await stub.close();
+  }
+});
+
+// The label the player keeps on (DEC-141): for a scene that is told the city, with no change before it and no end.
+const KEPT = /^Atlanta( \d{1,2}:\d{2}( [AP]M)?)?( · [A-Za-z ]+, -?\d+ °[CF])?$/;
+
+test('the switch keeps the label on in a scene that uses the city, and off takes it away', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start(stub, 'farmhouse', 4000);
+  try {
+    const label = ctx.run.page.locator('#place-label');
+    await expect(label).not.toHaveClass(/shown/);
+    const page = await openSection(ctx);
+    const keep = page.locator('[data-key="placeLabelAlways"]');
+    await keep.check();
+    await expect(label).toHaveClass(/shown/, { timeout: 15_000 });
+    await expect(label).toHaveClass(/always/);
+    await expect(label).toHaveText(KEPT);
+    // Longer than the shortened minute of a change: it stays.
+    await ctx.run.page.waitForTimeout(6000);
+    await expect(label).toHaveClass(/shown/);
+    await keep.uncheck();
+    await expect(label).not.toHaveClass(/shown/, { timeout: 15_000 });
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
+test('a kept label is there at the start of the farm house, and the fish tank, which has no city, never shows it', async () => {
+  const stub = await startWeatherStub();
+  const farm = await start(stub, 'farmhouse', 4000, { placeLabelAlways: true });
+  try {
+    const label = farm.run.page.locator('#place-label');
+    await expect(label).toHaveClass(/shown/, { timeout: 15_000 });
+    await expect(label).toHaveText(KEPT);
+  } finally {
+    await finish(farm);
+  }
+  const fish = await start(stub, 'fishtank', 4000, { placeLabelAlways: true });
+  try {
+    const label = fish.run.page.locator('#place-label');
+    await expect(label).toBeAttached();
+    await fish.run.page.waitForTimeout(3000);
+    await expect(label).not.toHaveClass(/shown/);
+    const page = await openSection(fish);
+    await expect(page.locator('[data-key="placeLabelAlways"]')).toHaveCount(0);
+  } finally {
+    await finish(fish);
     await stub.close();
   }
 });

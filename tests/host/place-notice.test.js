@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { NOTICE_MS, createPlaceNotice, kindWords, rowAt } from '../../app/main/place-notice.js';
+import {
+  NOTICE_MS,
+  createPlaceNotice,
+  kindWords,
+  msToNextMinute,
+  rowAt,
+} from '../../app/main/place-notice.js';
 
 const HOUR = 3_600_000;
 // 23:02 in London (UTC+0 in winter) on a December day.
@@ -210,5 +216,53 @@ describe('rowAt and kindWords', () => {
     expect(kindWords('partly')).toBe('Partly cloudy');
     expect(kindWords('storm')).toBe('Storm');
     expect(kindWords(undefined)).toBe('');
+  });
+});
+
+describe('the label the player keeps on (DEC-141)', () => {
+  const live = (c) => [hour(c.now(), 'snow', -3)];
+
+  it('is there with no change before, and ticks with the minute of the city', () => {
+    const c = clock();
+    const notice = createPlaceNotice({ now: c.now });
+    const first = notice.get(withPlace(london), { ...US, always: true });
+    expect(first).toMatchObject({ text: 'London 11:02 PM', always: true });
+    c.tick(60_000);
+    expect(notice.get(withPlace(london), { ...US, always: true })?.text).toBe('London 11:03 PM');
+    c.tick(NOTICE_MS * 100); // it has no end
+    expect(notice.get(withPlace(london), { ...US, always: true })).not.toBeNull();
+  });
+
+  it('adds the weather only when the table is live', () => {
+    const c = clock();
+    const notice = createPlaceNotice({ now: c.now });
+    const place = withPlace(london);
+    expect(notice.get(place, { ...US, always: true, rows: live(c), live: false })?.text).toBe(
+      'London 11:02 PM',
+    );
+    expect(notice.get(place, { ...US, always: true, rows: live(c), live: true })?.text).toBe(
+      'London 11:02 PM · Snow, 27 °F',
+    );
+  });
+
+  it('shows nothing for the default place or a simulated world', () => {
+    const notice = createPlaceNotice({ now: clock().now });
+    expect(notice.get({ consent: { weather: true } }, { ...US, always: true })).toBeNull();
+    expect(
+      notice.get(withPlace(london, { world: { mode: 'simulated', season: 'winter' } }), {
+        ...US,
+        always: true,
+      }),
+    ).toBeNull();
+  });
+
+  it('is not the minute notice: without `always` nothing shows until a change', () => {
+    const notice = createPlaceNotice({ now: clock().now });
+    expect(notice.get(withPlace(london), US)).toBeNull();
+  });
+
+  it('asks again soon after the next full minute', () => {
+    expect(msToNextMinute(T0)).toBe(60_250);
+    expect(msToNextMinute(T0 + 59_000)).toBe(1_250);
   });
 });
