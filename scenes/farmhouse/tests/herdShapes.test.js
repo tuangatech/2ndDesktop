@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RIGS } from '../game/gait.js';
 import { createAnimalPose } from '../game/animalPose.js';
 import { apply, skin } from '../../../shared/three-d/skin.js';
-import { JOINT, fetlockHeight, jointMatrices, legOf } from '../animal3d/skeleton.js';
+import { JOINT, fetlockHeight, jointMatrices, legOf, skinLooking } from '../animal3d/skeleton.js';
 import { JOINTS as COW_JOINTS, PART, buildCow } from '../animal3d/cowShape.js';
 import { JOINTS as SHEEP_JOINTS, buildSheep } from '../animal3d/sheepShape.js';
 import { COATS } from '../animal3d/coats.js';
@@ -77,7 +77,7 @@ describe.each(kinds)('the shape of a %s', (kind, build, joints, [low, high], mod
     skin(shape, matrices, straight, normal);
     const turned = new Float32Array(shape.position);
     const turnedNormal = new Float32Array(shape.normal);
-    skin(shape, matrices, turned, turnedNormal, { yaw: 0.6, at });
+    skinLooking(shape, matrices, turned, turnedNormal, { yaw: 0.6, at });
     let head = 0;
     let moved = 0;
     for (let i = 0; i < shape.count; i++) {
