@@ -269,6 +269,37 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
     expect(slow).toBeGreaterThan(0); // a short walk that needs a big turn makes it on the spot, slowly
   });
 
+  it('a walk turns on its way, not on the spot first: most pivots are for a big turn only (DEC-156)', () => {
+    let walks = 0;
+    let pivots = 0; // a turn on the spot of more than 40 degrees before a walk
+    let curved = 0; // a walk that turns more than 40 degrees on its way, from the first step
+    for (const [spec, i] of spots) {
+      if (spec.kind === 'sheep') continue;
+      let last = null;
+      let begun = null;
+      let first = null;
+      for (let ms = 0; ms < 3 * 3600 * 1000; ms += 100) {
+        const r = roam(SEED, spec.roam, i, ms / 1000);
+        if (r.turning) begun ??= last ?? r;
+        if (last && r.walking && !last.walking) {
+          walks++;
+          if (begun && Math.abs(wrap(last.heading - begun.heading)) > 0.7) pivots++;
+          begun = null;
+          first = r;
+        }
+        if (first && r.walking && Math.abs(wrap(r.heading - first.heading)) > 0.7) {
+          curved++;
+          first = null;
+        }
+        if (!r.walking && !r.turning) first = null;
+        last = r;
+      }
+    }
+    expect(walks).toBeGreaterThan(1000);
+    expect(pivots / walks).toBeLessThan(0.55); // it was about 0.7 before DEC-156
+    expect(curved).toBeGreaterThan(walks * 0.2); // many walks begin to turn at the first step
+  });
+
   it('never turns more than a third of a circle in two seconds (DEC-152), but at a seam of the runs of cycles', () => {
     let over = 0;
     let frames = 0;
@@ -307,6 +338,6 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
       }
     }
     expect(walking).toBeGreaterThan(5000);
-    expect(off / walking).toBeLessThan(0.05); // a step of under 20 units is made as it is, without a turn
+    expect(off / walking).toBeLessThan(0.05); // a step of under 8 units is made as it is, without a turn
   });
 });

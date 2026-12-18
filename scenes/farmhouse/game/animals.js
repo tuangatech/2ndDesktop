@@ -15,7 +15,7 @@ import { progressOf, visibility, walked } from './barn.js';
 import { HORSE_LIFT } from './gait.js';
 import { clamp, lerp, smooth, unit } from './hash.js';
 import { LIE, lieSpell, lieWeight } from './lie.js';
-import { GROUND_DEPTH, NOMINAL, TURN_LIMIT, headingOf, roam } from './roam.js';
+import { GROUND_DEPTH, NOMINAL, TURN_LIMIT, headingOf, restsAt, roam } from './roam.js';
 
 // Each animal roams a wide zone of the field (R6, DEC-66). The two horses have the left and right halves of the width and
 // the back of the field, the two cows the left and right halves and the front, so two of a kind never meet (a gap of 0.14
@@ -66,9 +66,9 @@ export const HERD = Object.freeze([
     home: [0.8, 0.62],
     roam: zone([0.57, 0.97], [0.4, 0.74], [0.8, 0.6], 26),
   },
-  { id: 'sheep-1', kind: 'sheep', coat: 'white', flock: [-0.08, -0.06], roam: SHEEP },
-  { id: 'sheep-2', kind: 'sheep', coat: 'white', flock: [0, 0.16], roam: SHEEP },
-  { id: 'sheep-3', kind: 'sheep', coat: 'white', flock: [0.07, -0.12], roam: SHEEP },
+  { id: 'sheep-1', kind: 'sheep', coat: 'white', flock: [-0.08, -0.06], lag: 0, roam: SHEEP },
+  { id: 'sheep-2', kind: 'sheep', coat: 'white', flock: [0, 0.16], lag: 1.6, roam: SHEEP },
+  { id: 'sheep-3', kind: 'sheep', coat: 'white', flock: [0.07, -0.12], lag: 3.2, roam: SHEEP },
 ]);
 /** The sheep stay in a loose flock whose centre roams the field on its own, slowly. */
 const FLOCK = Object.freeze({
@@ -76,8 +76,8 @@ const FLOCK = Object.freeze({
   home: [0.5, 0.4],
   roam: {
     cycle: 300,
-    stops: 9,
-    stay: 0.15,
+    stops: 5,
+    stay: 0.3,
     minStop: 15,
     pull: 0.3,
     x: [0.12, 0.88],
@@ -361,8 +361,9 @@ function herdAt(
   return animals.sort((a, b) => a.depth - b.depth);
 }
 
-/** How far a standing sheep may face to one side of the flock's way, at the most (radians). */
-const ASKEW = 0.35;
+/** The seconds a sheep takes, after the flock stops, to come round from the way the flock faced to the way of its own steps, and
+ * before it sets off to come round to the flock's again. */
+const COME_ROUND = 5;
 
 /** The time either side of a moment over which the way an animal really goes is measured (milliseconds). */
 const LOOK = 300;
@@ -417,14 +418,91 @@ export function animalsAt(ms, context) {
   return now;
 }
 
-/** Where a sheep of the flock would be at a moment of the day, as it roams (shares, before it is kept apart). */
-function flockSpot(seed, spec, index, seconds) {
-  const flock = roam(seed, FLOCK.roam, 100, seconds);
+/** How much of its place about the flock a sheep keeps while the flock walks (the rest it takes back to the flock's own place). */
+const KEEP = 0.5;
+/** The seconds before the flock sets off in which a sheep takes no step of its own: it stands and comes round to the flock. */
+const HOLD = 6;
+/** How far a sheep strays from its place in the flock, at the most (shares of the width and the depth). */
+const STRAY = [0.07, 0.1];
+const carried = new Map();
+
+/**
+ * Where a sheep stands about its place in the flock, and what it does there (DEC-156). In a rest of the flock it takes steps of
+ * its own (its own roaming, from a start of its own for each rest, so each sheep steps at its own times and its own way); the
+ * flock's walk carries it along, and over the walk it comes half way back to its place, so that no sheep strays far.
+ * @returns {{x: number, depth: number, free: object | null, held: boolean, since: number, until: number}}  the place about the flock's (shares),
+ *          its own roaming if the flock rests (else null), and the seconds since the flock stopped and until it sets off again
+ */
+function ownSteps(seed, spec, index, seconds) {
+  const rests = restsAt(seed, FLOCK.roam, 100, seconds - spec.lag);
+  const steps = (id, since) =>
+    roam(seed, spec.roam, index, since + unit(seed, index, id, 91) * 3600);
+  const soft = (v, lim) => lim * Math.tanh(v / lim);
+  const shift = (id, since) => {
+    const a = steps(id, since);
+    const b = steps(id, 0);
+    return [a.x - b.x, a.depth - b.depth];
+  };
+  // Where it was at the end of the last rest before, and where it starts the next: the rests before, one after the other.
+  const key = `${index}|${rests.epochs.map((e) => e.id).join(',')}`;
+  let held = carried.get(key);
+  if (!held) {
+    held = { end: [0, 0], start: [0, 0] };
+    for (const { id, length } of rests.epochs) {
+      const d = shift(id, Math.max(0, length - HOLD));
+      held.end = [soft(held.start[0] + d[0], STRAY[0]), soft(held.start[1] + d[1], STRAY[1])];
+      held.start = [held.end[0] * KEEP, held.end[1] * KEEP];
+    }
+    if (carried.size > 256) carried.clear();
+    carried.set(key, held);
+  }
+  if (rests.inside) {
+    const e = rests.progress;
+    return {
+      x: lerp(held.end[0], held.start[0], e),
+      depth: lerp(held.end[1], held.start[1], e),
+      free: null,
+      held: false,
+      since: 0,
+      until: 0,
+    };
+  }
+  const at = Math.min(rests.since, Math.max(0, rests.since + rests.until - HOLD)); // it holds still before the flock walks
+  const d = shift(rests.id, at);
   return {
-    at: [flock.x + spec.flock[0], flock.depth + spec.flock[1]],
-    walking: flock.walking,
-    facing: flock.facing,
-    heading: flock.heading,
+    x: soft(held.start[0] + d[0], STRAY[0]),
+    depth: soft(held.start[1] + d[1], STRAY[1]),
+    free: steps(rests.id, at),
+    held: at < rests.since,
+    since: rests.since,
+    until: rests.until,
+  };
+}
+
+/** Where a sheep of the flock is when it is not lying: its place in the flock (a moment behind the one before it, `lag`, so that
+ * the sheep set off one after the other) and its own steps about it; and what it does and the way it faces there. */
+function sheepAt(seed, spec, index, seconds, night = 0, flockRest = FLOCK.home) {
+  const flock = roam(seed, FLOCK.roam, 100, seconds - spec.lag);
+  const steps = ownSteps(seed, spec, index, seconds);
+  let own;
+  if (steps.free) {
+    // When the flock has stopped it comes round, in a few seconds, from the way the flock faced to the way of its own.
+    const own1 = smooth(steps.since / COME_ROUND) * smooth(steps.until / COME_ROUND);
+    const heading = aim(flock.heading, steps.free.heading, own1);
+    own = { ...steps.free, heading, facing: Math.cos(heading) >= 0 ? 'right' : 'left' };
+    if (steps.held)
+      Object.assign(own, { pose: 'stand', walking: false, turning: false, turned: 1 });
+  } else {
+    own = { ...flock, pose: flock.walking ? 'walk' : 'stand' };
+  }
+  return {
+    at: [
+      lerp(flock.x, flockRest[0], smooth(night)) + spec.flock[0] + steps.x,
+      lerp(flock.depth, flockRest[1], smooth(night)) + spec.flock[1] + steps.depth,
+    ],
+    own,
+    flock,
+    steps,
   };
 }
 
@@ -436,19 +514,21 @@ function flockSpot(seed, spec, index, seconds) {
  */
 function lieAround(seed, spec, index, seconds, now) {
   const spell = lieSpell(seed, index, seconds, (start, end) => {
-    if (flockSpot(seed, spec, index, start).walking) return false;
-    for (let t = start; t < end + 5; t += 4)
-      if (roam(seed, FLOCK.roam, 100, t).walking) return false;
-    return true;
+    // Only where the flock has been resting a while and will rest on, and it is not taking a step of its own.
+    const here = sheepAt(seed, spec, index, start);
+    const { free, since, until } = here.steps;
+    return (
+      !!free && since >= COME_ROUND && until > end - start + 5 && !free.walking && !free.turning
+    );
   });
   if (!spell) return null;
-  const held = flockSpot(seed, spec, index, spell.start);
+  const held = sheepAt(seed, spec, index, spell.start);
   if (seconds <= spell.end) {
     return {
       x: held.at[0],
       depth: held.at[1],
       lie: lieWeight(seconds - spell.start),
-      own: { pose: 'lie', walking: false, facing: held.facing, heading: held.heading },
+      own: { pose: 'lie', walking: false, facing: held.own.facing, heading: held.own.heading },
     };
   }
   const away = px(now[0] - held.at[0], now[1] - held.at[1]);
@@ -461,7 +541,9 @@ function lieAround(seed, spec, index, seconds, now) {
   if (away > 3) {
     // It goes back facing the way it goes, unless that is more than a third of a circle off the way it lay: a step back.
     const way = headingOf(held.at, now);
-    const heading = Math.abs(gapOf(held.heading, way)) > TURN_LIMIT ? held.heading : way;
+    const goes = Math.abs(gapOf(held.own.heading, way)) > TURN_LIMIT ? held.own.heading : way;
+    // It comes round to it as it gets up and sets off, not at once.
+    const heading = aim(held.own.heading, goes, smooth((seconds - spell.end) / 2.5));
     Object.assign(own, {
       pose: 'walk',
       walking: true,
@@ -481,35 +563,26 @@ function wanderAt(ms, { seed, restDay, still, bounds, barn }) {
   const seconds = ms / 1000;
   // With a barn the animals do not stand about at night: they are in it, so there are no resting places.
   const rest = barn ? 0 : clamp(still, 0, 1);
-  const flock = roam(seed, FLOCK.roam, 100, seconds);
   const flockRest = restSpot(seed, { home: FLOCK.home }, 100, FLOCK.home, restDay);
-  const flockAt = [
-    lerp(flock.x, flockRest[0], smooth(rest)),
-    lerp(flock.depth, flockRest[1], smooth(rest)),
-  ];
   const xMin = Math.max(FIELD.xMin, bounds.xMin ?? FIELD.xMin);
   const xMax = Math.min(FIELD.xMax, bounds.xMax ?? FIELD.xMax);
 
   // Where each animal roams to (shares of the width and depth), then kept from standing on another of a different kind.
   const roamed = HERD.map((spec, index) => {
-    // A sheep roams a little round its place in the flock; the flock's centre roams the field on its own, and when the
-    // flock walks every sheep walks with it.
-    const own = roam(seed, spec.roam, index, seconds);
-    // A sheep faces the way the flock does, whether it stands, turns on the spot or walks with it (a sheep that went its own
-    // way left the flock facing every way, and came round to it in one go: DEC-152); each stands a little askew.
+    // A sheep takes short steps of its own about its place in the flock, at its own times and each its own way; when the flock
+    // walks it goes with it, a moment behind the one before, facing the way the flock goes (DEC-156).
+    let own;
+    let x;
+    let depth;
     if (spec.flock) {
-      // It keeps its place in the flock: its own steps about the flock were a walk of its own to face, and a walk that
-      // slid sideways beside the flock's; it grazes and stands there.
-      own.x = 0;
-      own.depth = 0;
-      if (own.pose === 'walk') own.pose = 'stand';
-      const askew = flock.walking || flock.turning ? 0 : (unit(seed, index, 77) * 2 - 1) * ASKEW;
-      own.heading = aim(flock.heading, flock.heading + askew, 1);
-      own.facing = Math.cos(own.heading) >= 0 ? 'right' : 'left';
-      if (flock.walking) own.pose = 'walk';
+      const sheep = sheepAt(seed, spec, index, seconds, rest, flockRest);
+      own = sheep.own;
+      [x, depth] = sheep.at;
+    } else {
+      own = roam(seed, spec.roam, index, seconds);
+      x = own.x;
+      depth = own.depth;
     }
-    let x = spec.flock ? flockAt[0] + spec.flock[0] + own.x : own.x;
-    let depth = spec.flock ? flockAt[1] + spec.flock[1] + own.depth : own.depth;
     const resting = restSpot(seed, spec, index, flockRest, restDay);
     const toRest = smooth(rest);
     x = lerp(x, resting[0], toRest);

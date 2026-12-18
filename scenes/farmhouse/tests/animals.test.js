@@ -240,20 +240,49 @@ describe('no animal turns round in one go, and the sheep face the way of the flo
   const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
   const bounds = { xMin: 0.186, xMax: 0.814 };
 
-  it('the sheep stand and walk facing about the same way, not every way', () => {
+  it('the sheep face their own ways and step at their own times, but go with the flock when it walks (DEC-156)', () => {
     let samples = 0;
-    let apart = 0;
+    let spread = 0; // the three face well apart
+    let together = 0; // all three walk at once
+    let some = 0; // one or two walk
+    let alike = 0; // of the three that walk at once, those that face about the same way
     for (let s = 0; s < 6 * 3600; s += 10) {
       const sheep = animalsAt(START + s * 1000, ctx({ bounds })).filter(
         (a) => a.kind === 'sheep' && a.pose !== 'lie',
       );
       if (sheep.length < 3) continue;
       samples++;
-      for (const a of sheep)
-        for (const b of sheep) if (Math.abs(wrap(a.heading - b.heading)) > 1.2) apart++;
+      const apart = (a, b) => Math.abs(wrap(a.heading - b.heading));
+      if (sheep.some((a) => sheep.some((b) => apart(a, b) > 0.8))) spread++;
+      const walking = sheep.filter((a) => a.pose === 'walk').length;
+      if (walking === 3) {
+        together++;
+        if (sheep.every((a) => sheep.every((b) => apart(a, b) < 1.2))) alike++;
+      } else if (walking > 0) some++;
     }
     expect(samples).toBeGreaterThan(1500);
-    expect(apart / (samples * 6)).toBeLessThan(0.05);
+    expect(spread / samples).toBeGreaterThan(0.2); // not all the same way: they look about
+    expect(some).toBeGreaterThan(together); // one or two walk more often than all three: not in lockstep
+    expect(together).toBeGreaterThan(20);
+    expect(alike / together).toBeGreaterThan(0.8); // when the flock walks they go the same way
+  });
+
+  it('the sheep keep together: each stays near its place about the flock', () => {
+    let far = 0;
+    let samples = 0;
+    for (let s = 0; s < 3 * 3600; s += 10) {
+      const sheep = animalsAt(START + s * 1000, ctx({ bounds })).filter(
+        (a) => a.kind === 'sheep' && a.pose !== 'lie',
+      );
+      if (sheep.length < 3) continue;
+      const cx = sheep.reduce((sum, a) => sum + a.x, 0) / sheep.length;
+      const cd = sheep.reduce((sum, a) => sum + a.depth, 0) / sheep.length;
+      for (const a of sheep) {
+        samples++;
+        if (Math.hypot((a.x - cx) * 2100, (a.depth - cd) * 185 * 2.4) > 260) far++;
+      }
+    }
+    expect(far / samples).toBeLessThan(0.02);
   });
 
   it('what the eye sees of the heading, at a turn speed it can follow, never goes over a third of a circle in two seconds, hardly ever', () => {
@@ -276,7 +305,8 @@ describe('no animal turns round in one go, and the sheep face the way of the flo
         list.shift();
       }
     }
-    expect(over / frames).toBeLessThan(0.0005);
+    // The three sheep turn with the flock, so one turn of the flock is three here.
+    expect(over / frames).toBeLessThan(0.0008);
   });
 });
 
