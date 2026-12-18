@@ -455,6 +455,25 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-50: ...` in `TODO-Mac.md` with the PR number.
 
+### M-51: open, review and merge `scene-memory` (DEC-162)
+
+**Why.** Items 13 to 15 of the Mac's memory review of 2026-12-17 (the owner: "Start scene-memory"). The second of three memory branches: `page-memory` (M-47) is the host's, and the herd's GPU skinning waits for `shared-3d`.
+
+**The branch** (pushed, one commit `5ea6d0b` from `main` at `bb72703`; not stacked on `page-memory`, `shared-3d` or `sound-gate`; 6 files, +63 / -24).
+- `scenes/farmhouse/weatherView.js`: the 866 falling sprites (rain 420, snow 360, leaves 36, petals 50) are made when the weather first asks for them and kept. Each kind has its own container on the weather layer, so the drawing order is the one of before, and the birds and the owl stay above. A frame touches only the sprites shown now or last frame. `debug().made` counts them.
+- `scenes/farmhouse/animal3d/Hay3D.js`: `aPosition` and `aRest` share one buffer, with an explicit stride and start. They were the same array, uploaded twice.
+- `scenes/fishtank/view/TankScene.js`: `clearDynamic` destroys a swaying plane's geometry with its mesh, because PixiJS 8 does not. Since the 3D rock is on by default this only matters in the flat `rock3d: false` path.
+- Tests: `farmhouse.spec.js` checks that the pools grow and are kept; `rock3d.spec.js` checks that a resize frees the old plane's geometry.
+
+**What to look at on Windows.**
+- The farm house in rain, snow and a storm (Settings preview or the dev kit): the falling things look as on `main`, behind the birds and the owl.
+- The golden hash and the baseline pictures should not move: the tank's default path and the farm's drawing are unchanged.
+- Conflicts: `docs/DECISIONS.md` at its end with the other open branches: keep every row, in number order.
+
+**Proofs on the Mac.** `npm run verify -- --quick` green: 118 files / 1414 unit. Then built, and `farmhouse.spec.js`, `rock3d.spec.js` and `golden.spec.js` run: 19 passed. The hay drawn alone into a fixed frame gives the same pixel hash on `main` and the branch. Only its 2D bounds changed, because Pixi now reads them with the right stride; nothing in the scene uses them. The memory saving (about 1 to 1.5 MB of JS on a dry day) was not measured.
+
+**Reply:** `Re M-51: ...` in `TODO-Mac.md`, with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -487,4 +506,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-50, B-49 (W ids are the Windows session's).
+Highest ids used: M-51, B-49 (W ids are the Windows session's).
