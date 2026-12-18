@@ -188,6 +188,9 @@ describe("the fish tank's meshes", () => {
     expect(hash(createCrabShape())).toBe('93695a608bcd2bfa');
     expect(hash(buildRayShape())).toBe('a73fdf112bec576a');
     // The reef is the 3D rock (DEC-123), built differently from the first pin; this is the hash of `main` when the kit was merged.
-    expect(hash(buildReef(20261121))).toBe('f278aeb39101cc73');
+    // The indices are 16 bits since DEC-164; widened, the mesh is the same bytes as before.
+    const reef = buildReef(20261121);
+    for (const part of Object.values(reef)) part.indices = Uint32Array.from(part.indices);
+    expect(hash(reef)).toBe('f278aeb39101cc73');
   });
 });

@@ -1,6 +1,7 @@
 // The 3D rock (DEC-123): its shape and what grows on it, as the owner asked for them, and a mesh the graphics card can draw.
 import { describe, expect, it } from 'vitest';
-import { createMesh, finish } from '../view/reef3d/mesh.js';
+import { makeRng } from '../../../shared/rng.js';
+import { Stream, createMesh, finish, release } from '../view/reef3d/mesh.js';
 import { plant, ribbon } from '../view/reef3d/coralShape.js';
 import { buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
 import { addRock } from '../view/reef3d/rockShape.js';
@@ -180,6 +181,38 @@ describe('the balls a fish swims round', () => {
       // The coral on the stone makes some balls reach out; a ball centre is never far from the stone itself.
       const far = balls.filter((b) => built.at(b.x, b.y, b.z) > 12);
       expect(far.length / balls.length, name).toBeLessThan(0.08);
+    }
+  });
+});
+
+describe('the memory of the build (DEC-164)', () => {
+  it('gives the temporary arrays back at once, and a stream is empty after it', () => {
+    const a = new Float32Array(1000);
+    const b = new Int32Array(10);
+    release(a, b, undefined, new Float32Array(0));
+    expect([a.buffer.byteLength, b.buffer.byteLength]).toEqual([0, 0]);
+    const stream = new Stream(Float32Array, 4);
+    stream.room(100);
+    stream.data[0] = 1;
+    stream.length = 1;
+    stream.release();
+    expect([stream.length, stream.data.length]).toEqual([0, 0]);
+  });
+
+  it('keeps no big buffer of the build alive: a mesh and its output are all that is left', () => {
+    const mesh = createMesh();
+    plant(mesh, [0, 0, 0], 20, makeRng(7), COLOURS.grass);
+    const streams = [mesh.positions, mesh.colors, mesh.flex, mesh.indices];
+    const out = finish(mesh);
+    expect(out.positions.length).toBeGreaterThan(0);
+    for (const s of streams) expect([s.length, s.data.length]).toEqual([0, 0]);
+  });
+
+  it('draws with 16-bit indices when the mesh has the room, and the same triangles as 32 bits', () => {
+    const reef = buildReef(20261121);
+    for (const { positions, indices } of Object.values(reef)) {
+      expect(positions.length / 3).toBeLessThanOrEqual(65536);
+      expect(indices).toBeInstanceOf(Uint16Array);
     }
   });
 });

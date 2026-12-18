@@ -43,6 +43,15 @@ export function lit(albedo, n, shade = 1, twoSided = false) {
   ];
 }
 
+/**
+ * Gives the memory of typed arrays back at once. `ArrayBuffer.transfer` detaches a buffer and frees it, where a buffer
+ * left to the garbage collector stays until the next collection, which can be long after the start: the reef's build
+ * makes about 20 MB of such arrays and the page held 20 to 30 MB of it for minutes (DEC-164).
+ */
+export function release(...arrays) {
+  for (const array of arrays) if (array?.buffer?.byteLength > 0) array.buffer.transfer?.(0);
+}
+
 /** An array of numbers of one type that grows by doubling: plain arrays of a million numbers leave a lot of garbage. */
 export class Stream {
   constructor(Type, size = 1 << 15) {
@@ -56,12 +65,20 @@ export class Stream {
     if (this.length + n <= this.data.length) return;
     const bigger = new this.Type(Math.max(this.data.length * 2, this.length + n));
     bigger.set(this.data.subarray(0, this.length));
+    release(this.data);
     this.data = bigger;
   }
 
   /** The numbers so far, as an array of their own. */
   done() {
     return this.data.slice(0, this.length);
+  }
+
+  /** Gives the memory back; the stream is empty after it. */
+  release() {
+    release(this.data);
+    this.data = new this.Type(0);
+    this.length = 0;
   }
 }
 
@@ -123,10 +140,16 @@ export function quad(mesh, a, b, c, d) {
 
 /** The arrays in the form a geometry takes. */
 export function finish(mesh) {
-  return {
+  // 16 bits are enough for a mesh of under 65536 points, and half the size on the card (DEC-164).
+  const small = mesh.positions.length / 3 <= 65536;
+  const done = {
     positions: mesh.positions.done(),
     colors: mesh.colors.done(),
     flex: mesh.flex.done(),
-    indices: mesh.indices.done(),
+    indices: small
+      ? Uint16Array.from(mesh.indices.data.subarray(0, mesh.indices.length))
+      : mesh.indices.done(),
   };
+  for (const stream of [mesh.positions, mesh.colors, mesh.flex, mesh.indices]) stream.release();
+  return done;
 }
