@@ -417,6 +417,22 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-48: ...` in `TODO-Mac.md` with the PR number.
 
+### M-49: open, review and merge `farm-motion-look` (DEC-152 to DEC-154): one PR for three changes
+
+**Why.** The owner asked (2026-12-18, after looking at `walk-turns` in the app) for three things in the farm house and, because running CI is painful, for **one PR**: (1) animals never turn more than a third of a circle (120 degrees) in one go, "walking left and right is a 2D history, now animals walk in any direction"; (2) a smaller near/far size difference; (3) the breath in the cold looks like a puff of breath, not a circle.
+
+**The branch** (pushed, 2 commits on top of `walk-turns`, so it **contains** the two commits of M-48: if the PR of M-48 is not merged yet, either merge it first and this one after (the diff then shows only the two new commits), or open only this PR and close M-48's; the owner does not mind which). 10 files, about +430 / -135. By concern, for the review:
+- `game/roam.js` (the largest part): a turn on the spot is at most a sixth of a circle (`TURN_MAX`); the rest is a circle of at most 80 units and a straight line to the stop (the cubic curve of M-48 could not loop); a walk too short for the curve turns on the spot slowly (0.9 rad/s); the stops of a cycle are laid out so that the next lies within 100 degrees of the way it went, or to the side, or is not made; `facingAt` follows the way an animal faces over runs of 4 cycles from a fixed start (a function of the clock whatever was asked before); a curve that would leave its zone is not curved. DEC-152 has the reasoning and the numbers.
+- `game/animals.js`: a sheep keeps its place in the flock, faces the way of the flock (up to 20 degrees askew) and no longer walks about on its own; a roaming animal whose body goes more than 120 degrees off its nose steps back or aside and keeps its nose; a lying sheep that was not a hay guest no longer keeps `pose` 'lie' with `lie` 0 (an old bug the new sheep order showed). `depthScale` is `0.66 + 0.55 * depth` (DEC-153; R7 text in `docs/scenes/farmhouse.md`). `animal3d/Animal3D.js`: the view turns at 1.1 rad/s and has `facing()`.
+- `extrasView.js`, `game/extras.js`, `index.js`: the breath is a plume of five soft clouds (`plumeAt`) that leave the nose in the way the **body faces** (the view's heading), rise, swell and thin out (DEC-154).
+- Tests: `roam.test.js` (a slow turn on the spot for short walks; never over a third of a circle in two seconds), `animals.test.js` (the sheep face the flock; the eye's heading over 3 hours; the R7 sizes), `extras.test.js` (`plumeAt`). Four limits changed, each with its reason in the test: walking share above 0.08 (it was 0.12: the steps that need a big turn are not made), diagonal share above 0.25 (0.3), the nose jump per 0.1 s below 1.0 rad (0.3: the seam between runs of cycles) and the nose against the body's way in 95% (99%: steps under 20 units have no turn).
+
+**Proofs on the Mac.** `npx vitest run` 1423 passed; ESLint and Prettier clean; `npm run build` then `npx playwright test scenes/farmhouse/tests/` 13 passed. Full e2e not run. Measured on 3 hours of the rules, before (M-48) and after: turns over 120 degrees in 2 seconds 855 to 54 (sheep 610 to 32); sliding while walking 4.3% to 1.3%, at dusk 12.8% to 5.4%, by the hay 4.7% to 0.8%. The breath was looked at in a screenshot of a horse in snow (a soft cloud at the nose); the walking was not looked at in the app after this change (the owner will).
+
+**For Windows.** (1) Review (the `review-pr` skill). (2) `animalsAt` is as in M-48 (about 50 microseconds); `walkPath` is arithmetic now (no arrays), so the frame work should not rise. (3) Merge with `--merge` after green CI on both runners. The breath has 20 small Graphics that share one drawing (no new texture).
+
+**Reply:** `Re M-49: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -449,4 +465,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-48, B-49 (W ids are the Windows session's).
+Highest ids used: M-49, B-49 (W ids are the Windows session's).
