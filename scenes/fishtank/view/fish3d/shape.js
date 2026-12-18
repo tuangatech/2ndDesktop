@@ -1,39 +1,15 @@
 // A fish as a real 3D shape, built from the side-view curves of a profile (profiles.js). Pure numbers, no Pixi.
 // Model space: +x is the nose, +y is up, +z is the near side when the fish faces right. Nose to tail tip is 1.
 
+import { curve } from '../../../../shared/three-d/curve.js';
+import { cross, sub, unit } from '../../../../shared/three-d/vec3.js';
+
+// A direction of no length is +x, as the fish's own copy gave (the nose).
+const X = [1, 0, 0];
+const unitX = (v) => unit(v, X);
+
 /** Which piece of the fish a point belongs to; the shaders bend and colour by it. */
 export const PART = { body: 0, tail: 1, dorsal: 2, anal: 3, pectoral: 4, pelvic: 5, eye: 6 };
-
-/** A smooth curve through [t, value] points (Catmull-Rom), flat outside them. */
-export function curve(points) {
-  const slope = (a, b) => (points[b][1] - points[a][1]) / (points[b][0] - points[a][0]);
-  return (t) => {
-    const n = points.length;
-    let i = 0;
-    while (i < n - 2 && t > points[i + 1][0]) i++;
-    const [t0, p0] = points[i];
-    const [t1, p1] = points[i + 1];
-    const m0 = slope(Math.max(0, i - 1), i + 1) * (t1 - t0);
-    const m1 = slope(i, Math.min(n - 1, i + 2)) * (t1 - t0);
-    const s = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
-    const s2 = s * s;
-    const s3 = s2 * s;
-    return (
-      (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * m1
-    );
-  };
-}
-
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a, b) => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-const unit = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]);
-  return l < 1e-9 ? [1, 0, 0] : [v[0] / l, v[1] / l, v[2] / l];
-};
 
 /** The body of a profile: its half heights and half width at u (0 the nose, 1 the root of the tail). */
 export function bodyOf(profile) {
@@ -118,7 +94,7 @@ export function buildShape(profile) {
       const theta = (j / around) * Math.PI * 2;
       const alongU = sub(skin(Math.min(1, u + 0.002), theta), skin(Math.max(0, u - 0.002), theta));
       const alongTheta = sub(skin(u, theta + 0.01), skin(u, theta - 0.01));
-      const n = i === 0 ? [1, 0, 0] : unit(cross(alongU, alongTheta));
+      const n = i === 0 ? [1, 0, 0] : unitX(cross(alongU, alongTheta));
       vertex(skin(u, theta), n, [u, theta / (Math.PI * 2)], PART.body);
     }
   }
@@ -143,7 +119,7 @@ export function buildShape(profile) {
         const out = Math.sqrt(1 - r * r * 0.85);
         vertex(
           [centre[0] + dx * eye.r, centre[1] + dy * eye.r, centre[2] + side * (out - 0.45) * eye.r],
-          unit([dx * 0.8, dy * 0.8, side * out]),
+          unitX([dx * 0.8, dy * 0.8, side * out]),
           [dx, dy],
           PART.eye,
         );
@@ -194,13 +170,13 @@ export function buildShape(profile) {
     const on = skin(fin.u, fin.theta);
     for (const side of [1, -1]) {
       const hinge = [on[0], on[1], on[2] * side * 0.96];
-      const mid = unit([
+      const mid = unitX([
         -Math.cos(fin.sweep) * Math.cos(fin.drop),
         -Math.sin(fin.drop),
         side * Math.sin(fin.sweep) * Math.cos(fin.drop),
       ]);
-      const up = unit([-mid[0] * mid[1], 1 - mid[1] * mid[1], -mid[2] * mid[1]]);
-      let normal = unit(cross(mid, up));
+      const up = unitX([-mid[0] * mid[1], 1 - mid[1] * mid[1], -mid[2] * mid[1]]);
+      let normal = unitX(cross(mid, up));
       if (normal[2] * side < 0) normal = [-normal[0], -normal[1], -normal[2]];
       sheet(
         10,
