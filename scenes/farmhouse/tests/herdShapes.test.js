@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { RIGS } from '../game/gait.js';
 import { createAnimalPose } from '../game/animalPose.js';
-import { JOINT, apply, fetlockHeight, jointMatrices, legOf, skin } from '../animal3d/skeleton.js';
+import { apply, skin } from '../../../shared/three-d/skin.js';
+import { JOINT, fetlockHeight, jointMatrices, legOf } from '../animal3d/skeleton.js';
 import { JOINTS as COW_JOINTS, PART, buildCow } from '../animal3d/cowShape.js';
 import { JOINTS as SHEEP_JOINTS, buildSheep } from '../animal3d/sheepShape.js';
 import { COATS } from '../animal3d/coats.js';

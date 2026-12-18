@@ -3,6 +3,8 @@
 // Unlike the fish, the pose is worked out here and not in the shader: each leg has a hip, a knee and a foot, and a foot
 // that is down stays where it is on the sand while the body walks over it.
 
+import { add, cross, scale, sub, unit } from '../../../../shared/three-d/vec3.js';
+
 export const PART = { shell: 0, leg: 1, claw: 2, stalk: 3, eye: 4 };
 
 /** How far a foot reaches ahead of and behind its resting place; a whole cycle of steps covers 4 times this. */
@@ -19,15 +21,6 @@ const LEGS = [
   { hip: [0.34, 0.29, -0.19], foot: [0.66, -0.38] },
 ];
 
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-const unit = (a) => scale(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
-const cross = (a, b) => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
 const fract = (v) => v - Math.floor(v);
 
 /** The knee between a hip and a foot: the two bones keep their lengths and the joint points up. */

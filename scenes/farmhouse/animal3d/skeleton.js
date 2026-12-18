@@ -11,7 +11,9 @@
 // swing out to the side (`tailSide`), the one movement that leaves the plane of the body: three more numbers on its
 // transform, [slope, the height it starts at, the offset there], that move a point in z by how far below that height it is.
 //
-// The gait works with y down (a hip is at a negative y); a shape is built with y up. `skin` turns one into the other.
+// The gait works with y down (a hip is at a negative y); a shape is built with y up. `skin` (shared/three-d/skin.js) turns
+// one into the other.
+import { about, chain, mul, rotate, scaleY, skin, translate } from '../../../shared/three-d/skin.js';
 
 export const JOINT = {
   torso: 0,
@@ -25,24 +27,6 @@ export const JOINT = {
   tailEnd: 17,
   count: 18,
 };
-
-// A 2D transform is [a, b, c, d, tx, ty]: x' = a x + c y + tx, y' = b x + d y + ty (the matrix of Pixi).
-const IDENTITY = [1, 0, 0, 1, 0, 0];
-const translate = (x, y) => [1, 0, 0, 1, x, y];
-const rotate = (r) => [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
-const scaleY = (s) => [1, 0, 0, s, 0, 0];
-/** `m` after `n` (n is applied first). */
-const mul = (m, n) => [
-  m[0] * n[0] + m[2] * n[1],
-  m[1] * n[0] + m[3] * n[1],
-  m[0] * n[2] + m[2] * n[3],
-  m[1] * n[2] + m[3] * n[3],
-  m[0] * n[4] + m[2] * n[5] + m[4],
-  m[1] * n[4] + m[3] * n[5] + m[5],
-];
-const chain = (...ms) => ms.reduce((acc, m) => mul(acc, m));
-/** A turn about the point (x, y). */
-const about = (r, x, y) => chain(translate(x, y), rotate(r), translate(-x, -y));
 
 /**
  * @param {import('../game/gait.js').Rig} rig
@@ -132,63 +116,18 @@ export function legOf(rig, leg) {
 /** The height of a leg's fetlock at rest (y up), where its hoof folds. */
 export const fetlockHeight = (rig, leg) => legOf(rig, leg).sole + (rig.fetlock?.height ?? 0);
 
-/** Where a point of the shape (y up) is under a transform (the result is y up again). */
-export function apply(m, x, y) {
-  const yd = -y;
-  return [m[0] * x + m[2] * yd + m[4], -(m[1] * x + m[3] * yd + m[5])];
-}
-
 /**
- * Moves the vertices of a mesh to the pose: each follows its two joints, by weight. The normals turn with them.
- * @param {ReturnType<ReturnType<typeof import('./mesh.js').createBuilder>['build']>} mesh
+ * The pose of a mesh (the shared `skin`) and then the head turned `look.yaw` radians to one side about the vertical axis
+ * through the base of the neck, `look.at` (DEC-157, the same sense as the body's heading: positive goes to the viewer's
+ * side); the ear goes with the head and the neck only partly, by its weights.
+ * @param {Parameters<typeof skin>[0]} mesh
  * @param {number[][]} matrices
  * @param {Float32Array} position  out
  * @param {Float32Array} normal  out
- * @param {{yaw: number, at: number[]} | null} [look]  the head turned `yaw` radians to one side about the vertical axis through
- *        the base of the neck, `at` (DEC-157, the same sense as the body's heading: positive goes to the viewer's side); the
- *        ear goes with the head and the neck only partly, by its weights
+ * @param {{yaw: number, at: number[]} | null} [look]
  */
-export function skin(mesh, matrices, position, normal, look = null) {
-  const { count, ja, jb, wb } = mesh;
-  const rp = mesh.position;
-  const rn = mesh.normal;
-  for (let i = 0; i < count; i++) {
-    const k = i * 3;
-    const a = matrices[ja[i]];
-    const b = matrices[jb[i]];
-    const w = wb[i];
-    const x = rp[k];
-    const yd = -rp[k + 1];
-    const z = rp[k + 2];
-    const ax = a[0] * x + a[2] * yd + a[4];
-    const ay = a[1] * x + a[3] * yd + a[5];
-    position[k] = ax;
-    position[k + 1] = -ay;
-    // The swing of a tail to the side (only the tail joints of a tail with joints have it).
-    position[k + 2] = a.length > 6 ? z + a[6] * (a[7] - rp[k + 1]) + a[8] : z;
-    const nx = rn[k];
-    const nyd = -rn[k + 1];
-    let ox = a[0] * nx + a[2] * nyd;
-    let oy = a[1] * nx + a[3] * nyd;
-    if (w > 0) {
-      const bx = b[0] * x + b[2] * yd + b[4];
-      const by = b[1] * x + b[3] * yd + b[5];
-      position[k] = ax + (bx - ax) * w;
-      position[k + 1] = -(ay + (by - ay) * w);
-      if (b.length > 6 || a.length > 6) {
-        const za = a.length > 6 ? a[6] * (a[7] - rp[k + 1]) + a[8] : 0;
-        const zb = b.length > 6 ? b[6] * (b[7] - rp[k + 1]) + b[8] : 0;
-        position[k + 2] = z + za + (zb - za) * w;
-      }
-      ox += (b[0] * nx + b[2] * nyd - ox) * w;
-      oy += (b[1] * nx + b[3] * nyd - oy) * w;
-    }
-    const nz = rn[k + 2];
-    const len = Math.hypot(ox, oy, nz) || 1;
-    normal[k] = ox / len;
-    normal[k + 1] = -oy / len;
-    normal[k + 2] = nz / len;
-  }
+export function skinLooking(mesh, matrices, position, normal, look = null) {
+  skin(mesh, matrices, position, normal);
   if (look && Math.abs(look.yaw) > 1e-4) turnHead(mesh, position, normal, look);
 }
 
@@ -213,5 +152,3 @@ function turnHead({ count, ja, jb, wb }, position, normal, { yaw, at }) {
     normal[k + 2] = nx * s + nz * c;
   }
 }
-
-export { IDENTITY };

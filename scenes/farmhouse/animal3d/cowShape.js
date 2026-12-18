@@ -7,7 +7,9 @@
 // length: a strong forearm and a straight fore leg, the hind leg angled at the hock, short cannons, a fetlock with the dew
 // claws behind it and a cloven hoof of two claws. Units are the rig's (`RIGS.cow3d`): the withers stand about 87 high,
 // the body is about 104 long. The patches are not in the shape: the shader paints them on the rest position. Pure.
-import { curve, createBuilder, ellipsoidRings, resample, smoothstep } from './mesh.js';
+import { createBuilder } from '../../../shared/three-d/tube.js';
+import { curve, ellipsoidRings, resample } from '../../../shared/three-d/curve.js';
+import { smoothstep } from '../../../shared/three-d/vec3.js';
 import { PART, addBarrel } from './quadruped.js';
 import { JOINT, fetlockHeight, legOf } from './skeleton.js';
 

@@ -3,7 +3,8 @@
 // lengths are rock units. The ids of the pieces are in docs/scenes/fishtank-cast.md.
 import { makeRng } from '../../../../shared/rng.js';
 import { brain, branching, plant, ribbon, ruffle, tubes } from './coralShape.js';
-import { createMesh, finish, norm } from './mesh.js';
+import { unit } from '../../../../shared/three-d/vec3.js';
+import { createMesh, finish } from './mesh.js';
 import { addRock } from './rockShape.js';
 
 const limb = (a, b, ra, rb = ra) => [a, b, ra, rb];
@@ -119,7 +120,7 @@ export function rootAt(grid, p) {
   for (let i = 0; i < 12; i++) {
     const d = grid.at(q[0], q[1], q[2]);
     if (d < -0.6) return q;
-    const slope = norm([
+    const slope = unit([
       grid.at(q[0] + 2, q[1], q[2]) - grid.at(q[0] - 2, q[1], q[2]),
       grid.at(q[0], q[1] + 2, q[2]) - grid.at(q[0], q[1] - 2, q[2]),
       grid.at(q[0], q[1], q[2] + 2) - grid.at(q[0], q[1], q[2] - 2),

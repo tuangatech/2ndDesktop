@@ -1,6 +1,7 @@
 // A rock with openings (DEC-123): thick limbs melted into one another, roughened with noise and
 // pitted, turned into a surface of triangles ("surface nets"), and coloured once, point by point. Pure, no drawing.
-import { LIGHT, Stream, clamp, lit, mix3, noise3, norm, quad, smooth, vertex } from './mesh.js';
+import { clamp, mix3, smoothstep, unit } from '../../../../shared/three-d/vec3.js';
+import { LIGHT, Stream, lit, noise3, quad, vertex } from './mesh.js';
 
 const CELL = 2.0; // rock units between two points of the grid
 const BLEND = 6; // how far two limbs melt into each other
@@ -150,13 +151,13 @@ function rockColour(grid, offset, p, n) {
   let c = mix3(
     [0.27, 0.19, 0.12],
     [0.55, 0.43, 0.25],
-    smooth(-0.35, 0.45, noise3(x / 27, y / 27, (z + offset) / 27)),
+    smoothstep(-0.35, 0.45, noise3(x / 27, y / 27, (z + offset) / 27)),
   );
-  const olive = smooth(0.0, 0.45, noise3((x + offset) / 13, y / 13, z / 13));
+  const olive = smoothstep(0.0, 0.45, noise3((x + offset) / 13, y / 13, z / 13));
   c = mix3(c, [0.37, 0.35, 0.2], olive * 0.7);
-  const moss = smooth(0.12, 0.42, noise3(x / 9, (y + offset) / 9, z / 9) + n[1] * 0.18);
+  const moss = smoothstep(0.12, 0.42, noise3(x / 9, (y + offset) / 9, z / 9) + n[1] * 0.18);
   c = mix3(c, [0.22, 0.27, 0.13], moss * 0.75);
-  const rust = smooth(0.3, 0.6, noise3((x - offset) / 19, y / 19, z / 19));
+  const rust = smoothstep(0.3, 0.6, noise3((x - offset) / 19, y / 19, z / 19));
   c = mix3(c, [0.45, 0.2, 0.13], rust * 0.6);
   c = mix3(c, [0.8, 0.7, 0.47], ridge * (0.35 + 0.45 * near));
   const speck = noise3(x / 2.1, y / 2.1, z / 2.1);
@@ -224,7 +225,7 @@ export function addRock(mesh, limbs, offset) {
           low[2] + (k + sz / crossings) * CELL,
         ];
         const v = (dx, dy, dz) => values[o + dx + nx * dy + nx * ny * dz];
-        const n = norm([
+        const n = unit([
           v(1, 0, 0) +
             v(1, 1, 0) +
             v(1, 0, 1) +
