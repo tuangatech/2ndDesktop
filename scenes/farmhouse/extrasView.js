@@ -1,15 +1,23 @@
 // What the scene draws for the small things of rules R16 to R18 (docs/scenes/farmhouse.md, DEC-64, DEC-75): the owl on the
 // barn's roof or a tree, the weathervane on the roof, and the breath of the horses and cows in the cold. The numbers come from the
 // pure rules (game/extras.js); this file only puts shapes where they say. Everything is a function of the clock (R1).
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, GraphicsContext } from 'pixi.js';
 import { BACK_TREES } from './art/trees.js';
 import { HERD } from './game/animals.js';
-import { breathAmount, owlAt, puffProgress, vaneHeading, vaneWidth } from './game/extras.js';
+import {
+  PLUME,
+  breathAmount,
+  owlAt,
+  plumeAt,
+  puffProgress,
+  vaneHeading,
+  vaneWidth,
+} from './game/extras.js';
 import { HORSE_LIFT } from './game/gait.js';
 import { DESIGN } from './layout.js';
 
 /** Where the nose is, in an animal's own picture (nose to the right, the origin at the hooves). */
-const NOSE = { horse: [84, -86 - HORSE_LIFT], cow: [68, -56] };
+const NOSE = { horse: [86, -108 - HORSE_LIFT], cow: [68, -62] };
 /**
  * Where the owl sits (DEC-75), as the middle of its body. On the barn: the right slope of the roof, in the barn's own space
  * (the roof's edge is at y = -157 there). On a tree: a limb of its crown, in design units.
@@ -60,14 +68,27 @@ export function createExtrasView({ layers, barnBox, fieldY }) {
   eyes.visible = false;
   layers.grade.addChild(eyes);
 
-  // The breath: one soft puff for each horse and cow, out of step.
+  // The breath: a plume for each horse and cow, out of step, of a few soft clouds that leave the nose one after the other,
+  // drift the way the animal faces, rise, grow and thin out (DEC-154). A cloud is a few circles, each fainter and wider than
+  // the one before, so that its edge is soft; they all share the one drawing.
+  const cloud = new GraphicsContext();
+  for (const [radius, alpha] of [
+    [1, 0.2],
+    [0.78, 0.26],
+    [0.56, 0.32],
+    [0.34, 0.4],
+  ])
+    cloud.circle(0, 0, radius * 9).fill({ color: 0xffffff, alpha });
   const breath = new Container();
   const puffs = HERD.map((spec, index) => {
     if (spec.kind === 'sheep') return null;
-    const g = new Graphics().circle(0, 0, 6).fill(0xe9edf0);
-    g.visible = false;
-    breath.addChild(g);
-    return { id: spec.id, kind: spec.kind, index, g };
+    const clouds = Array.from({ length: PLUME.clouds }, () => {
+      const g = new Graphics(cloud);
+      g.visible = false;
+      breath.addChild(g);
+      return g;
+    });
+    return { id: spec.id, kind: spec.kind, index, clouds };
   }).filter(Boolean);
   layers.weather.addChild(breath);
 
@@ -131,16 +152,29 @@ export function createExtrasView({ layers, barnBox, fieldY }) {
           a.alpha > 0.5 &&
           a.pose !== 'graze' &&
           a.pose !== 'eat';
-        p.g.visible = Boolean(on);
+        for (const g of p.clouds) g.visible = false;
         if (!on) continue;
-        const dir = a.facing === 'right' ? 1 : -1;
+        // The way it faces on the screen: across, and a little up or down the page for the depth (a view from a low angle).
+        const heading = a.heading ?? (a.facing === 'right' ? 0 : Math.PI);
+        const across = Math.cos(heading);
+        const down = Math.sin(heading) * 0.35;
         const [nx, ny] = NOSE[p.kind];
-        p.g.position.set(
-          a.x * DESIGN.width + dir * (nx + 6 + progress * 22) * a.scale,
-          fieldY(a.depth) + (ny - progress * 20) * a.scale,
-        );
-        p.g.scale.set((0.5 + progress * 1.1) * a.scale);
-        p.g.alpha = cold * 0.55 * Math.sin(Math.PI * Math.min(1, progress * 1.15)) * a.alpha;
+        const baseX = a.x * DESIGN.width + nx * across * a.scale;
+        const baseY = fieldY(a.depth) + (ny + nx * down) * a.scale;
+        const wide = p.kind === 'cow' ? 1.25 : 1;
+        // Facing away from the viewer the muzzle is hidden by the head: the plume is fainter.
+        const seen3 = Math.sin(heading) < -0.6 ? 0.45 : 1;
+        p.clouds.forEach((g, k) => {
+          const c = plumeAt(progress, k, p.index);
+          if (!c) return;
+          g.visible = true;
+          g.position.set(
+            baseX + (across * c.travel * wide + c.sway) * a.scale,
+            baseY + (down * c.travel - c.rise) * a.scale,
+          );
+          g.scale.set(c.size * wide * a.scale);
+          g.alpha = cold * c.density * a.alpha * seen3;
+        });
         shown++;
       }
       seen.breath = shown;
