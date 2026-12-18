@@ -2,23 +2,7 @@
 // that grows as pieces are added. Pure, no drawing. Lengths are "rock units": x to the right, y up from the sand,
 // z toward the viewer.
 
-export const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
-export const mix = (a, b, t) => a + (b - a) * t;
-export const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-export const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
-export const cross = (a, b) => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-export const smooth = (lo, hi, v) => {
-  const t = clamp((v - lo) / (hi - lo));
-  return t * t * (3 - 2 * t);
-};
-export const norm = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
+import { clamp, mix, unit } from '../../../../shared/three-d/vec3.js';
 
 function lattice(x, y, z) {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177)) | 0;
@@ -45,7 +29,7 @@ export function noise3(x, y, z) {
 }
 
 /** Where the light comes from: above, a little left and in front (the same side as for the fish). */
-export const LIGHT = norm([-0.35, 0.8, 0.5]);
+export const LIGHT = unit([-0.35, 0.8, 0.5]);
 
 /** The colour a surface shows: the sun on one side, blue-grey light from the water everywhere. */
 export function lit(albedo, n, shade = 1, twoSided = false) {
