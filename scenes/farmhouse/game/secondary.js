@@ -39,6 +39,8 @@ export const STYLE = Object.freeze({
   horse3d: {
     down: 1.4,
     reach: 19,
+    // Now and then it shakes its head, a quick wiggle to both sides with a little toss (DEC-159): the most it turns (radians).
+    shake: 0.3,
     nod: 0.06,
     nodRate: 2,
     carry: -0.04,
@@ -106,8 +108,8 @@ const hold = (x) => {
   return edge(x / 0.3) * edge((1 - x) / 0.3);
 };
 
-/** How long a glance takes, from the head starting to turn to it being back (seconds); it holds for about half of it. */
-const GLANCE = 2.4;
+/** How long a glance takes, from the head starting to turn to it being back (seconds); each look takes 60% to 100% of it (2.4 to 4 s) and holds for about half of that. */
+const GLANCE = 4;
 
 /** The weight of an event, 0 to 1 and smooth (see `eventAt`). */
 export const pulse = (seconds, seed, index, salt, period, chance, length) =>
@@ -134,12 +136,13 @@ function wander(seconds, seed, index, salt, period) {
  * @param {number} state.down     how much its head is down to graze or eat, 0 to 1
  * @param {number} [state.lie]    how far it has lain down, 0 to 1: a lying sheep chews the cud, its head up
  * @returns {{head: number, reach: number, ear: number, tail: number, breath: number, sway: number,
- *   glance: number, tailBend: number[], tailSide: number[]}}
+ *   glance: number, shake: number, tailBend: number[], tailSide: number[]}}
  *   `head` the rotation of the head and neck, `reach` how far the head is lowered with it (units), `ear` and `tail` their
  *   rotations, `breath` the stretch of the body up and down (1 is none) and `sway` the slow rocking of the body;
  *   `tailBend` and `tailSide` bend a tail with joints along it (zero for the others). `glance` is how far the head turns
  *   off the body to look at a noise, as a part of the most it can (-1 to 1, the sign is the side; DEC-158): now and then
- *   while the animal stands, grazes, eats or lies, for one to two seconds, and never in the walk.
+ *   while the animal stands, grazes, eats or lies, for one to two seconds, and never in the walk. `shake` is a quick turn of the head to both sides (radians, the horse only, DEC-159), added to the
+ *   head's yaw by the view; its toss is in `head`.
  */
 export function secondaryAt(kind, { seconds, seed, index, phase, swing, down, lie = 0 }) {
   const style = STYLE[kind];
@@ -147,11 +150,22 @@ export function secondaryAt(kind, { seconds, seed, index, phase, swing, down, li
   // The head comes up to look about now and then while it grazes (and goes down less for a moment).
   const look = pulse(seconds, seed, index, 21, 32, 0.8, 4.5);
   // A glance at a noise: the head comes round to a side for a second or two and back; the head lifts a little with it.
-  const heard = slotOf(seconds, seed, index, 61, 22, 0.65, GLANCE);
+  const heard = slotOf(seconds, seed, index, 61, 26, 0.65, GLANCE);
   const side = unit(seed, index, 61, 4, heard.slot) < 0.5 ? -1 : 1;
-  const glance = side * (0.45 + 0.55 * unit(seed, index, 61, 5, heard.slot)) * hold(heard.x) * idle;
+  const span = 0.6 + 0.4 * unit(seed, index, 61, 6, heard.slot); // this look takes less than the whole slot
+  const glance =
+    side *
+    (0.45 + 0.55 * unit(seed, index, 61, 5, heard.slot)) *
+    hold(heard.x < 0 ? -1 : 0.5 + (heard.x - 0.5) / span) *
+    idle;
   const startled = Math.abs(glance);
   const low = down * (1 - Math.max(0.75 * look, 0.5 * startled));
+  // A shake of the head (the horse): a wiggle to both sides about three times a second with a small toss, for a second or two.
+  const shaken = style.shake ? eventAt(seconds, seed, index, 71, 36, 0.55, 1.6) : -1;
+  const strength = style.shake ? bump(shaken) * idle * (1 - 0.7 * down) : 0;
+  const beat = TAU * 3 * 1.6 * Math.max(shaken, 0);
+  const shake = (style.shake ?? 0) * strength * Math.sin(beat);
+  const toss = 0.3 * (style.shake ?? 0) * strength * Math.sin(beat + 1.4);
   // The chew: a small quick nod, only while the head is down.
   const chew =
     (down * 0.03 + lie * 0.025) * Math.sin(TAU * 1.7 * seconds + TAU * unit(seed, index, 22));
@@ -164,6 +178,7 @@ export function secondaryAt(kind, { seconds, seed, index, phase, swing, down, li
     chew +
     drift -
     0.05 * startled * (1 - down) +
+    toss +
     nod +
     style.carry * swing * (1 - down);
 
@@ -214,5 +229,16 @@ export function secondaryAt(kind, { seconds, seed, index, phase, swing, down, li
   const breath =
     1 + 0.014 * Math.sin((TAU * seconds) / 4.2 + TAU * unit(seed, index, 51)) * (1 - 0.6 * swing);
   const sway = style.sway * wander(seconds, seed, index, 52, 9) * idle;
-  return { head, reach: style.reach * low, ear, tail, breath, sway, glance, tailBend, tailSide };
+  return {
+    head,
+    reach: style.reach * low,
+    ear,
+    tail,
+    breath,
+    sway,
+    glance,
+    shake,
+    tailBend,
+    tailSide,
+  };
 }

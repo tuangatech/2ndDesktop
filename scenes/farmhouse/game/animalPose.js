@@ -26,6 +26,7 @@ const PIVOT = 18;
  *                               positive is clockwise on the screen)
  * @property {number} breath     the stretch of the body up and down (1 is none)
  * @property {number} head       the rotation of the head and neck about the base of the neck
+ * @property {number} shake      a quick turn of the head to both sides (radians, the horse, DEC-159)
  * @property {number} reach      how far the head is lowered with it (units)
  * @property {number} glance     how far the head turns off the body to look at a noise, -1 to 1 of the most (DEC-158)
  * @property {number} ear        the rotation of the ear about its root
@@ -112,6 +113,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
         breath: extra.breath,
         head: extra.head,
         glance: extra.glance,
+        shake: extra.shake,
         reach: extra.reach,
         ear: extra.ear,
         tail: extra.tail,

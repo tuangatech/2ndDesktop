@@ -49,6 +49,9 @@ const TURN_SPEED = 1.1;
 /** How far the head turns off the body to look the way it will go before the body comes round (radians), the most, by kind:
  * the sheep's neck is the most free (DEC-157). */
 const HEAD_REACH = { horse: 0.75, cow: 0.8, sheep: 0.95 };
+/** How far the head turns aside to look at a noise (DEC-158; wider than the look-ahead turn, DEC-159): the sheep's neck is
+ * the most free. */
+const GLANCE_REACH = { horse: 1.05, cow: 1.1, sheep: 1.3 };
 /** How fast the head swings (radians a second). */
 const HEAD_SPEED = 3.2;
 
@@ -154,6 +157,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   // itself turns, so it can be seen from the front and the back.
   let heading = null;
   let headYaw = 0; // how far the head is turned off the body (radians)
+  let shake = 0; // the shake of the head of the last frame (radians, the horse)
   let glance = 0; // the glance of the last frame, -1 to 1 (game/secondary.js): the head looks aside at a noise
   let skinned = 0; // how many times the body was skinned (for tests: a hidden animal is not)
   let shadowLook = { shift: 0, stretch: 1, strength: 1 };
@@ -183,7 +187,8 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       const gap = was === null ? 0 : wrap(target - was);
       // A glance at a noise only counts while the body keeps its way: in a turn the head already looks where it is going.
       const calm = 1 - Math.min(1, Math.abs(gap) / 0.35);
-      const want = Math.max(-reach, Math.min(reach, gap + glance * reach * calm));
+      const want =
+        Math.max(-reach, Math.min(reach, gap)) + glance * (GLANCE_REACH[spec.kind] ?? 1.1) * calm;
       headYaw = turnTowards(headYaw, want, dt * HEAD_SPEED);
       const lead = Math.min(1, Math.abs(headYaw) / (0.7 * reach));
       const rate = TURN_SPEED * (0.15 + 0.85 * lead * lead * (3 - 2 * lead));
@@ -191,9 +196,10 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       const turned = was === null ? 0 : Math.abs(wrap(heading - was));
       const frame = pose.update(animal, x, y, dt, seconds, turned);
       glance = frame.glance;
+      shake = frame.shake;
       const matrices = jointMatrices(rig, joints, frame);
       const at = apply(matrices[JOINT.head], joints.head[0], -joints.head[1]);
-      skin(rest, matrices, position, normal, { yaw: headYaw, at });
+      skin(rest, matrices, position, normal, { yaw: headYaw + shake, at });
       skinned++;
       geometry.getBuffer('aPosition').update();
       geometry.getBuffer('aNormal').update();
@@ -214,12 +220,13 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       heading = headingOf(animal);
       headYaw = 0;
       glance = 0;
+      shake = 0;
       uniforms.uYaw = heading;
       showShadow();
     },
     /** The way the body faces now (it comes round to the animal's heading in a little time), or null before the first frame. */
     facing: () => heading,
-    debug: () => ({ ...pose.debug(), heading, headYaw, skinned }),
+    debug: () => ({ ...pose.debug(), heading, headYaw, shake, skinned }),
     destroy() {
       box.destroy({ children: true });
       geometry.destroy();

@@ -546,7 +546,7 @@ test.describe('the farm house scene', () => {
       });
       expect(seen.finite).toBe(true);
       expect(seen.most).toBeGreaterThan(0.3); // a head did turn off its body
-      expect(seen.most).toBeLessThanOrEqual(0.95 + 1e-6); // and never past the sheep's reach
+      expect(seen.most).toBeLessThanOrEqual(1.3 + 1e-6); // and never past the sheep's reach in a glance
       expect(seen.turned).toBeGreaterThan(20);
       expect(errors).toEqual([]);
     } finally {
@@ -555,7 +555,7 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('a standing animal now and then looks aside at a noise for a second or two (DEC-158)', async () => {
+  test('a standing animal now and then looks aside at a noise for a few seconds (DEC-158, DEC-159)', async () => {
     const dir = farmhouseDir();
     let run;
     try {
@@ -587,8 +587,8 @@ test.describe('the farm house scene', () => {
         return lengths;
       });
       expect(seen.length).toBeGreaterThan(10); // in four minutes, among seven animals
-      expect(Math.max(...seen)).toBeLessThan(4);
-      expect(seen.filter((v) => v >= 0.8 && v <= 3).length).toBeGreaterThan(seen.length * 0.6);
+      expect(Math.max(...seen)).toBeLessThan(5);
+      expect(seen.filter((v) => v >= 1.5 && v <= 4.2).length).toBeGreaterThan(seen.length * 0.6);
       expect(errors).toEqual([]);
     } finally {
       await run?.close().catch(() => {});

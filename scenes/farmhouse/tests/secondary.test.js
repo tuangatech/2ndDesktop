@@ -7,7 +7,7 @@ const KINDS = Object.keys(STYLE);
 const T0 = 1_780_000_000; // a clock of today, in seconds
 const base = { seed: 20261127, index: 2, phase: 0.3, swing: 0, down: 0 };
 const at = (kind, seconds, extra = {}) => secondaryAt(kind, { ...base, ...extra, seconds });
-const KEYS = ['head', 'reach', 'ear', 'tail', 'breath', 'sway', 'glance'];
+const KEYS = ['head', 'reach', 'ear', 'tail', 'breath', 'sway', 'glance', 'shake'];
 const spread = (list) => Math.max(...list) - Math.min(...list);
 
 describe('R22 the small movements of an animal (DEC-68)', () => {
@@ -43,7 +43,7 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
         for (let k = 0; k < 3000; k++) {
           const v = at(kind, T0 + k / 50, { swing, down, phase: (k / 50 / 1.5) % 1 });
           if (last) {
-            for (const key of ['head', 'ear', 'tail', 'sway', 'reach', 'glance'])
+            for (const key of ['head', 'ear', 'tail', 'sway', 'reach', 'glance', 'shake'])
               expect(Math.abs(v[key] - last[key])).toBeLessThan(key === 'reach' ? 0.5 : 0.12);
           }
           last = v;
@@ -69,7 +69,7 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
     }
   });
 
-  it('glance at a noise now and then: the head turns aside for one to two seconds and back (DEC-158)', () => {
+  it('glance at a noise now and then: the head turns aside for a few seconds and back (DEC-158, DEC-159)', () => {
     for (const kind of KINDS) {
       for (const down of [0, 1]) {
         const sides = new Set();
@@ -90,16 +90,40 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
             run = 0;
           }
         }
-        // an hour: about 22 s a slot, two in three slots have one
-        expect(count).toBeGreaterThan(70);
-        expect(count).toBeLessThan(150);
+        // an hour: 26 s a slot, two in three slots have one
+        expect(count).toBeGreaterThan(55);
+        expect(count).toBeLessThan(125);
         expect(sides.size).toBe(2); // to both sides
         expect(peak).toBeGreaterThan(0.9);
-        // from the head starting round to it being back: 1 to 2.4 seconds, and most of them are over a second
+        // from the head starting round to it being back: 2 to 4 seconds (DEC-159), and most of them are over 1.8
         expect(Math.min(...lengths)).toBeGreaterThan(0.4);
-        expect(Math.max(...lengths)).toBeLessThanOrEqual(2.41);
-        const long = lengths.filter((v) => v >= 1.2).length;
+        expect(Math.max(...lengths)).toBeLessThanOrEqual(4.01);
+        const long = lengths.filter((v) => v >= 1.8).length;
         expect(long / lengths.length).toBeGreaterThan(0.8);
+      }
+    }
+  });
+
+  it('shake the head now and then, the horse only: a quick wiggle to both sides with a toss (DEC-159)', () => {
+    for (const kind of KINDS) {
+      const turns = [];
+      let busy = 0;
+      let tossed = 0;
+      for (let k = 0; k <= 36000; k++) {
+        const v = at(kind, T0 + k * 0.1, { down: 0 });
+        turns.push(v.shake);
+        if (Math.abs(v.shake) > 0.02) busy++;
+        if (at(kind, T0 + k * 0.1, { down: 0, swing: 1 }).shake !== 0) tossed++;
+      }
+      if (kind === 'horse3d') {
+        expect(Math.max(...turns)).toBeGreaterThan(0.2);
+        expect(Math.max(...turns)).toBeLessThanOrEqual(STYLE[kind].shake + 1e-9);
+        expect(Math.min(...turns)).toBeLessThan(-0.2); // to both sides
+        expect(busy / 36000).toBeGreaterThan(0.01); // an hour: a few seconds in a minute
+        expect(busy / 36000).toBeLessThan(0.05);
+        expect(tossed).toBe(0); // not in the walk
+      } else {
+        expect(Math.max(...turns.map(Math.abs))).toBe(0);
       }
     }
   });
