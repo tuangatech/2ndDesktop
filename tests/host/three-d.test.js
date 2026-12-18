@@ -187,6 +187,7 @@ describe("the fish tank's meshes", () => {
     });
     expect(hash(createCrabShape())).toBe('93695a608bcd2bfa');
     expect(hash(buildRayShape())).toBe('a73fdf112bec576a');
-    expect(hash(buildReef(20261121))).toBe('8f79b10b98ef73df');
+    // The reef is the 3D rock (DEC-123), built differently from the first pin; this is the hash of `main` when the kit was merged.
+    expect(hash(buildReef(20261121))).toBe('f278aeb39101cc73');
   });
 });
