@@ -9,11 +9,14 @@ What changed in each version, for the people who download it. The text under a v
 - The fish are new: solid bodies with scales, fin rays and glossy eyes that swim by beating their tails, turn round in arcs through the depth of the tank and pass in front of and behind each other.
 - A small blue-spotted stingray rests on the sand and swims up into the water and down again. Click it and it takes off.
 - Light from the surface: a slow net of light on the sand and faint rays in the water.
-- The tank is always the same: six fish, two of each kind, the same rocks, corals and weeds every time you open it. Nothing is saved, so there is nothing to lose, and the tank you had before is replaced by this one.
+- A big rock with two openings, corals, sponges and a few weeds now stands in the tank, with gray rocks far behind it, out of focus. The fish swim in front of it, behind it and round it, and a flake of food is still eaten before it reaches the sand.
+- The bubbles are balls of glass with depth: the rock hides the ones behind it.
+- The tank is always the same: six fish, two of each kind, the same rock, corals and weeds every time you open it. Nothing is saved, so there is nothing to lose, and the tank you had before is replaced by this one.
 - No more growing or hunger: every fish is full size and full colour. There is no daily limit and no drowsy fish; feeding is just for fun.
 - "Feed fish" drops up to five flakes, and the closest fish come to eat them. "Feed everyone" is gone.
 - No more eggs: there are no new fish, and the tray no longer offers "Hatch egg".
-- The crab is new too: solid, with eyes on stalks, claws and eight jointed legs that step as it walks.
+- The crab is new too: solid, with eyes on stalks, claws and eight jointed legs that step as it walks, on the sand below the rock.
+- The tank asks a little more of the computer: about 20 MB more memory and half a second more to open.
 
 ## [0.3.0] - 2026-12-10
 
