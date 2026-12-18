@@ -13,6 +13,9 @@ import { placeOf } from './weather/default-place.js';
 /** How long the label stays after a change. */
 export const NOTICE_MS = 60_000;
 
+/** The wait until the minute after `ms` has begun (the label that stays shows the minute, DEC-161). */
+export const msToNextMinute = (ms) => 60_000 - (ms % 60_000) + 250;
+
 const KIND_WORDS = Object.freeze({ partly: 'Partly cloudy' });
 /** "Clear", "Partly cloudy", "Rain": the kind of the live row in words. */
 export const kindWords = (kind) =>
@@ -57,6 +60,15 @@ function timeIn(zone, ms, locale) {
   }
 }
 
+/** The words of the place: "London 11:02 PM", or "London" when the place has no usable zone. Null for none (default place). */
+function headOf(settings, ms, locale) {
+  if (!settings?.place || isSimulated(settings)) return null;
+  const place = placeOf(settings);
+  const city = place.name.split(',')[0].trim();
+  const time = timeIn(place.zone, ms, locale);
+  return time ? `${city} ${time}` : city;
+}
+
 /**
  * @param {{ttlMs?: number, now?: () => number}} [options]
  */
@@ -70,12 +82,10 @@ export function createPlaceNotice({ ttlMs = NOTICE_MS, now = Date.now } = {}) {
    * @returns {boolean} whether a label began
    */
   function show(settings, { locale } = {}) {
-    if (!settings?.place || isSimulated(settings)) return false;
-    const place = placeOf(settings);
-    const city = place.name.split(',')[0].trim();
     const since = now();
-    const time = timeIn(place.zone, since, locale);
-    state = { since, head: time ? `${city} ${time}` : city };
+    const head = headOf(settings, since, locale);
+    if (head === null) return false;
+    state = { since, head };
     return true;
   }
 
@@ -86,24 +96,37 @@ export function createPlaceNotice({ ttlMs = NOTICE_MS, now = Date.now } = {}) {
   /**
    * What to draw now, or null when nothing is due.
    * @param {object} settings
-   * @param {{rows?: object[]|null, live?: boolean, locale?: string}} [now_]  `live`: the world holds a table from the provider
-   * @returns {{text: string, until: number}|null}  `until` is the end of the minute (epoch ms)
+   * @param {{rows?: object[]|null, live?: boolean, locale?: string, always?: boolean}} [now_]  `live`: the world holds a table
+   *   from the provider; `always`: the player keeps the label on (DEC-161) and the scene uses the place, so the label has no
+   *   end, shows the city's time now (the main process asks again every minute) and is not held by a change
+   * @returns {{text: string, until: number, always?: true}|null}  `until` is the end of the minute (epoch ms); an `always`
+   *   label has none that matters
    */
-  function get(settings, { rows = null, live = false, locale } = {}) {
+  function get(settings, { rows = null, live = false, locale, always = false } = {}) {
+    if (always) {
+      const head = headOf(settings, now(), locale);
+      if (head === null) return null;
+      return {
+        text: withWeather(head, rows, live, locale),
+        until: now() + 2 * 60_000,
+        always: true,
+      };
+    }
     if (!state) return null;
     if (!settings?.place || isSimulated(settings) || now() >= state.since + ttlMs) {
       state = null;
       return null;
     }
+    return { text: withWeather(state.head, rows, live, locale), until: state.since + ttlMs };
+  }
+
+  function withWeather(head, rows, live, locale) {
     const row = live ? rowAt(rows, now()) : null;
     // The pieces that exist, so that a missing kind or temperature leaves no dangling ", ".
     const weather = row
       ? [kindWords(row.kind), formatTemperature(row.tempC, locale)].filter(Boolean).join(', ')
       : '';
-    return {
-      text: weather ? `${state.head} · ${weather}` : state.head,
-      until: state.since + ttlMs,
-    };
+    return weather ? `${head} · ${weather}` : head;
   }
 
   return { show, clear, get };

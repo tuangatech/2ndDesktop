@@ -65,6 +65,13 @@ describe('settingsView', () => {
     expect(view.sound).toBe(true);
     expect(view.updateCheck).toBe(true);
     expect(view.alwaysOnTop).toBe(false);
+    expect(view.placeLabelAlways).toBe(false);
+    expect(view.placeLabelShows).toBe(false);
+  });
+
+  it('carries the switch of the kept label and whether the scene uses the place (DEC-161)', () => {
+    const view = settingsView({ ...input, placeLabelAlways: true, placeLabelShows: true });
+    expect(view).toMatchObject({ placeLabelAlways: true, placeLabelShows: true });
   });
 
   it('lists in a few words what leaves the computer without the player asking: the rounded place, the guess of the city (DEC-116)', () => {
