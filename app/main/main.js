@@ -46,6 +46,7 @@ import { createLogFile } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
 import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
+import { createFrameWatch } from './frame-watch.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -236,6 +237,7 @@ process.on('unhandledRejection', (reason) =>
 process.on('exit', (code) => log(`process exit, code ${code}`));
 // Keeps the page of the scene alive (killed renderer, hung page; app/main/page-watch.js, DEC-74). Made below.
 let pageWatch = null;
+let frameWatch = null;
 app.on('render-process-gone', (_event, contents, details) => {
   log(`renderer process gone: ${details.reason}, exit code ${details.exitCode}`);
   if (pageWatch && contents === controller?.getWindow()?.webContents) pageWatch.gone(details);
@@ -247,6 +249,7 @@ app.on('child-process-gone', (_event, details) =>
 async function loadRenderer(win, mode, extra = {}) {
   // Before the page exists, so that no record call of this page can come first.
   sceneOf.assign(win.webContents, chosenScene());
+  frameWatch?.loaded(); // the first seconds of a page (its shaders and pictures) are not counted
   if (process.env.DESKTOP2_DEBUG === '1') {
     win.webContents.on('console-message', (event) => log('renderer console: ' + event.message));
   }
@@ -1178,9 +1181,61 @@ pageWatch = createPageWatch({
   log,
   ...(testWatchMs > 0 ? { intervalMs: testWatchMs, answerMs: testWatchMs } : {}),
 });
+// The CPU and frame watchdog (docs/platform/02 section 7, DEC-163): the scene renderer's real CPU time, read from the
+// system. Above a quarter of a core for a minute the scene is slowed, then loaded again, then replaced by the bundled one.
+// Tests can make its times short (DESKTOP2_TEST=1, DESKTOP2_TEST_FRAME_WATCH: JSON of `FRAME_WATCH` numbers).
+let frameSlowed = false;
+const sceneContents = () => {
+  const win = controller?.getWindow();
+  return win && !win.isDestroyed() ? win.webContents : null;
+};
+frameWatch = createFrameWatch({
+  cpuSeconds: () => {
+    const contents = sceneContents();
+    if (!contents || contents.isCrashed()) return null;
+    const pid = contents.getOSProcessId();
+    const metric = app.getAppMetrics().find((m) => m.pid === pid);
+    return metric?.cpu?.cumulativeCPUUsage ?? null;
+  },
+  sceneId: chosenScene,
+  defaultScene: DEFAULT_SCENE,
+  setSlowed: (slowed) => {
+    if (slowed === frameSlowed) return;
+    frameSlowed = slowed;
+    sceneContents()?.send('scene:frame-slow', slowed);
+  },
+  reload: () => reloadPage({ keepPicture: true }),
+  activate: (id) => {
+    const written = activateScene(id);
+    refreshAppMenu();
+    return written;
+  },
+  isBusy: () => {
+    const contents = sceneContents();
+    return (
+      switcher.isBusy() ||
+      Boolean(controller?.isSwitching()) ||
+      pageWatch.isRecovering() ||
+      !contents ||
+      contents.isLoading() ||
+      Boolean(contents.isDevToolsOpened?.())
+    );
+  },
+  log,
+  limits: process.env.DESKTOP2_TEST === '1' ? testFrameWatchLimits() : {},
+});
+function testFrameWatchLimits() {
+  try {
+    const parsed = JSON.parse(process.env.DESKTOP2_TEST_FRAME_WATCH ?? '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 async function switchScene(id) {
   const result = await switcher.switchTo(id);
   if (result.ok) {
+    frameWatch.chosen(id);
     pageRecovery.reset(id);
     refreshAppMenu();
   }
@@ -1199,6 +1254,7 @@ if (process.env.DESKTOP2_TEST === '1') {
     errorReport: showErrorReport,
     settings: showSettings,
     openedUrls: () => [...openedForTest],
+    frameWatch: () => ({ ...frameWatch.state(), slowed: frameSlowed }),
   };
 }
 
@@ -1267,6 +1323,8 @@ const pageCalls = {
     mode: controller.getMode(),
     // The scene this page was assigned (the same one its record calls use).
     activeScene: sceneOf.get(event.sender) ?? chosenScene(),
+    // The frame watchdog halved this scene's frame cap (DEC-163); a reload keeps it.
+    frameSlowed,
     tuning: readTuning(),
     // Test runs only (DESKTOP2_TEST=1): a fixed random seed, and time that moves only when a test steps the scene.
     test:
@@ -1422,7 +1480,10 @@ app.whenReady().then(async () => {
   for (const event of ['resume', 'unlock-screen']) powerMonitor.on(event, () => weather.resumed());
   // After the computer wakes up or is unlocked a page may answer late: the watch leaves it alone for 30 seconds.
   for (const event of ['resume', 'unlock-screen']) {
-    powerMonitor.on(event, () => pageWatch.grace(30_000));
+    powerMonitor.on(event, () => {
+      pageWatch.grace(30_000);
+      frameWatch.loaded();
+    });
   }
   // Pulling out or plugging in the charger matters to a covered desktop when "Pause on battery only" is chosen.
   for (const event of ['on-battery', 'on-ac']) {
@@ -1480,6 +1541,7 @@ app.whenReady().then(async () => {
   if (start.reason) log(`starting in a window: ${start.reason}`);
   await controller.start(start.mode, start.reason ?? undefined);
   pageWatch.start();
+  frameWatch.start();
 });
 
 app.on('second-instance', () => {
@@ -1498,6 +1560,7 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   log('quitting');
   pageWatch?.stop();
+  frameWatch?.stop();
   weather.stop();
   usage.stop();
   usage.flush();

@@ -122,6 +122,20 @@ A frame allocated 9.7 KB (about 580 KB a second at 60 fps); after pooling the st
 
 Chromium on W1 used the Intel UHD adapter (vendor 0x8086), not the NVIDIA card, and the diagnostics line does not say which one is active. The Intel driver also uses shared system memory that private bytes do not count.
 
+### 4.7 The CPU of the scene's renderer (Mac, DEC-163)
+
+Mac M1, the built app, `app.getAppMetrics()` `cumulativeCPUUsage` of the Tab process over the last 60 s after 20 s of settling (the frame watchdog's own reading), real time, 2026-12-18. One run per row.
+
+| State | Renderer, percent of one core |
+| --- | --- |
+| The empty scene, window (60 fps) | 9.7% |
+| The fish tank, desktop mode (30 fps) | 6.8% |
+| The farm house, window | 8.7% (a 15 s window right after the start: 10.4%) |
+| A page with a loop of 40 ms every 50 ms (the end-to-end test) | about 80% |
+
+- These are the renderer alone, in percent of **one** core; the totals of section 3 are a different reading. The host itself (the empty scene) costs as much as a scene, so the limit of 60% leaves a slower computer about six times this Mac's use before a bundled scene is slowed.
+- **Not measured:** Windows, an integrated-graphics laptop, an Intel Mac. If a bundled scene is slowed there (the log line `frame watch: ... its frame rate is halved`), the limit moves, not the scene.
+
 ## 5. Desktop attach: the scene behind the icons
 
 ### 5.1 Windows (W1, build 26200) (Measured and passed)

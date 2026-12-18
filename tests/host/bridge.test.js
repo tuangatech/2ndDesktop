@@ -12,6 +12,7 @@ const BRIDGE = [
   'keepRecordCopy',
   'loadRecord',
   'onAction',
+  'onFrameSlow',
   'onMenuRequest',
   'onPause',
   'onPointer',
