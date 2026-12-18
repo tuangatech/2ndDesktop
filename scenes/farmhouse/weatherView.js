@@ -233,6 +233,15 @@ export function createWeatherView({ renderer, layers, seed }) {
       multiplyLayer.tint = hexNumber(grade.multiply);
       haze.alpha = grade.haze;
     },
+    /**
+     * The textures of the falling things are drawn at the start but a sprite takes one only when the weather first asks for
+     * it, so the scene's `destroy({texture: true})` does not reach the ones no sprite holds yet (DEC-162). A texture
+     * destroyed twice is harmless.
+     */
+    destroy() {
+      for (const t of [rainTexture, flakeTexture, ...leafTextures, ...petalTextures])
+        t.destroy(true);
+    },
     debug: () => ({
       clouds: clouds.filter((c) => c.sprite.visible).length,
       fog: fogs.map((f) => (f.sprite.visible ? +f.sprite.alpha.toFixed(2) : 0)),

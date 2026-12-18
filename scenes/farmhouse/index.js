@@ -668,6 +668,7 @@ export default async function create(host) {
     serialize: () => ({ ...state }),
     dispose() {
       art.disposed = true;
+      weatherView?.destroy(); // the textures no sprite holds yet
       root.destroy({ children: true, texture: true, textureSource: true });
     },
     debug: {
