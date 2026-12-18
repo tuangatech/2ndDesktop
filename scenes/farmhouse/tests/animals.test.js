@@ -162,12 +162,14 @@ describe('R8 behaviour', () => {
   });
 
   it('move continuously and slowly: no jump in a tenth of a second, and a walk is never faster than a trot', () => {
-    // Ground covered, in design units (the field is 2100 wide and 185 deep).
+    // Ground covered, in design units (the field is 2100 wide and 185 deep). On a 16:9 screen the animals' part of the width
+    // is 1320 units, what a share of the width stands for in the rules (`NOMINAL`); a wider screen makes the same walk longer.
+    const bounds = { xMin: 0.186, xMax: 0.814 };
     const ground = (a, b) => Math.hypot((a.x - b.x) * 2100, (a.depth - b.depth) * 185);
-    let last = byId(at(0));
+    let last = byId(at(0, { bounds }));
     let fastest = 0;
     for (let ms = 100; ms <= 20 * 60 * 1000; ms += 100) {
-      const now = byId(animalsAt(START + ms, ctx()));
+      const now = byId(animalsAt(START + ms, ctx({ bounds })));
       for (const id of Object.keys(now)) {
         const d = ground(now[id], last[id]);
         fastest = Math.max(fastest, d / 0.1);
@@ -197,6 +199,40 @@ describe('R8 behaviour', () => {
     const resting = byId(at(100, { still: 1 }));
     expect(Object.keys(calm).some((id) => calm[id].x !== resting[id].x)).toBe(true);
   });
+});
+
+describe('a walking animal faces the way its body goes (DEC-143)', () => {
+  // Whatever moves it: its roaming, the push of another kind, the hay, the door of the barn. It used to slide sideways with
+  // its legs stepping forward (the nose followed the rule's own way, not the sum).
+  const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+  const bounds = { xMin: 0.186, xMax: 0.814 };
+  const cases = {
+    roaming: () => ({}),
+    'the hay': () => ({ hayStartedAt: START + 600_000 }),
+    dusk: (s) => ({ barn: { shelter: s / 1800, door: [0.12, 0.3], leaving: false } }),
+  };
+  for (const [name, extra] of Object.entries(cases)) {
+    it(`when it is ${name}`, () => {
+      const dt = 0.1;
+      let last = null;
+      let walking = 0;
+      let off = 0;
+      for (let s = 0; s < 1800; s += dt) {
+        const now = byId(animalsAt(START + s * 1000, ctx({ bounds, ...extra(s) })));
+        if (last)
+          for (const id of Object.keys(now)) {
+            const gx = ((now[id].x - last[id].x) * 2100) / dt;
+            const gy = ((now[id].depth - last[id].depth) * 185 * 2.4) / dt;
+            if (now[id].pose !== 'walk' || Math.hypot(gx, gy) < 20) continue;
+            walking++;
+            if (Math.abs(wrap(Math.atan2(gy, gx) - now[id].heading)) > 0.45) off++;
+          }
+        last = now;
+      }
+      expect(walking).toBeGreaterThan(2000);
+      expect(off / walking).toBeLessThan(0.02);
+    });
+  }
 });
 
 describe('R12 Scatter hay', () => {

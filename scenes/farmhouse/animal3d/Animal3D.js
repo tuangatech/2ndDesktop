@@ -40,8 +40,12 @@ function shapeOf(kind, rig) {
   return shape;
 }
 
-/** How fast it turns to face the way it walks (radians a second): a half turn takes about a second. */
-const TURN_SPEED = 3.2;
+/**
+ * How fast it can turn to face the way it walks (radians a second). The rules turn an animal on the spot more slowly than
+ * this (`TURN_RATE` of game/roam.js) and bend a walk so that the way changes smoothly, so this only catches what they
+ * cannot know (a push aside, the hay, the door): a half turn takes about two seconds.
+ */
+const TURN_SPEED = 1.6;
 
 /** The way an animal faces: its heading, or left and right if the scene gives only `facing`. */
 const headingOf = (animal) => animal.heading ?? (animal.facing === 'left' ? Math.PI : 0);
@@ -162,15 +166,17 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
      * @param {number} seconds  the clock: the small movements are a function of it (game/secondary.js)
      */
     update(animal, x, y, dt, seconds = 0) {
-      const frame = pose.update(animal, x, y, dt, seconds);
+      // Which way it faces, and how far back it stands: the depth buffer puts a near animal in front of a far one, as the
+      // order of the children does. It turns before the legs are posed: they step as it comes round (`turned`).
+      const target = headingOf(animal);
+      const was = heading;
+      heading = heading === null ? target : turnTowards(heading, target, dt * TURN_SPEED);
+      const turned = was === null ? 0 : Math.abs(wrap(heading - was));
+      const frame = pose.update(animal, x, y, dt, seconds, turned);
       skin(rest, jointMatrices(rig, joints, frame), position, normal);
       skinned++;
       geometry.getBuffer('aPosition').update();
       geometry.getBuffer('aNormal').update();
-      // Which way it faces, and how far back it stands: the depth buffer puts a near animal in front of a far one, as the
-      // order of the children does.
-      const target = headingOf(animal);
-      heading = heading === null ? target : turnTowards(heading, target, dt * TURN_SPEED);
       uniforms.uYaw = heading;
       showShadow();
       uniforms.uSlot = 0.8 - 1.6 * (animal.depth ?? 0);

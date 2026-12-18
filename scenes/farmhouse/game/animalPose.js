@@ -6,6 +6,7 @@
 // covered, and how much it walks, how far the head is down and how far the body tips ease in and out. Nothing is
 // drawn here and nothing is read from Pixi, so it is unit-tested on its own.
 import { RIGS, advancePhase, poseAt } from './gait.js';
+import { GROUND_DEPTH } from './roam.js';
 import { STYLE, secondaryAt } from './secondary.js';
 
 /** How far the body tips forward for each pose (the head goes down to graze and to eat hay). */
@@ -14,6 +15,9 @@ export const TILT = { stand: 0, walk: 0, graze: 0.05, eat: 0.08, lie: 0 };
 export const DOWN = { stand: 0, walk: 0, graze: 1, eat: 1, lie: 0 };
 /** An animal that is moved by something other than its own walk (pushed aside) still moves its legs above this pace. */
 export const MOVING = 9;
+/** How far from the middle of the body the feet are when it turns on the spot (units of the body): each radian of the turn is
+ * this much ground for the feet, so they step as it comes round. */
+const PIVOT = 18;
 
 /**
  * @typedef {object} Frame
@@ -65,7 +69,7 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
      * @param {number} seconds  the clock: the small movements are a function of it (game/secondary.js)
      * @returns {Frame}
      */
-    update(animal, x, y, dt, seconds = 0) {
+    update(animal, x, y, dt, seconds = 0, turned = 0) {
       state.down += ((DOWN[animal.pose] ?? 0) - state.down) * Math.min(1, dt * 4);
       state.tilt += ((TILT[animal.pose] ?? 0) - state.tilt) * Math.min(1, dt * 5);
       // The scene's `lie` is already smooth in time; this only softens a sudden call to get up (the hay, the barn).
@@ -74,7 +78,11 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
       // not slide; the walk is asked for by the pose and by any other movement (being pushed aside).
       let walking = animal.pose === 'walk';
       if (state.last) {
-        const ground = Math.hypot(x - state.last[0], y - state.last[1]) / (animal.scale * size);
+        // The depth is longer on the ground than it looks (`GROUND_DEPTH`), so a step towards the viewer takes more legs.
+        const ground =
+          Math.hypot(x - state.last[0], (y - state.last[1]) * GROUND_DEPTH) /
+            (animal.scale * size) +
+          turned * PIVOT;
         state.phase = advancePhase(state.phase, ground, rig);
         if (dt > 0 && ground / dt > MOVING) walking = true;
       }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HERD, animalsAt } from '../game/animals.js';
-import { GROUND_DEPTH, NOMINAL, headingOf, roam } from '../game/roam.js';
+import { GROUND_DEPTH, NOMINAL, TURN_MAX, TURN_RATE, headingOf, roam } from '../game/roam.js';
 
 const SEED = 20261121;
 const START = Date.UTC(2026, 9, 20, 12, 0, 0);
@@ -77,7 +77,8 @@ describe('R6 the animals roam freely (DEC-66)', () => {
       if (walking === 7) all++;
       if (walking === 0) none++;
     }
-    expect(all).toBe(0);
+    // The three sheep walk with the flock, so all seven can walk together by chance: in a few of the 4320 moments, not in many.
+    expect(all).toBeLessThan(10);
     expect(none).toBeGreaterThan(100); // there are long moments when nobody moves
     expect(none / (6 * 720)).toBeLessThan(0.9); // and it is not a still picture
   });
@@ -218,5 +219,66 @@ describe('the heading: the way the nose points on the ground (DEC-128)', () => {
     }
     expect(walking).toBeGreaterThan(500);
     expect(diagonal / walking).toBeGreaterThan(0.3); // it was about a quarter before DEC-130
+  });
+});
+
+describe('a walk turns first and goes by a curve: no sliding sideways, no turning on the heels (DEC-143)', () => {
+  const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+  const spots = HERD.map((spec, i) => [spec, i]);
+
+  it('an animal that sets off first turns on the spot, in sweeps of a quarter turn at most and not faster than it can', () => {
+    let turns = 0;
+    for (const [spec, i] of spots) {
+      let last = null;
+      let begun = null; // the way it faced when it began to turn
+      let sweep = 0; // how far the sweep that is going on has come
+      for (let ms = 0; ms < 3 * 3600 * 1000; ms += 50) {
+        const r = roam(SEED, spec.roam, i, ms / 1000);
+        if (r.turning) {
+          begun ??= last ?? r;
+          if (last?.turning) {
+            // It does not move while it turns, and it comes round at its own rate.
+            expect(r.x).toBe(last.x);
+            const step = wrap(r.heading - last.heading);
+            expect(Math.abs(step)).toBeLessThanOrEqual(TURN_RATE * 0.05 + 1e-6);
+            sweep = Math.abs(step) > 1e-9 ? sweep + Math.abs(step) : 0; // a pause ends a sweep
+            expect(sweep).toBeLessThanOrEqual(TURN_MAX + 1e-6);
+          }
+          expect(Math.abs(wrap(r.heading - begun.heading))).toBeLessThanOrEqual(Math.PI + 1e-6);
+        } else if (last?.turning) {
+          turns++;
+          // Then it sets off the way it faces: no jump of the nose at the moment it goes.
+          expect(Math.abs(wrap(r.heading - last.heading))).toBeLessThan(0.12);
+          begun = null;
+          sweep = 0;
+        }
+        last = r;
+      }
+    }
+    expect(turns).toBeGreaterThan(200); // most walks start with a turn
+  });
+
+  it('the nose is always the way the animal goes, and it never changes in a step', () => {
+    let walking = 0;
+    let off = 0;
+    for (const [spec, i] of spots) {
+      let last = null;
+      for (let ms = 0; ms < 3 * 3600 * 1000; ms += 100) {
+        const r = roam(SEED, spec.roam, i, ms / 1000);
+        if (last) {
+          // Every change of the nose is small, from a stop to a walk and to the next stop too (0.1 s: 1.4 rad/s at most).
+          expect(Math.abs(wrap(r.heading - last.heading))).toBeLessThan(0.3);
+          const gx = (r.x - last.x) * NOMINAL.width;
+          const gy = (r.depth - last.depth) * NOMINAL.depth * GROUND_DEPTH;
+          if (r.walking && Math.hypot(gx, gy) > 1.2) {
+            walking++;
+            if (Math.abs(wrap(Math.atan2(gy, gx) - r.heading)) > 0.35) off++;
+          }
+        }
+        last = r;
+      }
+    }
+    expect(walking).toBeGreaterThan(5000);
+    expect(off / walking).toBeLessThan(0.01);
   });
 });
