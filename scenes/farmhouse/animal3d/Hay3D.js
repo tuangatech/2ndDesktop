@@ -2,14 +2,13 @@
 // the flat hay sprite (`visible` and `alpha`). It is drawn by the shader of the animals with the colours of straw, so it
 // is lit by the same sun and sorts by depth with the animals standing round it.
 import { Buffer, BufferUsage, Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
+import { f32, vec3 } from '../../../shared/three-d/uniforms.js';
 import { rgb } from './coats.js';
 import { buildHay } from './hayShape.js';
 import { lightAt } from './light.js';
 import { fragment, vertex } from './shader.js';
 
 const STRAW = { coat: '#ecd27c', dark: '#bf9c48', hair: '#d9b95c' };
-const f32 = (value) => ({ value, type: 'f32' });
-const vec3 = (values) => ({ value: new Float32Array(values), type: 'vec3<f32>' });
 const NOON = lightAt({ night: 0, golden: 0, sun: 0.5, moon: null }, { cloud: 0, storminess: 0 });
 
 /**
