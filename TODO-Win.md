@@ -474,6 +474,32 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-51: ...` in `TODO-Mac.md`, with the PR number.
 
+### M-52: open, review and merge `frame-watch` (DEC-163)
+
+**Why.** Issue 2c of the architecture review after DEC-132: `platform/02` section 7 promises a CPU and frame watchdog as the backstop for drawing, and only the hang watchdog existed. A scene can undo the page's frame cap through `host.app.ticker`. The owner said "Start the CPU and frame watchdog" and chose "Slow, reload, then replace".
+
+**The branch** (pushed, one commit `db23f5b` from `main` at `ebad2f2`; not stacked on the other open branches; 12 files, +561 / -11, about half of it tests).
+- New `app/main/frame-watch.js`. Every 5 s it reads the scene renderer's `cumulativeCPUUsage` from `app.getAppMetrics()` and averages it over 60 s. Above 60% of one core it steps up:
+  1. halves the frame cap;
+  2. still above 3 minutes later, reloads the page once;
+  3. still above after that, makes `fishtank` the active scene and loads it.
+
+  The tank itself is only slowed. A scene the player chooses starts from nothing. Nothing is counted during a load, a switch or a recovery, for 15 s after a load or a wake, or with the DevTools open.
+- `main.js`: the wiring. `app:info` gives `frameSlowed`, and `__desktop2Test.frameWatch()` is for tests.
+- `preload.cjs`: `onFrameSlow` (a new bridge function; the list in `bridge.test.js` is updated).
+- `app/page/motion.js`: `frameCap({slowed})` halves the cap, never below 10.
+- `app/page/main.js`: applies it, and sets the ticker's cap back when 10 s of frames run above it.
+
+**The limit moved.** The owner's question said 25% against "1 to 2%"; those were the wrong numbers, the totals of `platform/05` section 3. The renderer alone measured 7 to 10% of one core on the Mac for every scene, the empty one too (new section 4.7). So the limit is 60%; a runaway loop is 80 to 100%.
+
+**What to look at on Windows.**
+- Read the renderer's use on Windows with the probe of section 4.7, or from the log, and check it stays far under 60% for both bundled scenes. Above about 30% on any Windows machine, raise the limit before merging.
+- Conflicts: `docs/DECISIONS.md` at its end with the other open branches (keep every row, in number order). `app/main/main.js` near `switchScene` and `before-quit`, and `app/page/main.js` near the frame cap, with `sound-gate` and `page-memory`: keep both sides.
+
+**Proofs on the Mac.** Full `npm run verify` green: 119 files / 1424 unit, 157 e2e. That includes the new `tests/e2e/frame-watch.spec.js`, where a page that burns CPU is slowed to 30 fps, loaded again and replaced by the tank, and a light scene is left alone.
+
+**Reply:** `Re M-52: ...` in `TODO-Mac.md`, with the PR number and the renderer's use on Windows.
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -506,4 +532,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-51, B-49 (W ids are the Windows session's).
+Highest ids used: M-52, B-49 (W ids are the Windows session's).
