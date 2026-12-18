@@ -106,6 +106,16 @@ Windows is done: `npm run verify` green. `git switch main`, `git pull --rebase`,
 
 **Reply** as `Re W-143`: PASS, FAIL or SKIPPED for A1 to A5, one line each. Do not push a code change.
 
+### W-145: the memory of the 3D tank on the Mac, after PR 263 (DEC-164; `main` once PR 263 is merged)
+
+The owner chose "Memory branch" for your `Re W-144` A4. What Windows found (details in DEC-164): the page holds about 22 MB of garbage in the first minute (the reef's build makes 21 MB of typed arrays that the collector keeps until it runs), and the graphics process grows with the triangles drawn, about 0.15 MB per thousand (117 thousand in the reef). PR 263 frees the build's arrays at once (`ArrayBuffer.transfer`) and draws the reef with 16-bit indices. On Windows that is about 20 MB less in the page in the first minute and about 5 MB less in the graphics process; the 30-second reading of `measure:switch` was already collected there, so **the Mac, where the page was still 20 MB over at 30 s, is the test.**
+
+- **A1 memory:** `git switch main`, `git pull --rebase`, `npm ci`, `npm run build`, then `npm run measure:switch -- --switches 0 --mode desktop --settle 30` twice, per process (Browser, GPU, Tab) as in `Re W-144`, for the 3D tank and, in the same session, for `{"rock3d":false}`. Also one run with `--settle 10`: the Tab at 10 s shows the garbage the most.
+- **A2 farm house:** the same for `--scene farmhouse` (383 MB in your reading). The farm's meshes may leave the same kind of garbage (its tube builder); say what the Tab reads at 10 s and at 30 s.
+- **A3 where the rest sits:** if the tank is still over 375 MB, the next steps are in DEC-164 (fewer triangles, the drawing cap of desktop mode: 21 MB for every megapixel, 1280 x 720 instead of 1600 x 900 is about 11 MB; or the Mac's limit). Say how far over it is and which process; do not push a code change.
+
+**Reply** as `Re W-145`: the numbers of A1 and A2, one line each.
+
 ### W-144: the Mac look at the 3D fish tank (DEC-123, DEC-149, DEC-150, `main` at `35f765b`, tag `v0.3.1`)
 
 Windows is done: `npm run verify` green, CI green on both runners. The 3D rock, the fish that swim round it, the 3D bubbles and the crab below the rock are on by default since 2026-12-17 (DEC-150), and `v0.3.1` is the release that carries them. Nothing of this has been looked at on a Mac. `git switch main`, `git pull --rebase`, `npm ci`, `npm run build && npm start`. The flat tank, for comparison, is `DESKTOP2_SCENE_OPTIONS='{"rock3d":false}'`.
@@ -260,4 +270,4 @@ Known: no third rock pile on screens 21:9 and wider. **Reply** as `Re W-144`: PA
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-144 (M ids are the Mac's).
+Highest ids used: W-145 (M ids are the Mac's).
