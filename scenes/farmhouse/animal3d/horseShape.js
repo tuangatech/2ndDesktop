@@ -4,7 +4,9 @@
 // legs have the forearm and the gaskin muscles, a knee and a hock, thin cannons, a fetlock, a sloped pastern and a hoof
 // that is wider at the ground; the tail hangs from an arched dock and spreads. Units are the rig's (`RIGS.horse3d`): the
 // withers stand about 87 high, the body is about 103 long. Pure.
-import { curve, createBuilder, ellipsoidRings, resample, smoothstep } from './mesh.js';
+import { createBuilder } from '../../../shared/three-d/tube.js';
+import { curve, ellipsoidRings, resample } from '../../../shared/three-d/curve.js';
+import { smoothstep } from '../../../shared/three-d/vec3.js';
 import { PART, addBarrel } from './quadruped.js';
 import { JOINT, fetlockHeight, legOf } from './skeleton.js';
 
