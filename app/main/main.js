@@ -66,7 +66,7 @@ import {
   weatherAllowed,
   weatherState,
 } from './weather/allowance.js';
-import { NOTICE_MS, createPlaceNotice } from './place-notice.js';
+import { NOTICE_MS, createPlaceNotice, msToNextMinute } from './place-notice.js';
 import { isSimulated, pageWorld, worldView } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
@@ -384,6 +384,7 @@ function setSetting(key, value) {
   if (!settingsStore.set(key, value)) return;
   if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
   if (key === 'updateCheck') updates.start(); // starts or stops the daily check
+  if (key === 'placeLabelAlways') armPlaceLabelClock();
   if (key === 'sound') soundGate.settingChanged(); // Sound off mutes the scene at once, in the main process too
   pushSettingsToPage();
   refreshAppMenu();
@@ -898,12 +899,33 @@ const placeNotice = createPlaceNotice({
       ? Number(process.env.DESKTOP2_PLACE_NOTICE_MS)
       : NOTICE_MS,
 });
+// A scene that is told the place may show the label for good (DEC-161); the weather in it needs the weather grant too.
+const placeLabelKept = () =>
+  readSettings().placeLabelAlways === true && hasPlaceGrant(manifestOf(chosenScene()));
 function placeNoticeNow() {
   const settings = settingsStore.get();
   const rows = weather.rows();
   const live =
+    hasWeatherGrant(manifestOf(chosenScene())) &&
     weatherState(settings, { stub: weatherStub !== null, live: rows !== null }) === 'live';
-  return placeNotice.get(settings, { rows, live, locale: app.getLocale() });
+  return placeNotice.get(settings, {
+    rows,
+    live,
+    locale: app.getLocale(),
+    always: placeLabelKept(),
+  });
+}
+// A label that stays shows the minute of the city, so the page is told again at every full minute while the switch is on.
+let placeLabelClock = null;
+function armPlaceLabelClock() {
+  clearTimeout(placeLabelClock);
+  placeLabelClock = null;
+  if (readSettings().placeLabelAlways !== true) return;
+  placeLabelClock = setTimeout(() => {
+    if (placeLabelKept()) pushSettingsToPage();
+    armPlaceLabelClock();
+  }, msToNextMinute(Date.now()));
+  placeLabelClock.unref?.();
 }
 function startPlaceNotice() {
   if (placeNotice.show(settingsStore.get(), { locale: app.getLocale() })) pushSettingsToPage();
@@ -974,6 +996,8 @@ function settingsState() {
     canLaunchAtLogin: canLaunchAtLogin(),
     sound: settings.sound,
     updateCheck: settings.updateCheck,
+    placeLabelAlways: settings.placeLabelAlways,
+    placeLabelShows: hasPlaceGrant(manifestOf(scene)),
     whenCovered: settings.whenCovered,
     version: app.getVersion(),
     updateVersion: updates.available(),
@@ -1440,6 +1464,7 @@ app.whenReady().then(async () => {
 
   // The daily check (`canRun`, above): "Check for updates..." works everywhere.
   updates.start();
+  armPlaceLabelClock(); // the label that stays shows the minute of its city
 
   // No default menu anywhere (it has Reload and Developer Tools). Windows has no menu bar; macOS gets its own.
   if (process.platform === 'darwin') {

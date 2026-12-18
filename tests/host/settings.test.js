@@ -19,7 +19,12 @@ describe('normalizeSettings', () => {
   });
 
   it('starts with sound on, Always on top off and the update notice on', () => {
-    expect(DEFAULTS).toEqual({ alwaysOnTop: false, sound: true, updateCheck: true });
+    expect(DEFAULTS).toEqual({
+      alwaysOnTop: false,
+      sound: true,
+      updateCheck: true,
+      placeLabelAlways: false,
+    });
   });
 });
 
