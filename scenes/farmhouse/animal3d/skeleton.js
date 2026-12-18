@@ -13,7 +13,15 @@
 //
 // The gait works with y down (a hip is at a negative y); a shape is built with y up. `skin` (shared/three-d/skin.js) turns
 // one into the other.
-import { about, chain, mul, rotate, scaleY, skin, translate } from '../../../shared/three-d/skin.js';
+import {
+  about,
+  chain,
+  mul,
+  rotate,
+  scaleY,
+  skin,
+  translate,
+} from '../../../shared/three-d/skin.js';
 
 export const JOINT = {
   torso: 0,
