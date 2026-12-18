@@ -555,6 +555,47 @@ test.describe('the farm house scene', () => {
     }
   });
 
+  test('a standing animal now and then looks aside at a noise for a second or two (DEC-158)', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const errors = [];
+      run.page.on('pageerror', (e) => errors.push(e.message));
+      const seen = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        window.__scene.clock.setSpeed(0);
+        scene.debug.preview({ kind: 'clear' });
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        const was = new Map();
+        const run = new Map(); // frames in a row with the head aside and the body still
+        const lengths = [];
+        for (let k = 0; k < 4 * 60 * 15; k++) {
+          scene.debug.setTime(d.getTime() + (k * 1000) / 15);
+          scene.update(1 / 15);
+          scene.debug.herd().forEach((a, i) => {
+            const still = a.swing < 0.05 && Math.abs(a.heading - (was.get(i) ?? a.heading)) < 1e-4;
+            was.set(i, a.heading);
+            if (still && Math.abs(a.headYaw) > 0.25) run.set(i, (run.get(i) ?? 0) + 1);
+            else if (run.get(i)) {
+              lengths.push(run.get(i) / 15);
+              run.set(i, 0);
+            }
+          });
+        }
+        return lengths;
+      });
+      expect(seen.length).toBeGreaterThan(10); // in four minutes, among seven animals
+      expect(Math.max(...seen)).toBeLessThan(4);
+      expect(seen.filter((v) => v >= 0.8 && v <= 3).length).toBeGreaterThan(seen.length * 0.6);
+      expect(errors).toEqual([]);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('the animals are 3D meshes with depth that stand and walk on the field (DEC-127, DEC-138)', async () => {
     const dir = farmhouseDir();
     let run;

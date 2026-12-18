@@ -154,6 +154,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   // itself turns, so it can be seen from the front and the back.
   let heading = null;
   let headYaw = 0; // how far the head is turned off the body (radians)
+  let glance = 0; // the glance of the last frame, -1 to 1 (game/secondary.js): the head looks aside at a noise
   let skinned = 0; // how many times the body was skinned (for tests: a hidden animal is not)
   let shadowLook = { shift: 0, stretch: 1, strength: 1 };
   const showShadow = () => {
@@ -180,13 +181,16 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       // has swung out, and slow to arrive when the head has come back.
       const reach = HEAD_REACH[spec.kind] ?? 0.8;
       const gap = was === null ? 0 : wrap(target - was);
-      const want = Math.max(-reach, Math.min(reach, gap));
+      // A glance at a noise only counts while the body keeps its way: in a turn the head already looks where it is going.
+      const calm = 1 - Math.min(1, Math.abs(gap) / 0.35);
+      const want = Math.max(-reach, Math.min(reach, gap + glance * reach * calm));
       headYaw = turnTowards(headYaw, want, dt * HEAD_SPEED);
       const lead = Math.min(1, Math.abs(headYaw) / (0.7 * reach));
       const rate = TURN_SPEED * (0.15 + 0.85 * lead * lead * (3 - 2 * lead));
       heading = heading === null ? target : turnTowards(heading, target, dt * rate);
       const turned = was === null ? 0 : Math.abs(wrap(heading - was));
       const frame = pose.update(animal, x, y, dt, seconds, turned);
+      glance = frame.glance;
       const matrices = jointMatrices(rig, joints, frame);
       const at = apply(matrices[JOINT.head], joints.head[0], -joints.head[1]);
       skin(rest, matrices, position, normal, { yaw: headYaw, at });
@@ -209,6 +213,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       pose.settle(animal);
       heading = headingOf(animal);
       headYaw = 0;
+      glance = 0;
       uniforms.uYaw = heading;
       showShadow();
     },

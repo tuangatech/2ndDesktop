@@ -7,7 +7,7 @@ const KINDS = Object.keys(STYLE);
 const T0 = 1_780_000_000; // a clock of today, in seconds
 const base = { seed: 20261127, index: 2, phase: 0.3, swing: 0, down: 0 };
 const at = (kind, seconds, extra = {}) => secondaryAt(kind, { ...base, ...extra, seconds });
-const KEYS = ['head', 'reach', 'ear', 'tail', 'breath', 'sway'];
+const KEYS = ['head', 'reach', 'ear', 'tail', 'breath', 'sway', 'glance'];
 const spread = (list) => Math.max(...list) - Math.min(...list);
 
 describe('R22 the small movements of an animal (DEC-68)', () => {
@@ -43,7 +43,7 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
         for (let k = 0; k < 3000; k++) {
           const v = at(kind, T0 + k / 50, { swing, down, phase: (k / 50 / 1.5) % 1 });
           if (last) {
-            for (const key of ['head', 'ear', 'tail', 'sway', 'reach'])
+            for (const key of ['head', 'ear', 'tail', 'sway', 'reach', 'glance'])
               expect(Math.abs(v[key] - last[key])).toBeLessThan(key === 'reach' ? 0.5 : 0.12);
           }
           last = v;
@@ -66,6 +66,55 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
       expect(Math.min(...graze)).toBeLessThan(STYLE[kind].down * 0.5); // the head is up to look now and then
       expect(Math.max(...stand)).toBeLessThan(0.25); // and a standing head stays about level
       expect(spread(stand)).toBeGreaterThan(0.04); // but it is not stiff
+    }
+  });
+
+  it('glance at a noise now and then: the head turns aside for one to two seconds and back (DEC-158)', () => {
+    for (const kind of KINDS) {
+      for (const down of [0, 1]) {
+        const sides = new Set();
+        const lengths = [];
+        let run = 0;
+        let peak = 0;
+        let count = 0;
+        for (let k = 0; k <= 36000; k++) {
+          const g = at(kind, T0 + k * 0.1, { down }).glance;
+          expect(Math.abs(g)).toBeLessThanOrEqual(1);
+          if (Math.abs(g) > 0.2 * 0.45) {
+            if (run === 0) count++;
+            run++;
+            peak = Math.max(peak, Math.abs(g));
+            sides.add(Math.sign(g));
+          } else if (run > 0) {
+            lengths.push(run / 10);
+            run = 0;
+          }
+        }
+        // an hour: about 22 s a slot, two in three slots have one
+        expect(count).toBeGreaterThan(70);
+        expect(count).toBeLessThan(150);
+        expect(sides.size).toBe(2); // to both sides
+        expect(peak).toBeGreaterThan(0.9);
+        // from the head starting round to it being back: 1 to 2.4 seconds, and most of them are over a second
+        expect(Math.min(...lengths)).toBeGreaterThan(0.4);
+        expect(Math.max(...lengths)).toBeLessThanOrEqual(2.41);
+        const long = lengths.filter((v) => v >= 1.2).length;
+        expect(long / lengths.length).toBeGreaterThan(0.8);
+      }
+    }
+  });
+
+  it('look aside only when it does not walk, and lift a grazing head as it does', () => {
+    for (const kind of KINDS) {
+      let lifted = false;
+      for (let k = 0; k < 6000; k++) {
+        const seconds = T0 + k * 0.1;
+        expect(Math.abs(at(kind, seconds, { swing: 1 }).glance)).toBe(0);
+        const g = at(kind, seconds, { down: 1 });
+        // at the height of a glance the head is well off the ground (it is down: `reach` is the whole of it)
+        if (Math.abs(g.glance) > 0.9 && g.reach < STYLE[kind].reach * 0.6) lifted = true;
+      }
+      expect(lifted).toBe(true);
     }
   });
 
