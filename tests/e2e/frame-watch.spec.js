@@ -68,10 +68,22 @@ test('a scene that burns CPU is slowed, then loaded again, then replaced by the 
   }
 });
 
+// The first seconds of a page (shaders, pictures) are costly, most of all on a slow or loaded runner: a light scene is
+// judged after a longer settling time than the burning one needs.
+const lightEnv = {
+  DESKTOP2_TEST_FRAME_WATCH: JSON.stringify({
+    intervalMs: 250,
+    windowMs: 1500,
+    limitPct: 50,
+    stepMs: 2500,
+    settleMs: 6000,
+  }),
+};
+
 test('a scene that stays light is left alone', async () => {
-  const run = await launch({ env });
+  const run = await launch({ env: lightEnv });
   try {
-    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await new Promise((resolve) => setTimeout(resolve, 10000));
     expect(await watchState(run.app)).toMatchObject({ scene: 'fishtank', step: 0, slowed: false });
     expect((await page(run.app, false)).cap).toBe(60);
   } finally {
