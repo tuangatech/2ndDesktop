@@ -154,7 +154,11 @@ test.describe('the farm house scene', () => {
       expect(snow.weather.rain).toBe(0);
       const storm = await shown({ kind: 'storm' });
       expect(storm.weather.rain).toBeGreaterThan(200);
+      // The pools grow to what the weather asked for and keep it (DEC-162): the snow's sprites are still there in the storm.
+      expect(storm.weather.made).toBeGreaterThanOrEqual(storm.weather.rain + snow.weather.snow);
+      expect(storm.weather.made).toBeLessThanOrEqual(866);
       const fog = await shown({ kind: 'fog' });
+      expect(fog.weather.made).toBeGreaterThanOrEqual(storm.weather.made);
       expect(fog.weather.fog.every((alpha) => alpha > 0)).toBe(true);
       const winter = await shown({ season: 'winter', kind: 'snow' });
       expect(winter.status).toMatch(/^Winter, snow/);

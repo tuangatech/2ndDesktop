@@ -4,7 +4,7 @@
 // say. Every position is a function of the clock (R1): a drop's place comes from its index and the time, so nothing is
 // added up from frame to frame and a pause or a jump of the clock makes no difference. Only the clouds' give-way to the
 // pointer is eased with the frame time, which is cosmetic and does not touch the clock.
-import { Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import { KIND, fallAt } from './game/falling.js';
 import { unit } from './game/hash.js';
 import { CLOUDS, blend, cloudStrengths, fogAt, gradeAt, lightningDim } from './game/sky.js';
@@ -90,14 +90,14 @@ export function createWeatherView({ renderer, layers, seed }) {
     layers.weather.addChild(sprite);
     return { ...spec, sprite, phase: i * 2.1 };
   });
-  const pool = (count, make) =>
-    Array.from({ length: count }, (_, i) => {
-      const sprite = make(i);
-      sprite.anchor.set(0.5);
-      sprite.visible = false;
-      layers.weather.addChild(sprite);
-      return sprite;
-    });
+  // A pool per falling thing, in its own container so that the order of drawing stays fogs, rain, snow, leaves, petals
+  // (and the birds and the owl the other views put on this layer stay above). A pool grows to the most the weather has
+  // asked for so far and keeps that many; a dry, calm day makes none of the 866 sprites (DEC-162).
+  const pool = (cap, make) => {
+    const parent = new Container();
+    layers.weather.addChild(parent);
+    return { parent, cap, make, sprites: [], shown: 0 };
+  };
   const rainPic = rainPicture();
   const flakePic = flakePicture();
   const rainTexture = texture(rainPic);
@@ -138,13 +138,24 @@ export function createWeatherView({ renderer, layers, seed }) {
       sprite.alpha = 0.9;
     }
   }
-  const place = (sprites, count, kind, t, wind) => {
-    sprites.forEach((sprite, i) => {
-      const on = i < count;
-      sprite.visible = on;
-      if (on) fall(sprite, i, t, kind, wind);
-    });
+  /** Puts the first `count` of a pool where the clock says, and hides the ones shown last frame that are not wanted now. */
+  const place = (pool, wanted, kind, t, wind) => {
+    const count = Math.min(wanted, pool.cap);
+    const { sprites } = pool;
+    while (sprites.length < count) {
+      const sprite = pool.make(sprites.length);
+      sprite.anchor.set(0.5);
+      pool.parent.addChild(sprite);
+      sprites.push(sprite);
+    }
+    for (let i = 0; i < count; i++) {
+      sprites[i].visible = true;
+      fall(sprites[i], i, t, kind, wind);
+    }
+    for (let i = count; i < pool.shown; i++) sprites[i].visible = false;
+    pool.shown = count;
   };
+  const shownOf = (pool) => pool.sprites.filter((s) => s.visible).length;
 
   return {
     /**
@@ -225,10 +236,12 @@ export function createWeatherView({ renderer, layers, seed }) {
     debug: () => ({
       clouds: clouds.filter((c) => c.sprite.visible).length,
       fog: fogs.map((f) => (f.sprite.visible ? +f.sprite.alpha.toFixed(2) : 0)),
-      rain: rain.filter((s) => s.visible).length,
-      snow: snow.filter((s) => s.visible).length,
-      leaves: leaves.filter((s) => s.visible).length,
-      petals: petals.filter((s) => s.visible).length,
+      rain: shownOf(rain),
+      snow: shownOf(snow),
+      leaves: shownOf(leaves),
+      petals: shownOf(petals),
+      made:
+        rain.sprites.length + snow.sprites.length + leaves.sprites.length + petals.sprites.length,
       sun: sun.visible,
       moon: moon.visible,
       stars: stars.visible,
