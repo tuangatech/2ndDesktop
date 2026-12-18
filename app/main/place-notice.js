@@ -13,7 +13,7 @@ import { placeOf } from './weather/default-place.js';
 /** How long the label stays after a change. */
 export const NOTICE_MS = 60_000;
 
-/** The wait until the minute after `ms` has begun (the label that stays shows the minute, DEC-141). */
+/** The wait until the minute after `ms` has begun (the label that stays shows the minute, DEC-161). */
 export const msToNextMinute = (ms) => 60_000 - (ms % 60_000) + 250;
 
 const KIND_WORDS = Object.freeze({ partly: 'Partly cloudy' });
@@ -97,7 +97,7 @@ export function createPlaceNotice({ ttlMs = NOTICE_MS, now = Date.now } = {}) {
    * What to draw now, or null when nothing is due.
    * @param {object} settings
    * @param {{rows?: object[]|null, live?: boolean, locale?: string, always?: boolean}} [now_]  `live`: the world holds a table
-   *   from the provider; `always`: the player keeps the label on (DEC-141) and the scene uses the place, so the label has no
+   *   from the provider; `always`: the player keeps the label on (DEC-161) and the scene uses the place, so the label has no
    *   end, shows the city's time now (the main process asks again every minute) and is not held by a change
    * @returns {{text: string, until: number, always?: true}|null}  `until` is the end of the minute (epoch ms); an `always`
    *   label has none that matters

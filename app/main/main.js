@@ -893,7 +893,7 @@ const placeNotice = createPlaceNotice({
       ? Number(process.env.DESKTOP2_PLACE_NOTICE_MS)
       : NOTICE_MS,
 });
-// A scene that is told the place may show the label for good (DEC-141); the weather in it needs the weather grant too.
+// A scene that is told the place may show the label for good (DEC-161); the weather in it needs the weather grant too.
 const placeLabelKept = () =>
   readSettings().placeLabelAlways === true && hasPlaceGrant(manifestOf(chosenScene()));
 function placeNoticeNow() {

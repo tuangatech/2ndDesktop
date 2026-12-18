@@ -18,7 +18,7 @@ const CHOICES = Object.freeze({
 });
 
 // `updateCheck` is "Tell me about updates" (docs/platform/03 section 3.5): on until the player turns it off.
-// `placeLabelAlways` keeps the label of the city, its time and its weather on the desktop (DEC-141): off until the player turns it on.
+// `placeLabelAlways` keeps the label of the city, its time and its weather on the desktop (DEC-161): off until the player turns it on.
 export const DEFAULTS = Object.freeze({
   alwaysOnTop: false,
   sound: true,

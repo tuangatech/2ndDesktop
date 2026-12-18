@@ -66,7 +66,7 @@ export const CREDITS = Object.freeze([
  * @param {boolean} input.canLaunchAtLogin
  * @param {boolean} input.sound
  * @param {boolean} input.updateCheck
- * @param {boolean} [input.placeLabelAlways]  keep the label of the city on the desktop (DEC-141)
+ * @param {boolean} [input.placeLabelAlways]  keep the label of the city on the desktop (DEC-161)
  * @param {boolean} [input.placeLabelShows]  the scene selected now uses the place, so the switch has something to show
  * @param {string|undefined} input.whenCovered
  * @param {string} input.version

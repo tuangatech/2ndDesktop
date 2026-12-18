@@ -98,7 +98,7 @@ describe('the label of a place', () => {
     }
   });
 
-  it('keeps a label the player turned on (DEC-141): no end, no timer, the quiet look, and null takes it away', () => {
+  it('keeps a label the player turned on (DEC-161): no end, no timer, the quiet look, and null takes it away', () => {
     const { label, element, classes, timers } = setup();
     label.set({ text: 'London 11:02 PM', until: 1_120_000, always: true });
     expect(element.textContent).toBe('London 11:02 PM');

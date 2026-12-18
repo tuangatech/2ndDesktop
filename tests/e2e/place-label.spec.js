@@ -96,7 +96,7 @@ test('the label shows in the fish tank too, for every scene, and goes by itself 
   }
 });
 
-// The label the player keeps on (DEC-141): for a scene that is told the city, with no change before it and no end.
+// The label the player keeps on (DEC-161): for a scene that is told the city, with no change before it and no end.
 const KEPT = /^Atlanta( \d{1,2}:\d{2}( [AP]M)?)?( · [A-Za-z ]+, -?\d+ °[CF])?$/;
 
 test('the switch keeps the label on in a scene that uses the city, and off takes it away', async () => {

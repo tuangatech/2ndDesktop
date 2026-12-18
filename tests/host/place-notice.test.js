@@ -219,7 +219,7 @@ describe('rowAt and kindWords', () => {
   });
 });
 
-describe('the label the player keeps on (DEC-141)', () => {
+describe('the label the player keeps on (DEC-161)', () => {
   const live = (c) => [hour(c.now(), 'snow', -3)];
 
   it('is there with no change before, and ticks with the minute of the city', () => {

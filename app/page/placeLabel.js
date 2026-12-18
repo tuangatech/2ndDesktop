@@ -1,7 +1,7 @@
 // The label of a place just chosen ("London 11:02 PM · Clear, 9 °C", DEC-114): a line of text at the bottom left of the desktop or
 // the window, for the minute the main process says. The main process holds the minute and writes the words (the page loads
 // again when a city changes), so this only draws what it is given: `{text, until}`, or null. It takes no clicks and no focus.
-// A label the player keeps on (DEC-141) comes as `{text, always: true}`: no end and no timer; a smaller, quieter pill (`.always`)
+// A label the player keeps on (DEC-161) comes as `{text, always: true}`: no end and no timer; a smaller, quieter pill (`.always`)
 // that the main process writes again every minute, and replaces by null when the switch goes off or the scene has no place.
 
 const MARGIN = 16;

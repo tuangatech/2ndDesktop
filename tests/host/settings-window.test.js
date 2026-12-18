@@ -69,7 +69,7 @@ describe('settingsView', () => {
     expect(view.placeLabelShows).toBe(false);
   });
 
-  it('carries the switch of the kept label and whether the scene uses the place (DEC-141)', () => {
+  it('carries the switch of the kept label and whether the scene uses the place (DEC-161)', () => {
     const view = settingsView({ ...input, placeLabelAlways: true, placeLabelShows: true });
     expect(view).toMatchObject({ placeLabelAlways: true, placeLabelShows: true });
   });

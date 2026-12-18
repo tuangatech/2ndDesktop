@@ -376,7 +376,7 @@ function realRows(view) {
   );
   const status = el('p', { class: 'status', role: 'status', text: view.status });
   const groups = [group('City', ...placeRows(view)), group('Live weather', live, [status, note])];
-  // The label of the city, its time and its weather: for a scene that is told the city, once a city is chosen (DEC-141).
+  // The label of the city, its time and its weather: for a scene that is told the city, once a city is chosen (DEC-161).
   if (state.placeLabelShows && view.placeSaved) {
     groups.push(
       group(
