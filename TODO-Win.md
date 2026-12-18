@@ -478,7 +478,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Why.** Issue 2c of the architecture review after DEC-132: `platform/02` section 7 promises a CPU and frame watchdog as the backstop for drawing, and only the hang watchdog existed. A scene can undo the page's frame cap through `host.app.ticker`. The owner said "Start the CPU and frame watchdog" and chose "Slow, reload, then replace".
 
-**The branch** (pushed, one commit `db23f5b` from `main` at `ebad2f2`; not stacked on the other open branches; 12 files, +561 / -11, about half of it tests).
+**The branch** (pushed, two commits from `main` at `ebad2f2`: `db23f5b` and the owner's 60% in DEC-163; not stacked on the other open branches; 12 files, +561 / -11, about half of it tests).
 - New `app/main/frame-watch.js`. Every 5 s it reads the scene renderer's `cumulativeCPUUsage` from `app.getAppMetrics()` and averages it over 60 s. Above 60% of one core it steps up:
   1. halves the frame cap;
   2. still above 3 minutes later, reloads the page once;
@@ -490,7 +490,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - `app/page/motion.js`: `frameCap({slowed})` halves the cap, never below 10.
 - `app/page/main.js`: applies it, and sets the ticker's cap back when 10 s of frames run above it.
 
-**The limit moved.** The owner's question said 25% against "1 to 2%"; those were the wrong numbers, the totals of `platform/05` section 3. The renderer alone measured 7 to 10% of one core on the Mac for every scene, the empty one too (new section 4.7). So the limit is 60%; a runaway loop is 80 to 100%.
+**The limit moved.** The owner's question said 25% against "1 to 2%"; those were the wrong numbers, the totals of `platform/05` section 3. The renderer alone measured 7 to 10% of one core on the Mac for every scene, the empty one too (new section 4.7). So the limit is 60%; a runaway loop is 80 to 100%. The owner kept 60% when told ("Keep 60%", 2026-12-18; the branch's DEC-163 says so in commit 2 of the branch).
 
 **What to look at on Windows.**
 - Read the renderer's use on Windows with the probe of section 4.7, or from the log, and check it stays far under 60% for both bundled scenes. Above about 30% on any Windows machine, raise the limit before merging.
