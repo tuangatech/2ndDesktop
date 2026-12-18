@@ -421,7 +421,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-48: ...` in `TODO-Mac.md` with the PR number.
 
-### M-49: open, review and merge `farm-motion-look` (DEC-152 to DEC-158): one PR
+### M-49: open, review and merge `farm-motion-look` (DEC-152 to DEC-159): one PR
 
 **Why.** The owner asked (2026-12-18, after looking at `walk-turns` in the app) for three things in the farm house and, because running CI is painful, for **one PR**: (1) animals never turn more than a third of a circle (120 degrees) in one go, "walking left and right is a 2D history, now animals walk in any direction"; (2) a smaller near/far size difference; (3) the breath in the cold looks like a puff of breath, not a circle.
 
@@ -432,6 +432,8 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - Tests: `roam.test.js` (a slow turn on the spot for short walks; never over a third of a circle in two seconds), `animals.test.js` (the sheep face the flock; the eye's heading over 3 hours; the R7 sizes), `extras.test.js` (`plumeAt`). Four limits changed, each with its reason in the test: walking share above 0.08 (it was 0.12: the steps that need a big turn are not made), diagonal share above 0.25 (0.3), the nose jump per 0.1 s below 1.0 rad (0.3: the seam between runs of cycles) and the nose against the body's way in 95% (99%: steps under 20 units have no turn).
 
 **Later commits on the same branch** (the owner asked for them in one branch, 2026-12-18; each has its DEC line): `47e8acb` DEC-155 more short walks with small turns; `2072882` DEC-156 an animal turns while it steps, the sheep take their own short steps; `4ccae2e` DEC-157 short drifts with small turns, the head looks first (`animal3d/skeleton.js` `skin` has a `look`, `Animal3D.js`); `528f030` DEC-158 a standing or grazing animal now and then looks aside for 1 to 2 seconds as at a noise (`game/secondary.js` `glance`, added to the head yaw in `Animal3D.js`, 7 files, about +137 / -11). Proofs at `528f030`: `npx vitest run` 1430 passed, ESLint and Prettier clean, `npm run build` then `npx playwright test scenes/farmhouse/tests/` 15 passed; full e2e not run.
+
+`312f99f` DEC-159 the glance turns wider (to 75 degrees for a sheep) and lasts 2.4 to 4 s, and a horse shakes its head now and then (`secondary.js` `shake`, added to the head yaw in `Animal3D.js`; 7 files, about +84 / -24). Proofs at `312f99f`: `npx vitest run` 1431 passed, ESLint and Prettier clean, `npx playwright test scenes/farmhouse/tests/` 15 passed.
 
 **Proofs on the Mac** (at the first commits). `npx vitest run` 1423 passed; ESLint and Prettier clean; `npm run build` then `npx playwright test scenes/farmhouse/tests/` 13 passed. Full e2e not run. Measured on 3 hours of the rules, before (M-48) and after: turns over 120 degrees in 2 seconds 855 to 54 (sheep 610 to 32); sliding while walking 4.3% to 1.3%, at dusk 12.8% to 5.4%, by the hay 4.7% to 0.8%. The breath was looked at in a screenshot of a horse in snow (a soft cloud at the nose); the walking was not looked at in the app after this change (the owner will).
 
