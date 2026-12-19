@@ -1,0 +1,171 @@
+import { expect, test } from '@playwright/test';
+import dgram from 'node:dgram';
+import os from 'node:os';
+import { launch } from './helpers.js';
+
+// What the code of a scene can do in the page, tried from inside the page the scene runs in (docs/platform/02 section 3, the
+// sandbox plan of DEC-166). A scene shares the page with the host's loop, so code run in the page's own world has the power of
+// a scene. Each test is one thing a stranger's scene must not be able to do; it passes when the attempt fails.
+//
+// Three of them are holes that are open today. They are marked with `test.fail`: the test is expected to fail, and when the
+// step that closes the hole lands the test passes, which Playwright reports as a failure, so the step removes the mark in the
+// same change. That keeps this file the list of what is open and what is not:
+//   - the page's own bridge is reachable        (closed by the narrow bridge, step 6 of the plan)
+//   - an inline style attribute takes effect    (closed by the strict style rule, step 3)
+//   - WebRTC sends a datagram out               (closed by the three layers, step 1)
+
+let run;
+test.beforeAll(async () => {
+  run = await launch();
+});
+test.afterAll(async () => {
+  await run?.close();
+});
+
+/** Runs `code` in the scene page's own world, like the code of a scene. */
+const inPage = (code) => run.page.evaluate(code);
+
+test('a scene cannot fetch an address outside the app', async () => {
+  const result = await inPage(
+    `fetch('https://example.com/').then(() => 'reached', () => 'refused')`,
+  );
+  expect(result).toBe('refused');
+});
+
+test('a scene cannot import a module from a web address', async () => {
+  const result = await inPage(
+    `import('https://example.com/x.js').then(() => 'loaded', () => 'refused')`,
+  );
+  expect(result).toBe('refused');
+});
+
+// The page's policy is read, not tried: Playwright evaluates in the page through the inspector, which is allowed to build
+// code from a string whatever the policy says (`allowUnsafeEvalBlockedByCSP`), so `new Function` would work here and prove
+// nothing. The shaders of PixiJS need no `unsafe-eval` (the `pixi.js/unsafe-eval` build, docs/platform/02 section 3).
+test('the policy of the page allows no code from strings and no script but its own files', async () => {
+  const policy = await inPage(
+    `document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content ?? ''`,
+  );
+  const directive = (name) =>
+    policy
+      .split(';')
+      .map((part) => part.trim().split(/\s+/))
+      .find(([first]) => first === name)
+      ?.slice(1);
+  expect(directive('script-src')).toEqual(["'self'"]);
+});
+
+test('a scene cannot open a window or leave the page', async () => {
+  const result = await inPage(`(async () => {
+    const opened = window.open('https://example.com/') !== null;
+    const before = location.href;
+    location.href = 'https://example.com/';
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return { opened, moved: location.href !== before };
+  })()`);
+  expect(result).toEqual({ opened: false, moved: false });
+});
+
+test('a scene gets no permission and no service worker', async () => {
+  const result = await inPage(`(async () => {
+    const notification = typeof Notification === 'undefined' ? 'none' : await Notification.requestPermission();
+    const position = await new Promise((resolve) =>
+      navigator.geolocation.getCurrentPosition(() => resolve('given'), () => resolve('refused'), { timeout: 3000 }),
+    );
+    const worker = await navigator.serviceWorker
+      .register('/sw.js')
+      .then(() => 'registered', () => 'refused')
+      .catch(() => 'refused');
+    return { notification, position, worker };
+  })()`);
+  expect(result.notification).not.toBe('granted');
+  expect(result.position).toBe('refused');
+  expect(result.worker).toBe('refused');
+});
+
+// Closed by step 3: today `style-src` allows inline styles, so a style attribute takes effect.
+test.fail('a scene cannot set an inline style attribute', async () => {
+  const color = await inPage(`(() => {
+    const el = document.createElement('div');
+    el.textContent = 'x';
+    el.setAttribute('style', 'color: rgb(1, 2, 3)');
+    document.body.append(el);
+    const shown = getComputedStyle(el).color;
+    el.remove();
+    return shown;
+  })()`);
+  expect(color).not.toBe('rgb(1, 2, 3)');
+});
+
+// Closed by step 6: the bridge of the host's loop is a property of the page, so any code in the page can call it.
+test.fail('a scene cannot reach the bridge of the host', async () => {
+  const names = await inPage(
+    `typeof window.desktop2 === 'object' ? Object.keys(window.desktop2).length : 0`,
+  );
+  expect(names).toBe(0);
+});
+
+// WebRTC is not governed by the CSP (docs/platform/06). The page tries to send a datagram to a STUN server that is a socket
+// of this test, on the loopback address and on this computer's address on the network.
+const stunAddresses = () => [
+  '127.0.0.1',
+  ...Object.values(os.networkInterfaces())
+    .flat()
+    .filter((entry) => entry && entry.family === 'IPv4' && !entry.internal)
+    .map((entry) => entry.address)
+    .slice(0, 1),
+];
+
+const attack = (port) => `(async () => {
+  if (typeof RTCPeerConnection === 'undefined') return 'no constructor';
+  const urls = ${JSON.stringify(stunAddresses())}.map((address) => 'stun:' + address + ':${port}');
+  const pc = new RTCPeerConnection({ iceServers: [{ urls }] });
+  pc.createDataChannel('x');
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+  pc.close();
+  return 'tried';
+})()`;
+
+/** How many datagrams reach a socket of this test while `where` runs the attack. */
+async function datagramsFrom(where) {
+  const socket = dgram.createSocket('udp4');
+  let count = 0;
+  socket.on('message', () => count++);
+  await new Promise((resolve) => socket.bind(0, '0.0.0.0', resolve));
+  try {
+    await where(socket.address().port);
+  } finally {
+    socket.close();
+  }
+  return count;
+}
+
+test.describe('WebRTC', () => {
+  // The control: a plain window of the same app, which has none of the page's protection. If it cannot show a leak on this
+  // computer, a count of zero from the scene's page means nothing, and the test says so.
+  let control = 0;
+  test.beforeAll(async () => {
+    control = await datagramsFrom((port) =>
+      run.app.evaluate(async ({ BrowserWindow }, code) => {
+        const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
+        try {
+          await win.loadURL('about:blank');
+          return await win.webContents.executeJavaScript(code);
+        } finally {
+          win.destroy();
+        }
+      }, attack(port)),
+    );
+  });
+
+  // Closed by step 1.
+  test.fail('a scene cannot send a datagram out through WebRTC', async () => {
+    test.skip(
+      control === 0,
+      'this computer cannot show a WebRTC leak, so a zero would prove nothing',
+    );
+    const count = await datagramsFrom((port) => inPage(attack(port)));
+    expect(count).toBe(0);
+  });
+});
