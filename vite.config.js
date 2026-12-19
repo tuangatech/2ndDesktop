@@ -13,7 +13,7 @@ const csp = {
   name: 'desktop2-csp',
   transformIndexHtml(html, ctx) {
     if (!ctx.server) return html.replace('<!-- __CSP__ -->', '');
-    const policy = pagePolicy({ connect: "'self' ws://localhost:5173 http://localhost:5173" });
+    const policy = pagePolicy({ dev: true });
     return html.replace(
       '<!-- __CSP__ -->',
       `<meta http-equiv="Content-Security-Policy" content="${policy}" />`,

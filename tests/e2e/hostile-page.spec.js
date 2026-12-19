@@ -7,11 +7,10 @@ import { launch } from './helpers.js';
 // sandbox plan of DEC-166). A scene shares the page with the host's loop, so code run in the page's own world has the power of
 // a scene. Each test is one thing a stranger's scene must not be able to do; it passes when the attempt fails.
 //
-// Two of them are holes that are open today. They are marked with `test.fail`: the test is expected to fail, and when the
-// step that closes the hole lands the test passes, which Playwright reports as a failure, so the step removes the mark in the
-// same change. That keeps this file the list of what is open and what is not:
-//   - the page's own bridge is reachable        (closed by the narrow bridge, step 6 of the plan)
-//   - an inline style attribute takes effect    (closed by the strict style rule, step 3)
+// One of them is a hole that is open today: the page's own bridge is reachable (closed by the narrow bridge, step 6 of the
+// plan). It is marked with `test.fail`: the test is expected to fail, and when the step that closes the hole lands the test
+// passes, which Playwright reports as a failure, so the step removes the mark in the same change. That keeps this file the
+// list of what is open and what is not.
 
 let run;
 test.beforeAll(async () => {
@@ -53,6 +52,12 @@ test('the policy of the page allows no code from strings and no script but its o
       .find(([first]) => first === name)
       ?.slice(1);
   expect(directive('script-src')).toEqual(["'self'"]);
+  // Nothing is allowed that a line does not name: no inline style, no frame, plug-in, form or <base>, one's own origin to talk to.
+  expect(directive('default-src')).toEqual(["'none'"]);
+  expect(directive('style-src')).toEqual(["'self'"]);
+  expect(directive('connect-src')).toEqual(["'self'"]);
+  for (const name of ['frame-src', 'object-src', 'form-action', 'base-uri'])
+    expect(directive(name), name).toEqual(["'none'"]);
   expect(
     await inPage(`document.querySelector('meta[http-equiv="Content-Security-Policy"]')`),
   ).toBeNull();
@@ -102,8 +107,7 @@ test('a scene gets no permission and no service worker', async () => {
   expect(result.worker).toBe('refused');
 });
 
-// Closed by step 3: today `style-src` allows inline styles, so a style attribute takes effect.
-test.fail('a scene cannot set an inline style attribute', async () => {
+test('a scene cannot set an inline style attribute', async () => {
   const color = await inPage(`(() => {
     const el = document.createElement('div');
     el.textContent = 'x';
