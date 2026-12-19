@@ -502,12 +502,37 @@ function placeRows(view) {
   return [box];
 }
 
+/** A pencil drawn here: the tip at the bottom left, the eraser at the top right. */
+function pencilIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [name, value] of Object.entries({
+    viewBox: '0 0 24 24',
+    width: '14',
+    height: '14',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  })) {
+    svg.setAttribute(name, value);
+  }
+  for (const d of ['M16 3l5 5L8 21H3v-5z', 'M14 5l5 5']) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 /** The chosen city in a box nobody types in, with the pencil to change it, and a note when its time is not followed. */
 function chosenCity(view) {
   const input = el('input', { type: 'search', readOnly: true, value: view.place });
   input.dataset.key = 'city-shown';
   input.setAttribute('aria-label', 'City');
-  const pencil = el('button', { class: 'pencil', type: 'button', text: '✎' });
+  const pencil = el('button', { class: 'pencil', type: 'button' }, pencilIcon());
   pencil.dataset.key = 'city-edit';
   pencil.title = 'Change the city';
   pencil.setAttribute('aria-label', 'Change the city');
