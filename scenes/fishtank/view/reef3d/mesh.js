@@ -87,6 +87,9 @@ export function createMesh() {
     positions: new Stream(Float32Array),
     colors: new Stream(Uint8Array),
     flex: new Stream(Float32Array),
+    // The triangles that are seen from one side only, wound so that they face outward (DEC-170): the stone, the outside of
+    // a tube, a dome. `indices` has the rest, which is drawn from both sides: leaves, ribbons, the inside of a tube.
+    outward: new Stream(Uint32Array),
     indices: new Stream(Uint32Array),
     roots: [],
     // `ground` gives the point in the rock nearest to where something wants to grow (reefPlan.js), or null.
@@ -124,8 +127,7 @@ export function vertex(mesh, p, colour, up = 0, sway = 0, phase = 0) {
   return positions.length / 3 - 1;
 }
 
-export function triangle(mesh, a, b, c) {
-  const { indices } = mesh;
+export function triangle(mesh, a, b, c, indices = mesh.indices) {
   indices.room(3);
   const d = indices.data;
   d[indices.length++] = a;
@@ -133,23 +135,48 @@ export function triangle(mesh, a, b, c) {
   d[indices.length++] = c;
 }
 
-export function quad(mesh, a, b, c, d) {
-  triangle(mesh, a, b, c);
-  triangle(mesh, a, c, d);
+/** Two triangles with the diagonal a to c; `into` is `mesh.outward` for a square that faces out of its solid. */
+export function quad(mesh, a, b, c, d, into = mesh.indices) {
+  triangle(mesh, a, b, c, into);
+  triangle(mesh, a, c, d, into);
 }
 
 /** The arrays in the form a geometry takes. */
 export function finish(mesh) {
   // 16 bits are enough for a mesh of under 65536 points, and half the size on the card (DEC-164).
   const small = mesh.positions.length / 3 <= 65536;
+  // The camera never moves and looks straight on, so what faces away from it in a solid (the stone, the outside of a tube,
+  // a dome) is hidden by the front of it and is left out (DEC-170: the graphics process of the Mac keeps every triangle it
+  // draws, hidden ones too). A square of a plant sways a little, so one of those is left out only when it is clearly turned
+  // away. The leaves, the ribbons and the throats of the sponges are seen from both sides and are all kept.
+  const facing = (id) => {
+    const [a, b, c] = [mesh.outward.data[id], mesh.outward.data[id + 1], mesh.outward.data[id + 2]];
+    const p = mesh.positions.data;
+    const ux = p[3 * b] - p[3 * a];
+    const uy = p[3 * b + 1] - p[3 * a + 1];
+    const uz = p[3 * b + 2] - p[3 * a + 2];
+    const vx = p[3 * c] - p[3 * a];
+    const vy = p[3 * c + 1] - p[3 * a + 1];
+    const vz = p[3 * c + 2] - p[3 * a + 2];
+    const length = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    const sways = [a, b, c].some((i) => mesh.flex.data[2 * i] > 0);
+    return ux * vy - uy * vx > -(sways ? 0.2 : 0) * length;
+  };
+  const kept = [];
+  for (let i = 0; i < mesh.outward.length; i += 3) if (facing(i)) kept.push(i);
+  const outward = kept.length * 3;
+  const both = mesh.indices.length;
+  const all = new Uint32Array(outward + both);
+  kept.forEach((i, n) => all.set(mesh.outward.data.subarray(i, i + 3), 3 * n));
+  all.set(mesh.indices.data.subarray(0, both), outward);
   const done = {
+    outward,
     positions: mesh.positions.done(),
     colors: mesh.colors.done(),
     flex: mesh.flex.done(),
-    indices: small
-      ? Uint16Array.from(mesh.indices.data.subarray(0, mesh.indices.length))
-      : mesh.indices.done(),
+    indices: small ? Uint16Array.from(all) : all,
   };
-  for (const stream of [mesh.positions, mesh.colors, mesh.flex, mesh.indices]) stream.release();
+  for (const stream of [mesh.positions, mesh.colors, mesh.flex, mesh.indices, mesh.outward])
+    stream.release();
   return done;
 }

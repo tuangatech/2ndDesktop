@@ -1,8 +1,10 @@
 // A rock with openings (DEC-123): thick limbs melted into one another, roughened with noise and
 // pitted, turned into a surface of triangles ("surface nets"), and coloured once, point by point. Pure, no drawing.
 import { clamp, mix3, smoothstep, unit } from '../../../../shared/three-d/vec3.js';
-import { LIGHT, Stream, lit, noise3, quad, release, vertex } from './mesh.js';
+import { LIGHT, Stream, lit, noise3, quad, release, triangle, vertex } from './mesh.js';
 
+/** Under this height (rock units) the stone keeps its back faces. */
+const FOOT = 6;
 const CELL = 2.0; // rock units between two points of the grid
 const BLEND = 6; // how far two limbs melt into each other
 
@@ -285,7 +287,21 @@ export function addRock(mesh, limbs, offset) {
           // The camera never moves, so what faces away is never seen and is left out.
           const toward = ids.reduce((sum, id) => sum + facing.data[3 * id + 2], 0);
           if (toward < -1.6) continue;
-          quad(mesh, use(ids[0]), use(ids[1]), use(ids[2]), use(ids[3]));
+          // Every square faces out of the stone, so the back of it can be left out (DEC-170, mesh.js `finish`): the order of its corners
+          // gives a normal along the axis, which is outward when the point `o` is inside the stone and inward when it is not.
+          // The points are made in the same order and the square is cut along the same diagonal as before: only the turn of the triangles changes.
+          const [a, b, c, d] = ids.map(use);
+          // The foot is cut off by the sand and open underneath: the dark inside of it has always been the line where the stone
+          // meets the sand, so the squares there are all kept.
+          const into =
+            Math.max(...[a, b, c, d].map((id) => mesh.positions.data[3 * id + 1])) < FOOT
+              ? mesh.indices
+              : mesh.outward;
+          if (values[o] < 0) quad(mesh, a, b, c, d, into);
+          else {
+            triangle(mesh, a, c, b, into); // turned over, with the same diagonal
+            triangle(mesh, a, d, c, into);
+          }
         }
   }
   release(cell, made);
