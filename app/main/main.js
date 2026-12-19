@@ -6,6 +6,7 @@ import {
   dialog,
   ipcMain,
   nativeImage,
+  protocol,
   nativeTheme,
   net,
   powerMonitor,
@@ -84,7 +85,11 @@ import {
 import { createUsageLog, usageLines } from './usage-log.js';
 import { startSampler } from './sampler.js';
 import { createRequestFilter, installSessionPolicy, refusingProxy } from './session-policy.js';
+import { SCENE_SCHEME, SCENE_SCHEME_PRIVILEGES, serveScenePage } from './scene-protocol.js';
 import { APP_ID, DEV_DATA_FOLDER, PRODUCT_NAME } from './product.js';
+
+// The scheme of the scene's page has to be known before the app is ready (app/main/scene-protocol.js).
+protocol.registerSchemesAsPrivileged([SCENE_SCHEME_PRIVILEGES]);
 
 // A small log that testers can send back (Step 1 desktop attach test). It stays under 1 MB (one old file is kept) and
 // every line loses the home folder and the user name when it is written (the stack of an error holds a path). It is
@@ -268,7 +273,10 @@ async function loadRenderer(win, mode, extra = {}) {
   if (devUrl) {
     await win.loadURL(`${devUrl}?${new URLSearchParams(query)}`);
   } else {
-    await win.loadFile(path.join(root, 'dist', 'renderer', 'index.html'), { query });
+    // The page of the scene is served from its own origin (app/main/scene-protocol.js, DEC-166): scene://<id>/.
+    await win.loadURL(
+      `${SCENE_SCHEME}://${sceneOf.get(win.webContents) ?? chosenScene()}/index.html?${new URLSearchParams(query)}`,
+    );
   }
 }
 
@@ -1473,6 +1481,10 @@ app.whenReady().then(async () => {
     log: (message) => log(message),
   });
   await session.defaultSession.setProxy(refusingProxy({ devUrl }));
+  serveScenePage(protocol, {
+    rendererDir: path.join(root, 'dist', 'renderer'),
+    log: (message) => log(message),
+  });
   controller = createDesktopController({
     preloadPath: path.join(import.meta.dirname, 'preload.cjs'),
     iconPath: appIconPath,

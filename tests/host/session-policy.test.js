@@ -57,6 +57,17 @@ describe('createRequestFilter', () => {
   });
 });
 
+describe('the address of a scene page', () => {
+  const allow = createRequestFilter({ rendererDir });
+
+  it('is allowed for a scene id, and for no other host', () => {
+    expect(allow('scene://fishtank/index.html?mode=window')).toBe(true);
+    expect(allow('scene://farmhouse/assets/main.js')).toBe(true);
+    expect(allow('scene://Fish_Tank/index.html')).toBe(false);
+    expect(allow('scene:///index.html')).toBe(false);
+  });
+});
+
 describe('refusingProxy', () => {
   it('sends every connection to a proxy that nobody listens at, loopback included', () => {
     expect(refusingProxy()).toEqual({

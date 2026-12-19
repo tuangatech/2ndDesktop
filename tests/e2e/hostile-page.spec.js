@@ -40,10 +40,11 @@ test('a scene cannot import a module from a web address', async () => {
 
 // The page's policy is read, not tried: Playwright evaluates in the page through the inspector, which is allowed to build
 // code from a string whatever the policy says (`allowUnsafeEvalBlockedByCSP`), so `new Function` would work here and prove
-// nothing. The shaders of PixiJS need no `unsafe-eval` (the `pixi.js/unsafe-eval` build, docs/platform/02 section 3).
+// nothing. The shaders of PixiJS need no `unsafe-eval` (the `pixi.js/unsafe-eval` build, docs/platform/02 section 3). The
+// policy is the header of the page's own answer (app/main/scene-protocol.js), read by the page itself.
 test('the policy of the page allows no code from strings and no script but its own files', async () => {
   const policy = await inPage(
-    `document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content ?? ''`,
+    `fetch(location.href).then((answer) => answer.headers.get('content-security-policy') ?? '')`,
   );
   const directive = (name) =>
     policy
@@ -52,6 +53,25 @@ test('the policy of the page allows no code from strings and no script but its o
       .find(([first]) => first === name)
       ?.slice(1);
   expect(directive('script-src')).toEqual(["'self'"]);
+  expect(
+    await inPage(`document.querySelector('meta[http-equiv="Content-Security-Policy"]')`),
+  ).toBeNull();
+});
+
+test('the page has the origin of its scene and reaches no other scene and no file outside its folder', async () => {
+  expect(run.page.url()).toMatch(/^scene:\/\/[a-z][a-z0-9-]{2,31}\/index\.html\?/);
+  const result = await inPage(`(async () => {
+    const own = location.origin;
+    const other = await fetch('scene://empty/index.html').then(() => 'reached', () => 'refused');
+    const up = await fetch('/assets/..%2f..%2fpackage.json').then((answer) => answer.status, () => 'refused');
+    const settings = await fetch('/settings.html').then((answer) => answer.status, () => 'refused');
+    return { own, other, up, settings };
+  })()`);
+  expect(result.own).toMatch(/^scene:\/\/[a-z][a-z0-9-]{2,31}$/);
+  // The scene id of this page is its host; another scene's page is another origin, which the policy does not allow.
+  expect(result.other).toBe(result.own === 'scene://empty' ? 'reached' : 'refused');
+  expect(result.up).toBe(404);
+  expect(result.settings).toBe(404);
 });
 
 test('a scene cannot open a window or leave the page', async () => {
