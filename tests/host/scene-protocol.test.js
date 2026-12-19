@@ -28,6 +28,9 @@ describe('which file a scene page request asks for', () => {
       'scene://fishtank/assets/a%00.js',
       'scene://fishtank/assets//main.js',
       'scene://fishtank/assets/%zz.js',
+      'scene://fishtank/assets/x.js:stream.js',
+      'scene://fishtank/assets/C:/x.js',
+      'scene://fishtank/assets/index.html::$DATA',
     ]) {
       expect(ask(url), url).toHaveProperty('status');
     }

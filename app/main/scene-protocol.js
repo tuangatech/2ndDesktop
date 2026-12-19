@@ -53,6 +53,7 @@ export function resolve(url, { rendererDir, isScene = isSceneId }) {
   const ok =
     pathname.length > 1 &&
     !pathname.includes('\\') &&
+    !pathname.includes(':') && // on Windows a colon names a stream of a file (`x.js:stream.js`) or a drive
     !pathname.includes('\0') &&
     parts.every((part) => part !== '' && part !== '.' && part !== '..') &&
     (pathname === '/index.html' || (parts[0] === 'assets' && parts.length > 1));
