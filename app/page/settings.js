@@ -26,6 +26,7 @@ const city = {
   resultsFor: '',
   line: '',
   touched: false,
+  editing: false, // the pencil was clicked: the box holds the chosen city, selected, to be typed over
   guess: '',
   guessAsked: false,
 };
@@ -370,12 +371,12 @@ function realRows(view) {
       'Use live weather',
       el('span', {
         class: 'muted hint',
-        text: 'Once an hour, while a scene that shows the weather is chosen, the app sends Open-Meteo your city, rounded to about 11 km. Open-Meteo also sees your IP address and may keep both for up to 90 days. The scene also follows the time of day in your city.',
+        text: 'Open-Meteo gets your city and your IP address.',
       }),
     ),
   );
   const status = el('p', { class: 'status', role: 'status', text: view.status });
-  const groups = [group('City', ...placeRows(view)), group('Live weather', live, [status, note])];
+  const groups = [group('City', ...placeRows(view)), group('Live weather', [live, status, note])];
   // The label of the city, its time and its weather: for a scene that is told the city, once a city is chosen (DEC-161).
   if (state.placeLabelShows && view.placeSaved) {
     groups.push(
@@ -394,26 +395,15 @@ function realRows(view) {
 // drawn again while typing, so the box keeps its text and the keyboard. With no city chosen the box starts with the guess of
 // the main process (the IP address); it is kept by the switch, or replaced by typing.
 function placeRows(view) {
-  const where = [];
-  if (view.placeSaved) {
-    where.push(
-      el(
-        'p',
-        {},
-        view.placeTime === 'city'
-          ? 'The weather, the season and the time are for '
-          : 'The weather and the season are for ',
-        el('strong', { text: view.place }),
-        PLACE_TIME_END[view.placeTime] ?? '.',
-      ),
-    );
-  }
   askGuess(view);
+  // A chosen city is shown in the box, which is locked; the pencil unlocks it with the name selected.
+  const shown = view.placeSaved && !city.editing;
+  if (shown) return [chosenCity(view)];
   const guessed = !view.placeSaved && Boolean(city.guess) && !city.touched;
   const input = el('input', {
     type: 'search',
     maxLength: 60,
-    value: city.touched ? city.query : guessed ? city.guess : '',
+    value: city.touched ? city.query : guessed ? city.guess : city.editing ? view.place : '',
   });
   input.dataset.key = 'city';
   input.dataset.typing = 'true';
@@ -509,7 +499,56 @@ function placeRows(view) {
     box.push(guessLine);
   }
   box.push(line, found);
-  return where.length > 0 ? [where, box] : [box];
+  return [box];
+}
+
+/** A pencil drawn here: the tip at the bottom left, the eraser at the top right. */
+function pencilIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [name, value] of Object.entries({
+    viewBox: '0 0 24 24',
+    width: '14',
+    height: '14',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  })) {
+    svg.setAttribute(name, value);
+  }
+  for (const d of ['M16 3l5 5L8 21H3v-5z', 'M14 5l5 5']) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+/** The chosen city in a box nobody types in, with the pencil to change it, and a note when its time is not followed. */
+function chosenCity(view) {
+  const input = el('input', { type: 'search', readOnly: true, value: view.place });
+  input.dataset.key = 'city-shown';
+  input.setAttribute('aria-label', 'City');
+  const pencil = el('button', { class: 'pencil', type: 'button' }, pencilIcon());
+  pencil.dataset.key = 'city-edit';
+  pencil.title = 'Change the city';
+  pencil.setAttribute('aria-label', 'Change the city');
+  pencil.addEventListener('click', () => {
+    city.editing = true;
+    render();
+    const box = document.querySelector('[data-key="city"]');
+    if (box instanceof HTMLInputElement) {
+      box.focus();
+      box.select();
+    }
+  });
+  const rows = [el('div', { class: 'city-shown' }, input, pencil)];
+  const note = PLACE_TIME_NOTE[view.placeTime];
+  if (note) rows.push(el('p', { class: 'muted', text: note }));
+  return rows;
 }
 
 /** The guess of the city (IP address): asked once while the window is open, when no city is chosen, and drawn when it comes. */
@@ -526,17 +565,24 @@ function askGuess(view) {
   });
 }
 
-/** How the sentence about a chosen city ends when its time is not the one shown (DEC-105). */
-const PLACE_TIME_END = {
-  computer: '; the time of day is this computer’s.',
-  unknown: '; the time of day is this computer’s. Choose the city again to use its time.',
+/** What is said under the box when the time shown is not the city's (DEC-105); a city whose time is followed needs no words. */
+const PLACE_TIME_NOTE = {
+  computer: 'The time of day is this computer’s.',
+  unknown: 'The time of day is this computer’s. Choose the city again to use its time.',
 };
 
 /** Forgets the typed text and what was found; an answer still on its way is not shown. */
 function dropSearch() {
   clearTimeout(searchTimer);
   searchNumber += 1;
-  Object.assign(city, { query: '', results: [], resultsFor: '', line: '', touched: false });
+  Object.assign(city, {
+    query: '',
+    results: [],
+    resultsFor: '',
+    line: '',
+    touched: false,
+    editing: false,
+  });
 }
 
 async function changePlace(ask) {
@@ -674,6 +720,7 @@ function render() {
       button.dataset.key = `section-${id}`;
       if (id === section) button.setAttribute('aria-current', 'page');
       button.addEventListener('click', () => {
+        if (section === 'time' && id !== 'time') dropSearch(); // a half-made change of the city is dropped
         section = id;
         render();
         content.focus();

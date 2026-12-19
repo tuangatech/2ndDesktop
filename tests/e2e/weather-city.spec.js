@@ -142,8 +142,10 @@ test('the guess fills the box, is saved only by the switch, and a city typed ins
     await expect.poll(() => forecasts(stub).at(-1)?.searchParams.get('latitude')).toBe('60.4');
     // What went out of the machine in this run: the one guess, never the address of it in a forecast or a log.
     expect(forecasts(stub).every((url) => !/203\.0\.113/.test(url.search))).toBe(true);
-    await expect(again.locator('#content strong')).toHaveText('Bergen, Westcoast, Testland');
-    await expect(again.locator('[data-key="city"]')).toHaveValue('');
+    await expect(again.locator('[data-key="city-shown"]')).toHaveValue(
+      'Bergen, Westcoast, Testland',
+    );
+    await expect(again.locator('[data-key="city"]')).toHaveCount(0); // locked now, with the pencil
   } finally {
     await finish(ctx);
     await stub.close();
@@ -226,6 +228,7 @@ test('a typed city is searched once, saved rounded, and told to the scene and th
   try {
     await expect.poll(() => forecasts(stub).length).toBe(1);
     const page = await openSection(ctx);
+    await page.locator('[data-key="city-edit"]').click(); // the chosen city is shown locked, the pencil unlocks it
     const box = page.locator('[data-key="city"]');
     // A city is chosen: nothing is guessed.
     expect(guesses(stub)).toHaveLength(0);
@@ -279,10 +282,7 @@ test('a typed city is searched once, saved rounded, and told to the scene and th
     await expect(towns).toHaveCount(2);
     await expect(towns.nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(
-      page.getByText('The weather, the season and the time are for Oslo, Westland'),
-    ).toBeVisible();
-    await expect(page.locator('#content strong')).toHaveText('Oslo, Westland, Testland');
+    await expect(page.locator('[data-key="city-shown"]')).toHaveValue('Oslo, Westland, Testland');
     expect(saved(ctx).place).toEqual({
       name: 'Oslo, Westland, Testland',
       latitude: -33.9,
@@ -333,6 +333,7 @@ test('Enter in the box chooses the first town of the answer to what is in the bo
   try {
     await expect.poll(() => forecasts(stub).length).toBe(1);
     const page = await openSection(ctx);
+    await page.locator('[data-key="city-edit"]').click(); // the chosen city is shown locked, the pencil unlocks it
     const box = page.locator('[data-key="city"]');
     const towns = page.locator('.city-results button');
     await box.fill('Oslo');
@@ -363,12 +364,15 @@ test('towns that were found are gone when the world is simulated and real again,
   const ctx = await start({ stub, settings: { consent: { weather: true }, place: ATLANTA } });
   try {
     const page = await openSection(ctx);
+    await page.locator('[data-key="city-edit"]').click(); // the chosen city is shown locked, the pencil unlocks it
     await page.locator('[data-key="city"]').fill('Oslo');
     await expect(page.locator('.city-results button').first()).toBeVisible();
     await page.locator('[data-key="world-mode-simulated"]').check();
     await expect(page.locator('[data-key="city"]')).toHaveCount(0);
     await page.locator('[data-key="world-mode-real"]').check();
-    await expect(page.locator('[data-key="city"]')).toHaveValue('');
+    // The box is locked again, with the city that was chosen, and the half-made search is gone.
+    await expect(page.locator('[data-key="city"]')).toHaveCount(0);
+    await expect(page.locator('[data-key="city-shown"]')).toHaveValue('Atlanta, GA');
     await expect(page.locator('.city-results button')).toHaveCount(0);
     // The old results cannot be chosen any more: the main process dropped them.
     await page.evaluate(() => window.desktop2Settings.chooseCity(0));
@@ -405,11 +409,12 @@ test("the clock is the chosen city's while the weather is allowed, and the compu
     await expect.poll(() => sceneZone(ctx)).toBe(zone);
     const computer = await computerZone(ctx);
     const page = await openSection(ctx);
-    await expect(page.getByText(/the season and the time are for Waitangi/)).toBeVisible();
+    await expect(page.locator('[data-key="city-shown"]')).toHaveValue('Waitangi, Chatham Islands');
+    await expect(page.getByText(/The time of day is this computer’s\./)).toHaveCount(0);
     // Off: the scene is loaded again with the computer's clock, and the section says whose time it is.
     await page.locator('[data-key="liveWeather"]').uncheck();
     await expect.poll(() => sceneZone(ctx)).toBe(computer);
-    await expect(page.getByText(/the time of day is this computer’s\./)).toBeVisible();
+    await expect(page.getByText(/The time of day is this computer’s\./)).toBeVisible();
     await page.locator('[data-key="liveWeather"]').check();
     await expect.poll(() => sceneZone(ctx)).toBe(zone);
   } finally {
@@ -423,5 +428,81 @@ test("the clock is the chosen city's while the weather is allowed, and the compu
     expect(await sceneZone(quiet)).toBe(await computerZone(quiet));
   } finally {
     await finish(quiet);
+  }
+});
+
+// The first city chosen turns on live weather and the label (the owner, 2026-12-19; DEC-166), and the box shows a chosen city
+// locked, with a pencil.
+async function chooseOsloFirst(page, which = 0) {
+  const box = page.locator('[data-key="city"]');
+  await box.fill('Oslo');
+  const towns = page.locator('.city-results button');
+  await expect(towns).toHaveCount(2);
+  await towns.nth(which).click();
+}
+
+test('the first city chosen turns on live weather and the label, once; the pencil changes the city and turns nothing back on', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start({ stub, settings: {} });
+  try {
+    const page = await openSection(ctx);
+    await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
+    await chooseOsloFirst(page);
+    const shown = page.locator('[data-key="city-shown"]');
+    await expect(shown).toHaveValue('Oslo, Eastland, Testland');
+    await expect(shown).toHaveJSProperty('readOnly', true);
+    await expect(page.locator('[data-key="city"]')).toHaveCount(0);
+    await expect(page.locator('[data-key="liveWeather"]')).toBeChecked();
+    await expect(page.locator('[data-key="placeLabelAlways"]')).toBeChecked();
+    expect(saved(ctx).consent).toEqual({ weather: true });
+    expect(saved(ctx).placeLabelAlways).toBe(true);
+    // The sentence about the city is gone: the box says it. One line says what Open-Meteo gets.
+    await expect(page.getByText(/are for Oslo/)).toHaveCount(0);
+    await expect(page.getByText('Open-Meteo gets your city and your IP address.')).toBeVisible();
+    // The card of live weather is one row: no line between the switch and what the scene shows.
+    expect(
+      await page.evaluate(
+        () =>
+          [...document.querySelectorAll('section.group')]
+            .find((group) => group.querySelector('h2')?.textContent === 'Live weather')
+            ?.querySelectorAll('.item').length,
+      ),
+    ).toBe(1);
+
+    // The pencil: the box is open with the name selected, and typing replaces it.
+    await page.locator('[data-key="city-edit"]').click();
+    const box = page.locator('[data-key="city"]');
+    await expect(box).toHaveValue('Oslo, Eastland, Testland');
+    await expect(box).toBeFocused();
+    expect(
+      await box.evaluate((node) => [node.selectionStart, node.selectionEnd, node.value.length]),
+    ).toEqual([0, 24, 24]);
+    // The label is the player's now: turned off, it stays off when another city is chosen.
+    await page.locator('[data-key="placeLabelAlways"]').uncheck();
+    await chooseOsloFirst(page, 1);
+    await expect(page.locator('[data-key="city-shown"]')).toHaveValue('Oslo, Westland, Testland');
+    await expect(page.locator('[data-key="placeLabelAlways"]')).not.toBeChecked();
+    expect(saved(ctx).placeLabelAlways).toBeFalsy();
+    await expect(page.locator('[data-key="liveWeather"]')).toBeChecked();
+  } finally {
+    await finish(ctx);
+    await stub.close();
+  }
+});
+
+test('a saved no to live weather stays a no when a city is chosen, and the label stays off', async () => {
+  const stub = await startWeatherStub();
+  const ctx = await start({ stub, settings: { consent: { weather: false } } });
+  try {
+    const page = await openSection(ctx);
+    await chooseOsloFirst(page);
+    await expect(page.locator('[data-key="city-shown"]')).toHaveValue('Oslo, Eastland, Testland');
+    await expect(page.locator('[data-key="liveWeather"]')).not.toBeChecked();
+    await expect(page.locator('[data-key="placeLabelAlways"]')).not.toBeChecked();
+    expect(saved(ctx).consent).toEqual({ weather: false });
+    expect(saved(ctx).placeLabelAlways).toBeFalsy();
+  } finally {
+    await finish(ctx);
+    await stub.close();
   }
 });
