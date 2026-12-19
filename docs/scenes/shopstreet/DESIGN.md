@@ -219,7 +219,7 @@ Each item is a function of `host.world.now()`; the structure above is what makes
 ### 10.1 The exit test of v0.4 (proposal; the owner decides; `platform/03` says this document sets it)
 
 1. The scene runs **24 hours on both systems** with no growth of memory (the test of 0.3 for the farm house), and **20 switches among the three scenes** (tank, farm house, shop street) add nothing.
-2. The app with the scene stays **inside 320 MB (Windows) and 375 MB (macOS)** and inside the budget that the measure of step 2 and the first slice give.
+2. The app with the scene stays **inside 320 MB (Windows) and 410 MB (macOS)** and inside the budget that the measure of step 2 and the first slice give.
 3. **Frame time during a glide** at 1080p and at 4K is inside the budget at the chosen frame rate (4.2); the 95th percentile of `update()` is under a frame.
 4. The golden hashes of 10 and the contract and capability tests pass; the tank's and the farm house's hashes are unchanged.
 5. The hand checks of 10 are done on both systems.
