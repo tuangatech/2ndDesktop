@@ -240,6 +240,28 @@ input[type='search'] {
 input[type='search'] {
   margin-top: 8px;
 }
+.city-shown {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.city-shown input[type='search'] {
+  margin-top: 0;
+}
+button.pencil {
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+button.pencil:hover,
+button.pencil:focus-visible {
+  color: inherit;
+  border-color: var(--line);
+}
 .city-results {
   display: flex;
   flex-direction: column;
