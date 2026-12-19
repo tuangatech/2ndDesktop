@@ -516,6 +516,14 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-52: ...` in `TODO-Mac.md`, with the PR number and the renderer's use on Windows.
 
+### M-53: open, review and merge `mac-memory-limit` (DEC-165)
+
+**Why.** The owner's answer to `Re W-145` and `Re W-144` A4 (2026-12-18: "Raise the limit"): the Mac's memory limit goes from 375 MB to 410 MB. The default 3D tank reads 381 and 395 MB on the Mac after PR 263; the graphics process is the rest (257 to 261 MB against 219 to 227 flat).
+
+**The branch** (pushed, one commit `2fdfec1` from `main` at `7d962be`; documentation only, 7 files, +8 / -7): `CLAUDE.md`, `docs/2nddesktop-specs.md` (two places), `docs/platform/01` (B-4), `docs/platform/05`, `docs/scenes/shopstreet/DESIGN.md`, the `review-pr` skill, and the DEC-165 row. No code reads the limit. Lint, format and unit tests pass.
+
+**For Windows.** (1) Review it (the `review-pr` skill). (2) The Windows limit stays 320 MB (DEC-144). (3) Merge with `--merge` after green CI. (4) Conflicts: only `docs/DECISIONS.md` at its end if another DEC row landed (keep every row, in number order).
+
 ## Closed
 
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
@@ -548,4 +556,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-52, B-49 (W ids are the Windows session's).
+Highest ids used: M-53, B-49 (W ids are the Windows session's).
