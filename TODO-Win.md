@@ -68,6 +68,9 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 
 ### F. The shop street, scene 3 (the owner, 2026-11-28)
 
+- **B-50 (S, owner)** The frame watch's last step (DEC-163, PR 262): a very slow computer replaces the farm house with the tank, because the tank is the default scene and the farm house is bundled but not the default. Windows asked on PR 262; the owner has not answered.
+- **B-51 (M, Mac)** The default 3D tank is 15 to 20 MB over its flat self in the graphics process of the Mac and the cause is not found (`Re W-145` A3: the reef's triangles explain about 17 of the 30 to 40 MB). DEC-165 raised the Mac limit to 410 MB; a reading over it is a bug.
+- **B-52 (L, owner, at the start of 0.5)** Steps 4 to 7 of the sandbox (DEC-168): PixiJS from the host through an import map, the scenes as packs (and a refusal of links in a scene's folder), the bridge taken once by the host's loop and checked against the manifest (M-17), `apiVersion` and a narrower `host.app`; and the correction of the spec's table, which lists the `scene://` page as built in v0.2.
 - **B-48 (M, owner)** Scene 3 is the shop street (8 shops, a camera that pans, people walking). Done: the concept picture (PR 114), the version (v0.4, DEC-90, PR 115: open contributions are now v0.5, the signed release v0.6) and the design document `docs/scenes/shopstreet/DESIGN.md` (PR 117). Next: `host.world` (DEC-93, PR 118; v0.3 steps 4a and 4b), then the steps of section 11 of the design, starting with the move of the shared art code and the memory measure before the first `index.js`; nothing of the street is built before v0.3 is out. Later: seasons, weather, time of day, small things (like the farm house).
 
 ### Done
@@ -379,171 +382,9 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-44: ...` in `TODO-Mac.md`, with the PR number.
 
-### M-45: open, review and merge `shared-3d` (DEC-146)
-
-**Why.** Issue 6 of the architecture review after DEC-132: the vector maths, the outline curve and the uniform helpers of the 3D meshes were copied in the fish tank (`fish3d`, `reef3d`) and the farm house (`animal3d`), and the shop street's people would have been a fourth copy. The owner said "plan for Shared 3D module and implement".
-
-**The branch** (pushed, one commit from `main` at `9211a8e`, not stacked on `sender-table`; 26 files, +485 / -320, mostly a move). New `shared/three-d/`: `vec3.js`, `curve.js` (`curve`, `resample`, `ellipsoidRings`), `tube.js` (the farm's tube builder), `skin.js` (2D joint transforms, `apply`, CPU `skin`) and `uniforms.js` (`f32`, `vec3`). `animal3d/mesh.js` is deleted; `animal3d/skeleton.js` keeps only the four-leg rig. The fish shape, the crab, the reef, the farm's light and the four `*3D.js` drawers import from it. Not shared on purpose (DEC-146 says why): the shaders, the crab's and the corals' own tube makers, the reef's baked light and noise, and the farm's sky light.
-
-**The tank's numbers.** Each shared function does the arithmetic of the tank's own copy; `tests/host/three-d.test.js` pins the hashes of the three fish, the crab, the stingray and the reef mesh as built on `main`, and they match. The farm's meshes and the crab's leg pose differ only in the last bit (at most 7e-15). Golden spec passed.
-
-**What to check on Windows.** The two baseline pictures (`base-window`, `base-desktop`) against the hashes in `docs/STATUS.md`: on the Mac two desktop shots of `main` already differ in about 60 pixels, so the Mac could only show that this branch differs from `main` no more than `main` differs from itself. Conflicts: `docs/DECISIONS.md` at its end with `sender-table` (DEC-145): keep both rows, in number order.
-
-**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1402 unit, 152 e2e.
-
-**Reply:** `Re M-45: ...` in `TODO-Mac.md`, with the PR number and the two baseline hashes.
-
-### M-46: open, review and merge `sound-gate` (DEC-147)
-
-**Why.** The second half of issue 2 of the architecture review after DEC-132: the spec and DEC-25/DEC-40 say the main process enforces mute, and nothing did; only the page's own Sound flag stood between a scene and the speakers. The owner said "Fix the sound gating next".
-
-**The branch** (pushed, one commit from `main` at `1960a50`, not stacked on `sender-table` or `shared-3d`; 6 files, +294 / -2). New `app/main/sound-gate.js`: the scene's web contents are muted (`setAudioMuted(true)`) in `loadRenderer`, before the page exists, and unmuted for 3 seconds after a mouse-down or touch in the window (`input-event`), a key that is not held (`before-input-event`), or a tray scene action (`soundGate.opened('menu')` before `scene:action` is sent). Never while Sound is off; turning Sound off mutes at once. `main.js` gets four lines. New `tests/host/sound-gate.test.js` (7) and `tests/e2e/sound-gate.spec.js` (2).
-
-**What to look at on Windows.** By hand, in an installed or `npm start` run (not a test run, which has `mute-audio`): in window mode a click on the water makes the splash, whole, every time; "Drop food" from the tray makes it on the desktop; with Sound off, nothing. The unmute is sent as the click goes to the page, so a clipped start of the splash would show here. Conflicts: `docs/DECISIONS.md` at its end with `sender-table` (DEC-145) and `shared-3d` (DEC-146), and `app/main/main.js` near the imports and `readSettings` with `sender-table`: keep both sides.
-
-**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1397 unit, 154 e2e. Hand check by the owner on the Mac (2026-12-17, `npm start` of the branch in window mode): the splash plays whole on a click on the water and on the tray's "Feed fish", and nothing is heard with Sound off or while the tank is covered. Windows still to hear it on its side.
-
-**Reply:** `Re M-46: ...` in `TODO-Mac.md`, with the PR number and what the hand check heard.
-
-### M-47: open, review and merge `page-memory` (DEC-148)
-
-**Why.** Items 9 and 10 of the Mac's memory review of 2026-12-17 (the owner: "Yes, start page-memory with the 1600 x 900 cap"). On the Mac the tank in the largest window (1200 x 800) at 2x read 443 MB, over the 375 MB of DEC-63, because only desktop mode had the pixel cap; and once a sound had played, the audio context stayed open for the life of the page.
-
-**The branch** (pushed, one commit `73a48d8` from `main` at `1b8051b`, not stacked on `shared-3d` or `sound-gate`; 10 files, +175 / -30). (1) `app/page/drawing.js`: `drawingResolution(width, height, ratio)` caps both modes at 1600 x 900 pixels (`MAX_DRAWING_PIXELS`, was `MAX_DESKTOP_PIXELS`; the `mode` argument is gone). A window that fits is drawn as before; the largest window at 2x is drawn at 1.22x. (2) `app/page/SoundPlayer.js`: `release()` closes the context 5 s after the last sound (`SOUND_IDLE_MS`), when Sound is turned off, and while the scene is paused (`main.js`, `syncRunning`); the next play makes a new context, as the first play always did. `release` is not in `host.sound`. (3) `app/main/desktop.js`: `spellcheck: false` for the scene window. Tests: `drawing.test.js` rewritten for the new signature, `sound.test.js` +3, `fake-audio.js` counts `close()`. Docs: `platform/01` (resolution line), `platform/05` new section 4.6 with the numbers.
-
-**What to look at on Windows.**
-- The memory of the tank in the largest window at 150% (1200 x 800 at 1.5x is 2.16 million pixels, so the cap applies there too), against `main`.
-- By hand, after `sound-gate` is in: a click on the water, wait 10 s, click again: the second splash must be whole (it opens a new context, as the first splash of a session does).
-- The baseline pictures should not move (the default window and desktop mode are unchanged).
-- Conflicts: `docs/DECISIONS.md` at its end with `shared-3d` (DEC-146) and `sound-gate` (DEC-147): keep every row, in number order.
-
-**Proofs on the Mac.** Full `npm run verify` green: 117 files / 1406 unit, 152 e2e (golden included). Measured on the Mac (`platform/05` section 4.6): the tank at 1200 x 800 at 2x 443 MB on `main` and 391 MB on the branch (GPU 296 and 235); after one sound and a forced collection the page held 59 MB on `main` and 48 MB on the branch, against 46 MB with no sound. Hand check by the owner on the Mac (2026-12-17, `npm start` of the branch in window mode): a second splash after 10 s without a click plays whole, and so does one after the tank was covered and shown again. The window's largest size is the 1200 x 800 of `WINDOW_RULES` (`placement.js`), as on `main`: the cap changes how sharp the picture is, not how big the window can be.
-
-**Reply:** `Re M-47: ...` in `TODO-Mac.md`, with the PR number and what Windows measured and heard.
-
-### M-48: open, review and merge `walk-turns` (DEC-151)
-
-**Why.** The owner asked (2026-12-17) to fix two things that did not look real in the farm house: the animals' legs step forward while the whole body slides to the side (near and far), and the animals turn over a quarter turn in one go.
-
-**The branch** (pushed, two commits, 8 files, about +370 / -45; one concern: how an animal turns and faces when it walks; independent of the other open branches, but `animals.js` is also touched by `sheep-lie` if that is still open; it merges on its own):
-- `game/roam.js`: a walk first turns on the spot (1.4 rad/s, in sweeps of a quarter turn at most with a pause between; more than one only when the walk is too short to bend), then goes along a cubic curve (`walkPath`) that starts in the way it faces and ends in the way of the walk; `PLAN_SHARE` leaves room in a stop for it; `turning`, `turned`, `settled`, `side` are new.
-- `game/animals.js`: `animalsAt` measures the way the body really goes (0.3 s before and after) and the nose of a walking animal follows it (the push of `keepApart`, the hay and the barn door moved the body in another way than the rule's); the sheep come round with the flock; `keepApart` has a wider window.
-- `game/animalPose.js` and `animal3d/Animal3D.js`: the legs count the depth as longer on the ground and step as the animal turns on the spot; the view turns at 1.6 rad/s (was 3.2).
-- Tests: two new groups (`roam.test.js`: the turn first, the nose is the way it goes; `animals.test.js`: facing the way the body goes when roaming, at the hay and at dusk); two limits changed with their reasons: "not in step" now allows a few moments of all seven walking together (the sheep walk as one), and "never faster than a trot" runs with the 16:9 bounds of the real screen.
-
-**Proofs on the Mac.** `npx vitest run` 1419 passed; ESLint and Prettier clean on the changed files; `npx playwright test scenes/farmhouse/tests/` 13 passed after `npm run build`. Full e2e not run. Measured on the rules over 3 hours (the numbers are in DEC-151): sliding while walking 30% to 4%; changes of the nose over a quarter turn 2015 to 189; at dusk 38% to 13%; by the hay 27% to 5%. Not looked at in the app yet (the Mac owner will).
-
-**For Windows.** (1) Review (the `review-pr` skill). (2) The rules cost about 50 microseconds a frame now (was 11); please glance at the frame work of a tick. (3) Merge with `--merge` after green CI on both runners.
-
-**Reply:** `Re M-48: ...` in `TODO-Mac.md` with the PR number.
-
-### M-49: open, review and merge `farm-motion-look` (DEC-152 to DEC-160): one PR
-
-**Why.** The owner asked (2026-12-18, after looking at `walk-turns` in the app) for three things in the farm house and, because running CI is painful, for **one PR**: (1) animals never turn more than a third of a circle (120 degrees) in one go, "walking left and right is a 2D history, now animals walk in any direction"; (2) a smaller near/far size difference; (3) the breath in the cold looks like a puff of breath, not a circle.
-
-**The branch** (pushed, 2 commits on top of `walk-turns`, so it **contains** the two commits of M-48: if the PR of M-48 is not merged yet, either merge it first and this one after (the diff then shows only the two new commits), or open only this PR and close M-48's; the owner does not mind which). 10 files, about +430 / -135. By concern, for the review:
-- `game/roam.js` (the largest part): a turn on the spot is at most a sixth of a circle (`TURN_MAX`); the rest is a circle of at most 80 units and a straight line to the stop (the cubic curve of M-48 could not loop); a walk too short for the curve turns on the spot slowly (0.9 rad/s); the stops of a cycle are laid out so that the next lies within 100 degrees of the way it went, or to the side, or is not made; `facingAt` follows the way an animal faces over runs of 4 cycles from a fixed start (a function of the clock whatever was asked before); a curve that would leave its zone is not curved. DEC-152 has the reasoning and the numbers.
-- `game/animals.js`: a sheep keeps its place in the flock, faces the way of the flock (up to 20 degrees askew) and no longer walks about on its own; a roaming animal whose body goes more than 120 degrees off its nose steps back or aside and keeps its nose; a lying sheep that was not a hay guest no longer keeps `pose` 'lie' with `lie` 0 (an old bug the new sheep order showed). `depthScale` is `0.66 + 0.55 * depth` (DEC-153; R7 text in `docs/scenes/farmhouse.md`). `animal3d/Animal3D.js`: the view turns at 1.1 rad/s and has `facing()`.
-- `extrasView.js`, `game/extras.js`, `index.js`: the breath is a plume of five soft clouds (`plumeAt`) that leave the nose in the way the **body faces** (the view's heading), rise, swell and thin out (DEC-154).
-- Tests: `roam.test.js` (a slow turn on the spot for short walks; never over a third of a circle in two seconds), `animals.test.js` (the sheep face the flock; the eye's heading over 3 hours; the R7 sizes), `extras.test.js` (`plumeAt`). Four limits changed, each with its reason in the test: walking share above 0.08 (it was 0.12: the steps that need a big turn are not made), diagonal share above 0.25 (0.3), the nose jump per 0.1 s below 1.0 rad (0.3: the seam between runs of cycles) and the nose against the body's way in 95% (99%: steps under 20 units have no turn).
-
-**Later commits on the same branch** (the owner asked for them in one branch, 2026-12-18; each has its DEC line): `47e8acb` DEC-155 more short walks with small turns; `2072882` DEC-156 an animal turns while it steps, the sheep take their own short steps; `4ccae2e` DEC-157 short drifts with small turns, the head looks first (`animal3d/skeleton.js` `skin` has a `look`, `Animal3D.js`); `528f030` DEC-158 a standing or grazing animal now and then looks aside for 1 to 2 seconds as at a noise (`game/secondary.js` `glance`, added to the head yaw in `Animal3D.js`, 7 files, about +137 / -11). Proofs at `528f030`: `npx vitest run` 1430 passed, ESLint and Prettier clean, `npm run build` then `npx playwright test scenes/farmhouse/tests/` 15 passed; full e2e not run.
-
-`312f99f` DEC-159 the glance turns wider (to 75 degrees for a sheep) and lasts 2.4 to 4 s, and a horse shakes its head now and then (`secondary.js` `shake`, added to the head yaw in `Animal3D.js`; 7 files, about +84 / -24). Proofs at `312f99f`: `npx vitest run` 1431 passed, ESLint and Prettier clean, `npx playwright test scenes/farmhouse/tests/` 15 passed.
-
-`6b84391` DEC-160 the two birds fly 30% faster (`game/birds.js`: crossing 34 to 26 s, lag 0.77 s, wing beats 3.1 and 2.6 a second; one test limit changed: wing step per frame at 15 fps 1.3). `7f64d51` docs only: `docs/scenes/farmhouse.md` has one short table of how an animal moves (4.1a). Proofs at `6b84391`: `npx vitest run` 1431 passed, ESLint and Prettier clean.
-
-**Proofs on the Mac** (at the first commits). `npx vitest run` 1423 passed; ESLint and Prettier clean; `npm run build` then `npx playwright test scenes/farmhouse/tests/` 13 passed. Full e2e not run. Measured on 3 hours of the rules, before (M-48) and after: turns over 120 degrees in 2 seconds 855 to 54 (sheep 610 to 32); sliding while walking 4.3% to 1.3%, at dusk 12.8% to 5.4%, by the hay 4.7% to 0.8%. The breath was looked at in a screenshot of a horse in snow (a soft cloud at the nose); the walking was not looked at in the app after this change (the owner will).
-
-**For Windows.** (1) Review (the `review-pr` skill). (2) `animalsAt` is as in M-48 (about 50 microseconds); `walkPath` is arithmetic now (no arrays), so the frame work should not rise. (3) Merge with `--merge` after green CI on both runners. The breath has 20 small Graphics that share one drawing (no new texture).
-
-**Reply:** `Re M-49: ...` in `TODO-Mac.md` with the PR number.
-
-### M-50: open, review and merge `place-label-always` (DEC-161)
-
-**Why.** The owner asked (2026-12-18) for a setting to keep the label of the city, its time and its weather (DEC-114, shown for a minute) on the desktop for good, limited to scenes that use the weather or the location. One PR, branch `place-label-always` off `main` at `19442a3` (one commit, 15 files: `place-notice.js`, `main.js`, `settings.js`, `settings-window.js`, `placeLabel.js`, `style.css`, the Settings page, tests, DEC-161, STATUS, `platform/01`).
-
-**What it does.** A switch **"Keep the city, time and weather on the desktop"** (`placeLabelAlways`, off by default) in "Time and weather", drawn only when the scene selected declares `place: "coarse"` (the farm house; not the fish tank) and a city is chosen. On: the label is there from the start, ticks at every full minute (a main-process timer sends `{text, until, always: true}`), smaller and quieter (`#place-label.always`); the weather part needs live weather and the weather grant. Off: the minute notice of DEC-114 as before. No new capability: `place: "coarse"` is the location grant. The DEC number may need a renumber if another branch took DEC-161.
-
-**Proofs on the Mac.** Full `npm run verify`: lint ok, format ok, 1422 unit, 157 e2e (4 in `place-label.spec.js`, 2 new); the golden hash is untouched.
-
-**For Windows.** (1) Review (the `review-pr` skill). (2) Look at the label on the real desktop: farm house, switch on, the line sits clear of the taskbar and of the strip of desktop icons, and the minute changes by itself; switch off takes it away; the fish tank shows no switch and no kept line. (3) Merge with `--merge` when CI is green on both runners.
-
-**Reply:** `Re M-50: ...` in `TODO-Mac.md` with the PR number.
-
-### M-51: open, review and merge `scene-memory` (DEC-162)
-
-**Why.** Items 13 to 15 of the Mac's memory review of 2026-12-17 (the owner: "Start scene-memory"). The second of three memory branches: `page-memory` (M-47) is the host's, and the herd's GPU skinning waits for `shared-3d`.
-
-**The branch** (pushed, one commit `5ea6d0b` from `main` at `bb72703`; not stacked on `page-memory`, `shared-3d` or `sound-gate`; 6 files, +63 / -24).
-- `scenes/farmhouse/weatherView.js`: the 866 falling sprites (rain 420, snow 360, leaves 36, petals 50) are made when the weather first asks for them and kept. Each kind has its own container on the weather layer, so the drawing order is the one of before, and the birds and the owl stay above. A frame touches only the sprites shown now or last frame. `debug().made` counts them.
-- `scenes/farmhouse/animal3d/Hay3D.js`: `aPosition` and `aRest` share one buffer, with an explicit stride and start. They were the same array, uploaded twice.
-- `scenes/fishtank/view/TankScene.js`: `clearDynamic` destroys a swaying plane's geometry with its mesh, because PixiJS 8 does not. Since the 3D rock is on by default this only matters in the flat `rock3d: false` path.
-- Tests: `farmhouse.spec.js` checks that the pools grow and are kept; `rock3d.spec.js` checks that a resize frees the old plane's geometry.
-
-**What to look at on Windows.**
-- The farm house in rain, snow and a storm (Settings preview or the dev kit): the falling things look as on `main`, behind the birds and the owl.
-- The golden hash and the baseline pictures should not move: the tank's default path and the farm's drawing are unchanged.
-- Conflicts: `docs/DECISIONS.md` at its end with the other open branches: keep every row, in number order.
-
-**Proofs on the Mac.** `npm run verify -- --quick` green: 118 files / 1414 unit. Then built, and `farmhouse.spec.js`, `rock3d.spec.js` and `golden.spec.js` run: 19 passed. The hay drawn alone into a fixed frame gives the same pixel hash on `main` and the branch. Only its 2D bounds changed, because Pixi now reads them with the right stride; nothing in the scene uses them. The memory saving (about 1 to 1.5 MB of JS on a dry day) was not measured.
-
-**Reply:** `Re M-51: ...` in `TODO-Mac.md`, with the PR number.
-
-### M-52: open, review and merge `frame-watch` (DEC-163)
-
-**Why.** Issue 2c of the architecture review after DEC-132: `platform/02` section 7 promises a CPU and frame watchdog as the backstop for drawing, and only the hang watchdog existed. A scene can undo the page's frame cap through `host.app.ticker`. The owner said "Start the CPU and frame watchdog" and chose "Slow, reload, then replace".
-
-**The branch** (pushed, two commits from `main` at `ebad2f2`: `db23f5b` and the owner's 60% in DEC-163; not stacked on the other open branches; 12 files, +561 / -11, about half of it tests).
-- New `app/main/frame-watch.js`. Every 5 s it reads the scene renderer's `cumulativeCPUUsage` from `app.getAppMetrics()` and averages it over 60 s. Above 60% of one core it steps up:
-  1. halves the frame cap;
-  2. still above 3 minutes later, reloads the page once;
-  3. still above after that, makes `fishtank` the active scene and loads it.
-
-  The tank itself is only slowed. A scene the player chooses starts from nothing. Nothing is counted during a load, a switch or a recovery, for 15 s after a load or a wake, or with the DevTools open.
-- `main.js`: the wiring. `app:info` gives `frameSlowed`, and `__desktop2Test.frameWatch()` is for tests.
-- `preload.cjs`: `onFrameSlow` (a new bridge function; the list in `bridge.test.js` is updated).
-- `app/page/motion.js`: `frameCap({slowed})` halves the cap, never below 10.
-- `app/page/main.js`: applies it, and sets the ticker's cap back when 10 s of frames run above it.
-
-**The limit moved.** The owner's question said 25% against "1 to 2%"; those were the wrong numbers, the totals of `platform/05` section 3. The renderer alone measured 7 to 10% of one core on the Mac for every scene, the empty one too (new section 4.7). So the limit is 60%; a runaway loop is 80 to 100%. The owner kept 60% when told ("Keep 60%", 2026-12-18; the branch's DEC-163 says so in commit 2 of the branch).
-
-**What to look at on Windows.**
-- Read the renderer's use on Windows with the probe of section 4.7, or from the log, and check it stays far under 60% for both bundled scenes. Above about 30% on any Windows machine, raise the limit before merging.
-- Conflicts: `docs/DECISIONS.md` at its end with the other open branches (keep every row, in number order). `app/main/main.js` near `switchScene` and `before-quit`, and `app/page/main.js` near the frame cap, with `sound-gate` and `page-memory`: keep both sides.
-
-**Proofs on the Mac.** Full `npm run verify` green: 119 files / 1424 unit, 157 e2e. That includes the new `tests/e2e/frame-watch.spec.js`, where a page that burns CPU is slowed to 30 fps, loaded again and replaced by the tank, and a light scene is left alone.
-
-**Reply:** `Re M-52: ...` in `TODO-Mac.md`, with the PR number and the renderer's use on Windows.
-
-### M-53: open, review and merge `mac-memory-limit` (DEC-165)
-
-**Why.** The owner's answer to `Re W-145` and `Re W-144` A4 (2026-12-18: "Raise the limit"): the Mac's memory limit goes from 375 MB to 410 MB. The default 3D tank reads 381 and 395 MB on the Mac after PR 263; the graphics process is the rest (257 to 261 MB against 219 to 227 flat).
-
-**The branch** (pushed, one commit `2fdfec1` from `main` at `7d962be`; documentation only, 7 files, +8 / -7): `CLAUDE.md`, `docs/2nddesktop-specs.md` (two places), `docs/platform/01` (B-4), `docs/platform/05`, `docs/scenes/shopstreet/DESIGN.md`, the `review-pr` skill, and the DEC-165 row. No code reads the limit. Lint, format and unit tests pass.
-
-**For Windows.** (1) Review it (the `review-pr` skill). (2) The Windows limit stays 320 MB (DEC-144). (3) Merge with `--merge` after green CI. (4) Conflicts: only `docs/DECISIONS.md` at its end if another DEC row landed (keep every row, in number order).
-
-### M-54: open, review and merge four stacked branches of the sandbox, steps 0 to 3 (DEC-168)
-
-**Update 2026-12-19 (Mac): the decision is DEC-168, not DEC-166.** `main` has the city's DEC-166 and DEC-167 now, so the sandbox row is DEC-168 (in the branches too), and `main` (to `e07e1d4`, PR 266) is merged into the four branches, each into the next, so the only conflict you would have met is gone. After the merge the top branch is green: full `npm run verify`, 123 files / 1487 unit, 176 e2e. The sizes below are those before the merge.
-
-**Why.** The owner's answer to the Mac's plan for the sandbox of the scene loader (2026-12-18: "Steps 0 to 3 now"). Issue 1 of the architecture review: a scene's code shares the page with the host's loop, so it can call everything the page can. DEC-57 puts the sandbox before Developer mode (0.5); steps 4 to 7 (PixiJS from the host, scenes as packs, the narrow bridge, `apiVersion`) wait for the start of 0.5. Nothing changes for the player.
-
-**The branches** (pushed, each on the one before, in this order; merge in this order, or open one PR from the last if you prefer a single review):
-1. `sandbox-tests` (`e59f8cf`, 3 files, +173 / -1): `tests/e2e/hostile-page.spec.js`, a list of what a scene's code must not do (fetch outside, import a URL, open a window, permissions, a service worker, inline style, the bridge, WebRTC). The one hole still open is marked `test.fail` (the bridge, step 6). DEC-168 and a line in `platform/02`.
-2. `sandbox-webrtc` (`1bf13d6`, 8 files, +92 / -9): WebRTC closed in three layers: `setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` on every scene window, the constructors removed in the preload (`contextBridge.executeInMainWorld`), and a SOCKS proxy that refuses every connection on the default session (which only pages use). **Measured in the app:** only the policy closes it; the removal alone does not (a page takes the constructor from a frame it makes), and the proxy alone does not (8 datagrams). The test has a control window of the same app that shows the leak, and skips itself if the computer cannot show one.
-3. `sandbox-scheme` (`e3f72ba`, 12 files, +282 / -13): the scene's page is served from `scene://<id>/` (`app/main/scene-protocol.js`, a privileged scheme, one origin per scene, only `index.html` and `assets/`, path checks, a fixed type per extension) with the policy as a response header (`app/main/page-policy.js`); the meta tag is gone from the built `index.html` (a dev run still gets it from the Vite plugin). The Settings, About and report windows still use `loadFile`.
-4. `sandbox-csp` (`f06447f`, 5 files, +59 / -16): the strict policy (`default-src 'none'`, `style-src 'self'` without inline, `font-src 'self'`, `worker-src 'self'`, `frame-src`, `object-src`, `form-action` and `base-uri` none). Nothing in the host or the scenes used an inline style attribute, so no code had to change.
-
-**Proofs on the Mac.** Full `npm run verify` green on branches 2, 3 and 4 (the last: 123 files / 1487 unit, 174 e2e); the tank golden hash unchanged. Branch 2 had one failure in the whole run, `rock3d.spec.js:168` ("the fish still catch the flakes"), which passed twice alone on the same build and passed in the next two full runs. No policy violation in the console of the tank, the farm house and the empty scene. **Memory** (`measure:switch`, 3D tank, desktop mode, 30 s settle, Mac footprint): scheme branch 386.2 and 383.3 MB, last branch 388.4 MB, against 381.2 and 395.3 MB on `main` before; the Tab process 62 to 63 MB as before. So the scheme costs nothing measurable (`platform/05` section 4.8). I mutated each layer (removed the policy; removed the proxy) to see the WebRTC test fail, which it does.
-
-**For Windows.** (1) Review (the `review-pr` skill); the security points are in `app/main/scene-protocol.js` (can a path leave the folder? the unit test lists the forms I tried: `%2e%2e`, `..%2f`, `..%5c`, a NUL, `//`) and `session-policy.js` (the filter allows `scene:` for any scene id; the handler serves the same files for every id until step 5). (2) **Please run on Windows what the Mac could not:** the full run, and `npm run measure:switch -- --switches 0 --mode desktop --settle 30` (the page from `scene://` and the desktop attach on Windows; the Windows limit is 320 MB). `path.relative` and `path.join` decide what is inside the folder; the unit tests use `path.resolve`, but a Windows drive letter is worth your eyes. (3) The WebRTC test needs a UDP socket and a LAN address: on a runner without one it uses the loopback only, and skips itself if the control window cannot leak. (4) Merge with `--merge` after green CI. (5) Conflicts: `docs/DECISIONS.md` at its end (DEC-168 is the only row, keep every row in number order) and `app/main/main.js` near `whenReady` and `loadRenderer`.
-
-**Not in these branches (the owner may want one):** links in a scene's folder are not refused yet (the folder is the app's own build until step 5); `app://` for the host's own windows; the report in `platform/01` section 3 still says "not built yet" for the narrow bridge, which is true.
-
 ## Closed
 
+- M-45 to M-54 (the Mac's branches of 2026-12-17 and 18): all merged and answered by Windows (`Re M-45 to M-51`, `Re M-52`, `Re M-54`, M-53 in `Re W-145`). `shared-3d` PR 256 (DEC-146), `sound-gate` 257 (DEC-147), `page-memory` 258 (DEC-148; the Mac's hand check of the splash after the audio closed passed), `farm-motion-look` 259 (M-48 and M-49: DEC-151 to DEC-160), `place-label-always` 260 (DEC-161), `scene-memory` 261 (DEC-162), `frame-watch` 262 (DEC-163; the owner kept the 60% limit), `mac-memory-limit` 264 (DEC-165: the Mac limit is 410 MB), the four `sandbox-*` branches as one PR, 267 (steps 0 to 3 of the sandbox; the number is **DEC-168**, not the DEC-166 that the text of M-54 had; Windows added a refusal of `:` in `scene-protocol.js`). Windows measured the sandbox on Windows: 301.6 MB (limit 320), `main` 307.3 MB, the WebRTC test did not skip. Their text is in git: `git show def8812:TODO-Win.md`.
 - M-31 (check, open and merge the six branches of the 3D farm house animals): done, PRs 230 to 235 merged (2026-12-16 and 17); the switch `threeD` stays off until the owner decides (3D frame work 4.40 ms against 1.37 ms flat, over the 3% of DEC-73; Windows memory 269.0 MB against 263.1 flat). A note for stacked PRs: retarget the next PR before deleting a branch. The six branches are deleted on origin and locally (the Mac, 2026-12-17).
 - M-32 (one CI retry in the Playwright config): done, PR 236 merged (`8318a2a`); the flaky list is where to look for the cause (the tests that wait for a second window).
 - M-30 (open a PR for `fewer-e2e-tests`): done, PR 168 merged (`8dad73b`) with all four rows green; `faster-tests` is deleted (origin and local, 2026-12-05, the owner's yes). Three further ideas for a faster CI are with the owner, none done.
@@ -574,4 +415,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-54, B-49 (W ids are the Windows session's).
+Highest ids used: M-54, B-52 (W ids are the Windows session's).
