@@ -240,6 +240,41 @@ input[type='search'] {
 input[type='search'] {
   margin-top: 8px;
 }
+/* The box needs no "x" to clear it: the text is selected when it opens, and typing replaces it. */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+.city-shown {
+  position: relative;
+  display: inline-block;
+}
+.city-shown input[type='search'] {
+  margin-top: 0;
+  padding-right: 34px;
+}
+/* The pencil sits inside the box, at its right end. */
+button.pencil svg {
+  display: block;
+}
+button.pencil {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  font: inherit;
+  line-height: 1;
+  color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+button.pencil:hover,
+button.pencil:focus-visible {
+  color: inherit;
+  border-color: var(--line);
+}
 .city-results {
   display: flex;
   flex-direction: column;

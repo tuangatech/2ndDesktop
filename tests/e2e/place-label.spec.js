@@ -34,11 +34,12 @@ async function openSection({ run }) {
   return page;
 }
 async function chooseOslo(page) {
+  await page.locator('[data-key="city-edit"]').click(); // the chosen city is shown locked, the pencil unlocks it
   await page.locator('[data-key="city"]').fill('Oslo');
   const towns = page.locator('.city-results button');
   await expect(towns).toHaveCount(2);
   await towns.nth(0).click();
-  await expect(page.locator('#content strong')).toHaveText('Oslo, Eastland, Testland');
+  await expect(page.locator('[data-key="city-shown"]')).toHaveValue('Oslo, Eastland, Testland');
 }
 
 test('a chosen city and then live weather show a label that takes no clicks, and the weather leaves it when live weather goes off', async () => {
