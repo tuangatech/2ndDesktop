@@ -952,11 +952,28 @@ const weatherInputs = () => ({
  * the IP address pointed to, which is saved with the yes; without either, nothing changes.
  */
 function switchLiveWeather(value) {
+  let first = false;
   if (value === true && !settingsStore.get().place) {
     const guess = ipGuess.current();
+    first = weatherNeverAnswered();
     if (!guess || !choosePlace(guess)) return false;
   }
-  return setWeatherConsent(value);
+  const done = setWeatherConsent(value);
+  if (done && first) setSetting('placeLabelAlways', true);
+  return done;
+}
+/** True until the player has answered "Use live weather", yes or no. */
+function weatherNeverAnswered() {
+  return settingsStore.get().consent?.weather === undefined;
+}
+/**
+ * The first city the player chooses from the list turns on the two things that go with it: "Use live weather" and "Keep the city,
+ * time and weather on the desktop" (the owner, 2026-12-19; DEC-166). Only while "Use live weather" has never been answered: a
+ * saved no stays a no (DEC-115), and a label the player turned off stays off. The guess from the IP address is not a choice.
+ */
+function turnOnWithFirstCity() {
+  setWeatherConsent(true);
+  setSetting('placeLabelAlways', true);
 }
 /** "Use live weather" turned on or off (the player's yes or no). */
 function setWeatherConsent(value) {
@@ -1134,7 +1151,10 @@ const settingsCalls = {
   'settings-window:city-search': (_event, typed) => citySearch.search(typed),
   'settings-window:city': (_event, id) => {
     const place = citySearch.pick(id);
-    if (place) choosePlace(place);
+    if (place) {
+      const first = weatherNeverAnswered();
+      if (choosePlace(place) && first) turnOnWithFirstCity();
+    }
     return settingsState();
   },
   // The guess of the city from the IP address, asked when "Time and weather" is drawn with no city chosen: the page gets the name
