@@ -68,14 +68,15 @@ Not urgent. PRs 75 to 78 are still changing the animals, so do the cleanups afte
 
 ### F. The shop street, scene 3 (the owner, 2026-11-28)
 
-- **B-50 (S, owner)** The frame watch's last step (DEC-163, PR 262): a very slow computer replaces the farm house with the tank, because the tank is the default scene and the farm house is bundled but not the default. Windows asked on PR 262; the owner has not answered.
-- **B-51 (M, Mac)** The default 3D tank is 15 to 20 MB over its flat self in the graphics process of the Mac and the cause is not found (`Re W-145` A3: the reef's triangles explain about 17 of the 30 to 40 MB). DEC-165 raised the Mac limit to 410 MB; a reading over it is a bug.
+- **B-51 (M, Mac)** The default 3D tank is 15 to 20 MB over its flat self in the graphics process of the Mac and the cause is not found. **Numbers (2026-12-18, PR 263, desktop mode, 30 s):** GPU 257 to 261 MB with the rock on against 219 to 227 MB with `{"rock3d":false}`; the Tab 61 to 63 MB (fixed by PR 263); total 381 to 395 MB against DEC-165's 410 MB. The reef's triangles (117 thousand, about 0.15 MB per thousand) explain about 17 of the 30 to 40 MB (`Re W-145` A3, DEC-164). **To go back to it:** run `npm run measure:switch -- --switches 0 --mode desktop --settle 30` for the tank with and without `rock3d`, per process (`footprint`); then take the pieces off one at a time (the rock, the 3D fish, the bubbles, the light) with `DESKTOP2_SCENE_OPTIONS` or a local edit and see which one moves the GPU number; the drawing cap of desktop mode (21 MB per megapixel, DEC-164) is the other lever. A reading over 410 MB is a bug.
 - **B-52 (L, owner, at the start of 0.5)** Steps 4 to 7 of the sandbox (DEC-168): PixiJS from the host through an import map, the scenes as packs (and a refusal of links in a scene's folder), the bridge taken once by the host's loop and checked against the manifest (M-17), `apiVersion` and a narrower `host.app`; and the correction of the spec's table, which lists the `scene://` page as built in v0.2.
 - **B-48 (M, owner)** Scene 3 is the shop street (8 shops, a camera that pans, people walking). Done: the concept picture (PR 114), the version (v0.4, DEC-90, PR 115: open contributions are now v0.5, the signed release v0.6) and the design document `docs/scenes/shopstreet/DESIGN.md` (PR 117). Next: `host.world` (DEC-93, PR 118; v0.3 steps 4a and 4b), then the steps of section 11 of the design, starting with the move of the shared art code and the memory measure before the first `index.js`; nothing of the street is built before v0.3 is out. Later: seasons, weather, time of day, small things (like the farm house).
 
 ### Done
 
 (Move a line here with the PR number.)
+
+- **B-50** (the frame watch's last step may replace the farm house with the tank): the owner kept it as it is, DEC-169, PR 268 (2026-12-19). Nothing to build.
 
 The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 to B-16, B-20, B-23, B-31, B-40 and the Mac's 4-hour run) were removed on 2026-12-04, more than 24 hours after: their text is in git (`git show 14772c6:TODO-Win.md`).
 
