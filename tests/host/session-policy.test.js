@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { createRequestFilter } from '../../app/main/session-policy.js';
+import { createRequestFilter, refusingProxy } from '../../app/main/session-policy.js';
 
 const rendererDir = path.resolve(path.sep, 'app', 'dist', 'renderer');
 // The address of that folder as a file URL on this system (file:///app/... on a Mac, file:///C:/app/... on Windows).
@@ -54,5 +54,19 @@ describe('createRequestFilter', () => {
     const win = createRequestFilter({ rendererDir, caseInsensitive: true });
     expect(win(`${base}/index.html`.replace(/dist\/renderer/, 'Dist/Renderer'))).toBe(true);
     expect(allow(`${base}/index.html`.replace(/dist\/renderer/, 'Dist/Renderer'))).toBe(false);
+  });
+});
+
+describe('refusingProxy', () => {
+  it('sends every connection to a proxy that nobody listens at, loopback included', () => {
+    expect(refusingProxy()).toEqual({
+      mode: 'fixed_servers',
+      proxyRules: 'socks5://127.0.0.1:9',
+      proxyBypassRules: '<-loopback>',
+    });
+  });
+
+  it('keeps localhost for the dev server of a development run', () => {
+    expect(refusingProxy({ devUrl: 'http://localhost:5173' }).proxyBypassRules).toBe('localhost');
   });
 });

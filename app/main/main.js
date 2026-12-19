@@ -83,7 +83,7 @@ import {
 } from './update-check.js';
 import { createUsageLog, usageLines } from './usage-log.js';
 import { startSampler } from './sampler.js';
-import { createRequestFilter, installSessionPolicy } from './session-policy.js';
+import { createRequestFilter, installSessionPolicy, refusingProxy } from './session-policy.js';
 import { APP_ID, DEV_DATA_FOLDER, PRODUCT_NAME } from './product.js';
 
 // A small log that testers can send back (Step 1 desktop attach test). It stays under 1 MB (one old file is kept) and
@@ -1472,6 +1472,7 @@ app.whenReady().then(async () => {
     }),
     log: (message) => log(message),
   });
+  await session.defaultSession.setProxy(refusingProxy({ devUrl }));
   controller = createDesktopController({
     preloadPath: path.join(import.meta.dirname, 'preload.cjs'),
     iconPath: appIconPath,

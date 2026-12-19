@@ -12,6 +12,7 @@ vi.mock('electron', () => {
       this.webContents = {
         on() {},
         setWindowOpenHandler() {},
+        setWebRTCIPHandlingPolicy: (policy) => (this.webrtcPolicy = policy),
         send: (channel, value) => this.sent.push([channel, value]),
       };
       created.push(this);
@@ -159,6 +160,18 @@ const RIGHT = {
   bounds: { x: 1512, y: 0, width: 1920, height: 1080 },
   workArea: { x: 1512, y: 0, width: 1920, height: 1040 },
 };
+
+describe('the window of a scene (DEC-166)', () => {
+  it('lets the page gather no WebRTC address, in a window and on the desktop', async () => {
+    globalThis.__displays = [MAIN];
+    for (const mode of ['window', 'desktop']) {
+      const controller = makeController();
+      await controller.start(mode);
+      expect(controller.getWindow().webrtcPolicy).toBe('disable_non_proxied_udp');
+      controller.dispose();
+    }
+  });
+});
 
 describe('desktop mode on the display of the window (DEC-139)', () => {
   it('fills the main display when the window is on it, and when nothing was chosen', async () => {

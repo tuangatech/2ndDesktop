@@ -7,12 +7,11 @@ import { launch } from './helpers.js';
 // sandbox plan of DEC-166). A scene shares the page with the host's loop, so code run in the page's own world has the power of
 // a scene. Each test is one thing a stranger's scene must not be able to do; it passes when the attempt fails.
 //
-// Three of them are holes that are open today. They are marked with `test.fail`: the test is expected to fail, and when the
+// Two of them are holes that are open today. They are marked with `test.fail`: the test is expected to fail, and when the
 // step that closes the hole lands the test passes, which Playwright reports as a failure, so the step removes the mark in the
 // same change. That keeps this file the list of what is open and what is not:
 //   - the page's own bridge is reachable        (closed by the narrow bridge, step 6 of the plan)
 //   - an inline style attribute takes effect    (closed by the strict style rule, step 3)
-//   - WebRTC sends a datagram out               (closed by the three layers, step 1)
 
 let run;
 test.beforeAll(async () => {
@@ -116,14 +115,20 @@ const stunAddresses = () => [
     .slice(0, 1),
 ];
 
+// The constructor is taken from a frame the page makes, not from the page itself: the page's own is removed by the preload,
+// and a scene that wants WebRTC would do this. What stops it is the window's WebRTC policy.
 const attack = (port) => `(async () => {
-  if (typeof RTCPeerConnection === 'undefined') return 'no constructor';
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const Connection = frame.contentWindow.RTCPeerConnection;
+  if (!Connection) return 'no constructor';
   const urls = ${JSON.stringify(stunAddresses())}.map((address) => 'stun:' + address + ':${port}');
-  const pc = new RTCPeerConnection({ iceServers: [{ urls }] });
+  const pc = new Connection({ iceServers: [{ urls }] });
   pc.createDataChannel('x');
   await pc.setLocalDescription(await pc.createOffer());
   await new Promise((resolve) => setTimeout(resolve, 2500));
   pc.close();
+  frame.remove();
   return 'tried';
 })()`;
 
@@ -159,8 +164,7 @@ test.describe('WebRTC', () => {
     );
   });
 
-  // Closed by step 1.
-  test.fail('a scene cannot send a datagram out through WebRTC', async () => {
+  test('a scene cannot send a datagram out through WebRTC, even with a constructor from a frame', async () => {
     test.skip(
       control === 0,
       'this computer cannot show a WebRTC leak, so a zero would prove nothing',
@@ -168,4 +172,22 @@ test.describe('WebRTC', () => {
     const count = await datagramsFrom((port) => inPage(attack(port)));
     expect(count).toBe(0);
   });
+});
+
+test('the page has no WebRTC constructor of its own', async () => {
+  const names = await inPage(
+    `['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel'].filter((name) => name in window)`,
+  );
+  expect(names).toEqual([]);
+});
+
+test('the connections of the page go to a proxy that refuses them', async () => {
+  const rule = await run.app.evaluate(({ session }) =>
+    session.defaultSession.resolveProxy('https://example.com/'),
+  );
+  expect(rule).toBe('SOCKS5 127.0.0.1:9');
+  const loopback = await run.app.evaluate(({ session }) =>
+    session.defaultSession.resolveProxy('http://127.0.0.1:8080/'),
+  );
+  expect(loopback).toBe('SOCKS5 127.0.0.1:9');
 });

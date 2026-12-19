@@ -167,6 +167,9 @@ export function createDesktopController({
       if (event.url !== target.webContents.getURL()) event.preventDefault();
     });
     target.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    // A content policy does not govern WebRTC: a page can still send datagrams to any address through it. With this policy
+    // the page gathers no address and reaches no peer (docs/platform/06, case c; docs/platform/02 section 3, DEC-166).
+    target.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
   }
 
   // Window rules: 3:2, between 360 x 240 and 1200 x 800 and never larger than the display it is on.
