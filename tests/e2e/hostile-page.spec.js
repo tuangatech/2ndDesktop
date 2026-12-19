@@ -4,7 +4,7 @@ import os from 'node:os';
 import { launch } from './helpers.js';
 
 // What the code of a scene can do in the page, tried from inside the page the scene runs in (docs/platform/02 section 3, the
-// sandbox plan of DEC-166). A scene shares the page with the host's loop, so code run in the page's own world has the power of
+// sandbox plan of DEC-168). A scene shares the page with the host's loop, so code run in the page's own world has the power of
 // a scene. Each test is one thing a stranger's scene must not be able to do; it passes when the attempt fails.
 //
 // One of them is a hole that is open today: the page's own bridge is reachable (closed by the narrow bridge, step 6 of the

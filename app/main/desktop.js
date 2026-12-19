@@ -168,7 +168,7 @@ export function createDesktopController({
     });
     target.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     // A content policy does not govern WebRTC: a page can still send datagrams to any address through it. With this policy
-    // the page gathers no address and reaches no peer (docs/platform/06, case c; docs/platform/02 section 3, DEC-166).
+    // the page gathers no address and reaches no peer (docs/platform/06, case c; docs/platform/02 section 3, DEC-168).
     target.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
   }
 

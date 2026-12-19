@@ -1,4 +1,4 @@
-// The page of the scene is served from `scene://<id>/` (docs/platform/02 section 3, DEC-166 step 2): its own origin for every
+// The page of the scene is served from `scene://<id>/` (docs/platform/02 section 3, DEC-168 step 2): its own origin for every
 // scene, the content policy as a response header and nothing but the built files of the page, never `file://`. The address of
 // a file is decided here from the URL, so a page cannot ask for anything outside the folder of the built page. `resolve` and
 // `headers` are plain Node and unit-tested; `serveScenePage` is the small part that touches Electron and the disk.

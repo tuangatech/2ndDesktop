@@ -57,7 +57,7 @@ Because the baseline leaks, the zeros are real results and not a test that canno
 - It ran on Windows only. The Mac needs its own run: `protocol.registerSchemesAsPrivileged` with a desktop-type window (`type: 'desktop'`) and WebGL on Apple silicon were not measured.
 - The removal in case b relies on the preload's `webFrame.executeJavaScript` finishing before the page's scripts. It did here on both full runs; it is not a documented guarantee, which is one reason to keep case c as well.
 - Only UDP to a STUN server on this computer was tried. A real peer on the network was not (it needs a second computer); the policy of case c is documented by Chromium to stop all non-proxied UDP, and no candidate was produced.
-- **Since DEC-166 (step 2) the real app serves its scene page from `scene://<id>/`** (the host's own bundle, not yet a pack with the host's PixiJS); the rest of this line is how it was when the spike ran: the app loaded a `file://` page built by Vite. Moving the bundled scenes to `scene://` is a later decision (`01` section 8.6: the store or the first outside scene); the harness only proves the loader works.
+- **Since DEC-168 (step 2) the real app serves its scene page from `scene://<id>/`** (the host's own bundle, not yet a pack with the host's PixiJS); the rest of this line is how it was when the spike ran: the app loaded a `file://` page built by Vite. Moving the bundled scenes to `scene://` is a later decision (`01` section 8.6: the store or the first outside scene); the harness only proves the loader works.
 - Not measured: the cost in memory of an extra session or of the custom scheme.
 
 ## How to run it

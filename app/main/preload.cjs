@@ -10,7 +10,7 @@ const generation = Number(new URLSearchParams(globalThis.location?.search ?? '')
 // WebRTC is not governed by the page's content policy, and a scene must not reach the network at all (docs/platform/06). The
 // page's own constructors are removed before any of its scripts run (`executeInMainWorld` is synchronous). This is one layer
 // of three: a page can still get the constructors from a frame it makes, which the window's WebRTC policy and the session's
-// proxy (app/main/session-policy.js) close (DEC-166).
+// proxy (app/main/session-policy.js) close (DEC-168).
 const removeWebRtc = () => {
   for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel']) {
     try {

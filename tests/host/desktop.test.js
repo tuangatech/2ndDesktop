@@ -161,7 +161,7 @@ const RIGHT = {
   workArea: { x: 1512, y: 0, width: 1920, height: 1040 },
 };
 
-describe('the window of a scene (DEC-166)', () => {
+describe('the window of a scene (DEC-168)', () => {
   it('lets the page gather no WebRTC address, in a window and on the desktop', async () => {
     globalThis.__displays = [MAIN];
     for (const mode of ['window', 'desktop']) {

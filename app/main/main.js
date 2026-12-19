@@ -273,7 +273,7 @@ async function loadRenderer(win, mode, extra = {}) {
   if (devUrl) {
     await win.loadURL(`${devUrl}?${new URLSearchParams(query)}`);
   } else {
-    // The page of the scene is served from its own origin (app/main/scene-protocol.js, DEC-166): scene://<id>/.
+    // The page of the scene is served from its own origin (app/main/scene-protocol.js, DEC-168): scene://<id>/.
     await win.loadURL(
       `${SCENE_SCHEME}://${sceneOf.get(win.webContents) ?? chosenScene()}/index.html?${new URLSearchParams(query)}`,
     );
