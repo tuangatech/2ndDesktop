@@ -151,6 +151,10 @@ Mac M1, the built app, `app.getAppMetrics()` `cumulativeCPUUsage` of the Tab pro
 - These are the renderer alone, in percent of **one** core; the totals of section 3 are a different reading. The host itself (the empty scene) costs as much as a scene, so the limit of 60% leaves a slower computer about six times this Mac's use before a bundled scene is slowed.
 - **Not measured:** Windows, an integrated-graphics laptop, an Intel Mac. If a bundled scene is slowed there (the log line `frame watch: ... its frame rate is halved`), the limit moves, not the scene.
 
+### 4.8 The page from `scene://` costs nothing measurable (Mac, DEC-168)
+
+Step 2 of the sandbox serves the scene's page from the custom scheme `scene://<id>/` instead of `file://` (`app/main/scene-protocol.js`). `measure:switch`, the 3D tank in desktop mode, 30 s settle, the Mac footprint: **386.2 and 383.3 MB** on the branch, against 381.2 and 395.3 MB on `main` before it in the same session (the runs differ by about 10 MB among themselves); the Tab process 62 and 63 MB, as before (61 and 63); frame work 1.4 and 1.5 ms. The files are read by the main process and handed to the page; the largest, the atlas of the farm house, is held for the length of one answer.
+
 ## 5. Desktop attach: the scene behind the icons
 
 ### 5.1 Windows (W1, build 26200) (Measured and passed)

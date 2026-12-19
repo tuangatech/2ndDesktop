@@ -1,8 +1,9 @@
 // What the page's session may do (docs/platform/02 section 3): no permissions (camera, location, notifications, ...),
-// and no request except the app's own files, `data:` and `blob:` addresses and, in development, the dev server.
+// and no request except the app's own files and `scene://` pages, `data:` and `blob:` addresses and, in development, the dev server.
 // The page has no network need: the real network traffic of later versions is made by the main process.
 // `createRequestFilter` is plain Node and unit-tested; `installSessionPolicy` is the small part that touches Electron.
 import { pathToFileURL } from 'node:url';
+import { isSceneId } from './scene-id.js';
 
 /**
  * @param {object} options
@@ -35,6 +36,9 @@ export function createRequestFilter({ rendererDir, devUrl, caseInsensitive = fal
         return true;
       case 'file:':
         return fold(parsed.pathname).startsWith(fold(base));
+      case 'scene:':
+        // The page's own address; which files it may ask for is decided by the protocol handler (scene-protocol.js).
+        return isSceneId(parsed.hostname);
       case 'http:':
       case 'ws:':
         // The dev server and its hot-reload socket, only while developing.
@@ -71,4 +75,19 @@ export function installSessionPolicy({ session, app, allow, log = () => {} }) {
     contents.on('will-attach-webview', (event) => event.preventDefault());
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   });
+}
+
+/**
+ * Where the page's session sends every connection: to a proxy that refuses it. The page needs no network (the main process
+ * makes the real requests, in sessions of their own), so a connection that gets past the other rules, a WebRTC one for
+ * example, ends here (docs/platform/06, case d). Loopback is not left out of the proxy, so a socket on the computer is not
+ * reachable either; a development run keeps `localhost` for its dev server.
+ * @param {{devUrl?: string}} [options]
+ */
+export function refusingProxy({ devUrl } = {}) {
+  return {
+    mode: 'fixed_servers',
+    proxyRules: 'socks5://127.0.0.1:9',
+    proxyBypassRules: devUrl ? 'localhost' : '<-loopback>',
+  };
 }
