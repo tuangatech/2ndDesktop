@@ -6,16 +6,16 @@ describe('where the label sits', () => {
     expect(labelOffsets({ left: 0, bottom: 0, iconStrip: null })).toEqual({ left: 16, bottom: 16 });
   });
 
-  it('clears the taskbar and, on Windows, the strip of desktop icons at the left', () => {
+  it('clears the taskbar, with room over it, and, on Windows, the strip of desktop icons at the left', () => {
     expect(labelOffsets({ left: 0, bottom: 48, iconStrip: { side: 'left', width: 104 } })).toEqual({
       left: 120,
-      bottom: 64,
+      bottom: 88,
     });
   });
 
   it('ignores the strip when the icons are at the right (the Mac)', () => {
     expect(labelOffsets({ left: 0, bottom: 80, iconStrip: { side: 'right', width: 104 } })).toEqual(
-      { left: 16, bottom: 96 },
+      { left: 16, bottom: 120 },
     );
   });
 
@@ -58,7 +58,7 @@ describe('the label of a place', () => {
     const { label, element, classes, timers } = setup();
     label.set({ text: 'London 11:02 PM', until: 1_060_000 });
     expect(element.textContent).toBe('London 11:02 PM');
-    expect(element.style).toEqual({ left: '16px', bottom: '56px' });
+    expect(element.style).toEqual({ left: '16px', bottom: '80px' });
     expect(classes.has('shown')).toBe(true);
     expect(timers).toHaveLength(1);
     expect(timers[0].wait).toBe(60_000);

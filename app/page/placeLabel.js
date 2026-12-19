@@ -5,15 +5,21 @@
 // that the main process writes again every minute, and replaces by null when the switch goes off or the scene has no place.
 
 const MARGIN = 16;
+/** More room over the taskbar or the Dock than over the edge of a window, so the line is not touching it (DEC-167). */
+const LIFT = 24;
 
 /**
  * Where the label sits, in CSS pixels from the left and the bottom of the page: clear of the taskbar and Dock (the bottom
- * inset) and, on Windows, of the strip where the desktop icons are. Zero insets in a window give just the margin.
+ * inset, and `LIFT` more) and, on Windows, of the strip where the desktop icons are. Zero insets in a window give just the margin.
  * @param {{left: number, bottom: number, iconStrip: {side: 'left'|'right', width: number}|null}} safe  `host.safeArea.get()`
  */
 export function labelOffsets(safe) {
   const strip = safe?.iconStrip?.side === 'left' ? safe.iconStrip.width : 0;
-  return { left: (safe?.left ?? 0) + strip + MARGIN, bottom: (safe?.bottom ?? 0) + MARGIN };
+  const inset = safe?.bottom ?? 0;
+  return {
+    left: (safe?.left ?? 0) + strip + MARGIN,
+    bottom: inset + MARGIN + (inset > 0 ? LIFT : 0),
+  };
 }
 
 /**
