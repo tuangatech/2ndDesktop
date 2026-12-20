@@ -105,6 +105,87 @@ describe('the 3D rock', () => {
   });
 });
 
+describe('the triangles that face out (DEC-170)', () => {
+  const reef = buildReef(20261121);
+
+  it('lead the indices, and none of them faces away from the camera: it could not be seen', () => {
+    for (const [name, part] of Object.entries(reef)) {
+      const { indices, outward, positions: P, flex } = part;
+      expect(outward % 3, name).toBe(0);
+      expect(outward, name).toBeGreaterThan(0.45 * indices.length);
+      expect(outward, name).toBeLessThan(indices.length); // the leaves, the ribbons, the throats of the sponges
+      for (let i = 0; i < outward; i += 3) {
+        const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+        const turn = (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]);
+        const sways = [a, b, c].some((at) => flex[(2 * at) / 3] > 0);
+        // A plant sways a little, so a square of it is left out only when it is clearly turned away: it may face away a little.
+        if (!sways && turn < 0)
+          expect.fail(`${name}: triangle ${i / 3} of the stone faces away from the camera`);
+      }
+    }
+  });
+
+  it('keep what is seen from both sides: the leaves face both ways', () => {
+    for (const [name, part] of Object.entries(reef)) {
+      const { indices, outward, positions: P } = part;
+      let front = 0;
+      let back = 0;
+      for (let i = outward; i < indices.length; i += 3) {
+        const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+        const turn = (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]);
+        if (turn > 0) front++;
+        else if (turn < 0) back++;
+      }
+      expect(front, name).toBeGreaterThan(500);
+      expect(back, name).toBeGreaterThan(500);
+    }
+  });
+
+  it('are wound the same way all over: no edge is walked twice in the same direction', () => {
+    for (const [name, part] of Object.entries(reef)) {
+      const walked = new Set();
+      let twice = 0;
+      for (let i = 0; i < part.outward; i += 3)
+        for (let k = 0; k < 3; k++) {
+          const edge = part.indices[i + k] * 65536 + part.indices[i + ((k + 1) % 3)];
+          if (walked.has(edge)) twice++;
+          walked.add(edge);
+        }
+      // Two squares of the stone that meet along an edge walk it in opposite directions when both face out of it; where two
+      // sheets of the stone touch, a few edges are shared by four (0.4% here). Wound at random, half of them would be twice.
+      expect(twice / (part.outward / 3), name).toBeLessThan(0.01);
+    }
+  });
+
+  it('face the way the stone does: the turn of a triangle agrees with the slope its points were given', () => {
+    for (const [name, part] of Object.entries(reef)) {
+      const { positions: P, colors: C, indices: I } = part;
+      let steep = 0;
+      let agree = 0;
+      // The stone comes first (and the foot of it, drawn from both sides, last of the group); look at the stone's squares.
+      for (let i = 0; i < part.outward; i += 3) {
+        const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3];
+        const ux = P[b] - P[a];
+        const uy = P[b + 1] - P[a + 1];
+        const uz = P[b + 2] - P[a + 2];
+        const vx = P[c] - P[a];
+        const vy = P[c + 1] - P[a + 1];
+        const vz = P[c + 2] - P[a + 2];
+        const length = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+        if (length < 1e-6) continue;
+        const ny = (uz * vx - ux * vz) / length;
+        // Each point keeps how much it faces up in its colour (0 down, 255 up).
+        const up = (C[I[i] * 4 + 3] + C[I[i + 1] * 4 + 3] + C[I[i + 2] * 4 + 3]) / (3 * 255) - 0.5;
+        if (Math.abs(ny) < 0.6 || Math.abs(up) < 0.25) continue;
+        steep++;
+        if (Math.sign(ny) === Math.sign(up)) agree++;
+      }
+      expect(steep, name).toBeGreaterThan(500);
+      expect(agree / steep, name).toBeGreaterThan(0.97);
+    }
+  });
+});
+
 describe('what grows on the 3D rock', () => {
   const rocks = [
     ['main', ROCKS.main, main.grid],

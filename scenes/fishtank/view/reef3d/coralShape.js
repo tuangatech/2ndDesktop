@@ -6,10 +6,18 @@ import { lit, noise3, quad, takeRoot, triangle, vertex } from './mesh.js';
 const TAU = Math.PI * 2;
 
 /**
- * A tube along points. `colour(t, p)` with t from 0 at the foot to 1 at the tip.
+ * A tube along points. `colour(t, p)` with t from 0 at the foot to 1 at the tip. Its squares face outward, so the
+ * inside is not drawn (DEC-170) unless `both` says it is seen from inside, as the throat of a sponge is.
  * @returns {void}
  */
-function tube(mesh, points, radii, sides, colour, { bumps = 0, sway = () => 0, phase = 0 } = {}) {
+function tube(
+  mesh,
+  points,
+  radii,
+  sides,
+  colour,
+  { bumps = 0, sway = () => 0, phase = 0, both = false } = {},
+) {
   const rings = [];
   for (let i = 0; i < points.length; i++) {
     const t = i / (points.length - 1);
@@ -32,8 +40,20 @@ function tube(mesh, points, radii, sides, colour, { bumps = 0, sway = () => 0, p
   for (let i = 0; i < rings.length - 1; i++)
     for (let k = 0; k < sides; k++) {
       const next = (k + 1) % sides;
-      quad(mesh, rings[i][k], rings[i][next], rings[i + 1][next], rings[i + 1][k]);
+      quad(
+        mesh,
+        rings[i][k],
+        rings[i][next],
+        rings[i + 1][next],
+        rings[i + 1][k],
+        both ? mesh.indices : mesh.outward,
+      );
     }
+  // The tip is closed, so a tube seen end on is not a hole onto its far wall (the back of it is not drawn).
+  if (!both) {
+    const tip = rings.at(-1);
+    for (let k = 1; k < sides - 1; k++) triangle(mesh, tip[0], tip[k], tip[k + 1], mesh.outward);
+  }
 }
 
 /** A rounded end on a tube. */
@@ -191,7 +211,7 @@ export function brain(mesh, at, size, rng, { colour, groove }) {
   for (let i = 0; i < rows; i++)
     for (let k = 0; k < around; k++) {
       const next = (k + 1) % around;
-      quad(mesh, rings[i][k], rings[i][next], rings[i + 1][next], rings[i + 1][k]);
+      quad(mesh, rings[i][k], rings[i][next], rings[i + 1][next], rings[i + 1][k], mesh.outward);
     }
 }
 
@@ -218,7 +238,7 @@ export function tubes(mesh, at, size, rng, { colour, inside, count = 7 }) {
       10,
       (t, p) =>
         mix3(colour, [0.98, 0.72, 0.3], clamp((t - 0.6) * 1.2 + noise3(p[0], p[1], p[2]) * 0.35)),
-      { bumps: 0.3 },
+      { bumps: 0.3, both: true }, // open at the mouth: its inside is seen
     );
     tube(
       mesh,
@@ -226,6 +246,7 @@ export function tubes(mesh, at, size, rng, { colour, inside, count = 7 }) {
       [radius * 0.95, radius * 0.55, radius * 0.3],
       10,
       (t) => mix3(colour, inside, clamp(t * 2)),
+      { both: true },
     );
   }
 }
