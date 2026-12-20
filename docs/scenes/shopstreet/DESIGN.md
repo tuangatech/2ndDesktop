@@ -1,5 +1,7 @@
 # Scene: Shop street (`shopstreet`)
 
+**Not planned** (DEC-173, 2026-12-19): the lake took v0.4. This document is kept as it was.
+
 Status: **design draft (W-93, second round 2026-11-29), nothing built.** The concept picture is PR 114, open when this was written (`README.md` in this folder: one October afternoon, five shops, drawn as lists of operations by pure modules). This document is what comes after it: the scene. **Version: v0.4** (the owner, 2026-11-28; DEC-90 and the v0.4 row of `platform/03` say so: open contributions are v0.5 and the signed release v0.6; v0.3 is the public preview, unsigned, with live weather, DEC-87). The row says the scene's **exit test is set by this document** (section 10.1). A feature is not built before its version starts.
 
 Naming: this is **scene 3 of the app**, a bundled scene (after the tank and the farm house). It is not "the third scene" of `platform/03` P6 and `2nddesktop-specs.md`, the small scene that proves contract v1 through Developer mode. The two are different things and the contract stays v0 until that one exists.
