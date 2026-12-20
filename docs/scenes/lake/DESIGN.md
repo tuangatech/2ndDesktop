@@ -56,7 +56,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Dogwood | low, wide, in flat layers; white or pink flowers late March to late April | mid-March | late September | burgundy, red berries | early November |
 | Sugar maple | full round crown, five-lobed leaves | late March | early October | orange, gold, flame | early November |
 | Birch | two slim white stems, hanging twigs | mid-March | early October | gold | early November |
-| Ginkgo | upswept limbs with gaps, fan leaves | late March | late October | bright yellow in early November, then falls within days | mid-November |
+| Ginkgo | upswept limbs with gaps, fan leaves | late March | late October | bright yellow through most of November, then falls within days | late November |
 | Spruce, pine | tall dark conifers | always | never | stay green | never |
 
 - **Banks:** drifts of tiny white, yellow, pink and lavender flowers, late March to June. Reeds turn straw-coloured in autumn. Fallen leaves lie under the trees and float near the shore.
@@ -125,7 +125,7 @@ Nothing new from the host: `host.world`, `host.clock`, `host.safeArea` and `host
 
 ## 7. Budget and performance
 
-- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in a day all of autumn passes in about four hours, so step 4 measures the time one crown takes.
+- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in a day all of autumn passes in under five hours, so step 4 measures the time one crown takes.
 - **Light** is a tint on the layers, so the hour does not redraw them.
 - **Water:** the reflection is the land drawn mirrored into a half-size texture, shown as horizontal strips that shift slightly. A displacement filter is the other way; step 5 measures both.
 - **Memory:** the aim is 40 MB over the empty host at 1080p, inside the app's 320 MB (Windows) and 410 MB (macOS). Full-screen textures are the risk on a 4K screen (about 33 MB each), so the sky and water are gradients and shapes, not screen-sized pictures.
