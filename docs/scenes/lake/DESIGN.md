@@ -1,6 +1,6 @@
 # Scene: Lake (`lake`)
 
-Status: **design draft, nothing built.** The look and the first set of moving things were chosen by the owner from mock-ups (2026-12-19). **Version: not set.** No version of `platform/03` 6.1 has this scene yet, and a feature is not built before its version starts: the owner sets the version before step 1 of section 9.
+Status: **design draft, nothing built.** The look and the first set of moving things were chosen by the owner from mock-ups (2026-12-19). **Version: v0.4** (DEC-173; it takes the place of the shop street). A feature is not built before its version starts: step 1 of section 9 waits for the owner to start v0.4.
 
 It will live in `docs/scenes/lake/` until `scenes/lake/` exists, then this file moves next to the code (`platform/01`, appendix A).
 
@@ -15,6 +15,8 @@ A still lake between two wooded banks, with layered mountains behind it and a fa
 ![Spring](lake-spring.png)
 
 ![Night](lake-night.png)
+
+![Winter](lake-winter.png)
 
 The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene draws the same shapes in its own modules; small differences are expected.
 
@@ -46,7 +48,7 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 
 ### 4.2 The year
 
-Colours blend day by day from `season.day` (the host has already shifted it for the southern hemisphere), so no season switches in one frame. Each leafy tree has its own offset of a few days, so they do not all change at once. The dates are proposals, north of the equator. "Leaves out" and "Turns" are the start of a change of about two weeks; "Bare from" is the day the last leaves are gone, after about two weeks of falling.
+Colours blend day by day from `season.day` (the host has already shifted it for the southern hemisphere), so no season switches in one frame. Each leafy tree has its own offset of a few days, so they do not all change at once. The dates are proposals, north of the equator. "Leaves out" and "Turns" are the start of a change of about two weeks; "Bare from" is the day the last leaves are gone, after about two weeks of falling (the ginkgo drops within days).
 
 | Tree | Shape | Leaves out | Turns | Autumn colour | Bare from |
 | --- | --- | --- | --- | --- | --- |
@@ -54,11 +56,11 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Dogwood | low, wide, in flat layers; white or pink flowers late March to late April | mid-March | late September | burgundy, red berries | early November |
 | Sugar maple | full round crown, five-lobed leaves | late March | early October | orange, gold, flame | early November |
 | Birch | two slim white stems, hanging twigs | mid-March | early October | gold | early November |
-| Ginkgo | upswept limbs with gaps, fan leaves | late March | early October | bright yellow, holds through October, then falls within days | mid-November |
+| Ginkgo | upswept limbs with gaps, fan leaves | late March | late October | bright yellow in early November, then falls within days | mid-November |
 | Spruce, pine | tall dark conifers | always | never | stay green | never |
 
 - **Banks:** drifts of tiny white, yellow, pink and lavender flowers, late March to June. Reeds turn straw-coloured in autumn. Fallen leaves lie under the trees and float near the shore.
-- **Winter** (not drawn yet, section 10): bare branches, snow on conifers, banks and mountains by `snowCover`, a rim of ice along the shore while the snow lies.
+- **Winter:** the leafy trees are bare, with fine twigs so that they stay trees and not only trunks; the reeds stay straw. While snow lies (`snowCover`) it sits on the boughs, the conifers, the banks and the mountains, and a rim of ice with a few floes runs along the shore. The picture in section 1 shows a day with snow lying; without snow the same bare trees stand over dull grass (not drawn).
 
 ### 4.3 What moves
 
@@ -75,6 +77,8 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 
 An event is found from the hash of its time window, so there is no timer and no state: after a gap or a jump of the clock the scene is right at once, and a test can pin any moment. An event reads the world at the start of its window, so a weather change does not remove a flock halfway across.
 
+**One animal at a time.** A fish does not jump while a flock is crossing, and the later animals follow the same rule, so the lake never fills with visitors. On average a fish jumps every 3 minutes and a flock crosses every 9 minutes in daylight. There is no option for more or fewer.
+
 **Later, not in the first version:** a heron, ducks with ducklings, a deer at the shore, butterflies, dragonflies, geese in a V, a shooting star.
 
 ### 4.4 The host's time, place and weather settings
@@ -90,7 +94,7 @@ The lake uses the Settings section "Time and weather" as it is (DEC-108). It add
 | Simulated: a year in 12 days, or in a day | the season day runs, one every 48 minutes or every 4 minutes; the time of day still follows the computer's clock |
 | The city, time and weather line | the host's (DEC-161) |
 
-A simulated world does not use the city, so its days are the northern ones: a held spring is 5 April, summer 15 July, autumn 20 October and winter 15 January. The table in 4.2 is chosen so that these days look like their season: on 5 April every leafy tree has young leaves and the dogwood and the banks are in flower; on 20 October every leafy tree still has most of its leaves, in autumn colour.
+A simulated world does not use the city, so its days are the northern ones: a held spring is 5 April, summer 15 July, autumn 20 October and winter 15 January. The table in 4.2 is chosen so that these days look like their season: on 5 April every leafy tree has young leaves and the dogwood and the banks are in flower; on 20 October every leafy tree still has most of its leaves and all but the ginkgo are in autumn colour; the ginkgo is only starting to turn, as real ones are then.
 
 ## 5. Look and sound
 
@@ -132,7 +136,7 @@ Nothing new from the host: `host.world`, `host.clock`, `host.safeArea` and `host
 
 With no network or no consent the host's simulated weather is used and the scene is complete. The scene sends nothing and reads no personal data; the place and the weather request are the host's (`platform/02`).
 
-## 9. Steps and tests
+## 9. Build steps and tests
 
 One PR each, about 400 lines at most.
 
@@ -147,15 +151,23 @@ One PR each, about 400 lines at most.
 | 7 | Events: fish, flocks, petals and leaves, fireflies, reduce motion | unit tests of the windows |
 | 8 | Measure, baseline pictures, leave development mode | `npm run measure:switch` within the budget |
 
+**How each step is built:**
+
+1. A branch for the step. Step 1 starts with `npm run new-scene -- lake "Lake"`, which makes a development scene (`"dev": true`: `npm run dev` lists it, a release does not ship it), and moves this file to `scenes/lake/DESIGN.md`.
+2. The pure rules and shapes first, with their tests in `scenes/lake/tests/`, then the drawing.
+3. Look at it with `npm run dev:scene -- lake`: a clock to move, and the World panel to pin a season or a weather.
+4. Take the shots the step's gate asks for, for example `SHOT_SCENE=lake SHOT_AT=2026-04-05T13:00 npm run shot -- lake-spring 1920x1080 window 2`, and compare them with the pictures here.
+5. `npm run verify -- --quick` (the full run where `CLAUDE.md` asks for it), then the PR.
+6. Step 8 takes `"dev": true` out, once `npm run measure:switch` is within the budget.
+
+The mock-ups were drawn by throw-away scripts that are not in the repository; the owner's computer keeps them as a start for steps 1, 2 and 4.
+
 **Tests:** the pure rules in `scenes/lake/tests/` (season tables with no jump between days, the leaves and flowers of the four held days, event windows, sun and moon arcs, fixed seed); a golden hash of the state at fixed moments; the contract test; baseline pictures. Hand checks on Windows and the Mac: the look on a 4K and an ultrawide screen, a whole day in the dev kit.
 
 ## 10. Open questions and out of scope
 
 **Open (the owner decides):**
 
-1. **Version.** v0.4 is the shop street; the lake needs a version of its own or a place next to it.
-2. **Name** in the tray: "Lake" is a placeholder.
-3. **Winter** has no mock-up. Draw one before step 4, or judge it in the dev kit.
-4. **An option "Moving things: all, few"?** Not planned; the simpler way is no option.
+1. **Name** in the tray: "Lake" is a placeholder.
 
 **Out of scope:** boats and people (tried in a mock-up and removed by the owner), clicks, sound, moon phases, the later animals of 4.3.

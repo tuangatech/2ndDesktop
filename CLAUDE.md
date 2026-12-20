@@ -1,12 +1,12 @@
 # 2ndDesktop
 
-A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain JavaScript ES modules, MIT). The app is a platform: the host does what is the same for every scene (desktop attach, tray, pausing, power, saving, settings); a scene is a folder (`scene.json` + `index.js`) that anyone can write. Bundled scenes: the fish tank, (0.2) the farm house and (v0.4) the shop street. When a design choice is unclear, the simpler and quieter option wins.
+A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain JavaScript ES modules, MIT). The app is a platform: the host does what is the same for every scene (desktop attach, tray, pausing, power, saving, settings); a scene is a folder (`scene.json` + `index.js`) that anyone can write. Bundled scenes: the fish tank, (0.2) the farm house and (v0.4, not built yet) the lake. When a design choice is unclear, the simpler and quieter option wins.
 
 ## Read before non-trivial work
 
 - `docs/STATUS.md`: where we are and what is next.
 - `docs/2nddesktop-specs.md`: the product in one page. `docs/DECISIONS.md`: why things are as they are (the log wins over prose).
-- `implementation-plan/v<version>.md`: the plan of each version (decisions taken, the steps with their gates, the risks); read the one of the version being worked on. These are working notes: `docs/` and the DEC log win where they differ. There is no plan of v0.4 yet (the steps in `docs/scenes/shopstreet/DESIGN.md` section 11 are its steps until one is written).
+- `implementation-plan/v<version>.md`: the plan of each version (decisions taken, the steps with their gates, the risks); read the one of the version being worked on. These are working notes: `docs/` and the DEC log win where they differ. There is no plan of v0.4 yet (the steps in `docs/scenes/lake/DESIGN.md` section 9 are its steps until one is written).
 - `docs/platform/01` (architecture and the scene contract v0), `02` (security, data, network), `03` (releases and roadmap), `05` (what was measured and checked), `06` (the loader spike).
 - `docs/scenes/<id>.md`: a scene's design (the fish tank's master design is `scenes/fishtank/DESIGN.md`). `docs/repo-setup.md`: the GitHub settings and the things that cost time before.
 - The old fish-tank spec, plans and notes are not in the tree (DEC-86); `git log --diff-filter=D -- docs/reference` finds them. The code no longer cites their numbers.
