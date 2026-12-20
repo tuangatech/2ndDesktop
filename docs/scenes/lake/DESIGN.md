@@ -125,9 +125,9 @@ Nothing new from the host: `host.world`, `host.clock`, `host.safeArea` and `host
 
 ## 7. Budget and performance
 
-- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in a day all of autumn passes in under five hours, so step 4 measures the time one crown takes.
+- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in a day all of autumn passes in under five hours, so step 2 measures the time one crown takes.
 - **Light** is a tint on the layers, so the hour does not redraw them.
-- **Water:** the reflection is the land drawn mirrored into a half-size texture, shown as horizontal strips that shift slightly. A displacement filter is the other way; step 5 measures both.
+- **Water:** the reflection is the land drawn mirrored into a half-size texture, shown as horizontal strips that shift slightly. A displacement filter is the other way; step 1 measures both.
 - **Memory:** the aim is 40 MB over the empty host at 1080p, inside the app's 320 MB (Windows) and 410 MB (macOS). Full-screen textures are the risk on a 4K screen (about 33 MB each), so the sky and water are gradients and shapes, not screen-sized pictures.
 - **Frame rate:** 15, as the farm house. Ripples and sway are slow; measure whether 15 looks smooth.
 - Paused when the desktop is covered (the host's setting).
@@ -138,18 +138,14 @@ With no network or no consent the host's simulated weather is used and the scene
 
 ## 9. Build steps and tests
 
-One PR each, about 400 lines at most.
+Four steps. Each ends in something to look at, and may take more than one PR to stay under about 400 lines a PR.
 
 | Step | What | Gate |
 | --- | --- | --- |
-| 1 | `scenes/lake/` from the template; sky, mountains, banks, water, summer day | the contract test passes; the owner approves a shot |
-| 2 | The tree modules (five leafy trees, spruce, pine, far forest) | the same seed gives the same shapes; shots against `trees.png` |
-| 3 | Time of day: light, sun, moon, stars | unit tests of the arcs and palettes, polar day and night included; shots at four hours |
-| 4 | The year: colours, blossom, flowers, leaf fall, bare winter | unit tests of the season tables; shots of the four held days; a year in a day runs with no visible stall |
-| 5 | Water: reflections and ripples | frame time and memory measured on an integrated GPU |
-| 6 | Weather: clouds, rain, snow, fog, wind | shots of each weather kind |
-| 7 | Events: fish, flocks, petals and leaves, fireflies, reduce motion | unit tests of the windows |
-| 8 | Measure, baseline pictures, leave development mode | `npm run measure:switch` within the budget |
+| 1. The still picture | `scenes/lake/` from the template; sky, mountains, banks, water with its mirrored land; the trees (five leafy, spruce, pine, far forest); a summer day | the contract test passes; the same seed gives the same shapes; memory and frame time measured on an integrated GPU; the owner approves a shot |
+| 2. The day and the year | light, sun, moon, stars; season colours, blossom, flowers, leaf fall, bare winter | unit tests of the arcs, palettes and season tables, polar day and night included; shots at four hours and of the four held days; a year in a day runs with no visible stall |
+| 3. Weather and movement | clouds, rain, snow, fog, wind, ripples; fish, flocks, petals and leaves, fireflies, reduce motion | shots of each weather kind; unit tests of the event windows |
+| 4. Finish | measure, baseline pictures, leave development mode | `npm run measure:switch` within the budget |
 
 **How each step is built:**
 
@@ -158,9 +154,9 @@ One PR each, about 400 lines at most.
 3. Look at it with `npm run dev:scene -- lake`: a clock to move, and the World panel to pin a season or a weather.
 4. Take the shots the step's gate asks for, for example `SHOT_SCENE=lake SHOT_AT=2026-04-05T13:00 npm run shot -- lake-spring 1920x1080 window 2`, and compare them with the pictures here.
 5. `npm run verify -- --quick` (the full run where `CLAUDE.md` asks for it), then the PR.
-6. Step 8 takes `"dev": true` out, once `npm run measure:switch` is within the budget.
+6. Step 4 takes `"dev": true` out, once `npm run measure:switch` is within the budget.
 
-The mock-ups were drawn by throw-away scripts that are not in the repository; the owner's computer keeps them as a start for steps 1, 2 and 4.
+The mock-ups were drawn by throw-away scripts that are not in the repository; the owner's computer keeps them as a start for steps 1 and 2.
 
 **Tests:** the pure rules in `scenes/lake/tests/` (season tables with no jump between days, the leaves and flowers of the four held days, event windows, sun and moon arcs, fixed seed); a golden hash of the state at fixed moments; the contract test; baseline pictures. Hand checks on Windows and the Mac: the look on a 4K and an ultrawide screen, a whole day in the dev kit.
 
