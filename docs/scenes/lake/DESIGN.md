@@ -30,7 +30,7 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 
 - **Desktop mode: none.** The tray has the status line (for example "Lake: autumn evening, light rain") and the host's usual items. No scene actions.
 - **Window mode:** the same picture. No clicks.
-- **Options:** none in the first version, so Settings has no "This scene" section.
+- **Options:** none in the first version, so Settings has no "This scene" section. The host's "Time and weather" section applies (4.4).
 - **Reduce motion:** no sway or shimmer, slower ripples and clouds, no flocks and no jumping fish. The picture still follows the day and the year.
 
 ## 4. Rules and state
@@ -40,23 +40,24 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 ### 4.1 Time of day
 
 - **Sun:** on an arc from `daylight.sunrise` to `sunset`, rising behind the left mountains and setting behind the right. **Moon:** on an arc from sunset to sunrise. No moon phases in the first version.
+- **Polar day and night** (a city far north or south): `daylight.polar` is set and there is no sunrise or sunset. In polar day the sun stays low and crosses the sky; in polar night the moon does.
 - **Light:** four palettes (day, golden hour, night, overcast) blended by `nightness`, the time to sunrise or sunset, and `weather.cloud`. Far layers lean toward the sky colour, so depth holds in every light.
 - **Stars** fade in with `nightness` and out with cloud.
 
 ### 4.2 The year
 
-Colours blend day by day from `season.day` (the host has already shifted it for the southern hemisphere), so no season switches in one frame. Each leafy tree has its own offset of a few days, so they do not all change at once. The dates are proposals:
+Colours blend day by day from `season.day` (the host has already shifted it for the southern hemisphere), so no season switches in one frame. Each leafy tree has its own offset of a few days, so they do not all change at once. The dates are proposals, north of the equator. "Leaves out" and "Turns" are the start of a change of about two weeks; "Bare from" is the day the last leaves are gone, after about two weeks of falling.
 
 | Tree | Shape | Leaves out | Turns | Autumn colour | Bare from |
 | --- | --- | --- | --- | --- | --- |
-| Red maple | egg-shaped, three-lobed leaves | early April | mid-September | scarlet, crimson | late October |
-| Dogwood | low, wide, in flat layers; white or pink flowers mid-April to mid-May | early April | late September | burgundy, red berries | early November |
-| Sugar maple | full round crown, five-lobed leaves | mid-April | early October | orange, gold, flame | early November |
-| Birch | two slim white stems, hanging twigs | early April | early October | gold | early November |
-| Ginkgo | upswept limbs with gaps, fan leaves | late April | late October | bright yellow, falls within days | mid-November |
+| Red maple | egg-shaped, three-lobed leaves | mid-March | mid-September | scarlet, crimson | early November |
+| Dogwood | low, wide, in flat layers; white or pink flowers late March to late April | mid-March | late September | burgundy, red berries | early November |
+| Sugar maple | full round crown, five-lobed leaves | late March | early October | orange, gold, flame | early November |
+| Birch | two slim white stems, hanging twigs | mid-March | early October | gold | early November |
+| Ginkgo | upswept limbs with gaps, fan leaves | late March | early October | bright yellow, holds through October, then falls within days | mid-November |
 | Spruce, pine | tall dark conifers | always | never | stay green | never |
 
-- **Banks:** drifts of tiny white, yellow, pink and lavender flowers, April to June. Reeds turn straw-coloured in autumn. Fallen leaves lie under the trees and float near the shore.
+- **Banks:** drifts of tiny white, yellow, pink and lavender flowers, late March to June. Reeds turn straw-coloured in autumn. Fallen leaves lie under the trees and float near the shore.
 - **Winter** (not drawn yet, section 10): bare branches, snow on conifers, banks and mountains by `snowCover`, a rim of ice along the shore while the snow lies.
 
 ### 4.3 What moves
@@ -75,6 +76,21 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 An event is found from the hash of its time window, so there is no timer and no state: after a gap or a jump of the clock the scene is right at once, and a test can pin any moment. An event reads the world at the start of its window, so a weather change does not remove a flock halfway across.
 
 **Later, not in the first version:** a heron, ducks with ducklings, a deer at the shore, butterflies, dragonflies, geese in a V, a shooting star.
+
+### 4.4 The host's time, place and weather settings
+
+The lake uses the Settings section "Time and weather" as it is (DEC-108). It adds no setting and no code for one: everything arrives in `host.world`.
+
+| Setting | On the lake |
+| --- | --- |
+| Real time | today's date and the clock |
+| City | the length of the day and the hemisphere; with live weather on, also the city's time zone (DEC-105) |
+| Use live weather | real cloud, rain, snow, fog and wind; off, the host's simulated weather |
+| Simulated: a held season | one fixed day (below), with a held weather or one that changes by itself |
+| Simulated: a year in 12 days, or in a day | the season day runs, one every 48 minutes or every 4 minutes; the time of day still follows the computer's clock |
+| The city, time and weather line | the host's (DEC-161) |
+
+A simulated world does not use the city, so its days are the northern ones: a held spring is 5 April, summer 15 July, autumn 20 October and winter 15 January. The table in 4.2 is chosen so that these days look like their season: on 5 April every leafy tree has young leaves and the dogwood and the banks are in flower; on 20 October every leafy tree still has most of its leaves, in autumn colour.
 
 ## 5. Look and sound
 
@@ -105,7 +121,7 @@ Nothing new from the host: `host.world`, `host.clock`, `host.safeArea` and `host
 
 ## 7. Budget and performance
 
-- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. They are redrawn only when the season colours have moved far enough, never more than a few times a day.
+- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in a day all of autumn passes in about four hours, so step 4 measures the time one crown takes.
 - **Light** is a tint on the layers, so the hour does not redraw them.
 - **Water:** the reflection is the land drawn mirrored into a half-size texture, shown as horizontal strips that shift slightly. A displacement filter is the other way; step 5 measures both.
 - **Memory:** the aim is 40 MB over the empty host at 1080p, inside the app's 320 MB (Windows) and 410 MB (macOS). Full-screen textures are the risk on a 4K screen (about 33 MB each), so the sky and water are gradients and shapes, not screen-sized pictures.
@@ -124,14 +140,14 @@ One PR each, about 400 lines at most.
 | --- | --- | --- |
 | 1 | `scenes/lake/` from the template; sky, mountains, banks, water, summer day | the contract test passes; the owner approves a shot |
 | 2 | The tree modules (five leafy trees, spruce, pine, far forest) | the same seed gives the same shapes; shots against `trees.png` |
-| 3 | Time of day: light, sun, moon, stars | unit tests of the arcs and palettes; shots at four hours |
-| 4 | The year: colours, blossom, flowers, leaf fall, bare winter | unit tests of the season tables; shots of four seasons |
+| 3 | Time of day: light, sun, moon, stars | unit tests of the arcs and palettes, polar day and night included; shots at four hours |
+| 4 | The year: colours, blossom, flowers, leaf fall, bare winter | unit tests of the season tables; shots of the four held days; a year in a day runs with no visible stall |
 | 5 | Water: reflections and ripples | frame time and memory measured on an integrated GPU |
 | 6 | Weather: clouds, rain, snow, fog, wind | shots of each weather kind |
 | 7 | Events: fish, flocks, petals and leaves, fireflies, reduce motion | unit tests of the windows |
 | 8 | Measure, baseline pictures, leave development mode | `npm run measure:switch` within the budget |
 
-**Tests:** the pure rules in `scenes/lake/tests/` (season tables with no jump between days, event windows, sun and moon arcs, fixed seed); a golden hash of the state at fixed moments; the contract test; baseline pictures. Hand checks on Windows and the Mac: the look on a 4K and an ultrawide screen, a whole day in the dev kit.
+**Tests:** the pure rules in `scenes/lake/tests/` (season tables with no jump between days, the leaves and flowers of the four held days, event windows, sun and moon arcs, fixed seed); a golden hash of the state at fixed moments; the contract test; baseline pictures. Hand checks on Windows and the Mac: the look on a 4K and an ultrawide screen, a whole day in the dev kit.
 
 ## 10. Open questions and out of scope
 
