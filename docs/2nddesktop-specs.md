@@ -12,7 +12,7 @@ The app is a **platform**: it does everything that is the same for every scene (
 
 - **Fish tank:** drop the fish a few flakes when you like; nothing dies, no scores. The project grew out of it.
 - **Farm house:** a stone house under a forested mountain that shows today's season, time of day and weather.
-- **Shop street:** a street of shops seen a few at a time, a camera that pans along it, people walking by; later it follows the season and the weather too.
+- **Lake** (planned, v0.4): a still lake between wooded banks, with mountains behind, that shows today's season, time of day and weather.
 
 **One sentence for a player:** "Your desktop, alive, and quiet about it."
 
@@ -90,7 +90,7 @@ A scene gets these through `host` and nothing else (no Node, no files, no `fetch
 | `host.clock`, `host.rng` | The only source of time (a scene never reads the clock itself, so tests and screenshots can set it) and a seeded random generator |
 | `host.time` | Date and time on the computer's own wall, sunrise, noon and sunset, how dark it is |
 | `host.place` | A coarse place (the default, a typed city, or the time zone) for sun and weather |
-| `host.world` | **Built in v0.3.** The season, the weather and the time of day as one module: the same rules for every scene, simulated offline and replaced by the real weather when live weather is on; a preview in the dev kit and in Settings. The farm house is refitted to it, and the shop street is written against it |
+| `host.world` | **Built in v0.3.** The season, the weather and the time of day as one module: the same rules for every scene, simulated offline and replaced by the real weather when live weather is on; a preview in the dev kit and in Settings. The farm house is refitted to it, and the lake will be written against it |
 | `host.data` | **Planned:** granted data kinds other than the weather, marked live or simulated. The weather (`weather@1`) comes inside `host.world` |
 | `host.record`, `host.settings`, scene options | Saved progress, read-only host settings, and options declared in `scene.json` and drawn by the host |
 | `host.sound`, `host.ui`, `host.safeArea`, `host.log` | Short synthesized sounds, a node for window-mode HTML, the room left by the taskbar and the icons, and a log line |
@@ -107,7 +107,7 @@ A scene gets these through `host` and nothing else (no Node, no files, no `fetch
 | **Bundled scenes** | Fish tank, then farm house (simulated weather) | v0.1, v0.2 |
 | **Public preview** | Unsigned Windows installer and Mac build (a pre-release), download page, first-open README with the SmartScreen and Open Anyway steps, an app update check separate from the store (a notice only), the error report, the Settings window | v0.3 |
 | **Live weather and place** | The host asks the free Open-Meteo service (no key, no account) for the hourly values of the next 24 hours (and, once, the last 72 hours for the snow on the ground), about once an hour while the computer is awake and a weather scene is active; the place comes from the time zone, a typed city, or later an IP lookup only with consent; the player can say never; the scene falls back to simulated weather | v0.3 |
-| **Shop street** | The third bundled scene (DEC-90), written against `host.world` (`docs/scenes/shopstreet/`) | v0.4 |
+| **Lake** | The third bundled scene (DEC-173), written against `host.world` (`docs/scenes/lake/`) | v0.4 |
 | **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | v0.5 |
 | **Signed release** | Apple Developer ID and a notarized Mac build, Windows signing, automatic update installing; the last step of releasing (DEC-87) | v0.6 |
 | **Contract v1** | A third scene from outside the project (loaded by Developer mode) is written against the contract; `.d.ts` published | v1.0 |
@@ -159,5 +159,5 @@ Only the versions up to v0.3 are the plan. Everything after is design notes, not
 | What can a scene do, sandbox, data, network, secrets, review, error report? | `platform/02-security-data-and-network.md` |
 | Releases, updates, the catalog, licensing, versions and phases? | `platform/03-distribution-and-roadmap.md` |
 | What was measured and checked on the two systems? | `platform/05-measurements-and-checks.md` |
-| Each scene | `../scenes/fishtank/DESIGN.md`, `scenes/farmhouse.md`, `scenes/shopstreet/DESIGN.md`; `scenes/desk.md` is a proposal |
+| Each scene | `../scenes/fishtank/DESIGN.md`, `scenes/farmhouse.md`, `scenes/lake/DESIGN.md`; `scenes/shopstreet/DESIGN.md` (not planned) and `scenes/desk.md` are proposals |
 | Why a thing is the way it is | `DECISIONS.md` |
