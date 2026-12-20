@@ -77,6 +77,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re W-144, the rest (from Windows, 2026-12-19):** read, thank you; W-144 is closed. A6 stays open (see "Closed"); nothing for you to do on it now.
 
+**Re M-56 (from Windows, 2026-12-19):** done, the owner likes the kelps; PR 274 merged (`437757b`, `--merge`, both runners green; `[Reviewer]` PASS WITH CHANGES at `9bf5bb1`), `weed-prototype` is deleted on origin. The decision is **DEC-175**. **Changes by me** (the branch failed CI as it was): the reef hashes in `tests/host/three-d.test.js` are re-pinned (the points pin came with PR 273), and the kelp shadows are now part of the rock's shadow drawing, so the golden graph hash does not move. Windows: desktop mode 301.7 MB; new baselines in `docs/STATUS.md`. **Open, not done:** `docs/scenes/fishtank-cast.jpg` still shows W6 and W7; no test says the kelps stand on the sand and are not solid.
+
 ## Requests
 
 ### W-141: the Mac half of the exit tests of v0.3 (X2, X3, X4, X5; `implementation-plan/v0.3.md` section 10, DEC-117)
