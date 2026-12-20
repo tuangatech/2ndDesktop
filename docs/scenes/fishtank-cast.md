@@ -64,6 +64,6 @@ Rules the owner set (2026-12-13): few weeds, dull colours, every weed fixed in t
 | B1 | Bubble chains, from two places on R1 | `visualConfig.js` `bubbles`; the places in `Reef3D.js` `setLayout` (`vents`) |
 | (food) | Flakes | `view/Food.js`, `visualConfig.js` `food`, `art/flake.svg` |
 
-## The released tank, until the rock is switched on
+## The flat scenery
 
-The rocks, corals and weeds are flat pictures: `art/*.svg`, made by `art/gen-reef-art.mjs`, listed in `data/decor.json`. The far reef is `art/far-*.svg`. The plan's last step removes them, and this section with them.
+With the 3D rock switched off (`{"rock3d":false}`, for tests and comparison) the rocks, corals and weeds are flat pictures: `art/*.svg`, made by `art/gen-reef-art.mjs`, listed in `data/decor.json`, with the far reef in `art/far-*.svg`. The last step of `implementation-plan/fishtank-3d-rock.md` removes them, and this section with them.
