@@ -187,10 +187,10 @@ describe("the fish tank's meshes", () => {
     });
     expect(hash(createCrabShape())).toBe('93695a608bcd2bfa');
     expect(hash(buildRayShape())).toBe('a73fdf112bec576a');
-    // The reef is the 3D rock (DEC-123), built differently from the first pin. Its points (where they are, their colours, how
-    // they sway) are what `main` had when the kit was merged: the hash below is of them alone and has not changed. Since
-    // DEC-164 the indices are 16 bits; since DEC-170 the stone's triangles face out and the tubes are closed at the tip, so the
-    // triangles are pinned apart (the last line).
+    // The reef is the 3D rock (DEC-123), built differently from the first pin. The hash of its points (where they are, their
+    // colours, how they sway) moved once since the kit was merged, on purpose: DEC-175 took out the two long weeds and put two
+    // kelps on the sand. Since DEC-164 the indices are 16 bits; since DEC-170 the stone's triangles face out and the tubes are
+    // closed at the tip, so the triangles are pinned apart (the last line).
     const reef = buildReef(20261121);
     const points = Object.fromEntries(
       Object.entries(reef).map(([name, { positions, colors, flex }]) => [
@@ -198,8 +198,8 @@ describe("the fish tank's meshes", () => {
         { positions, colors, flex },
       ]),
     );
-    expect(hash(points)).toBe('c5f13f5ffcc13eef');
+    expect(hash(points)).toBe('9d95c310dac2d34f');
     for (const part of Object.values(reef)) part.indices = Uint32Array.from(part.indices);
-    expect(hash(reef)).toBe('6119a15bed1ea7b8');
+    expect(hash(reef)).toBe('1618ba41e09a1e7c');
   });
 });

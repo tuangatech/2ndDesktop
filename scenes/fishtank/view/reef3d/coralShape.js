@@ -57,7 +57,7 @@ function tube(
 }
 
 /** A rounded end on a tube. */
-function knob(mesh, centre, radius, colour, sides = 7) {
+function knob(mesh, centre, radius, colour, sides = 7, flex = {}) {
   const dirs = [-1, -0.55, 0.55, 1].map((h) => [h * radius, Math.sqrt(1 - h * h) * radius + 0.05]);
   tube(
     mesh,
@@ -65,6 +65,7 @@ function knob(mesh, centre, radius, colour, sides = 7) {
     dirs.map(([, r]) => r),
     sides,
     colour,
+    flex,
   );
 }
 
@@ -312,37 +313,98 @@ export function plant(
   }
 }
 
-/** Long flat blades that stand up from one foot and wave: the higher up, the farther they move. */
-export function ribbon(mesh, at, size, rng, { colour, tip, blades = 6 }) {
-  if (!takeRoot(mesh, at)) return;
-  knob(mesh, at, size * 0.09, () => colour);
-  const parts = 14;
-  for (let b = 0; b < blades; b++) {
-    const lean = (b / (blades - 1) - 0.5) * 0.7 + rng.range(-0.1, 0.1);
-    const forward = rng.range(-0.15, 0.35);
-    const length = size * rng.range(0.65, 1.1);
-    const wide = size * rng.range(0.05, 0.075);
-    const phase = rng.range(0, 1.6);
-    const curl = rng.range(0, TAU);
-    let previous = null;
-    for (let i = 0; i <= parts; i++) {
-      const t = i / parts;
-      const p = add(at, [
-        lean * length * t * t + Math.sin(t * 5 + curl) * size * 0.04 * t,
-        length * t,
-        forward * length * t * t,
-      ]);
-      // The blade turns a little on its way up, never edge on: a blade seen edge on breaks into loose dashes.
-      const turn = curl + t * 2.4;
-      const swing = Math.sin(turn) * 0.7;
-      const side = [Math.cos(swing), 0, Math.sin(swing)];
-      const n = [-side[2], 0.25, side[0]];
-      const half = wide * (1 - t ** 3 * 0.65);
-      const shade = lit(mix3(colour, tip, t), unit(n), 1, true);
-      const sway = t ** 1.5 * size * 0.13;
-      const row = [-1, 1].map((e) => vertex(mesh, add(p, side, half * e), shade, 0.3, sway, phase));
-      if (previous) quad(mesh, previous[0], previous[1], row[1], row[0]);
-      previous = row;
+/**
+ * A kelp that stands on the sand: a holdfast of short roots, two stalks that part near the foot, and along each stalk
+ * long pointed blades on alternate sides, every one with a small float where it leaves the stalk. The top of a stalk
+ * bends over. It sways, more toward the top. Not fixed in the stone (no `takeRoot`): `reefPlan.js` draws its shadow.
+ */
+export function kelpStand(mesh, at, size, rng, { colour, tip, root }) {
+  const up = [0, 1, 0];
+  // The holdfast: roots that spread over the sand.
+  for (let r = 0; r < 7; r++) {
+    const a = (r / 7) * TAU + rng.range(-0.3, 0.3);
+    const out = [Math.cos(a), 0, Math.sin(a) * 0.5];
+    const points = [0, 1, 2].map((k) =>
+      add(add(at, out, size * 0.05 * k), up, size * 0.03 * (1 - k * 0.6)),
+    );
+    tube(mesh, points, [size * 0.014, size * 0.01, size * 0.006], 4, () => root);
+  }
+  knob(mesh, add(at, up, size * 0.03), size * 0.032, () => root);
+  for (const [lean, share, bend] of [
+    [rng.range(0.1, 0.14), 1, rng.range(0.04, 0.08)],
+    [-rng.range(0.12, 0.16), 0.8, -rng.range(0.04, 0.08)],
+  ]) {
+    const height = size * share;
+    const phase = rng.range(0, TAU);
+    const wave = rng.range(0.6, 1);
+    const at01 = (u) => {
+      const top = Math.max(0, (u - 0.78) / 0.22);
+      return [
+        at[0] + size * (lean * u + 0.025 * wave * Math.sin(u * 3.2 + phase) * u + bend * top * top),
+        at[1] + height * (u - 0.08 * top * top),
+        at[2] + size * 0.02 * Math.sin(u * 2.4 + phase),
+      ];
+    };
+    const sway = (u) => u ** 1.5 * size * 0.07;
+    const steps = 9;
+    tube(
+      mesh,
+      Array.from({ length: steps + 1 }, (_, k) => at01(k / steps)),
+      Array.from({ length: steps + 1 }, (_, k) => size * (0.02 - 0.012 * (k / steps))),
+      5,
+      (t) => mix3(root, colour, clamp(t * 3)),
+      { sway, phase },
+    );
+    const blades = 9;
+    for (let b = 0; b < blades; b++) {
+      const u = 0.2 + (0.8 * b) / blades;
+      const side = b % 2 ? 1 : -1;
+      const from = at01(u);
+      const long = size * 0.24 * (1 - 0.3 * u) * rng.range(0.85, 1.1);
+      // Low blades reach out, high ones stand nearly upright.
+      const tilt = 1.25 - 0.7 * u + rng.range(-0.12, 0.12);
+      const out = unit([Math.sin(tilt) * side, Math.cos(tilt), rng.range(-0.3, 0.3)]);
+      const shade = mix3(colour, tip, rng.range(0.1, 0.55) + u * 0.2);
+      // A float where the blade leaves the stalk.
+      knob(
+        mesh,
+        add(from, [side * size * 0.012, 0, 0]),
+        size * 0.021,
+        () => mix3(colour, tip, 0.8),
+        5,
+        {
+          sway: () => sway(u),
+          phase,
+        },
+      );
+      let previous = null;
+      const parts = 6;
+      for (let k = 0; k <= parts; k++) {
+        const v = k / parts;
+        // The blade bows out and then up.
+        const p = add(add(from, out, long * v), up, long * v * v * 0.45);
+        const ahead = add(
+          add(from, out, long * Math.min(1, v + 0.1)),
+          up,
+          long * Math.min(1, v + 0.1) ** 2 * 0.45,
+        );
+        const along = unit(add(ahead, p, -1));
+        const across = unit(cross(along, [0, 0, 1]));
+        const half = size * 0.08 * Math.sin(Math.PI * v ** 0.75) * 0.5 + (k === 0 ? 0.01 : 0);
+        const n = unit(cross(across, along));
+        const row = [-1, 1].map((e) =>
+          vertex(
+            mesh,
+            add(p, across, half * e),
+            lit(mix3(shade, tip, v * 0.4), n, 1, true),
+            Math.abs(n[1]),
+            sway(u) * (1 + v * 0.6),
+            phase,
+          ),
+        );
+        if (previous) quad(mesh, previous[0], previous[1], row[1], row[0]);
+        previous = row;
+      }
     }
   }
 }
