@@ -403,6 +403,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-55: ...` in `TODO-Mac.md` with the PR number.
 
+### M-56: open, review and merge `weed-prototype`: two kelps on the sand beside the big rock, and the two long waving weeds W6 and W7 taken out
+
+**Why.** The owner asked (2026-12-19) for a kelp like the one in a diagram they sent (a holdfast, two stalks, long pointed blades on alternate sides, a small float where each blade leaves the stalk), two of them on the sand around the rocks, in dull colours ("the first green one looked too strong"); then, after a screenshot with the ids of all weeds, to remove W6 and W7. The owner has seen pictures of the result and said yes to pushing. Branch `weed-prototype`, three commits (`f6b0b46` a first green weed, `9fa245e` replaces it with the kelp, `65bb6c2` removes W6 and W7), 6 files, about +143 / -58. Read the last two commits for the result; the first is only history.
+
+**What.** (1) `reef3d/coralShape.js`: a new builder `kelpStand` (holdfast roots, two stalks, 9 blades each with a float, sways); `knob` takes an optional sway; the builder `ribbon` is deleted (nothing else used it). (2) `reef3d/reefPlan.js`: a new list `MAIN_SAND` (W9 left foot of R1, W10 right foot), built after the growth so the shapes of what grows on the stone keep their random numbers; `COLOURS.giant` (dull olive, brown holdfast); the colours `kelp` and `straw` and the entries W6 and W7 are deleted; `build` returns `shadows`. (3) `reef3d/Reef3D.js`: a soft shadow under each kelp. (4) `tests/reef3d.test.js`: no `ribbon`. (5) `docs/scenes/fishtank-cast.md`: W6 and W7 out, W9 and W10 in, and the rule "every weed fixed in the stone" says the two kelps are the exception.
+
+**Proofs on the Mac.** ESLint and Prettier clean; `npx vitest run scenes/fishtank/tests` 149 passed. **Not run:** the full `npm run verify`, the golden hash, the two baseline pictures. The tank's picture changes on purpose, so the two baseline hashes (and `docs/STATUS.md`) need new values from Windows, and the owner's look at the new picture is the pass line. Memory not measured (about 800 points more for each kelp, 5 thousand less for W6 and W7 together: expect no change; please read `measure:switch` once).
+
+**For Windows.** (1) Review (`review-pr`). (2) A decision line is needed (the owner's two choices above; the number is yours: DEC-170 to DEC-174 are taken). (3) The branch merges cleanly with `main` and with `reef-cull` (M-55, checked with `git merge-tree`); the kelp blades are drawn with `quad` and no `outward`, so `reef-cull` keeps both sides of them, but please run the picture once after the second of the two merges. (4) The tests "has few weeds" and "weeds that wave" still pass without a change to their numbers; if you want a test of the kelps (both exist, stand on the sand, are not solid), it is not written.
+
+**Reply:** `Re M-56: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-45 to M-54 (the Mac's branches of 2026-12-17 and 18): all merged and answered by Windows (`Re M-45 to M-51`, `Re M-52`, `Re M-54`, M-53 in `Re W-145`). `shared-3d` PR 256 (DEC-146), `sound-gate` 257 (DEC-147), `page-memory` 258 (DEC-148; the Mac's hand check of the splash after the audio closed passed), `farm-motion-look` 259 (M-48 and M-49: DEC-151 to DEC-160), `place-label-always` 260 (DEC-161), `scene-memory` 261 (DEC-162), `frame-watch` 262 (DEC-163; the owner kept the 60% limit), `mac-memory-limit` 264 (DEC-165: the Mac limit is 410 MB), the four `sandbox-*` branches as one PR, 267 (steps 0 to 3 of the sandbox; the number is **DEC-168**, not the DEC-166 that the text of M-54 had; Windows added a refusal of `:` in `scene-protocol.js`). Windows measured the sandbox on Windows: 301.6 MB (limit 320), `main` 307.3 MB, the WebRTC test did not skip. Their text is in git: `git show def8812:TODO-Win.md`.
@@ -436,4 +448,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-55, B-52 (W ids are the Windows session's).
+Highest ids used: M-56, B-52 (W ids are the Windows session's).
