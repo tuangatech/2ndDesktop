@@ -1,6 +1,6 @@
 # Fish tank: the cast sheet
 
-Everything that is seen in the tank, with an id to name it by ("make C6 smaller", "drop W3") and the place to change it. The picture is of the 3D rock look (`implementation-plan/fishtank-3d-rock.md`) on 2026-12-13, at 1600 x 900. The rock is not drawn in the tank yet: its shape and what grows on it are in `view/reef3d/` (steps 1 and 2 of the plan), and step 3 draws them. The far rocks (R3) and the way the rock is drawn (`Reef3D.js`) are until step 3 only on the branch `tank-rock-prototype`.
+Everything that is seen in the tank, with an id to name it by ("make C6 smaller", "drop W3") and the place to change it. The picture is of the tank with the 3D rock (the default) on 2026-12-19, at 1600 x 900. The shape of the rocks and what grows on them are in `view/reef3d/`.
 
 ![The tank with an id on everything](fishtank-cast.jpg)
 
@@ -51,7 +51,7 @@ One line each in `MAIN_GROWTH` (R1) and `SIDE_GROWTH` (R2) of `view/reef3d/reefP
 | W2 | leafy weed | `amber`: brown | R1 |
 | W3 | leafy weed | `frost`: gray-white | R1 |
 | W4 | leafy weed | `grass`: olive | R1 |
-| W5 | leafy weed | `red`: dull brown-red | R1 |
+| W5 | leafy weed; not drawn: there is no stone where its line puts it, so it has no label | `red`: dull brown-red | R1 |
 | W8 | leafy weed | `grass`: olive | R2 |
 | W9, W10 | kelp on the sand (`kelpStand`): a holdfast, two stalks, blades with floats | `giant`: dull olive | left and right foot of R1 (`MAIN_SAND`) |
 
