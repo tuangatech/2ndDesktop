@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../../../shared/rng.js';
 import { Stream, createMesh, finish, release } from '../view/reef3d/mesh.js';
-import { plant, ribbon } from '../view/reef3d/coralShape.js';
+import { plant } from '../view/reef3d/coralShape.js';
 import { buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
 import { addRock } from '../view/reef3d/rockShape.js';
 
@@ -123,9 +123,7 @@ describe('what grows on the 3D rock', () => {
   }, 60_000);
 
   it('has few weeds, all dull', () => {
-    const weeds = rocks.flatMap(([, rock]) =>
-      rock.growth.filter(([builder]) => builder === plant || builder === ribbon),
-    );
+    const weeds = rocks.flatMap(([, rock]) => rock.growth.filter(([builder]) => builder === plant));
     expect(weeds.length).toBeLessThanOrEqual(8);
     for (const [, name] of weeds) {
       const { colour, tip } = COLOURS[name];

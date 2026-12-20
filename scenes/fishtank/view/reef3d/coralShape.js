@@ -292,41 +292,6 @@ export function plant(
   }
 }
 
-/** Long flat blades that stand up from one foot and wave: the higher up, the farther they move. */
-export function ribbon(mesh, at, size, rng, { colour, tip, blades = 6 }) {
-  if (!takeRoot(mesh, at)) return;
-  knob(mesh, at, size * 0.09, () => colour);
-  const parts = 14;
-  for (let b = 0; b < blades; b++) {
-    const lean = (b / (blades - 1) - 0.5) * 0.7 + rng.range(-0.1, 0.1);
-    const forward = rng.range(-0.15, 0.35);
-    const length = size * rng.range(0.65, 1.1);
-    const wide = size * rng.range(0.05, 0.075);
-    const phase = rng.range(0, 1.6);
-    const curl = rng.range(0, TAU);
-    let previous = null;
-    for (let i = 0; i <= parts; i++) {
-      const t = i / parts;
-      const p = add(at, [
-        lean * length * t * t + Math.sin(t * 5 + curl) * size * 0.04 * t,
-        length * t,
-        forward * length * t * t,
-      ]);
-      // The blade turns a little on its way up, never edge on: a blade seen edge on breaks into loose dashes.
-      const turn = curl + t * 2.4;
-      const swing = Math.sin(turn) * 0.7;
-      const side = [Math.cos(swing), 0, Math.sin(swing)];
-      const n = [-side[2], 0.25, side[0]];
-      const half = wide * (1 - t ** 3 * 0.65);
-      const shade = lit(mix3(colour, tip, t), unit(n), 1, true);
-      const sway = t ** 1.5 * size * 0.13;
-      const row = [-1, 1].map((e) => vertex(mesh, add(p, side, half * e), shade, 0.3, sway, phase));
-      if (previous) quad(mesh, previous[0], previous[1], row[1], row[0]);
-      previous = row;
-    }
-  }
-}
-
 /**
  * A kelp that stands on the sand: a holdfast of short roots, two stalks that part near the foot, and along each stalk
  * long pointed blades on alternate sides, every one with a small float where it leaves the stalk. The top of a stalk

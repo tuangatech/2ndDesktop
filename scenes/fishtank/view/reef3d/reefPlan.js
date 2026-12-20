@@ -2,7 +2,7 @@
 // radius at both ends, that rockShape.js melts together, and what grows on them. Pure. An original composition;
 // lengths are rock units. The ids of the pieces are in docs/scenes/fishtank-cast.md.
 import { makeRng } from '../../../../shared/rng.js';
-import { brain, branching, plant, ribbon, kelpStand, ruffle, tubes } from './coralShape.js';
+import { brain, branching, kelpStand, plant, ruffle, tubes } from './coralShape.js';
 import { unit } from '../../../../shared/three-d/vec3.js';
 import { createMesh, finish, release } from './mesh.js';
 import { addRock } from './rockShape.js';
@@ -63,14 +63,12 @@ export const COLOURS = {
   brain: { colour: [0.72, 0.6, 0.38], groove: [0.32, 0.23, 0.16] },
   sky: { colour: [0.2, 0.62, 0.84], rim: [0.98, 0.52, 0.74], lobes: 3 },
   orange: { colour: [0.82, 0.3, 0.05], inside: [0.22, 0.05, 0.03] },
-  // Weeds are few and dull: olive, straw and pale.
+  // Weeds are few and dull: olive and pale.
   grass: { colour: [0.25, 0.31, 0.19], tip: [0.5, 0.54, 0.35], stems: 8 },
   amber: { colour: [0.42, 0.27, 0.16], tip: [0.72, 0.56, 0.34], stems: 8 },
   rose: { colour: [0.53, 0.42, 0.42], tip: [0.86, 0.77, 0.76], stems: 8 },
   frost: { colour: [0.5, 0.57, 0.55], tip: [0.83, 0.87, 0.84], stems: 10 },
   red: { colour: [0.33, 0.17, 0.14], tip: [0.62, 0.34, 0.25], stems: 8 },
-  kelp: { colour: [0.23, 0.25, 0.14], tip: [0.55, 0.52, 0.3], blades: 6 },
-  straw: { colour: [0.36, 0.28, 0.15], tip: [0.72, 0.62, 0.38], blades: 5 },
   // The kelp of the sand: dull olive, with a brown holdfast.
   giant: { colour: [0.3, 0.3, 0.15], tip: [0.58, 0.55, 0.3], root: [0.28, 0.2, 0.13] },
 };
@@ -95,9 +93,6 @@ const MAIN_GROWTH = [
   [plant, 'red', 262, 46, 24], // W5
   [brain, 'brain', 216, 15, 14, true], // C7
   [ruffle, 'pink', 256, 30, 23, true], // C8
-  // The two long weeds that wave. Last in the list, so what stands before them keeps its shape.
-  [ribbon, 'kelp', 112, 'top', 54], // W6
-  [ribbon, 'straw', 262, 'top', 44], // W7
 ];
 const SIDE_GROWTH = [
   [plant, 'grass', 34, 'top', 18], // W8

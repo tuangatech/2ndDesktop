@@ -52,11 +52,10 @@ One line each in `MAIN_GROWTH` (R1) and `SIDE_GROWTH` (R2) of `view/reef3d/reefP
 | W3 | leafy weed | `frost`: gray-white | R1 |
 | W4 | leafy weed | `grass`: olive | R1 |
 | W5 | leafy weed | `red`: dull brown-red | R1 |
-| W6 | long waving weed (`ribbon`) | `kelp`: olive | R1 |
-| W7 | long waving weed | `straw`: pale brown | R1 |
 | W8 | leafy weed | `grass`: olive | R2 |
+| W9, W10 | kelp on the sand (`kelpStand`): a holdfast, two stalks, blades with floats | `giant`: dull olive | left and right foot of R1 (`MAIN_SAND`) |
 
-Rules the owner set (2026-12-13): few weeds, dull colours, every weed fixed in the stone; two openings in all. Tests hold all of these (`tests/reef3d.test.js`).
+Rules the owner set (2026-12-13): few weeds, dull colours, every weed fixed in the stone, except the two kelps on the sand (W9 and W10, owner, 2026-12-19; the two long waving weeds W6 and W7 were taken out the same day); two openings in all. Tests hold all of these (`tests/reef3d.test.js`).
 
 ## Small things
 
