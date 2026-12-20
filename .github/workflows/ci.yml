@@ -1,9 +1,19 @@
 name: CI
 
+# Which of the checks run depends on the files that changed (DEC-172, scripts/ci-scope.mjs).
 on:
+  # A branch is checked through its pull request only; `main` and release tags are checked when pushed.
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
+
+# A new push to a pull request cancels the run of the one before it. Every other run has a group of its own and is never
+# cancelled: a docs commit on `main` must not stop the full run of the merge before it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 # The job only reads the repository: no write rights for the token, whatever the repository default is.
 permissions:
@@ -21,49 +31,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # A change that touches only Markdown files cannot break the code, so the tests are skipped. The job itself always
-      # runs and reports under the same names, because the ruleset of `main` requires both checks: a workflow that does
-      # not start at all (paths-ignore) would leave them "expected" forever and block the pull request.
-      # Everything else runs in full: a push to `main`, a manual run, an empty or unknown diff, any other file.
-      - name: Which files changed
-        id: scope
-        shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          full=true
-          base=""
-          if [ "$EVENT" = "pull_request" ]; then
-            base="$PR_BASE_SHA"
-          elif [ "$EVENT" = "push" ] && [ "$REF" != "refs/heads/main" ]; then
-            base=$(git merge-base origin/main HEAD || true)
-          fi
-          if [ -n "$base" ]; then
-            files=$(git diff --name-only --no-renames "$base" HEAD)
-            echo "Changed files:"
-            echo "$files"
-            # A here-string, not `echo | grep -q`: with pipefail, a list longer than the pipe buffer makes grep quit
-            # early, echo dies of SIGPIPE, and a big code change would be taken for a Markdown-only one.
-            if [ -n "$files" ] && ! grep -qvE '\.md$' <<<"$files"; then
-              full=false
-            fi
-          fi
-          echo "Full check: $full"
-          echo "full=$full" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      # The job always runs and reports under the same names, whatever changed, because the ruleset of `main` requires
+      # both checks: a workflow that does not start at all (paths-ignore) would leave them "expected" forever and block
+      # the pull request. The base is the pull request's, or the commit `main` was at; empty (a tag, a manual run) means
+      # everything.
+      - name: Which checks to run
+        id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before) || '' }}
+        run: node scripts/ci-scope.mjs "$BASE"
       - run: npm ci
       - run: npm run lint
-        if: steps.scope.outputs.full == 'true'
+        if: steps.scope.outputs.scope != 'docs'
       - run: npm run format:check
       - run: npm test
-        if: steps.scope.outputs.full == 'true'
+        if: steps.scope.outputs.scope != 'docs'
       - run: npm run build
-        if: steps.scope.outputs.full == 'true'
+        if: steps.scope.outputs.scope == 'full'
       # Desktop mode is checked by hand on real machines: a CI runner has no real desktop to attach to.
       - run: npx playwright test
-        if: steps.scope.outputs.full == 'true'
+        if: steps.scope.outputs.scope == 'full'
