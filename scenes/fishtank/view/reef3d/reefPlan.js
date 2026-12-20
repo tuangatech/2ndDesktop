@@ -2,7 +2,7 @@
 // radius at both ends, that rockShape.js melts together, and what grows on them. Pure. An original composition;
 // lengths are rock units. The ids of the pieces are in docs/scenes/fishtank-cast.md.
 import { makeRng } from '../../../../shared/rng.js';
-import { brain, branching, plant, ribbon, ruffle, tubes } from './coralShape.js';
+import { brain, branching, plant, ribbon, ruffle, tiers, tubes } from './coralShape.js';
 import { unit } from '../../../../shared/three-d/vec3.js';
 import { createMesh, finish, release } from './mesh.js';
 import { addRock } from './rockShape.js';
@@ -71,6 +71,8 @@ export const COLOURS = {
   red: { colour: [0.33, 0.17, 0.14], tip: [0.62, 0.34, 0.25], stems: 8 },
   kelp: { colour: [0.23, 0.25, 0.14], tip: [0.55, 0.52, 0.3], blades: 6 },
   straw: { colour: [0.36, 0.28, 0.15], tip: [0.72, 0.62, 0.38], blades: 5 },
+  // The weeds of the sand are the one green thing in the tank (the owner's picture, 2026-12-19).
+  fern: { colour: [0.24, 0.46, 0.2], tip: [0.58, 0.76, 0.4], stalks: 3 },
 };
 
 // [builder, colours, x, height or 'top', size, solid] and the id of docs/scenes/fishtank-cast.md. A `solid` one is a
@@ -105,10 +107,18 @@ const SIDE_GROWTH = [
   [brain, 'brain', 36, 10, 9, true], // C11
 ];
 
+// [builder, colour, x, z, size]: weeds that stand on the sand beside a rock, not in it. The foot is on the sand line
+// (y 0); z is toward the viewer. They are not solid.
+const MAIN_SAND = [
+  [tiers, 'fern', -16, 12, 46], // W9, at the left foot of R1
+  [tiers, 'fern', 292, 6, 36], // W10, at the right foot of R1
+];
+const SIDE_SAND = [];
+
 /** `offset` moves the noise, so the two rocks are not alike; `width` and `height` are how far a rock reaches. */
 export const ROCKS = {
-  main: { limbs: MAIN_LIMBS, growth: MAIN_GROWTH, offset: 1193, width: 282, height: 182 },
-  side: { limbs: SIDE_LIMBS, growth: SIDE_GROWTH, offset: 5471, width: 90, height: 66 },
+  main: { limbs: MAIN_LIMBS, growth: MAIN_GROWTH, sand: MAIN_SAND, offset: 1193, width: 282, height: 182 },
+  side: { limbs: SIDE_LIMBS, growth: SIDE_GROWTH, sand: SIDE_SAND, offset: 5471, width: 90, height: 66 },
 };
 
 /**
@@ -161,7 +171,7 @@ function ballsOf(limbs) {
   return balls;
 }
 
-function build({ limbs, growth, offset, width, height }, seed) {
+function build({ limbs, growth, sand, offset, width, height }, seed) {
   const rng = makeRng((seed ^ offset) >>> 0);
   const mesh = createMesh();
   const grid = addRock(mesh, limbs, offset);
@@ -173,8 +183,14 @@ function build({ limbs, growth, offset, width, height }, seed) {
     builder(mesh, at, size, rng, COLOURS[name]);
     if (solid) balls.push({ x, y: at[1] + size * 0.3, z: at[2] + size * 0.2, r: size * 0.8 });
   }
+  // After the rest, so what grows on the stone keeps its shape.
+  const shadows = [];
+  for (const [builder, name, x, z, size] of sand) {
+    builder(mesh, [x, -1, z], size, rng, COLOURS[name]);
+    shadows.push({ x, z, r: size * 0.42 });
+  }
   release(grid.values); // the grid of distances is only for placing the growth
-  return { ...finish(mesh), balls, roots: mesh.roots, width, height };
+  return { ...finish(mesh), balls, roots: mesh.roots, shadows, width, height };
 }
 
 /** The two rocks, with everything that grows on them. */

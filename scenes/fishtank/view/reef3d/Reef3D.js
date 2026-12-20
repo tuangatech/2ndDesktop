@@ -186,6 +186,15 @@ export class Reef3D {
     shadow.position.set(x, y);
     shadow.scale.set(s);
     this.shadows.addChild(shadow);
+    // A soft shadow under each weed of the sand, as under the rock.
+    for (const weed of data.shadows) {
+      const spot = new Graphics()
+        .ellipse(weed.x, -1, weed.r, weed.r * 0.22)
+        .fill({ color: 0x4a3a22, alpha: 0.28 });
+      spot.position.set(x, y);
+      spot.scale.set(s);
+      this.shadows.addChild(spot);
+    }
   }
 
   /** @see clearDepth */

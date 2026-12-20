@@ -325,3 +325,62 @@ export function ribbon(mesh, at, size, rng, { colour, tip, blades = 6 }) {
     }
   }
 }
+
+/**
+ * A weed that stands on the sand: a few straight stalks with a pair of feathery arms at every node, the pairs turning
+ * a little from one node to the next, the arms shorter toward the top. It sways. Not fixed in the stone (no `takeRoot`):
+ * its foot is on the sand, and `reefPlan.js` draws a shadow under it.
+ */
+export function tiers(mesh, at, size, rng, { colour, tip, stalks = 3 }) {
+  const wide = size * 0.062;
+  const up = [0, 1, 0];
+  for (let s = 0; s < stalks; s++) {
+    const middle = s === (stalks - 1) / 2;
+    const spread = s - (stalks - 1) / 2;
+    const foot = [
+      at[0] + spread * size * 0.17 + rng.range(-0.5, 0.5) * size * 0.04,
+      at[1],
+      at[2] + (middle ? -1 : 1) * size * 0.07 * rng.range(0.5, 1.2),
+    ];
+    const height = size * (middle ? rng.range(0.95, 1.05) : rng.range(0.6, 0.82));
+    const lean = rng.range(-0.07, 0.07) * size;
+    const phase = rng.range(0, TAU);
+    const at01 = (t) => [foot[0] + lean * t * t, foot[1] + height * t, foot[2]];
+    tube(
+      mesh,
+      [0, 0.33, 0.66, 1].map(at01),
+      [size * 0.024, size * 0.02, size * 0.015, size * 0.01],
+      5,
+      (t) => mix3(colour, tip, t * 0.35),
+      { sway: (t) => t * t * 1.4, phase },
+    );
+    const nodes = Math.round(height / (size * 0.095));
+    for (let i = 1; i <= nodes; i++) {
+      const t = 0.1 + (0.9 * (i - 1)) / (nodes - 1);
+      const node = at01(t);
+      const arm = size * 0.4 * (1 - 0.6 * t);
+      const turn = i * 1.4 + s * 0.7;
+      const sway = t * t * 1.4;
+      for (const sign of [1, -1]) {
+        const dir = [Math.cos(turn) * sign, 0, Math.sin(turn) * sign];
+        const side = [-dir[2], 0, dir[0]];
+        const mid = add(add(node, dir, arm * 0.55), up, arm * 0.12);
+        const end = add(add(mid, dir, arm * 0.3), up, arm * 0.62);
+        const shade = mix3(colour, tip, t * 0.5 + rng.range(0, 0.15));
+        leaf(mesh, node, mid, wide, shade, sway, phase);
+        leaf(mesh, mid, end, wide * 0.9, mix3(shade, tip, 0.5), sway * 1.15, phase);
+        for (const e of [1, -1]) {
+          const out = unit(add(add(dir, side, e * 0.7), up, 0.7));
+          leaf(mesh, mid, add(mid, out, arm * 0.26), wide * 0.6, shade, sway * 1.1, phase);
+        }
+      }
+    }
+    // The bud at the top: three short leaves standing up.
+    const top = at01(1);
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.1 + rng.range(0, 1);
+      const out = unit([Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35]);
+      leaf(mesh, top, add(top, out, size * 0.1), wide * 0.8, tip, 1.5, phase);
+    }
+  }
+}
