@@ -4,7 +4,7 @@ Kept current at every merge. A new session reads this right after `CLAUDE.md`.
 
 ## Where we are
 
-- **Now (2026-12-19):** no feature is being built. v0.3 is built and `v0.3.1` is tagged (2026-12-17), **but it cannot be downloaded:** the published GitHub release `v0.3.1` has no files, so `pages.yml` failed and the download page answers "not found". The installers are in the draft release "2ndDesktop v0.3.1"; publishing is the owner's (`RELEASING.md`). `v0.1.0`, `v0.2.0` and `v0.3.0` were never tagged.
+- **Now (2026-12-19):** no feature is being built. **v0.3.1 is published** (a pre-release): the download page has the Windows installer and the Mac disk image, and the update feeds of both say 0.3.1. `v0.1.0`, `v0.2.0` and `v0.3.0` were never tagged.
 - **Next: v0.4, the lake** (DEC-173), not started: step 1 waits for the owner (`docs/scenes/lake/DESIGN.md`, section 9).
 - **Open:** `reef-cull` (DEC-170, `M-55` in `TODO-Win.md`) is on origin with no PR and conflicts with `main`; the sandbox steps 4 to 7 wait for v0.5 (DEC-168).
 - The sections further down on closing v0.2 and on the plan of v0.3 are older and are not kept current.
