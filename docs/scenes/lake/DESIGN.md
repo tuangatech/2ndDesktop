@@ -33,7 +33,7 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 - **Desktop mode: none.** The tray has the status line (for example "Lake: autumn evening, light rain") and the host's usual items. No scene actions.
 - **Window mode:** the same picture. No clicks.
 - **Options:** none in the first version, so Settings has no "This scene" section. The host's "Time and weather" section applies (4.4).
-- **Reduce motion:** no sway or shimmer, slower ripples and clouds, no flocks and no jumping fish. The picture still follows the day and the year.
+- **Reduce motion:** no sway or shimmer, slower ripples and clouds, no flocks, no jumping fish, none of the visiting animals and no shooting star. The picture still follows the day and the year.
 
 ## 4. Rules and state
 
@@ -74,12 +74,17 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Spring petals, autumn leaves fall and float | while blossom lasts; while leaves turn and drop | amount from the season day and the wind |
 | Fireflies | summer nights without rain | seeded paths along the banks |
 | Rain rings, snow, fog, morning mist | by the weather; mist at dawn from spring to autumn | `precipitation`, `snowShare`, `fog` |
+| A heron stands in the shallows, then flies off | mornings and evenings, spring to autumn | windows of 10 min, about 1 in 6 |
+| A deer comes down to the shore and drinks | dawn and dusk, all year | windows of 10 min, about 1 in 6 |
+| Ducks swim along a bank, with ducklings in late spring | daytime, spring to autumn | windows of 10 min, about 1 in 4 |
+| Butterflies over the flowers | warm days without rain, spring and summer | windows of 3 min, about 1 in 3 |
+| Dragonflies over the reeds | summer days without rain or strong wind | windows of 3 min, about 1 in 3 |
+| Geese cross high in a V | daytime, spring and autumn | windows of 30 min, about 1 in 6 |
+| A shooting star | clear nights | windows of 5 min, about 1 in 6 |
 
 An event is found from the hash of its time window, so there is no timer and no state: after a gap or a jump of the clock the scene is right at once, and a test can pin any moment. An event reads the world at the start of its window, so a weather change does not remove a flock halfway across.
 
-**One animal at a time.** A fish does not jump while a flock is crossing, and the later animals follow the same rule, so the lake never fills with visitors. On average a fish jumps every 3 minutes and a flock crosses every 9 minutes in daylight. There is no option for more or fewer.
-
-**Later, not in the first version:** a heron, ducks with ducklings, a deer at the shore, butterflies, dragonflies, geese in a V, a shooting star.
+**One visitor at a time.** A fish does not jump while a flock is crossing, and every animal follows the same rule, so the lake never fills with visitors: where two would overlap, the rarer one wins. On average a fish jumps every 3 minutes and a flock crosses every 9 minutes in daylight; the animals' numbers in the table are a first guess, tuned in step 4. There is no option for more or fewer.
 
 ### 4.4 The host's time, place and weather settings
 
@@ -138,14 +143,15 @@ With no network or no consent the host's simulated weather is used and the scene
 
 ## 9. Build steps and tests
 
-Four steps. Each ends in something to look at, and may take more than one PR to stay under about 400 lines a PR.
+Five steps. Each ends in something to look at, and may take more than one PR to stay under about 400 lines a PR.
 
 | Step | What | Gate |
 | --- | --- | --- |
 | 1. The still picture | `scenes/lake/` from the template; sky, mountains, banks, water with its mirrored land; the trees (five leafy, spruce, pine, far forest); a summer day | the contract test passes; the same seed gives the same shapes; memory and frame time measured on an integrated GPU; the owner approves a shot |
 | 2. The day and the year | light, sun, moon, stars; season colours, blossom, flowers, leaf fall, bare winter | unit tests of the arcs, palettes and season tables, polar day and night included; shots at four hours and of the four held days; a year in a day runs with no visible stall |
 | 3. Weather and movement | clouds, rain, snow, fog, wind, ripples; fish, flocks, petals and leaves, fireflies, reduce motion | shots of each weather kind; unit tests of the event windows |
-| 4. Finish | measure, baseline pictures, leave development mode | `npm run measure:switch` within the budget |
+| 4. The animals | heron, deer, ducks, butterflies, dragonflies, geese, the shooting star | unit tests of the windows and of one visitor at a time; the owner approves a shot of each |
+| 5. Finish | measure, baseline pictures, leave development mode | `npm run measure:switch` within the budget |
 
 **How each step is built:**
 
@@ -154,7 +160,7 @@ Four steps. Each ends in something to look at, and may take more than one PR to 
 3. Look at it with `npm run dev:scene -- lake`: a clock to move, and the World panel to pin a season or a weather.
 4. Take the shots the step's gate asks for, for example `SHOT_SCENE=lake SHOT_AT=2026-04-05T13:00 npm run shot -- lake-spring 1920x1080 window 2`, and compare them with the pictures here.
 5. `npm run verify -- --quick` (the full run where `CLAUDE.md` asks for it), then the PR.
-6. Step 4 takes `"dev": true` out, once `npm run measure:switch` is within the budget.
+6. Step 5 takes `"dev": true` out, once `npm run measure:switch` is within the budget.
 
 The mock-ups were drawn by throw-away scripts that are not in the repository; the owner's computer keeps them as a start for steps 1 and 2.
 
@@ -166,4 +172,4 @@ The mock-ups were drawn by throw-away scripts that are not in the repository; th
 
 1. **Name** in the tray: "Lake" is a placeholder.
 
-**Out of scope:** boats and people (tried in a mock-up and removed by the owner), clicks, sound, moon phases, the later animals of 4.3.
+**Out of scope:** boats and people (tried in a mock-up and removed by the owner), clicks, sound, moon phases.
