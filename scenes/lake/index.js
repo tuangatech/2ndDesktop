@@ -1,10 +1,17 @@
 // The lake scene (scenes/lake/DESIGN.md): a still lake between two wooded banks, seen through the real day, season and
-// weather. **Step 1a, the skeleton:** the layers in their order, the fit to the screen and the contract; the sky and the
-// water are one flat colour each, and the art of every layer comes with the steps that follow (implementation-plan/v0.4.md,
-// section 4). The scene keeps no record and reads no clock yet: what it shows is a function of the clock and `host.world`
-// from step 2 on (DESIGN.md section 4).
+// weather. **Step 1b, the landscape:** the sky, the far range, the near ridge, the far forest and the two banks of a summer
+// noon; the water is still one flat colour (1c) and the trees are not there yet (1d to 1f). The scene keeps no record and
+// reads no clock yet: what it shows is a function of the clock and `host.world` from step 2 on (DESIGN.md section 4).
+//
+// The sky is one small gradient texture stretched over the width; the rest are flat polygons, drawn again when the width the
+// screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
 import { Container, Graphics } from 'pixi.js';
-import { fit, WATERLINE } from './layout.js';
+import { hexNumber } from '../../shared/colour.js';
+import { makePicture } from '../../shared/picture/paint.js';
+import { rasterize, spriteOf } from '../../shared/picture/raster.js';
+import { landscape, BANK_LIP } from './art/landscape.js';
+import { SUMMER_NOON as C } from './art/palette.js';
+import { DESIGN, FAR_SHORE, fit, place } from './layout.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
 export const LAYERS = [
@@ -23,16 +30,15 @@ export const LAYERS = [
   'falling',
 ];
 
-// The placeholders of step 1a (a summer noon): replaced by the pictures of 1b and 1c.
-const SKY = 0x9cc0dc;
-const WATER = 0x6f98ac;
+/** Where the haze of the sky is, as a share of the way down to the far shore (the far range hides all below it). */
+const HAZE = 560 / FAR_SHORE;
 
 /**
  * @param {import('../../app/page/host.js').SceneHost} host
  * @returns {Promise<import('../../app/page/host.js').Scene>}
  */
 export default async function create(host) {
-  void host; // nothing is read from the host in step 1a
+  const land = landscape();
 
   const root = new Container();
   const world = new Container(); // the design space, scaled and placed by `resize`
@@ -43,12 +49,114 @@ export default async function create(host) {
     layers[name].label = `layer-${name}`;
     world.addChild(layers[name]);
   }
-  const sky = new Graphics();
+
+  // The sky: a gradient picture 4 units wide from the top of the design to the far shore, stretched over the width; what the
+  // screen shows above the design (a screen narrower than 4:3) is the top colour.
+  const skyPicture = makePicture({ y: 0, width: 4, height: FAR_SHORE, resolution: 1 }, [
+    {
+      t: 'rect',
+      x: 0,
+      y: 0,
+      w: 4,
+      h: FAR_SHORE,
+      fill: {
+        y0: 0,
+        y1: FAR_SHORE,
+        stops: [
+          [0, C.skyTop, 1],
+          [0.45 * HAZE, C.skyMid, 1],
+          [0.78 * HAZE, C.skyLow, 1],
+          [HAZE, C.skyHorizon, 1],
+          [1, C.skyHorizon, 1],
+        ],
+      },
+    },
+  ]);
+  const skyTexture = rasterize(skyPicture, host.app.renderer);
+  const sky = spriteOf(skyPicture, skyTexture);
+  const aboveSky = new Graphics();
+  layers.sky.addChild(aboveSky, sky);
+
+  const range = new Graphics();
+  const ridge = new Graphics();
+  const forest = new Graphics();
   const water = new Graphics();
-  layers.sky.addChild(sky);
+  const banks = new Graphics();
+  layers.mountains.addChild(range);
+  layers.ridge.addChild(ridge);
+  layers.forest.addChild(forest);
   layers.water.addChild(water);
+  layers.banks.addChild(banks);
 
   let current = fit(1, 1);
+  let drawnFor = null; // the width and top the polygons were drawn for
+  let redraws = 0;
+
+  /** A polygon from the points of a line, closed down to `base`, moved by `dx`. */
+  const closed = (g, points, dx, base, colour) =>
+    g
+      .poly([
+        ...points.flatMap(([x, y]) => [x + dx, y]),
+        points.at(-1)[0] + dx,
+        base,
+        points[0][0] + dx,
+        base,
+      ])
+      .fill(hexNumber(colour));
+
+  function draw() {
+    const { width, top } = current;
+    if (drawnFor && drawnFor.width === width && drawnFor.top === top) return;
+    drawnFor = { width, top };
+    redraws++;
+    sky.width = width;
+    aboveSky
+      .clear()
+      .rect(0, -top - 1, width, top + 1)
+      .fill(hexNumber(C.skyTop));
+
+    const middle = place('centre', 0, width);
+    range.clear();
+    closed(range, land.range, middle, FAR_SHORE + 10, C.farRange);
+    ridge.clear();
+    closed(ridge, land.ridge, middle, FAR_SHORE + 10, C.nearRidge);
+
+    forest.clear();
+    for (const tree of land.forest) {
+      const x = tree.x + middle;
+      forest
+        .poly([
+          x - tree.width / 2,
+          tree.base,
+          x + tree.width / 2,
+          tree.base,
+          x,
+          tree.base - tree.height,
+        ])
+        .fill(hexNumber(C.farForest[tree.tone]));
+    }
+
+    water
+      .clear()
+      .rect(0, FAR_SHORE, width, DESIGN.height - FAR_SHORE)
+      .fill(hexNumber(C.waterFar));
+
+    banks.clear();
+    for (const [side, bank] of [
+      ['left', land.left],
+      ['right', land.right],
+    ]) {
+      const dx = place(side, 0, width);
+      closed(banks, bank.top, dx, bank.foot, C.bankLip);
+      closed(
+        banks,
+        bank.top.map(([x, y]) => [x, Math.min(y + BANK_LIP, bank.foot)]),
+        dx,
+        bank.foot,
+        C.bank,
+      );
+    }
+  }
 
   return {
     id: 'lake',
@@ -57,30 +165,24 @@ export default async function create(host) {
       current = fit(w, h);
       world.scale.set(current.scale);
       world.position.set(current.x, current.y);
-      // The flat sky reaches above the design when the screen is narrower than 4:3; the water down to the screen's bottom.
-      sky
-        .clear()
-        .rect(0, -current.top, current.width, WATERLINE + current.top)
-        .fill(SKY);
-      water
-        .clear()
-        .rect(0, WATERLINE, current.width, 1080 - WATERLINE)
-        .fill(WATER);
+      draw();
     },
     update() {}, // nothing moves yet
     setVisible() {}, // a function of the clock: nothing to catch up
     pointer() {},
     click() {}, // desktop mode takes no clicks, and the lake has nothing to click in window mode either (DESIGN.md section 3)
-    status: () => ({ line: 'Lake', diagnostics: 'lake, skeleton' }),
+    status: () => ({ line: 'Lake', diagnostics: 'lake, landscape' }),
     menuItems: () => [], // no scene actions: the tray has the host's items
     onMenu() {},
     serialize: () => ({}), // no record, no state
     dispose() {
-      root.destroy({ children: true });
+      root.destroy({ children: true, texture: true, textureSource: true });
     },
     debug: {
       layers: () => LAYERS.slice(),
       fit: () => ({ ...current }),
+      land: () => land,
+      redraws: () => redraws,
     },
   };
 }

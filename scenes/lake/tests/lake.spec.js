@@ -86,4 +86,27 @@ test.describe('the lake scene', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('draws the land again only when the width it shows changes', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const counts = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        scene.resize(1920, 1080);
+        const first = scene.debug.redraws();
+        scene.resize(3840, 2160); // the same shape: the same width in units
+        const same = scene.debug.redraws();
+        scene.resize(2560, 1080); // wider
+        const wider = scene.debug.redraws();
+        return { first, same, wider };
+      });
+      expect(counts.same).toBe(counts.first);
+      expect(counts.wider).toBe(counts.first + 1);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
