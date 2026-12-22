@@ -10,6 +10,8 @@ import {
   interceptTime,
   limit,
   predictInterceptPoint,
+  DEPTH_GAP,
+  depthApart,
   separationForce,
   wallForce,
 } from '../view/steering.js';
@@ -205,5 +207,41 @@ describe('vector results written into a given object', () => {
     const v = { x: 1, y: 1 };
     expect(limit(v, 10)).not.toBe(v);
     expect(limit(v, 10)).toEqual(v);
+  });
+});
+
+describe('depthApart (DEC-176)', () => {
+  const fish = (over = {}) => ({ x: 100, y: 100, z: 0, len: 40, order: 1, ...over });
+
+  it('is nothing for fish that do not cover each other on the screen', () => {
+    expect(depthApart(fish(), [fish({ x: 300 })], 1)).toBe(0);
+    expect(depthApart(fish(), [fish({ y: 160 })], 1)).toBe(0);
+    expect(depthApart(fish(), [], 1)).toBe(0);
+  });
+
+  it('is nothing for fish that are far enough apart in depth', () => {
+    expect(depthApart(fish(), [fish({ x: 105, z: DEPTH_GAP + 0.01 })], 1)).toBe(0);
+  });
+
+  it('moves a fish away from the one it covers: forward when it is in front, back when it is behind', () => {
+    expect(depthApart(fish({ z: 0.1 }), [fish({ x: 105, z: 0 })], 1)).toBeGreaterThan(0);
+    expect(depthApart(fish({ z: -0.1 }), [fish({ x: 105, z: 0 })], 1)).toBeLessThan(0);
+  });
+
+  it('sends the two of a pair at one depth in opposite ways', () => {
+    const a = fish({ order: 1 });
+    const b = fish({ x: 105, order: 2 });
+    const one = depthApart(a, [b], 1);
+    const two = depthApart(b, [a], 1);
+    expect(one).not.toBe(0);
+    expect(Math.sign(one)).toBe(-Math.sign(two));
+  });
+
+  it('is stronger the closer they are, and never more than the rate', () => {
+    const near = depthApart(fish({ z: 0.05 }), [fish({ x: 102 })], 1);
+    const far = depthApart(fish({ z: 0.05 }), [fish({ x: 130 })], 1);
+    expect(Math.abs(near)).toBeGreaterThan(Math.abs(far));
+    const crowd = Array.from({ length: 6 }, () => fish({ x: 101, z: -0.01 }));
+    expect(Math.abs(depthApart(fish({ z: 0.02 }), crowd, 0.9))).toBeLessThanOrEqual(0.9 + 1e-9);
   });
 });

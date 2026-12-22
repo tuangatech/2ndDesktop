@@ -70,6 +70,34 @@ export function separationForce(pos, others, radius, out = { x: 0, y: 0 }) {
   return out;
 }
 
+/** Two fish whose bodies overlap on the screen and are closer than this in depth look like one swimming through the other. */
+export const DEPTH_GAP = 0.3;
+
+/**
+ * How fast (tank depths per second, toward the viewer when positive) a fish should move in depth to keep clear of
+ * the fish it overlaps on the screen (DEC-176). A fish passes in front of or behind another; it never goes through it.
+ * Each of the pair moves away from the other, so the gap closes twice as fast as one alone. Pure.
+ * @param {{x:number,y:number,z:number,len:number,order:number}} self  `order` breaks a tie when both are at one depth
+ * @param {Array<{x:number,y:number,z:number,len:number,order:number}>} others
+ */
+export function depthApart(self, others, rate) {
+  let push = 0;
+  for (let i = 0; i < others.length; i++) {
+    const o = others[i];
+    const along = (self.len + o.len) * 0.5; // the two bodies together, in length
+    const dx = (self.x - o.x) / along;
+    const dy = (self.y - o.y) / (along * 0.5); // a fish is about half as tall as it is long
+    const overlap = 1 - hypot(dx, dy);
+    if (overlap <= 0) continue;
+    const dz = self.z - o.z;
+    const near = 1 - Math.abs(dz) / DEPTH_GAP;
+    if (near <= 0) continue;
+    const away = Math.abs(dz) < 1e-3 ? Math.sign(self.order - o.order) || 1 : Math.sign(dz);
+    push += away * Math.min(1, overlap * 2) * near;
+  }
+  return Math.max(-1, Math.min(1, push)) * rate;
+}
+
 /**
  * Where to swim to meet a moving pellet: the point the pellet will be at when a fish of speed `fishSpeed`
  * can be there at the same moment. Falls back to the pellet's position if it can never be caught.
