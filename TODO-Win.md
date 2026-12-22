@@ -484,6 +484,16 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-62: ...` in `TODO-Mac.md` with the PR number.
 
+### M-63: open, review and merge `shared-layout` (B-54, item 1a): the cover-fit of a design space goes to `shared/layout.js`
+
+**Why.** B-54 (the lake needs the farm house's picture pipeline). The owner asked (2026-12-22) to start item 1 from `main`. It is built on `main` (`d9ab8f4`), not on `shared-helpers` (PR 281), and it touches none of PR 281's files, so the two merge in either order.
+
+**What.** One commit, 3 files, +70 / -20. `shared/layout.js`: `coverFit(design, width, height)`, `toDesign(fit, x, y)`, `visibleDesign(design, width, height)`, the farm house's arithmetic with the design size as an argument. `scenes/farmhouse/layout.js` keeps its three exports and its `DESIGN` and gives the shared functions its design. New `tests/host/shared-layout.test.js`; the farm house's own `layout.test.js` is unchanged and passes.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 129 files / 1545 unit, green. Farm house pictures at 1600x900 window, 1920x1080 desktop, 1200x900 (4:3) and 2560x1080: the same MD5 before and after (`b0dd3cd4...`, `9938461f...`, `612d3125...`). Not run: the full e2e (nothing in `app/` changed; CI runs it).
+
+**Not in it (item 1b, next).** The painter (`paint`, `makePicture`) and `rasterize` into `shared/picture/`: `paint` uses `rgba`, which PR 281 moves to `shared/colour.js`, so 1b starts after PR 281 is merged. The table in `docs/platform/01` section 10.3 gets its `shared/layout.js` row in that PR (PR 281 edits the same table). No vertical-anchor option yet: the lake adds it when it has the need.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -518,4 +528,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-62, B-54 (W ids are the Windows session's).
+Highest ids used: M-63, B-54 (W ids are the Windows session's).
