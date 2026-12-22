@@ -8,13 +8,17 @@ export const SUMMER_NOON = Object.freeze({
   skyMid: '#a9cad1',
   skyLow: '#d3dfd3',
   skyHorizon: '#ece6cf',
-  /** The far range, almost the colour of the haze; the near ridge, a green hill; the far forest, a muted blue-green. */
+  /** The far ranges, almost the colour of the haze; the near ridge, a green hill; the foothills, darker; the far forest, a muted blue-green. */
+  paleRange: '#c1d5d3',
   farRange: '#adc6c6',
   nearRidge: '#8bb19b',
+  foothills: '#6f9783',
   farForest: ['#648d7d', '#7fa393', '#5a8070'],
   /** The water between the far shore and the banks: a flat placeholder until the water is drawn (step 1c). */
   waterFar: '#79a193',
-  /** The banks: the body and the lip of lighter grass along the top edge. */
+  /** The banks: the body and the lip of lighter grass along the top edge, of the front bank and of the mound behind it. */
   bank: '#4f6c37',
+  bankBack: '#61814a',
+  bankBackLip: '#7f9c55',
   bankLip: '#6c8c47',
 });

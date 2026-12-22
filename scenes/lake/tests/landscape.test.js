@@ -31,7 +31,13 @@ describe('the lake landscape', () => {
 
   it('is made of finite numbers, sorted by x', () => {
     expect(everyNumber(land)).toBe(true);
-    for (const line of [land.range, land.ridge, land.left.top, land.right.top]) {
+    for (const line of [
+      land.pale,
+      land.range,
+      land.ridge,
+      land.foothills,
+      ...[land.left, land.right, land.leftBack, land.rightBack].map((b) => b.top),
+    ]) {
       for (let i = 1; i < line.length; i++) expect(line[i][0]).toBeGreaterThan(line[i - 1][0]);
     }
   });
@@ -39,7 +45,7 @@ describe('the lake landscape', () => {
   it('reaches past both edges of the widest screen (32:9) for the middle lines', () => {
     const widest = fit(5120, 1440).width; // 3840 units
     const reach = (widest - DESIGN.width) / 2;
-    for (const line of [land.range, land.ridge]) {
+    for (const line of [land.pale, land.range, land.ridge, land.foothills]) {
       expect(line[0][0]).toBeLessThanOrEqual(-reach);
       expect(line.at(-1)[0]).toBeGreaterThanOrEqual(DESIGN.width + reach);
     }
@@ -49,9 +55,26 @@ describe('the lake landscape', () => {
     const at = (line, x) =>
       line.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best))[1];
     for (const x of [300, 1240, 1700]) expect(at(land.range, x)).toBeLessThan(at(land.ridge, x));
-    for (const [, y] of [...land.range, ...land.ridge]) {
+    for (const [, y] of [...land.pale, ...land.range, ...land.ridge]) {
       expect(y).toBeGreaterThan(250);
       expect(y).toBeLessThan(FAR_SHORE);
+    }
+  });
+
+  it('shows the pale range above the main one at the sides but not over the saddle', () => {
+    const at = (line, x) =>
+      line.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best))[1];
+    for (const x of [100, 1700]) expect(at(land.pale, x)).toBeLessThan(at(land.range, x));
+    for (const x of [800, 900]) expect(at(land.pale, x)).toBeGreaterThanOrEqual(at(land.range, x));
+  });
+
+  it('puts the foothills between the ridge and the far shore, and a back mound behind each bank', () => {
+    const at = (line, x) =>
+      line.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best))[1];
+    for (const x of [200, 1500]) expect(at(land.foothills, x)).toBeGreaterThan(at(land.ridge, x));
+    for (const x of [0, 300]) expect(at(land.leftBack.top, x)).toBeLessThan(at(land.left.top, x));
+    for (const x of [1500, 1900]) {
+      expect(at(land.rightBack.top, x)).toBeLessThan(at(land.right.top, x));
     }
   });
 
@@ -72,11 +95,11 @@ describe('the lake landscape', () => {
       expect(right).toBeGreaterThanOrEqual(width); // the right bank ends off the screen
     }
     // where a bank ends it is on the water line, so it tapers away instead of ending in a wall
-    expect(land.left.top.at(-1)[1]).toBe(WATERLINE);
-    expect(land.right.top[0][1]).toBe(WATERLINE);
-    for (const bank of [land.left, land.right]) {
+    for (const bank of [land.left, land.leftBack]) expect(bank.top.at(-1)[1]).toBe(WATERLINE);
+    for (const bank of [land.right, land.rightBack]) expect(bank.top[0][1]).toBe(WATERLINE);
+    for (const bank of [land.left, land.right, land.leftBack, land.rightBack]) {
       for (const [, y] of bank.top) {
-        expect(y).toBeGreaterThan(640);
+        expect(y).toBeGreaterThan(610);
         expect(y).toBeLessThanOrEqual(WATERLINE);
       }
       expect(bank.foot).toBeGreaterThanOrEqual(WATERLINE);

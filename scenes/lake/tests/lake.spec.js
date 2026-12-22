@@ -40,6 +40,7 @@ test.describe('the lake scene', () => {
           'forest',
           'mist',
           'water',
+          'banks-back',
           'trees-back',
           'trees-front',
           'banks',

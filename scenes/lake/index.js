@@ -24,6 +24,7 @@ export const LAYERS = [
   'forest',
   'mist',
   'water',
+  'banks-back',
   'trees-back',
   'trees-front',
   'banks',
@@ -77,15 +78,19 @@ export default async function create(host) {
   const aboveSky = new Graphics();
   layers.sky.addChild(aboveSky, sky);
 
+  const pale = new Graphics();
   const range = new Graphics();
   const ridge = new Graphics();
+  const foothills = new Graphics();
   const forest = new Graphics();
   const water = new Graphics();
+  const banksBack = new Graphics();
   const banks = new Graphics();
-  layers.mountains.addChild(range);
-  layers.ridge.addChild(ridge);
+  layers.mountains.addChild(pale, range);
+  layers.ridge.addChild(ridge, foothills);
   layers.forest.addChild(forest);
   layers.water.addChild(water);
+  layers['banks-back'].addChild(banksBack);
   layers.banks.addChild(banks);
 
   let current = fit(1, 1);
@@ -116,10 +121,15 @@ export default async function create(host) {
       .fill(hexNumber(C.skyTop));
 
     const middle = place('centre', 0, width);
-    range.clear();
-    closed(range, land.range, middle, FAR_SHORE + 10, C.farRange);
-    ridge.clear();
-    closed(ridge, land.ridge, middle, FAR_SHORE + 10, C.nearRidge);
+    for (const [g, points, colour] of [
+      [pale, land.pale, C.paleRange],
+      [range, land.range, C.farRange],
+      [ridge, land.ridge, C.nearRidge],
+      [foothills, land.foothills, C.foothills],
+    ]) {
+      g.clear();
+      closed(g, points, middle, FAR_SHORE + 10, colour);
+    }
 
     forest.clear();
     for (const tree of land.forest) {
@@ -142,18 +152,21 @@ export default async function create(host) {
       .fill(hexNumber(C.waterFar));
 
     banks.clear();
-    for (const [side, bank] of [
-      ['left', land.left],
-      ['right', land.right],
+    banksBack.clear();
+    for (const [g, side, bank, body, lip] of [
+      [banksBack, 'left', land.leftBack, C.bankBack, C.bankBackLip],
+      [banksBack, 'right', land.rightBack, C.bankBack, C.bankBackLip],
+      [banks, 'left', land.left, C.bank, C.bankLip],
+      [banks, 'right', land.right, C.bank, C.bankLip],
     ]) {
       const dx = place(side, 0, width);
-      closed(banks, bank.top, dx, bank.foot, C.bankLip);
+      closed(g, bank.top, dx, bank.foot, lip);
       closed(
-        banks,
+        g,
         bank.top.map(([x, y]) => [x, Math.min(y + BANK_LIP, bank.foot)]),
         dx,
         bank.foot,
-        C.bank,
+        body,
       );
     }
   }
