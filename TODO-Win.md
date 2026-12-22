@@ -549,6 +549,14 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Not asked.** No PR for `water-spike`; no change to the lake design (the choice is the owner's at step 1).
 
+### M-69: write down the lake's water (strips) and read the draft plan of v0.4 (the owner, 2026-12-22: "Strips"; docs only)
+
+**Why.** The owner chose the shifted strips for the lake's water after the Mac's numbers (B-56): both ways cost under 1.5% of a frame on the Mac, but the displacement filter adds about 90 MB of graphics memory. They also asked for a plan of the lake and of step 1: `implementation-plan/v0.4.md` (on `main`, same commit as this entry). **v0.4 is not started**; the plan says so, and the owner has not said "start".
+
+**What.** (1) A DEC line (the next free number; owner, 2026-12-22): the lake's water is the land mirrored into a half-size texture and shown as 4-unit rows that shift sideways, not a displacement filter; the reflection is drawn from the land layers (no full-size texture); evidence B-56 and `water-spike`. (2) `docs/scenes/lake/DESIGN.md` section 7: "step 1 measures both" becomes the choice, with the DEC number. (3) Read `implementation-plan/v0.4.md` (section 2, the decisions it takes, and section 4, step 1) and answer on the PR or in `TODO-Mac.md` where you disagree: the owner decides. One PR, docs only.
+
+**Not asked.** No lake code; `M-68` (the integrated-GPU run of the spike) stays open and is still wanted for the frame time.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -583,4 +591,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-68, B-56 (W ids are the Windows session's).
+Highest ids used: M-69, B-56 (W ids are the Windows session's).
