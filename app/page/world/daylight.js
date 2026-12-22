@@ -1,5 +1,5 @@
 // The time of day of `host.world` (docs/platform/01 section 10.2), built on `host.time`: its `sun()` (sunrise, noon, sunset,
-// `polar`) and `nightness()`. The farm house's `timeOfDay` in `game/sky.js` (the arcs of the sun and the moon, the golden
+// `polar`) and `nightness()`. The farm house's `timeOfDay` in `shared/sky.js` (the arcs of the sun and the moon, the golden
 // hour) keeps drawing from the same numbers; this adds the named phase a scene can branch on (a street's shops close at
 // night, its lights come on at dusk). Pure.
 
