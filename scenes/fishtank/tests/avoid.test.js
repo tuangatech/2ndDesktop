@@ -1,6 +1,6 @@
 // How a fish goes round the rock (DEC-123, step 4): the pure part, in front of the stone or behind it.
 import { describe, expect, it } from 'vitest';
-import { clearDepth } from '../view/reef3d/avoid.js';
+import { clearDepth, stoneExit, stoneForce } from '../view/reef3d/avoid.js';
 
 // One ball of stone, 100 pixels across, in the middle of the tank depth.
 const ball = { x: 500, y: 300, r: 50, z: 0, rz: 0.2 };
@@ -65,5 +65,67 @@ describe('clearDepth', () => {
   it('looks ahead: a fish that will be in the stone in a second is told now', () => {
     expect(clearDepth([ball], fish({ x: 340, vx: 90 }))).not.toBeNull();
     expect(clearDepth([ball], fish({ x: 340, vx: 5 }))).toBeNull();
+  });
+});
+
+describe('a stone that reaches the front of the tank (DEC-177)', () => {
+  // A ball that fills the depth from the back to past the front.
+  const wall = { x: 500, y: 300, r: 50, z: 0.3, rz: 0.9 };
+
+  it('does not send a fish from near the front through all of it to the back', () => {
+    expect(clearDepth([wall], fish({ z: 0.8 }))).toBeNull();
+  });
+
+  it('lets a fish that is already near the back go on behind it', () => {
+    const target = clearDepth([wall], fish({ z: -0.5 }));
+    expect(target).not.toBeNull();
+    expect(target).toBeLessThan(-0.5);
+  });
+});
+
+describe('stoneExit', () => {
+  const at = (over = {}) => ({ x: 500, y: 300, z: 0, radius: 10, ...over });
+
+  it('is null for a fish that is not in the stone', () => {
+    expect(stoneExit([ball], at({ x: 700 }))).toBeNull();
+    expect(stoneExit([ball], at({ z: 0.9 }))).toBeNull();
+    expect(stoneExit([], at())).toBeNull();
+  });
+
+  it('is the way out, to the front when it is nearer to it', () => {
+    const out = stoneExit([ball], at({ z: 0.1 }));
+    expect(out).toBeGreaterThan(0.2);
+    expect(stoneExit([ball], at({ z: -0.3 }))).toBeLessThan(-0.3);
+  });
+
+  it('is a short step at the edge of a ball and a long one in the middle', () => {
+    const middle = stoneExit([ball], at({ z: 0.02 }));
+    const edge = stoneExit([ball], at({ x: 500 + 55, z: 0.02 }));
+    expect(edge).not.toBeNull();
+    expect(Math.abs(edge - 0.02)).toBeLessThan(Math.abs(middle - 0.02) * 0.6);
+  });
+});
+
+describe('stoneForce', () => {
+  const at = (over = {}) => ({ x: 520, y: 300, z: 0, radius: 10, ...over });
+
+  it('pushes away from the middle of the stone, in the plane of the screen', () => {
+    const push = stoneForce([ball], at());
+    expect(push.x).toBeGreaterThan(0);
+    expect(Math.abs(push.y)).toBeLessThan(1e-9);
+    expect(stoneForce([ball], at({ x: 480 })).x).toBeLessThan(0);
+  });
+
+  it('is nothing for a fish in front of or behind the stone, or clear of it', () => {
+    expect(stoneForce([ball], at({ z: 0.9 }))).toEqual({ x: 0, y: 0 });
+    expect(stoneForce([ball], at({ z: -0.9 }))).toEqual({ x: 0, y: 0 });
+    expect(stoneForce([ball], at({ x: 800 }))).toEqual({ x: 0, y: 0 });
+  });
+
+  it('is never longer than 1 and is written into the object it is given', () => {
+    const out = { x: 9, y: 9 };
+    const many = [ball, { ...ball, x: 510 }, { ...ball, x: 530 }];
+    expect(stoneForce(many, at(), out)).toBe(out);
+    expect(Math.hypot(out.x, out.y)).toBeLessThanOrEqual(1 + 1e-9);
   });
 });
