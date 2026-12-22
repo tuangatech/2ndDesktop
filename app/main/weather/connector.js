@@ -16,6 +16,7 @@
 //     makes both null at the next look (`poke()`).
 // It never logs the place, the URL or the answer: a reason, and nothing else.
 
+import { readCappedText } from '../capped-body.js';
 import { applyAnswer, forPlace, liveRows, samePlace } from './cache.js';
 import { needsSeed } from './log.js';
 import { MAX_BYTES, parseForecast } from './parse.js';
@@ -40,33 +41,8 @@ const WAKE_WINDOW_MS = 2 * 60_000;
 export const OFFLINE_CHECK_MS = 30_000;
 
 /** Reads the body of a response as text, and gives up (without reading the rest) when it is longer than `maxBytes`. */
-export async function readCapped(response, maxBytes = MAX_BYTES) {
-  const declared = Number(response.headers?.get?.('content-length'));
-  if (Number.isFinite(declared) && declared > maxBytes) {
-    await response.body?.cancel?.().catch?.(() => {});
-    throw new Error('the answer is too long');
-  }
-  if (!response.body?.getReader) {
-    const text = await response.text();
-    if (text.length > maxBytes) throw new Error('the answer is too long');
-    return text;
-  }
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let total = 0;
-  let text = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {});
-      throw new Error('the answer is too long');
-    }
-    text += decoder.decode(value, { stream: true });
-  }
-  return text + decoder.decode();
-}
+export const readCapped = (response, maxBytes = MAX_BYTES) =>
+  readCappedText(response, maxBytes, 'the answer is too long');
 
 /**
  * @typedef {object} Context

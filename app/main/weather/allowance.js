@@ -7,6 +7,7 @@
 // A development or test run that points the connector at a stub server (`DESKTOP2_WEATHER_URL`) counts as the yes for that run,
 // but not against a no: a test that turns live weather off must see no request.
 
+import { zoneOffsetMinutes } from '../../../shared/zone.js';
 import { isSimulated } from '../world-choice.js';
 import { placeOf } from './default-place.js';
 
@@ -57,27 +58,11 @@ export function weatherState(settings, { stub = false, live }) {
   return live ? 'live' : 'waiting';
 }
 
-/** The minutes the wall clock of `zone` is ahead of UTC at `ms`. */
-function offsetMinutes(zone, ms) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-  }).formatToParts(ms);
-  const of = (type) => Number(parts.find((part) => part.type === type).value);
-  const wall = Date.UTC(of('year'), of('month') - 1, of('day'), of('hour'), of('minute'));
-  return (wall - Math.floor(ms / 60_000) * 60_000) / 60_000;
-}
-
 const counted = (n, word) => (n ? `${n} ${word}${n === 1 ? '' : 's'}` : null);
 
 /** The time in `zone` and how far it is from the computer's, or null when both clocks show the same. */
 function timeThere(zone, { ms, computerZone, locale }) {
-  const ahead = offsetMinutes(zone, ms) - offsetMinutes(computerZone, ms);
+  const ahead = zoneOffsetMinutes(zone, ms) - zoneOffsetMinutes(computerZone, ms);
   if (ahead === 0) return null;
   const size = Math.abs(ahead);
   const length = [counted(Math.floor(size / 60), 'hour'), counted(size % 60, 'minute')]
