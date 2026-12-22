@@ -397,7 +397,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 ### M-57: open, review and merge `page-gc` (DEC-176): the page's garbage from its start is collected once, five seconds after a page has loaded
 
-**Why.** The owner asked (2026-12-21) to address the farm house's garbage (`Re W-145` A2: Tab 70 to 75 MB at 10 s, 54 MB at 30 s). Branch `page-gc`, one commit (`83b7bed`), 4 files, +185 / -0 (the module 62, the test 98, the DEC row, 3 lines in `main.js`).
+**Why.** The owner asked (2026-12-21) to address the farm house's garbage (`Re W-145` A2: Tab 70 to 75 MB at 10 s, 54 MB at 30 s). Branch `page-gc`, one commit (`83b7bed`), 4 files, +185 / -0 (the module 71, the test 110, the DEC row, 3 lines in `main.js`).
 
 **What I found.** Per second on the Mac (Tab footprint and the JS heap through `Runtime.getHeapUsage`): the page sits at 70 to 75 MB with the JS heap total at 29 MB until about 25 s, then falls to 53 MB and 9 to 13 MB, by itself. All of it is plain JavaScript garbage that V8 collects late: one `HeapProfiler.collectGarbage` at 5 s takes 5 to 10 ms and the Tab is at 51 MB at once. V8's sampling profiler (with collected objects) shows 76 MB allocated in a farm house start, spread over a hundred functions, none above 8%, so there is no one place to fix. The tank has the same garbage, less (Tab 62 MB at 10 s, 53 MB after a collection).
 
