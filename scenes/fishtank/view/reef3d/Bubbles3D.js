@@ -4,10 +4,10 @@
 // has the same interface, so the emitters and the fish do not know which one they use.
 import { Container, Geometry, Mesh, Shader } from 'pixi.js';
 import { DEPTH_GL } from '../fish3d/heading.js';
+import { bubbleX, startBubble, stepBubble } from '../bubbleMotion.js';
 import { visual } from '../visualConfig.js';
 
 const config = visual.bubbles;
-const rand = (min, max) => min + Math.random() * (max - min);
 
 const vertex = `#version 300 es
 in vec2 aCenter;
@@ -130,18 +130,8 @@ export class Bubbles3D {
     if (this.level === 0) return;
     const bubble = this.free.pop();
     if (!bubble) return;
-    const u = this.unit;
-    bubble.x0 = x;
-    bubble.y = y;
-    bubble.startY = y;
-    bubble.diameter = diameter;
+    startBubble(bubble, { x, y, diameter, unit: this.unit });
     bubble.z = z;
-    bubble.speed = rand(config.riseMin, config.riseMax) * u;
-    bubble.wobbleAmp = rand(...config.wobbleAmplitude) * u;
-    bubble.wobbleSpeed = rand(...config.wobbleSpeed);
-    bubble.phase = rand(0, Math.PI * 2);
-    bubble.age = 0;
-    bubble.popAge = -1;
     bubble.opacity = config.alpha;
     this.active.push(bubble);
     this.place(bubble, 1);
@@ -149,8 +139,7 @@ export class Bubbles3D {
 
   /** Writes a bubble's four corners. */
   place(bubble, growth) {
-    const x =
-      bubble.x0 + Math.sin(bubble.age * bubble.wobbleSpeed + bubble.phase) * bubble.wobbleAmp;
+    const x = bubbleX(bubble);
     // Nearer is a little bigger, as the fish are. A little in front of a fish of the same depth, so a bubble from
     // its mouth is not cut by it.
     const radius = (bubble.diameter * growth * (0.97 + 0.27 * bubble.z)) / 2;
@@ -183,24 +172,13 @@ export class Bubbles3D {
   update(dt) {
     for (let i = this.active.length - 1; i >= 0; i--) {
       const bubble = this.active[i];
-      bubble.age += dt;
-      if (bubble.popAge < 0) {
-        bubble.y -= bubble.speed * dt;
-        const travelled = bubble.startY - bubble.y;
-        const total = Math.max(1, bubble.startY - this.surfaceY);
-        this.place(bubble, 1 + config.growth * Math.min(1, travelled / total));
-        if (bubble.y <= this.surfaceY + bubble.diameter * 0.4) bubble.popAge = 0;
-      } else {
-        // The tiny ring at the surface: grows a little and fades.
-        bubble.popAge += dt;
-        const t = Math.min(1, bubble.popAge / config.popSeconds);
-        bubble.opacity = config.alpha * (1 - t);
-        this.place(bubble, 1 + config.growth + 0.7 * t);
-        if (t >= 1) {
-          this.hide(bubble);
-          this.active.splice(i, 1);
-          this.free.push(bubble);
-        }
+      stepBubble(bubble, dt, this.surfaceY);
+      if (bubble.popAge >= 0) bubble.opacity = config.alpha * bubble.fade;
+      this.place(bubble, bubble.growth);
+      if (bubble.done) {
+        this.hide(bubble);
+        this.active.splice(i, 1);
+        this.free.push(bubble);
       }
     }
     this.upload();
