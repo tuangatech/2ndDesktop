@@ -10,7 +10,7 @@
 import { createBuilder } from '../../../shared/three-d/tube.js';
 import { curve, ellipsoidRings, resample } from '../../../shared/three-d/curve.js';
 import { smoothstep } from '../../../shared/three-d/vec3.js';
-import { PART, addBarrel } from './quadruped.js';
+import { PART, addBarrel, headFrame } from './quadruped.js';
 import { JOINT, fetlockHeight, legOf } from './skeleton.js';
 
 export { PART };
@@ -190,14 +190,7 @@ export function buildCow(rig) {
   });
 
   // The head.
-  const along = [TIP[0] - POLL[0], TIP[1] - POLL[1]];
-  const length = Math.hypot(...along);
-  const d = [along[0] / length, along[1] / length];
-  const back = [d[1], -d[0]]; // across the head, towards the jaw
-  const at = (t, off, k = 0) => [
-    POLL[0] + d[0] * length * t + back[0] * (off + k),
-    POLL[1] + d[1] * length * t + back[1] * (off + k),
-  ];
+  const { at } = headFrame(POLL, TIP);
   b.tube(
     resample(
       HEAD.map(([t, off, a, w]) => ({ p: [...at(t, off), 0], a, b: w })),
