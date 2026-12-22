@@ -60,6 +60,7 @@ export class Body3D {
           uSlot: f32(0),
           uSway: f32(look.sway ?? 1),
           uWaveK: f32(look.waveK ?? 6.6),
+          uFlex: f32(look.flex ?? 1),
           uPectoral: vec3(hinges.pectoral),
           uPelvic: vec3(hinges.pelvic),
           uTime: f32(0),

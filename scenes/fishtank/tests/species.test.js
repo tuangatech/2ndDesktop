@@ -5,8 +5,13 @@ import { skins } from '../view/fish3d/skins.js';
 import { paletteFor } from '../view/palette.js';
 
 describe('species data', () => {
-  it('has the three species of the reef (DEC-120)', () => {
-    expect(Object.keys(species).sort()).toEqual(['angelfish', 'bluetang', 'clownfish']);
+  it('has the four species of the reef (DEC-120, DEC-179)', () => {
+    expect(Object.keys(species).sort()).toEqual([
+      'angelfish',
+      'bluetang',
+      'clownfish',
+      'copperband',
+    ]);
   });
 
   for (const [id, data] of Object.entries(species)) {
@@ -41,7 +46,7 @@ describe('species data', () => {
   });
 
   it('the full-colour species keep their hues: no hue shift, it is not tinted', () => {
-    for (const id of ['clownfish', 'bluetang']) {
+    for (const id of ['clownfish', 'bluetang', 'copperband']) {
       expect(species[id].fixedColors).toBe(true);
       expect(paletteFor(species[id], 1)).toEqual(paletteFor(species[id], 999));
       expect(paletteFor(species[id], 1).body).toBe(0xffffff);

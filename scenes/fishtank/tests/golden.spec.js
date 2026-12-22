@@ -39,7 +39,9 @@ const GOLDEN = {
   // purpose, because the hashed state is now the tank's contents ({ seed, fish }: id, species, seed) in place of the
   // record (localPlayerId, tank, fish with createdAt); the fish and the seeds are the ones this script has always
   // started with. The graph hash did not move: the same scene, drawn the same way.
-  state: 'eaff54fe3d17a7d4',
+  // 2026-12-21 (DEC-179, the copperband): the state hash changed from eaff54fe3d17a7d4 to cce83c8e756e5375 on purpose: the
+  // tank's fish are now two clownfish, two blue tangs, an angelfish and a copperband (the second angelfish is gone).
+  state: 'cce83c8e756e5375',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
   // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
@@ -74,7 +76,12 @@ const GOLDEN = {
   // 34ccd62734c51d12 to a7fef37d6f0e6ac4 on purpose, the same three times. Checked with GOLDEN_DUMP on both builds: the
   // same 57 nodes in the same tree and the state hash equal; only the 12 nodes of the six fish differ (a fish's place and
   // the size its depth gives it), because the fish now move in depth and in the plane in other ways.
-  graph: 'a7fef37d6f0e6ac4',
+  // 2026-12-21 (DEC-179, the copperband): the graph hash changed from 34ccd62734c51d12 to 2600a2d2e41639b7 on purpose: one of
+  // the six fish is another species, so its mesh is another size and the fish swim to other places.
+  // 2026-12-22 (DEC-179 on top of DEC-177 and DEC-178, recorded again on Windows after `main` was merged into the branch; the owner
+  // said yes to re-pinning it for this branch): the graph hash is bb436496fc52bb75, the same three times; the state hash is the
+  // one of the line above and did not move with the merge.
+  graph: 'bb436496fc52bb75',
 };
 
 const snapshot = `(steps) => {

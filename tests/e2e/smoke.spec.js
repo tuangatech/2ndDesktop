@@ -27,9 +27,9 @@ test('first launch: the window opens with 6 fry, no pellets and no stash (DEC-12
       'clownfish',
       'bluetang',
       'angelfish',
+      'copperband',
       'clownfish',
       'bluetang',
-      'angelfish',
     ]);
     expect(result).toMatchObject({ fishSprites: 6, stashCounter: null });
     expect(result.crabs).toBeGreaterThanOrEqual(1);
