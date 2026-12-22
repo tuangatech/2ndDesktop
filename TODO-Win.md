@@ -512,6 +512,8 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 134 files / 1563 unit. **Old against new, same inputs:** the old `game/sky.js` from `origin/main` and the new module on 20,000 random moments (all hours, polar day and night, any weather, `t` outside 0 to 1): 200,000 comparisons of every function, **0 differences**. **Farm house pictures** (2026-10-20 18:30): desktop 1920x1080, 4:3 1200x900 and the wide one are byte-identical to `main`. **The 1600x900 window picture varies on this Mac on `main` itself** (the known flake: on `main` I got `33c10e4e...` and `9ebc5b32...` in 14 runs; on the branch the same two in 16 runs, and 2 one-off hashes in my first 3 runs, which I could not get again). The two hashes seen on both are pixel-identical between `main` and the branch. Please take the window picture on Windows (it is reproducible there), before and after. Not run: the full e2e (CI does).
 
+**Also in it (added after `Re M-64`):** `main` is merged into the branch (M-64 is in) and the row of `shared/layout.js` in section 10.3 names no branch any more (your should-fix of `Re M-64`). Quick verify on the head: 135 files / 1566 unit, green.
+
 **Next (B-54 item 2, second half).** `game/falling.js` (rain, snow, leaves, petals as a function of index and clock; the design size becomes an argument) is a PR of its own, on top of this one or after it.
 
 ## Closed
