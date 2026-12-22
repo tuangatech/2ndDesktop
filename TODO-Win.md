@@ -494,6 +494,16 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Not in it (item 1b, next).** The painter (`paint`, `makePicture`) and `rasterize` into `shared/picture/`: `paint` uses `rgba`, which PR 281 moves to `shared/colour.js`, so 1b starts after PR 281 is merged. The table in `docs/platform/01` section 10.3 gets its `shared/layout.js` row in that PR (PR 281 edits the same table). No vertical-anchor option yet: the lake adds it when it has the need.
 
+### M-64: open, review and merge `shared-picture` (B-54, item 1b): the painter and `rasterize` go to `shared/picture/`; the three comment fixes of Re M-61 and Re M-62
+
+**Why.** B-54: the lake draws everything as lists of drawing operations painted once into textures, and the farm house's painter carries the memory lessons (no SVG, a software canvas, the canvas freed at once). Built on `main` at `b383659` (PR 281 is in). Merge **M-63 first or after**: the files do not overlap, but the new table row in `docs/platform/01` says `shared/layout.js` is "with M-63", so M-63 first reads right.
+
+**What.** Three commits, +270 / -160. (1) `shared/picture/paint.js` (`makePicture`, `paint`; pure) and `shared/picture/raster.js` (`rasterize`, `spriteOf`; imports Pixi), moved as they were; `scenes/farmhouse/art/draw.js` keeps its exports (`makePicture` now gives the farm house's design width when a strip has none; `paint` is re-exported) and `art/raster.js` re-exports. New `tests/host/shared-picture.test.js` (a recording canvas: every kind of operation, an unknown one refused). The farm house's own `landscape.test.js` stays and passes. (2) Your three comment fixes: the stray line in `Animal3D.js`, the comment of `app/page/world/math.js` (now says the `game/` modules move to `shared/` in the PR that needs them), the comment of `capped-body.js` (a no-stream answer is counted in characters, and the update check now accepts it). (3) `docs/platform/01` section 10.3: rows for `shared/picture/` and `shared/layout.js`.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 133 files / 1559 unit. Farm house pictures taken in the real page (so the new `rasterize` ran in Electron) at 1600x900 window, 1920x1080 desktop, 1200x900 and 2560x1080: the same MD5 as before (`b0dd3cd4...`, `9938461f...`, `612d3125...`). Not run: the full e2e (CI does; only comments changed in `app/`).
+
+**Next (B-54 item 2).** `game/sky.js` and `game/falling.js` to `shared/`, with the three specs; waits for the owner to start v0.4 or to say go.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -528,4 +538,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-63, B-54 (W ids are the Windows session's).
+Highest ids used: M-64, B-54 (W ids are the Windows session's).
