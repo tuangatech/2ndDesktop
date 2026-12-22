@@ -36,6 +36,12 @@ export function mix(a, b, t) {
   const B = toRgb(b);
   return toHex(A.map((v, i) => v + (B[i] - v) * t));
 }
+/** The product of two colours, channel by channel (what a multiply blend does on the screen). */
+export function multiply(a, b) {
+  const A = toRgb(a);
+  const B = toRgb(b);
+  return toHex(A.map((v, i) => (v * B[i]) / 255));
+}
 export const darker = (c, t) => mix(c, '#2e2a26', t);
 export const lighter = (c, t) => mix(c, '#fff6e6', t);
 /** The haze of a far hill and of fog. */

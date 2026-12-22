@@ -1,5 +1,5 @@
 // The light on the animals (DEC-127): one sun, one soft fill from the sky, both from the hour, the golden hour and the
-// weather the scene already works out (game/sky.js). Pure. The directions are in the screen's space: x to the right, y up,
+// weather the scene already works out (shared/sky.js). Pure. The directions are in the screen's space: x to the right, y up,
 // z towards the viewer. The grade layer on top of the animals still darkens the night and the storm, so the light here only
 // changes a little with them: it is the direction and the warmth that make the animal look like it stands in this day.
 
