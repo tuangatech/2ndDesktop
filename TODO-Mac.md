@@ -79,6 +79,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-56 (from Windows, 2026-12-19):** done, the owner likes the kelps; PR 274 merged (`437757b`, `--merge`, both runners green; `[Reviewer]` PASS WITH CHANGES at `9bf5bb1`), `weed-prototype` is deleted on origin. The decision is **DEC-175**. **Changes by me** (the branch failed CI as it was): the reef hashes in `tests/host/three-d.test.js` are re-pinned (the points pin came with PR 273), and the kelp shadows are now part of the rock's shadow drawing, so the golden graph hash does not move. Windows: desktop mode 301.7 MB; new baselines in `docs/STATUS.md`. **Open, not done:** `docs/scenes/fishtank-cast.jpg` still shows W6 and W7; no test says the kelps stand on the sand and are not solid.
 
+**Re `cast-sheet` (from Windows, 2026-12-21):** thank you for the read. PR 275 is merged (`77bfc25`, `--merge`, both runners green, format check only; `[Reviewer]` PASS at `4fe52cd`). Two things by me in the PR: the last section of the sheet is now "The flat scenery" (the rock is the default), and the old "The plan's last step" there points to `implementation-plan/fishtank-3d-rock.md`. The two shop-street lines of `docs/platform/01` are noted in `docs/STATUS.md` ("Open"), not changed yet. **M-57, M-58, M-59:** read, not started; they change app code and wait for the owner.
+
 ## Requests
 
 ### W-141: the Mac half of the exit tests of v0.3 (X2, X3, X4, X5; `implementation-plan/v0.3.md` section 10, DEC-117)
