@@ -215,3 +215,125 @@ test('the stingray takes off when clicked and changes no game number', async () 
     await close();
   }
 });
+
+// A soft body (DEC-178): seen from the side a fish is not a plank. The sideways swing of its body shows as its tail half
+// getting shorter and longer, its tail fin fans out and closes, its other fins flutter, and a turn curls it. Measured on
+// the picture: the shape of the fish (the pixels that are the fish) changes between two moments of the beat.
+test('a fish seen from the side changes its shape as it swims and as it turns', async () => {
+  const { page, close } = await launch({
+    env: { DESKTOP2_SCENE_OPTIONS: '{"rock3d":false}', DESKTOP2_WINDOW_SIZE: '1280x720' },
+  });
+  try {
+    const pose = async (wave, bend) => {
+      await page.evaluate(
+        async ([wave, bend]) => {
+          const { scene } = window.__scene;
+          const fish = [...scene.fishes.values()][0];
+          // Still: the scene's own steps would take the pose away.
+          fish.update = () => {};
+          fish.placeAt(640, 300);
+          fish.body.wave(wave, 1);
+          Object.assign(fish.heading, {
+            yaw: fish.faceSign > 0 ? 0 : Math.PI,
+            bend,
+            roll: 0,
+            z: 0,
+          });
+          fish.applyTransform();
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        },
+        [wave, bend],
+      );
+      const shot = async (visible) => {
+        await page.evaluate(async (visible) => {
+          window.__scene.scene.water.fish.visible = visible;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        }, visible);
+        return (await page.screenshot()).toString('base64');
+      };
+      const [shown, hidden] = [await shot(true), await shot(false)];
+      await page.evaluate(() => (window.__scene.scene.water.fish.visible = true));
+      // The pixels of the window round the fish that change when the fish is hidden: its shape, as a list of numbers.
+      return page.evaluate(
+        async ([a, b]) => {
+          const pixels = async (data) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${data}`;
+            await image.decode();
+            const canvas = new OffscreenCanvas(image.width, image.height);
+            const context = canvas.getContext('2d');
+            context.drawImage(image, 0, 0);
+            return [context.getImageData(0, 0, image.width, image.height).data, image.width];
+          };
+          const [[one, width], [two]] = [await pixels(a), await pixels(b)];
+          const k = width / 1280; // a screen of 2 pixels to the point has more pixels than the window
+          const shape = [];
+          for (let y = 190; y < 410; y++) {
+            for (let x = 480; x < 800; x++) {
+              const i = (Math.round(y * k) * width + Math.round(x * k)) * 4;
+              const changed = Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) > 24;
+              shape.push(changed ? 1 : 0);
+            }
+          }
+          return shape;
+        },
+        [shown, hidden],
+      );
+    };
+    await page.evaluate(() => {
+      const { tank } = window.__scene;
+      tank.dev.setFish([{ species: 'clownfish', seed: 5 }]);
+    });
+    const [up, down, curled, straight] = [
+      await pose(0, 0),
+      await pose(Math.PI, 0),
+      await pose(0, 0.9),
+      await pose(0, 0),
+    ];
+    const area = up.reduce((sum, v) => sum + v, 0);
+    const differ = (a, b) => a.reduce((sum, v, i) => sum + (v === b[i] ? 0 : 1), 0);
+    // The fish was found: 2143 pixels at 1280 x 720, 917 in a window of 1024 x 576 (a CI runner's screen is smaller than a
+    // laptop's, and the window is cut to it), so the limit is low; what the test is about is the two ratios below.
+    expect(area).toBeGreaterThan(400);
+    // Between the two ends of the beat more than 8% of the fish's pixels are another thing, and between a straight
+    // body and a curled one (before DEC-178: 4% and 5%; now 14% and 14%).
+    expect(differ(up, down) / area).toBeGreaterThan(0.08);
+    expect(differ(curled, straight) / area).toBeGreaterThan(0.08);
+  } finally {
+    await close();
+  }
+});
+
+// A fish that turns round does not jump (DEC-178): its tilt on the screen turns the other way when it faces the other
+// way, and that used to change in one frame in the middle of a turn, with the fish edge-on to the viewer.
+test('a fish that turns round tilts smoothly, with no jump in one frame', async () => {
+  const { page, close } = await launch({
+    env: { DESKTOP2_SCENE_OPTIONS: '{"rock3d":false}', DESKTOP2_WINDOW_SIZE: '1280x720' },
+  });
+  try {
+    const result = await page.evaluate(() => {
+      const { scene, tank, fishtank } = window.__scene;
+      tank.dev.setFish([{ species: 'clownfish', seed: 5 }]);
+      const fish = [...scene.fishes.values()][0];
+      let turns = 0;
+      let biggest = 0;
+      let last = null;
+      let turning = 0;
+      for (let frame = 0; frame < 60 * 60 * 6; frame++) {
+        fishtank.update(1 / 60);
+        const now = fish.body.uniforms.uPitch;
+        if (last !== null) biggest = Math.max(biggest, Math.abs(now - last));
+        last = now;
+        const edgeOn = Math.abs(Math.cos(fish.heading.yaw)) < 0.05;
+        if (edgeOn && turning === 0) turns++;
+        turning = edgeOn ? 5 : Math.max(0, turning - 1);
+      }
+      return { turns, biggest };
+    });
+    expect(result.turns).toBeGreaterThan(3);
+    // A step of the tilt in one frame: the tilt is at most 0.44 radians; it jumped by 0.4 before, and now by 0.07 at most.
+    expect(result.biggest).toBeLessThan(0.12);
+  } finally {
+    await close();
+  }
+});
