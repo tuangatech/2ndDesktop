@@ -504,6 +504,16 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next (B-54 item 2).** `game/sky.js` and `game/falling.js` to `shared/`, with the three specs; waits for the owner to start v0.4 or to say go.
 
+### M-65: open, review and merge `shared-sky` (B-54, item 2, first half): the sky rules go to `shared/sky.js`
+
+**Why.** B-54: the lake has the same sun and moon arcs, golden hour, light palettes, grade, clouds and fog as the farm house. The owner asked (2026-12-22) to start with the sky rules. Built on `main` at `301d055` (M-63 is in); it does not touch `shared/picture/` (M-64), so the two merge in either order; the docs table has one row each, in different places.
+
+**What.** One commit, 8 files, +46 / -41 and one new test. `scenes/farmhouse/game/sky.js` becomes `shared/sky.js` (a `git mv`, so the history follows): `timeOfDay`, `skyColours`, `skyKey`, `gradeAt`, `lightningDim`, `fallingAt`, `cloudStrengths`, `fogAt`, `blend`. Two changes of form: **the palettes are an argument**, `skyColours(tod, weather, palette = SKY)` and `gradeAt(tod, weather, dim, colours = GRADE)` (`SKY` and `GRADE` are the farm house's numbers, exported; the farm house passes none); `blend` is now `mix` of `shared/colour.js` with `t` held between 0 and 1, and `multiply` moved to `shared/colour.js`. `scenes/farmhouse/game/sky.js` is one line, `export * from '../../../shared/sky.js'`, so no importer and no test of the farm house changed. `game/sky.js` imported `./hash.js`; `shared/sky.js` imports `shared/math.js` (the rule lifted for `shared/`, B-54). Two comments now name `shared/sky.js` (`animal3d/light.js`, `app/page/world/daylight.js`). Docs: a row in the table of section 10.3, and rule 5 says `game/sky.js` has moved. New `tests/host/shared-sky.test.js`.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 134 files / 1563 unit. **Old against new, same inputs:** the old `game/sky.js` from `origin/main` and the new module on 20,000 random moments (all hours, polar day and night, any weather, `t` outside 0 to 1): 200,000 comparisons of every function, **0 differences**. **Farm house pictures** (2026-10-20 18:30): desktop 1920x1080, 4:3 1200x900 and the wide one are byte-identical to `main`. **The 1600x900 window picture varies on this Mac on `main` itself** (the known flake: on `main` I got `33c10e4e...` and `9ebc5b32...` in 14 runs; on the branch the same two in 16 runs, and 2 one-off hashes in my first 3 runs, which I could not get again). The two hashes seen on both are pixel-identical between `main` and the branch. Please take the window picture on Windows (it is reproducible there), before and after. Not run: the full e2e (CI does).
+
+**Next (B-54 item 2, second half).** `game/falling.js` (rain, snow, leaves, petals as a function of index and clock; the design size becomes an argument) is a PR of its own, on top of this one or after it.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -538,4 +548,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-64, B-54 (W ids are the Windows session's).
+Highest ids used: M-65, B-54 (W ids are the Windows session's).
