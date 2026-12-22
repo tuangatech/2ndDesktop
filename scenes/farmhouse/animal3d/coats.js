@@ -45,8 +45,4 @@ export const COATS = {
   },
 };
 
-/** A colour as three numbers from 0 to 1. */
-export const rgb = (hex) => {
-  const v = Number.parseInt(hex.slice(1), 16);
-  return [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
-};
+export { rgb01 as rgb } from '../../../shared/colour.js';
