@@ -13,6 +13,7 @@ import {
 } from './cover.js';
 import { KEEP_AFTER_READY_MS, KEEP_AT_MOST_MS, pictureStyle, takePicture } from './old-picture.js';
 import { WINDOW_RULES, fitWindowToDisplays, sizeLimitsFor } from './placement.js';
+import { secureWebPreferences } from './web-preferences.js';
 
 // How long the window must be still before its position and size are written to the settings.
 const SAVE_BOUNDS_MS = 500;
@@ -150,15 +151,12 @@ export function createDesktopController({
 
   function baseWebPreferences() {
     // Sounds answer something the player did, also a tray action that came without a click in the window.
-    return {
+    return secureWebPreferences({
       preload: preloadPath,
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
       autoplayPolicy: 'no-user-gesture-required',
       // The scene page has no text field to check; the checker and its dictionaries are not loaded (DEC-148).
       spellcheck: false,
-    };
+    });
   }
 
   function lockDown(target) {

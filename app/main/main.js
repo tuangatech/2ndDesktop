@@ -50,6 +50,7 @@ import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
 import { createFrameWatch } from './frame-watch.js';
 import { createPageGc } from './page-gc.js';
+import { secureWebPreferences } from './web-preferences.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -482,6 +483,14 @@ async function describeGpu() {
 }
 
 // "Copy diagnostics": the text goes to the clipboard, and the menu item says "Copied" for a few seconds.
+/** The facts about this build that a diagnostics text and an error report both start with. */
+const appInfo = () => ({
+  version: app.getVersion(),
+  platform: process.platform,
+  arch: process.arch,
+  electron: process.versions.electron,
+  chrome: process.versions.chrome,
+});
 let copiedAt = 0;
 async function copyDiagnostics() {
   let logLines = [];
@@ -496,13 +505,7 @@ async function copyDiagnostics() {
   const bounds = controller?.getWindow()?.getBounds();
   const text = buildText(
     {
-      appInfo: {
-        version: app.getVersion(),
-        platform: process.platform,
-        arch: process.arch,
-        electron: process.versions.electron,
-        chrome: process.versions.chrome,
-      },
+      appInfo: appInfo(),
       mode: controller?.getMode(),
       display: {
         width: display.size.width,
@@ -672,7 +675,7 @@ function makeAboutWindow() {
     // Above a tank window that is always on top, which would otherwise cover About (same level as the tank on a Mac).
     alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
     backgroundColor: dark ? '#1e1e1e' : '#ffffff',
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+    webPreferences: secureWebPreferences(),
   });
 }
 
@@ -694,13 +697,7 @@ function openExternalUrl(url) {
   return shell.openExternal(url);
 }
 const reportData = (what) => ({
-  appInfo: {
-    version: app.getVersion(),
-    platform: process.platform,
-    arch: process.arch,
-    electron: process.versions.electron,
-    chrome: process.versions.chrome,
-  },
+  appInfo: appInfo(),
   mode: controller?.getMode(),
   scene: { id: chosenScene(), name: sceneName ?? undefined },
   whatHappened: what,
@@ -747,12 +744,9 @@ function makeReportWindow() {
     fullscreenable: false,
     alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
     backgroundColor: dark ? '#1e1e1e' : '#ffffff',
-    webPreferences: {
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
+    webPreferences: secureWebPreferences({
       preload: path.join(import.meta.dirname, 'preload-report.cjs'),
-    },
+    }),
   });
 }
 
@@ -1094,13 +1088,10 @@ function makePageWindow({ title, width, height, preload }) {
     fullscreenable: false,
     alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
     backgroundColor: dark ? '#1e1e1e' : '#ffffff',
-    webPreferences: {
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
+    webPreferences: secureWebPreferences({
       spellcheck: false,
       preload: path.join(import.meta.dirname, preload),
-    },
+    }),
   });
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   return win;
