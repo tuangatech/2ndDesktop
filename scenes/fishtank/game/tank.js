@@ -7,7 +7,7 @@
 /** The seed of the scenery (the layout of rocks, corals and weeds, the crabs). */
 export const DECOR_SEED = 1445371977;
 
-/** The seeds of the six fish. The species take turns, so a tank has two of each and always a clownfish. */
+/** The seeds of the six fish. The species take turns, so a tank has two clownfish, two blue tangs, an angelfish and a copperband butterflyfish (DEC-179), and always a clownfish. */
 const FISH_SEEDS = [1269109905, 1062361741, 534020826, 1075728526, 1719045056, 366003556];
 
 /** The fish of the tank: always the same ones. `speciesIds` is the list of `data/species.json`. */

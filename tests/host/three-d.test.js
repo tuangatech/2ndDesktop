@@ -184,6 +184,7 @@ describe("the fish tank's meshes", () => {
       clownfish: '81d5316dff35f48d',
       bluetang: '571f592832a04e4e',
       angelfish: 'e704f075e1ec8193',
+      copperband: '25b7dcc0d2e72ffe',
     });
     expect(hash(createCrabShape())).toBe('93695a608bcd2bfa');
     expect(hash(buildRayShape())).toBe('a73fdf112bec576a');

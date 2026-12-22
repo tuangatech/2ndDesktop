@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { makeRng } from '../../../shared/rng.js';
 import { createTank, DECOR_SEED, startFish } from '../game/tank.js';
 
-const SPECIES = ['clownfish', 'bluetang', 'angelfish'];
+const SPECIES = ['clownfish', 'bluetang', 'angelfish', 'copperband'];
 
 describe('the starting fish (DEC-131)', () => {
-  it('are six, the species in turn, so two of each', () => {
+  it('are six, the species in turn: two clownfish, two blue tangs, an angelfish and a copperband', () => {
     const fish = startFish(SPECIES);
-    expect(fish.map((f) => f.species)).toEqual([...SPECIES, ...SPECIES]);
+    expect(fish.map((f) => f.species)).toEqual([...SPECIES, 'clownfish', 'bluetang']);
   });
 
   it('are always the same: ids, species and seeds', () => {

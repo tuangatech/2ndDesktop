@@ -25,6 +25,7 @@ uniform float uPitch;
 uniform float uRoll;
 uniform float uSlot;
 uniform float uSway;      // how much of the body swings: 1 for a slim fish, less for a deep one
+uniform float uFlex;      // how much the soft parts show of the swimming: 1 for most fish, more for a deep one
 uniform float uWaveK;     // waves along the body, radians per body length
 uniform vec3 uPectoral;   // where the paired fins are fixed, on the near side
 uniform vec3 uPelvic;
@@ -55,7 +56,7 @@ void main() {
     vec3 rel = p - hinge;
     rel.xz = turnBy(rel.xz, a);
     // They flutter in the plane of the screen too, or seen from the side they would hardly move (DEC-178).
-    float flutter = (part == 4 ? 0.55 : 0.3) * sin(uPhase * 0.9 - aFlex * 1.6) * aFlex;
+    float flutter = (part == 4 ? 0.55 : 0.3) * min(uFlex, 1.4) * sin(uPhase * 0.9 - aFlex * 1.6) * aFlex;
     rel.xy = turnBy(rel.xy, flutter);
     p = hinge + rel;
     n.xz = turnBy(n.xz, a);
@@ -73,18 +74,20 @@ void main() {
   float slope = uAmp * (denv * sin(ph) + env * uWaveK * cos(ph)) + uBend * sb;
   if (part == 2 || part == 3) {
     off += 0.014 * aFlex * sin(ph * 1.7 + 1.3);
-    p.x += 0.03 * aFlex * sin(ph * 1.7 + 1.3); // the rays sway to and fro: that shows from the side
+    p.x += 0.03 * uFlex * aFlex * sin(ph * 1.7 + 1.3); // the rays sway to and fro: that shows from the side
   }
   if (part == 1) {
     // The tail fin fans out and closes twice a beat and its edge trails.
-    p.y *= 1.0 + 0.12 * aFlex * sin(uPhase * 2.0 - 1.0);
-    p.x += 0.03 * aFlex * aFlex * sin(ph + 0.8);
+    p.y *= 1.0 + 0.12 * uFlex * aFlex * sin(uPhase * 2.0 - 1.0);
+    p.x += 0.03 * uFlex * aFlex * aFlex * sin(ph + 0.8);
   }
   float c = inversesqrt(1.0 + slope * slope);
   float sn = -slope * c;
   // Seen from the side the sideways swing shows as the tail half getting shorter and longer: the body is as long as
   // ever along its curve, but not along the line of the fish.
-  p.x += SWISH * (1.0 - c) * s;
+  p.x += SWISH * uFlex * (1.0 - c) * s;
+  // The rear of a deep body is soft: its upper and lower edge ripple to and fro along the fish.
+  if (part == 0) p.x += 0.022 * (uFlex - 1.0) * uAmp * smoothstep(0.12, 0.4, s) * abs(p.y) * sin(ph * 1.7 + 1.3);
   p = vec3(p.x - sn * p.z, p.y, off + c * p.z);
   n = vec3(c * n.x - sn * n.z, n.y, sn * n.x + c * n.z);
 
@@ -93,8 +96,8 @@ void main() {
   float phy = ph - 0.9;
   float envY = (0.03 + 0.06 * s + 0.12 * s * s) * uSway;
   float denvY = (0.06 + 0.24 * s) * uSway;
-  float offY = SOFT_WAVE * uAmp * envY * sin(phy) + SOFT_CURL * uBend * sb * sb;
-  float slopeY = SOFT_WAVE * uAmp * (denvY * sin(phy) + envY * uWaveK * cos(phy)) + 2.0 * SOFT_CURL * uBend * sb;
+  float offY = SOFT_WAVE * uFlex * uAmp * envY * sin(phy) + SOFT_CURL * uBend * sb * sb;
+  float slopeY = SOFT_WAVE * uFlex * uAmp * (denvY * sin(phy) + envY * uWaveK * cos(phy)) + 2.0 * SOFT_CURL * uBend * sb;
   float cy = inversesqrt(1.0 + slopeY * slopeY);
   float sy = -slopeY * cy;
   p = vec3(p.x - sy * p.y, offY + cy * p.y, p.z);

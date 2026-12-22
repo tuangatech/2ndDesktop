@@ -58,5 +58,25 @@
       "fin": [36, 60, 84],
       "accent": [22, 62, 40]
     }
+  },
+  "copperband": {
+    "id": "copperband",
+    "name": "Copperband butterflyfish",
+    "adultLengthPx": 37,
+    "fixedColors": true,
+    "wave": {
+      "speed": 4.5,
+      "idleSpeed": 1.5
+    },
+    "baseSpeed": 24,
+    "mouth": {
+      "x": 0.49,
+      "y": 0.0
+    },
+    "depthRange": [0.3, 0.8],
+    "palette": {
+      "body": [0, 0, 100],
+      "fin": [0, 0, 100]
+    }
   }
 }

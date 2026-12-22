@@ -115,4 +115,71 @@ vec4 finSkin(int part, float a, float b) {
   return vec4(albedo, mix(alpha, 0.98, ray * 0.6));
 }
 `,
+  copperband: `
+const float LENGTH = 0.8;
+const vec3 IRIS = vec3(0.9, 0.55, 0.15);
+const vec3 SILVER = vec3(0.9, 0.9, 0.9);
+const vec3 ORG = vec3(0.95, 0.52, 0.1);
+const vec3 DKO = vec3(0.3, 0.12, 0.03);
+
+vec3 bodySkin(float u, float y, inout vec3 n) {
+  vec3 albedo = SILVER * mix(0.78, 1.0, smoothstep(-0.28, 0.3, y)) * vec3(0.97, 0.99, 1.04);
+  // The beak is pale.
+  albedo = mix(albedo, vec3(0.95, 0.94, 0.9), 1.0 - smoothstep(0.2, 0.3, u));
+  // Band B and band C, with dark lines in them.
+  float dyb = y - 0.1;
+  float db = abs(u - (0.635 + 0.5 * dyb * dyb));
+  float uc = 0.465 - 0.2 * max(y - 0.05, 0.0);
+  float dc = abs(u - uc);
+  float ud = 0.36 + 0.26 * min(y - 0.053, 0.0);
+  float dd = abs(u - ud);
+  float bars = max(max(below(0.028, db), below(0.028, dc)), below(0.014, dd));
+  float lines = max(below(0.004, abs(db - 0.016)), max(below(0.004, abs(dc - 0.014)), below(0.004, abs(dc + 0.0) - 0.0 + 0.0 * dd)));
+  vec3 bar = mix(ORG * vec3(0.95, 0.9, 0.85), ORG * vec3(0.8, 0.62, 0.5), smoothstep(0.0, 0.03, max(db, dc)));
+  albedo = mix(albedo, bar, bars);
+  albedo = mix(albedo, DKO, max(below(0.003, abs(db - 0.0)), max(below(0.003, abs(dc - 0.012)), below(0.003, abs(dc + 0.012)))) * bars * 0.85);
+  // Fine stripes on the forehead.
+  float forehead = max(below(0.004, abs(u - (0.205 + 0.79 * (y - 0.03)))), below(0.004, abs(u - (0.235 + 0.79 * (y - 0.03)))));
+  forehead *= step(0.03, y) * (1.0 - step(0.16, y));
+  albedo = mix(albedo, ORG * 0.85, forehead * 0.9);
+  // The rear of the body is orange, with the eye spot.
+  float ua = 0.8 - 0.1 * y;
+  float rear = 1.0 - below(ua, u);
+  rear = smoothstep(0.0, 1.0, rear);
+  vec3 orange = mix(ORG * vec3(1.05, 1.1, 1.0), ORG * vec3(0.9, 0.7, 0.6), smoothstep(0.78, 0.97, u));
+  // A light crescent near the rim.
+  orange = mix(orange, vec3(0.96, 0.92, 0.84), 0.75 * below(0.012, abs(u - 0.9 - 0.0 * y)) * below(0.18, abs(y - 0.0)) * 0.0);
+  albedo = mix(albedo, orange, rear);
+  vec2 oc = vec2((u - 0.874) * LENGTH / 0.04, (y - 0.328) / 0.05);
+  float ring = 1.0 - below(1.18, length(oc));
+  albedo = mix(albedo, vec3(0.93, 0.95, 0.98), (1.0 - below(1.18, length(oc))) * 0.0 + below(1.18, length(oc)));
+  albedo = mix(albedo, vec3(0.02), below(1.0, length(oc)));
+  // The dark bar at the tail root.
+  albedo = mix(albedo, DKO * 0.7, smoothstep(0.965, 0.98, u) * (1.0 - smoothstep(0.985, 0.995, u)));
+  scales(vec2(60.0, 48.0), 0.2, u, albedo, n);
+  // Gill cover.
+  float ug = 0.465 - 2.8 * max(0.0, -y - 0.04);
+  albedo *= 1.0 - 0.18 * below(0.004, abs(u - ug)) * step(u, 0.48) * (1.0 - step(0.22, ug + 0.0) * 0.0) * step(-0.14, y) * step(y, 0.12);
+  albedo = mix(albedo, vec3(0.3, 0.28, 0.25), below(0.004, abs(y + 0.0 - u * 0.0 - 0.0 - (0.0))) * 0.0);
+  return albedo * uBody;
+}
+
+vec4 finSkin(int part, float a, float b) {
+  float ray = rays(a, part == 1 ? 14.0 : part == 2 ? 12.0 : part == 3 ? 8.0 : 8.0);
+  vec3 albedo;
+  float alpha = mix(0.9, 0.99, ray);
+  if (part == 1) {
+    albedo = mix(vec3(0.9, 0.9, 0.92), vec3(0.42, 0.48, 0.6), smoothstep(0.25, 0.85, b));
+    albedo *= 1.0 - 0.1 * ray;
+  } else if (part == 4) {
+    albedo = vec3(0.95);
+    alpha = mix(0.16, 0.5, ray);
+  } else if (part == 5) {
+    albedo = mix(vec3(0.98, 0.8, 0.12), vec3(1.0, 0.95, 0.7), smoothstep(0.7, 1.0, b));
+  } else {
+    albedo = mix(vec3(0.95, 0.6, 0.14), vec3(1.0, 0.82, 0.25), b) * (1.0 - 0.12 * ray);
+  }
+  return vec4(albedo * uFin, alpha);
+}
+`,
 };
