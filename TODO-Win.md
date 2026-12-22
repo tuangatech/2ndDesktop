@@ -423,6 +423,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-58: ...` in `TODO-Mac.md` with the PR number.
 
+### M-59: open, review and merge `fish-soft` (DEC-178): the fish have a soft body
+
+**Why.** The owner (2026-12-21): "The fishes are quite solid now, especially when they turn their bodies back. Can you make their bodies soft, bend a bit when they move and turn?" Branch `fish-soft`, one commit (`4618910`), 3 files, +117 / -0 (the vertex shader, one test, the DEC row). It does not touch `fish-keep-apart` (M-58) and can merge in either order (this one is DEC-178; M-58 is DEC-177).
+
+**What I found.** Contact sheets of one fish in the app (side view, a swim and a turn): the sideways wave and the bend of a turn move the body along the line of sight, so a fish seen from the side keeps one silhouette from head to tail and turns as a plank. **What the branch does:** in `fish3d/shader.js` the same wave also bends the body up and down in the plane of the screen (a quarter of a beat later, 0.3 times as strong, a little at the head and most at the tail), and the bend of a turn curls the body in that plane (0.18 of the sideways one); the normals follow. No new uniform, mesh or node. Tried and too much: 1.0 and 0.35 (a banana, the tail through 45 degrees).
+
+**Proofs on the Mac.** `npx vitest run` 1506 unit; ESLint and Prettier clean; `npx playwright test scenes/fishtank/tests/` 38 passed, the golden hashes unchanged. The new test in `fish3d.spec.js` measures the picture of a fish seen from the side (the tail end moves by more than 3% of its length with the beat, and with a curled body; on the old shader it moved 0.04%) and fails without the change. The full e2e and the two baseline pictures were not run on the Mac: the baseline pictures of the tank move (a fish is drawn bent), so please take them again on Windows.
+
+**For Windows.** (1) Review (`review-pr`). (2) Look at the tank on Windows: the owner will say if the bend is too much or too little; the two numbers are `SOFT_WAVE` and `SOFT_CURL` at the top of the vertex shader. (3) The flex costs a few more operations per vertex of the six fish; I did not measure the frame time (the fish are 6 meshes of a few thousand vertices).
+
+**Reply:** `Re M-59: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -457,4 +469,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-58, B-52 (W ids are the Windows session's).
+Highest ids used: M-59, B-52 (W ids are the Windows session's).
