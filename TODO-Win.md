@@ -409,6 +409,20 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Reply:** `Re M-57: ...` in `TODO-Mac.md` with the PR number.
 
+### M-58: open, review and merge `fish-keep-apart` (DEC-177): the fish keep apart in depth and keep out of the stone
+
+**Why.** The owner saw two fish cross each other and a fish cross the rock (2026-12-21) and said "fix both". Branch `fish-keep-apart`, 3 commits off `main` at `9046f6c`, 9 files (`Fish.js`, `steering.js`, `reef3d/avoid.js`, `Reef3D.js`, the tests, DEC-177, the golden comment).
+
+**What I measured first** (the Mac, the tank stepped 20 simulated minutes, two seeds and window sizes): two fish covered each other on the screen at about one depth in 5.6% and 6.3% of the frames (the push apart works in the plane only); a fish was deep inside the rock's stone balls in 0.5% of the frames, about every 40 s over the six fish, for 0.1 to 0.3 s (the look-ahead is too short and slow, and where the stone reaches the front the fish went behind it through all of it).
+
+**What the branch does.** (1) `depthApart` in `steering.js`: two fish that cover each other and are less than 0.3 apart in depth move away from each other in depth (up to 0.9 a second); never into the stone. (2) `avoid.js`: look-ahead 2 s in four steps, going round at 1.2 a second, `stoneExit` (a fish in a ball leaves by the nearest side at 4 a second) and `stoneForce` (a calm fish is pushed away from the stone it is in the depth of); a fish near the front does not dive behind a stone that reaches the front. **Result, same runs:** the same depth in 1.7% and 1.4% of the frames; deep in the stone in none (the deepest 19% of a ball's radius, from 93%).
+
+**Proofs on the Mac.** `npx vitest run` 1519 unit; ESLint and Prettier clean; `npx playwright test scenes/fishtank/tests/` 37 passed. Two test changes to read: the flake-catching gate of `rock3d.spec.js` went from 5% to 6% (that test sits on the boundary on its fixed seed: old code 3.8%, new 4.7 to 5.1%; over three other seeds old 2.1 to 3.4%, new 2.6 to 3.0%), and the same spec has two new gates (none in the middle of the stone, two fish at one depth under 1% of the pairs' time). **The golden graph hash moves on purpose** (`34ccd62734c51d12` to `a7fef37d6f0e6ac4`, the same three times; the state hash does not): checked with `GOLDEN_DUMP` on both builds, the same 57 nodes in the same tree and only the 12 nodes of the six fish differ (place and depth size). The owner said yes to re-pinning it (2026-12-21). The full e2e and the two baseline pictures were not run on the Mac: the baseline pictures move with the fish, so please take them again on Windows.
+
+**For Windows.** (1) Review (`review-pr`). (2) The numbers above are one seed pair on the Mac: if you want, step the tank the same way on Windows. (3) DEC-176 is the `page-gc` branch's (M-57), which is not merged yet: this row is DEC-177; the log skips 176 until `page-gc` merges.
+
+**Reply:** `Re M-58: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -443,4 +457,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-57, B-52 (W ids are the Windows session's).
+Highest ids used: M-58, B-52 (W ids are the Windows session's).
