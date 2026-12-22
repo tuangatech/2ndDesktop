@@ -18,45 +18,15 @@
 // meridian. Atlanta is 9.4 degrees west of the Eastern meridian, so its sun comes about 38 minutes later than the plain
 // zone rule gave. Further away the meridian of the zone is kept, as before.
 
+import { zoneOffsetMinutes } from '../../shared/zone.js';
+
+export { zoneOffsetMinutes };
+
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 const RAD = Math.PI / 180;
 /** The sun's centre is 0.833 degrees below the horizon at sunrise and sunset (refraction and the disc). */
 const HORIZON = 90.833 * RAD;
-
-/** One formatter for each zone: making one costs far more than using it, and `host.time` asks several times an answer. */
-const wallFormats = new Map();
-function wallFormat(zone) {
-  let format = wallFormats.get(zone);
-  if (!format) {
-    format = new Intl.DateTimeFormat('en-US', {
-      timeZone: zone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    });
-    wallFormats.set(zone, format);
-  }
-  return format;
-}
-
-/**
- * The offset of a zone from UTC at a moment, in minutes (east is positive), read with Intl.
- * @param {string} zone  an IANA name such as "America/New_York"
- * @param {number} epochMs
- */
-export function zoneOffsetMinutes(zone, epochMs) {
-  const part = {};
-  for (const { type, value } of wallFormat(zone).formatToParts(epochMs)) {
-    part[type] = Number(value);
-  }
-  const asUtc = Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second);
-  return Math.round((asUtc - Math.floor(epochMs / 1000) * 1000) / MINUTE);
-}
 
 /**
  * The standard (non-daylight-saving) offset of a zone in the year of `epochMs`: the smaller of its January and July
