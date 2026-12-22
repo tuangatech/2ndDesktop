@@ -3,14 +3,11 @@
 // no game numbers. It lies on the sand, then swims a stretch, climbing and diving through the water and turning round in
 // an arc, and comes down to rest; a click makes it take off. Positions and speeds are in units (a unit is height / 320), times in seconds, angles in radians.
 
+import { clamp, ease, wrapPi as wrap } from '../../../shared/math.js';
 import { makeRng } from '../../../shared/rng.js';
 import { visual } from './visualConfig.js';
 
 const cfg = visual.ray;
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const span = (widthUnits) => {
   const left = cfg.margin;

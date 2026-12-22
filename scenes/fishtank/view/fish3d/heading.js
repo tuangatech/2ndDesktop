@@ -2,6 +2,7 @@
 // A fish does not flip: it turns in an arc through the depth of the tank, with a turning speed that builds up and dies
 // away. `yaw` is 0 pointing right, PI pointing left, PI/2 toward the viewer; `z` is -1 (back) to 1 (front).
 // Times are in seconds, speeds in pixels per second, `unit` is height / 320.
+import { clamp, ease, wrapPi as wrap } from '../../../../shared/math.js';
 import { makeRng } from '../../../../shared/rng.js';
 
 /** How a fish turns: the wanted turning speed per radian still to turn, its limit, and how fast it builds up. */
@@ -14,10 +15,6 @@ export const TURN = {
 export const DEPTH_GL = 0.8;
 export const DEPTH_UNITS = 60; // units swum toward the viewer that take a fish from the middle to the front
 const MAX_LEAN = 0.45; // radians a swimming fish angles toward its wanted depth
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * @param {number} seed  the fish's seed: its depths come from a generator of their own, so that what the fish does

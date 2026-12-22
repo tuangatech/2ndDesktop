@@ -2,6 +2,7 @@
 // `debug`, `setLight` and the `box`); the pose is game/animalPose.js and the skinning is skeleton.js. Every kind of the herd
 // has one (DEC-141: the flat drawing is gone).
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
+import { wrapAngle as wrap } from '../../../shared/math.js';
 import { f32, vec3 } from '../../../shared/three-d/uniforms.js';
 import { createAnimalPose } from '../game/animalPose.js';
 import { COATS, rgb } from './coats.js';
@@ -60,9 +61,7 @@ const HEAD_SPEED = 3.2;
 /** The way an animal faces: its heading, or left and right if the scene gives only `facing`. */
 const headingOf = (animal) => animal.heading ?? (animal.facing === 'left' ? Math.PI : 0);
 
-const TAU = Math.PI * 2;
 /** An angle brought to between -PI and PI. */
-const wrap = (angle) => angle - TAU * Math.round(angle / TAU);
 /** `angle` moved towards `target` by at most `step`, the short way round. */
 const turnTowards = (angle, target, step) => {
   const gap = wrap(target - angle);

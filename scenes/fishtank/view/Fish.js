@@ -1,4 +1,5 @@
 // One fish: what it wants and where it is. How it is drawn is its body (fish3d/Body3D.js).
+import { clamp } from '../../../shared/math.js';
 import { makeRng } from '../../../shared/rng.js';
 import { Body3D } from './fish3d/Body3D.js';
 import {
@@ -28,7 +29,6 @@ import {
 import { visual } from './visualConfig.js';
 
 const cfg = visual.fish;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 /** How fast (tank depths a second) two fish that overlap at one depth move apart in it. */
 const DEPTH_APART_RATE = 0.9;
 
