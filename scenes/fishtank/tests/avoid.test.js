@@ -68,7 +68,7 @@ describe('clearDepth', () => {
   });
 });
 
-describe('a stone that reaches the front of the tank (DEC-176)', () => {
+describe('a stone that reaches the front of the tank (DEC-177)', () => {
   // A ball that fills the depth from the back to past the front.
   const wall = { x: 500, y: 300, r: 50, z: 0.3, rz: 0.9 };
 

@@ -75,7 +75,7 @@ export const DEPTH_GAP = 0.3;
 
 /**
  * How fast (tank depths per second, toward the viewer when positive) a fish should move in depth to keep clear of
- * the fish it overlaps on the screen (DEC-176). A fish passes in front of or behind another; it never goes through it.
+ * the fish it overlaps on the screen (DEC-177). A fish passes in front of or behind another; it never goes through it.
  * Each of the pair moves away from the other, so the gap closes twice as fast as one alone. Pure.
  * @param {{x:number,y:number,z:number,len:number,order:number}} self  `order` breaks a tie when both are at one depth
  * @param {Array<{x:number,y:number,z:number,len:number,order:number}>} others

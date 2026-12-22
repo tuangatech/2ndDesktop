@@ -210,7 +210,7 @@ describe('vector results written into a given object', () => {
   });
 });
 
-describe('depthApart (DEC-176)', () => {
+describe('depthApart (DEC-177)', () => {
   const fish = (over = {}) => ({ x: 100, y: 100, z: 0, len: 40, order: 1, ...over });
 
   it('is nothing for fish that do not cover each other on the screen', () => {

@@ -35,7 +35,7 @@ export function clearDepth(balls, { x, y, vx, vy, z, radius, front }) {
     }
     if (z > low && z < high) {
       // Past the back of the tank there is no room: the front. A chase takes the front when it is free.
-      // The front is free up to the front of the tank, with a little of the fish's thickness in the stone (DEC-176).
+      // The front is free up to the front of the tank, with a little of the fish's thickness in the stone (DEC-177).
       const free = high <= 1 + MARGIN * 0.8;
       if (low < -1 || (front && free)) return Math.min(1, high);
       // A stone that reaches the front: from near the front the way behind it is through all of it, so the fish
@@ -51,7 +51,7 @@ export function clearDepth(balls, { x, y, vx, vy, z, radius, front }) {
 
 /**
  * The depth a fish that is in the stone has to get to, the nearest way out, or null when it is not in the stone
- * (DEC-176). The stone is a ball, so at the edge of a ball the way out is a short step and at the middle of it a long
+ * (DEC-177). The stone is a ball, so at the edge of a ball the way out is a short step and at the middle of it a long
  * one: a fish that grazes the rim of a big ball only moves a little in depth. `radius` and the margin make the ball
  * a little bigger, as for clearDepth.
  * @param {Parameters<typeof clearDepth>[0]} balls
@@ -85,7 +85,7 @@ export function stoneExit(balls, { x, y, z, radius }) {
 }
 
 /**
- * A push away from the stone in the plane of the screen for a fish at the depth of a ball and over it (DEC-176):
+ * A push away from the stone in the plane of the screen for a fish at the depth of a ball and over it (DEC-177):
  * where the stone reaches the front of the tank a fish cannot go in front of it, and it turns away instead of
  * swimming through. Length 0 to 1. Pure.
  * @param {Parameters<typeof clearDepth>[0]} balls

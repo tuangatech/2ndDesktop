@@ -70,7 +70,7 @@ const GOLDEN = {
   // 2026-12-17 (DEC-123, the 3D rock is the tank, the owner's yes): the graph hash changed from 264bc28240883d1a to
   // 34ccd62734c51d12 on purpose, re-recorded three times with the same result: the flat decor, the far reef and the haze
   // layer are gone and the rock, its shadows and the 3D bubbles are in the graph (57 nodes). The state hash did not move.
-  // 2026-12-21 (DEC-176, the fish keep apart in depth and keep out of the stone): the graph hash changed from
+  // 2026-12-21 (DEC-177, the fish keep apart in depth and keep out of the stone): the graph hash changed from
   // 34ccd62734c51d12 to a7fef37d6f0e6ac4 on purpose, the same three times. Checked with GOLDEN_DUMP on both builds: the
   // same 57 nodes in the same tree and the state hash equal; only the 12 nodes of the six fish differ (a fish's place and
   // the size its depth gives it), because the fish now move in depth and in the plane in other ways.

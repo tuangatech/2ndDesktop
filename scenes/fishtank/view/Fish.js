@@ -399,7 +399,7 @@ export class Fish {
     this.applyTransform();
   }
 
-  /** Moves in depth, away from a fish it overlaps on the screen at about its own depth (DEC-176). */
+  /** Moves in depth, away from a fish it overlaps on the screen at about its own depth (DEC-177). */
   keepApartInDepth(dt, others) {
     const s = this.scratch;
     const self = s.depthSelf;
@@ -453,7 +453,7 @@ export class Fish {
       front: chasing,
     });
     // The first step puts a fish that starts inside the rock clear of it at once; one that is in it now gets out the
-    // nearest way, fast (DEC-176).
+    // nearest way, fast (DEC-177).
     const way = this.reef.stoneExit(this.stoneAt(h.z));
     const rate = this.time <= dt ? 100 : way !== null ? 4 : chasing ? 2.5 : 1.2;
     if (way !== null) target = way;
