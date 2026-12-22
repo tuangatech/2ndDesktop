@@ -18,6 +18,7 @@
 // meridian. Atlanta is 9.4 degrees west of the Eastern meridian, so its sun comes about 38 minutes later than the plain
 // zone rule gave. Further away the meridian of the zone is kept, as before.
 
+import { smooth } from '../../shared/math.js';
 import { zoneOffsetMinutes } from '../../shared/zone.js';
 
 export { zoneOffsetMinutes };
@@ -153,11 +154,6 @@ export function sunTimes(epochMs, latitude, zone, longitude = null, shownDay = n
     polar: null,
   };
 }
-
-const smooth = (t) => {
-  const x = Math.max(0, Math.min(1, t));
-  return x * x * (3 - 2 * x);
-};
 
 /**
  * How dark it is, 0 (full day) to 1 (night): a smooth fall from 20 minutes before sunset to 40 minutes after it, and the

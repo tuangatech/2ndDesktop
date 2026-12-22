@@ -3,6 +3,7 @@
 // found as well (desktop mode takes no input, so Electron's `unresponsive` event never comes). A dead page is loaded again;
 // what to do after how many failures is `page-recovery.js`. The Electron objects are passed in, so this is unit-tested.
 
+import { createPoller } from './poller.js';
 import { createHangWatchdog } from './page-recovery.js';
 
 /**
@@ -40,8 +41,6 @@ export function createPageWatch({
 }) {
   const watchdog = createHangWatchdog({ misses });
   let pending = false; // a reload is waiting for its delay
-  let timer = null;
-  let stopped = true;
   let graceUntil = 0;
 
   function recover(why) {
@@ -113,17 +112,13 @@ export function createPageWatch({
     }
   }
 
-  function schedule() {
-    if (stopped) return;
-    timer = setTimer(async () => {
-      try {
-        await check();
-      } catch (error) {
-        log(`page watch: ${error?.code ?? error?.name ?? 'error'}`);
-      }
-      schedule();
-    }, intervalMs);
-  }
+  const poller = createPoller({
+    tick: () => check(),
+    intervalMs,
+    onError: (error) => log(`page watch: ${error?.code ?? error?.name ?? 'error'}`),
+    setTimer,
+    clearTimer,
+  });
 
   return {
     /** The `render-process-gone` event of the page's web contents. */
@@ -134,15 +129,8 @@ export function createPageWatch({
       );
     },
     /** Starts asking the page. */
-    start() {
-      if (!stopped) return;
-      stopped = false;
-      schedule();
-    },
-    stop() {
-      stopped = true;
-      clearTimer(timer);
-    },
+    start: () => poller.start(),
+    stop: () => poller.stop(),
     /** Leaves the page alone for a while (after the computer woke up, it may answer late). */
     grace(ms) {
       graceUntil = now() + ms;

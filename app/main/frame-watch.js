@@ -10,6 +10,7 @@
 // The count starts again for a new scene. It does not count while the page loads or is switched, for a while after
 // a load (shaders and pictures are made at the start), or while the DevTools are open. Plain Node: the Electron parts
 // are passed in, so it is unit-tested.
+import { createPoller } from './poller.js';
 
 export const FRAME_WATCH = Object.freeze({
   /** How often the CPU time is read. */
@@ -63,8 +64,6 @@ export function createFrameWatch({
   let step = 0; // 0 nothing done, 1 slowed, 2 loaded again, 3 the bundled scene can only stay slowed
   let stepAt = 0;
   let quietUntil = 0;
-  let timer = null;
-  let stopped = true;
 
   const forget = () => {
     readings = [];
@@ -148,28 +147,17 @@ export function createFrameWatch({
     if (pct !== null && pct > limitPct && step < 3) await act(pct);
   }
 
-  function schedule() {
-    if (stopped) return;
-    timer = setTimer(async () => {
-      try {
-        await check();
-      } catch (error) {
-        log(`frame watch: ${error?.code ?? error?.name ?? 'error'}`);
-      }
-      schedule();
-    }, intervalMs);
-  }
+  const poller = createPoller({
+    tick: () => check(),
+    intervalMs,
+    onError: (error) => log(`frame watch: ${error?.code ?? error?.name ?? 'error'}`),
+    setTimer,
+    clearTimer,
+  });
 
   return {
-    start() {
-      if (!stopped) return;
-      stopped = false;
-      schedule();
-    },
-    stop() {
-      stopped = true;
-      clearTimer(timer);
-    },
+    start: () => poller.start(),
+    stop: () => poller.stop(),
     /** A page was loaded (any load): its first seconds are not counted. */
     loaded() {
       quietUntil = now() + settleMs;

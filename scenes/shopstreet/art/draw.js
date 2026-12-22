@@ -2,7 +2,9 @@
 // rect, ellipse, path, glow, clip; a fill is a '#rrggbb' colour or a vertical gradient), so the painter that scene uses
 // can paint these pictures too when the shop street becomes a scene. Only the builders are here: this concept step has
 // no painter, `toSvg.js` turns the same operations into an SVG for the preview picture.
-import { n } from './colour.js';
+import { band, gradient, n } from '../../../shared/draw-ops.js';
+
+export { band, gradient };
 
 export const rect = (x, y, w, h, fill, extra = {}) => ({
   t: 'rect',
@@ -46,27 +48,6 @@ export const line = (points, stroke, width, extra = {}) => ({
   width: n(width),
   cap: 'round',
   ...extra,
-});
-
-/** A vertical gradient fill from the top colour to the bottom one (both may be clear). */
-export const gradient = (y0, y1, c1, c2, a1 = 1, a2 = 1) => ({
-  y0,
-  y1,
-  stops: [
-    [0, c1, a1],
-    [1, c2, a2],
-  ],
-});
-
-/** A band that is clear at both edges, thickest a third of the way down: no line shows where it starts. */
-export const band = (y0, y1, colour, alpha) => ({
-  y0,
-  y1,
-  stops: [
-    [0, colour, 0],
-    [0.35, colour, alpha],
-    [1, colour, 0],
-  ],
 });
 
 /** A soft shadow on the ground: an oval that is darkest in the middle. */

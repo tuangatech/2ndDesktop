@@ -12,35 +12,10 @@
 // and on any of them alpha?, and stroke? and width? on a rect or an ellipse.
 // A fill is a '#rrggbb' colour or a vertical gradient {y0, y1, stops: [[offset, '#rrggbb', alpha], ...]}.
 
-/** A '#rrggbb' colour as the number Pixi takes. */
-export const hexNumber = (hex) => parseInt(hex.slice(1), 16);
+import { band, gradient } from '../../../shared/draw-ops.js';
+import { hexNumber, rgba } from '../../../shared/colour.js';
 
-/** '#rrggbb' and an alpha as a CSS colour. */
-export function rgba(hex, alpha = 1) {
-  const v = hexNumber(hex);
-  return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${alpha})`;
-}
-
-/** A vertical gradient fill from the top colour to the bottom one (both may be clear). */
-export const gradient = (y0, y1, c1, c2, a1 = 1, a2 = 1) => ({
-  y0,
-  y1,
-  stops: [
-    [0, c1, a1],
-    [1, c2, a2],
-  ],
-});
-
-/** A band that is clear at both edges, thickest a third of the way down: no line shows where it starts. */
-export const band = (y0, y1, colour, alpha) => ({
-  y0,
-  y1,
-  stops: [
-    [0, colour, 0],
-    [0.35, colour, alpha],
-    [1, colour, 0],
-  ],
-});
+export { band, gradient, hexNumber, rgba };
 
 function styleOf(ctx, fill) {
   if (typeof fill === 'string') return fill;

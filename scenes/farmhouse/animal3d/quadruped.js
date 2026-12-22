@@ -50,3 +50,21 @@ export function addBarrel(
     shade,
   });
 }
+
+/**
+ * The frame of a head that runs from the poll to the tip of the muzzle: `at(t, off)` is the point `t` of the way along it
+ * (0 at the poll, 1 at the tip) and `off` across it towards the jaw (and `k` more, for a ring that is rounder than its profile).
+ * @param {number[]} poll
+ * @param {number[]} tip
+ */
+export function headFrame(poll, tip) {
+  const along = [tip[0] - poll[0], tip[1] - poll[1]];
+  const length = Math.hypot(...along);
+  const d = [along[0] / length, along[1] / length];
+  const back = [d[1], -d[0]]; // across the head, towards the jaw
+  const at = (t, off, k = 0) => [
+    poll[0] + d[0] * length * t + back[0] * (off + k),
+    poll[1] + d[1] * length * t + back[1] * (off + k),
+  ];
+  return { along, length, d, back, at };
+}

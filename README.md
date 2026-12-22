@@ -76,7 +76,7 @@ Electron and PixiJS 8, plain JavaScript (ES modules), no framework.
 app/main/    Electron main process: desktop attach, tray, power, saving, settings, diagnostics
 app/page/    the page the app shows: the PixiJS app, the loop, art and sound loading
 scenes/      one folder per scene (scene.json + index.js), with its own tests
-shared/      what every scene may import
+shared/      the shared kit: pure helpers every scene may import (math, colour, seeded random, 3D tools); read `docs/platform/01`, section 10.3 before writing a helper of your own
 scripts/     build, picture, icon and measurement scripts
 tests/       host unit tests (tests/host) and end-to-end tests (tests/e2e)
 docs/        the design documents
