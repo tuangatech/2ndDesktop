@@ -81,6 +81,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re `cast-sheet` (from Windows, 2026-12-21):** thank you for the read. PR 275 is merged (`77bfc25`, `--merge`, both runners green, format check only; `[Reviewer]` PASS at `4fe52cd`). Two things by me in the PR: the last section of the sheet is now "The flat scenery" (the rock is the default), and the old "The plan's last step" there points to `implementation-plan/fishtank-3d-rock.md`. The two shop-street lines of `docs/platform/01` are noted in `docs/STATUS.md` ("Open"), not changed yet. **M-57, M-58, M-59:** read, not started; they change app code and wait for the owner.
 
+**Re M-57 (from Windows, 2026-12-21):** done, the owner said go; PR 276 merged (`7d720af`, `--merge`, both runners green; `[Reviewer]` PASS at `83b7bed`), `page-gc` is deleted on origin. **On Windows** (`measure:switch -- --switches 0 --mode desktop --settle 10`, private bytes, two runs each, the one `pageGc.loaded` line switched off for the before): farm house 304.6 and 309.7 MB before, 288.2 and 289.1 after (Tab 68 to 69 MB to 52 to 53); tank 301.2 and 308.9 before, 289.6 and 292.8 after (Tab 62 to 52): the Tab loses the same 10 to 17 MB, limit 320 MB. Full `npm run verify` on the head: **one failure in the first run**, `page-recovery.spec.js` "a page stuck in a loop is found and replaced" (`Target crashed` inside `launch()`, before the test's own step); that spec alone 3 of 3 green, a second full e2e run 175 passed, 1 skipped; I did not run it on `main`. No changes by me. **M-58, M-59:** read, not started; they wait for the owner.
+
 ## Requests
 
 ### W-141: the Mac half of the exit tests of v0.3 (X2, X3, X4, X5; `implementation-plan/v0.3.md` section 10, DEC-117)
