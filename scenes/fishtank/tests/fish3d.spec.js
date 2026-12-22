@@ -216,9 +216,10 @@ test('the stingray takes off when clicked and changes no game number', async () 
   }
 });
 
-// A soft body (DEC-178): seen from the side a fish is not a plank. Its tail half flexes up and down with the beat, and a
-// turn curls it. Measured on the picture: the middle of the tail's quarter of the fish moves between two moments.
-test('a fish seen from the side flexes its body as it swims and as it turns', async () => {
+// A soft body (DEC-178): seen from the side a fish is not a plank. The sideways swing of its body shows as its tail half
+// getting shorter and longer, its tail fin fans out and closes, its other fins flutter, and a turn curls it. Measured on
+// the picture: the shape of the fish (the pixels that are the fish) changes between two moments of the beat.
+test('a fish seen from the side changes its shape as it swims and as it turns', async () => {
   const { page, close } = await launch({
     env: { DESKTOP2_SCENE_OPTIONS: '{"rock3d":false}', DESKTOP2_WINDOW_SIZE: '1280x720' },
   });
@@ -252,7 +253,7 @@ test('a fish seen from the side flexes its body as it swims and as it turns', as
       };
       const [shown, hidden] = [await shot(true), await shot(false)];
       await page.evaluate(() => (window.__scene.scene.water.fish.visible = true));
-      // The tail's quarter of the fish: where the fish is on the picture, the vertical middle of its two end quarters.
+      // The pixels of the window round the fish that change when the fish is hidden: its shape, as a list of numbers.
       return page.evaluate(
         async ([a, b]) => {
           const pixels = async (data) => {
@@ -265,37 +266,16 @@ test('a fish seen from the side flexes its body as it swims and as it turns', as
             return [context.getImageData(0, 0, image.width, image.height).data, image.width];
           };
           const [[one, width], [two]] = [await pixels(a), await pixels(b)];
-          const columns = new Map();
-          for (let i = 0; i < one.length; i += 4) {
-            if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) <= 24) continue;
-            // In the pixels of the window (the screenshot has more of them on a screen of 2 pixels to the point).
-            const x = ((i / 4) % width) / (width / 1280);
-            const y = Math.floor(i / 4 / width) / (width / 1280);
-            // Round the fish only (a bubble or the hint is not the fish).
-            if (Math.abs(x - 640) > 160 || Math.abs(y - 300) > 110) continue;
-            const c = columns.get(x) ?? { sum: 0, n: 0 };
-            c.sum += y;
-            c.n++;
-            columns.set(x, c);
-          }
-          const xs = [...columns.keys()].sort((p, q) => p - q);
-          const [left, right] = [xs[0], xs.at(-1)];
-          const quarter = (from, to) => {
-            let sum = 0;
-            let n = 0;
-            for (const x of xs) {
-              if (x < from || x > to) continue;
-              sum += columns.get(x).sum;
-              n += columns.get(x).n;
+          const k = width / 1280; // a screen of 2 pixels to the point has more pixels than the window
+          const shape = [];
+          for (let y = 190; y < 410; y++) {
+            for (let x = 480; x < 800; x++) {
+              const i = (Math.round(y * k) * width + Math.round(x * k)) * 4;
+              const changed = Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) > 24;
+              shape.push(changed ? 1 : 0);
             }
-            return n ? sum / n : 0;
-          };
-          const span = right - left;
-          return {
-            span,
-            left: quarter(left, left + span * 0.25),
-            right: quarter(right - span * 0.25, right),
-          };
+          }
+          return shape;
         },
         [shown, hidden],
       );
@@ -304,15 +284,53 @@ test('a fish seen from the side flexes its body as it swims and as it turns', as
       const { tank } = window.__scene;
       tank.dev.setFish([{ species: 'clownfish', seed: 5 }]);
     });
-    const up = await pose(0, 0);
-    const down = await pose(Math.PI, 0);
-    const curled = await pose(0, 0.9);
-    const straight = await pose(0, 0);
-    const moved = (a, b) => Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right));
-    // The beat moves one end of the fish up and down by more than 3% of its length (a plank moves it by none).
-    expect(moved(up, down)).toBeGreaterThan(up.span * 0.03);
-    // A turn bows it: an end moves by more than 3% of its length too.
-    expect(moved(curled, straight)).toBeGreaterThan(up.span * 0.03);
+    const [up, down, curled, straight] = [
+      await pose(0, 0),
+      await pose(Math.PI, 0),
+      await pose(0, 0.9),
+      await pose(0, 0),
+    ];
+    const area = up.reduce((sum, v) => sum + v, 0);
+    const differ = (a, b) => a.reduce((sum, v, i) => sum + (v === b[i] ? 0 : 1), 0);
+    expect(area).toBeGreaterThan(2000);
+    // Between the two ends of the beat more than 8% of the fish's pixels are another thing, and between a straight
+    // body and a curled one (before DEC-178: 4% and 5%; now 14% and 14%).
+    expect(differ(up, down) / area).toBeGreaterThan(0.08);
+    expect(differ(curled, straight) / area).toBeGreaterThan(0.08);
+  } finally {
+    await close();
+  }
+});
+
+// A fish that turns round does not jump (DEC-178): its tilt on the screen turns the other way when it faces the other
+// way, and that used to change in one frame in the middle of a turn, with the fish edge-on to the viewer.
+test('a fish that turns round tilts smoothly, with no jump in one frame', async () => {
+  const { page, close } = await launch({
+    env: { DESKTOP2_SCENE_OPTIONS: '{"rock3d":false}', DESKTOP2_WINDOW_SIZE: '1280x720' },
+  });
+  try {
+    const result = await page.evaluate(() => {
+      const { scene, tank, fishtank } = window.__scene;
+      tank.dev.setFish([{ species: 'clownfish', seed: 5 }]);
+      const fish = [...scene.fishes.values()][0];
+      let turns = 0;
+      let biggest = 0;
+      let last = null;
+      let turning = 0;
+      for (let frame = 0; frame < 60 * 60 * 6; frame++) {
+        fishtank.update(1 / 60);
+        const now = fish.body.uniforms.uPitch;
+        if (last !== null) biggest = Math.max(biggest, Math.abs(now - last));
+        last = now;
+        const edgeOn = Math.abs(Math.cos(fish.heading.yaw)) < 0.05;
+        if (edgeOn && turning === 0) turns++;
+        turning = edgeOn ? 5 : Math.max(0, turning - 1);
+      }
+      return { turns, biggest };
+    });
+    expect(result.turns).toBeGreaterThan(3);
+    // A step of the tilt in one frame: the tilt is at most 0.44 radians; it jumped by 0.4 before, and now by 0.07 at most.
+    expect(result.biggest).toBeLessThan(0.12);
   } finally {
     await close();
   }

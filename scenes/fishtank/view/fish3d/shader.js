@@ -2,8 +2,9 @@
 // of the common light and one species skin (skins.js). No textures: pattern, scales, fin rays and eyes are made here.
 
 export const vertex = `#version 300 es
-#define SOFT_WAVE 0.3
+#define SOFT_WAVE 0.1
 #define SOFT_CURL 0.18
+#define SWISH 0.5
 in vec3 aPosition;
 in vec3 aNormal;
 in vec2 aUV;
@@ -53,8 +54,12 @@ void main() {
     vec3 hinge = (part == 4 ? uPectoral : uPelvic) * vec3(1.0, 1.0, side);
     vec3 rel = p - hinge;
     rel.xz = turnBy(rel.xz, a);
+    // They flutter in the plane of the screen too, or seen from the side they would hardly move (DEC-178).
+    float flutter = (part == 4 ? 0.55 : 0.3) * sin(uPhase * 0.9 - aFlex * 1.6) * aFlex;
+    rel.xy = turnBy(rel.xy, flutter);
     p = hinge + rel;
     n.xz = turnBy(n.xz, a);
+    n.xy = turnBy(n.xy, flutter);
   }
 
   // The swimming wave goes side to side (z) and grows toward the tail (after Videler and Hess).
@@ -66,9 +71,20 @@ void main() {
   float sb = s - 0.3;
   float off = uAmp * env * sin(ph) + 0.5 * uBend * sb * sb;
   float slope = uAmp * (denv * sin(ph) + env * uWaveK * cos(ph)) + uBend * sb;
-  if (part == 2 || part == 3) off += 0.014 * aFlex * sin(ph * 1.7 + 1.3);
+  if (part == 2 || part == 3) {
+    off += 0.014 * aFlex * sin(ph * 1.7 + 1.3);
+    p.x += 0.03 * aFlex * sin(ph * 1.7 + 1.3); // the rays sway to and fro: that shows from the side
+  }
+  if (part == 1) {
+    // The tail fin fans out and closes twice a beat and its edge trails.
+    p.y *= 1.0 + 0.12 * aFlex * sin(uPhase * 2.0 - 1.0);
+    p.x += 0.03 * aFlex * aFlex * sin(ph + 0.8);
+  }
   float c = inversesqrt(1.0 + slope * slope);
   float sn = -slope * c;
+  // Seen from the side the sideways swing shows as the tail half getting shorter and longer: the body is as long as
+  // ever along its curve, but not along the line of the fish.
+  p.x += SWISH * (1.0 - c) * s;
   p = vec3(p.x - sn * p.z, p.y, off + c * p.z);
   n = vec3(c * n.x - sn * n.z, n.y, sn * n.x + c * n.z);
 

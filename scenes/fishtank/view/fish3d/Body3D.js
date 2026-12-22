@@ -116,8 +116,9 @@ export class Body3D {
   place(x, y, pitch, faceScale, lengthPx, swell) {
     this.container.position.set(x, y);
     this.mesh.scale.set(lengthPx * swell);
-    // The pitch of the screen turns the other way for a fish that faces left.
-    this.uniforms.uPitch = faceScale >= 0 ? -pitch : pitch;
+    // The pitch of the screen turns the other way for a fish that faces left; it changes over as the fish comes round
+    // to face the viewer, not in one frame (a quarter turn is enough), or its tilt jumps in the middle of a turn.
+    this.uniforms.uPitch = -pitch * Math.max(-1, Math.min(1, faceScale * 3));
   }
 
   /** Which of two overlapping fish is in front: -0.9 (nearest) to 0.9 (farthest). */
