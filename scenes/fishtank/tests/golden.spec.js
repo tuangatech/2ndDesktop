@@ -39,7 +39,9 @@ const GOLDEN = {
   // purpose, because the hashed state is now the tank's contents ({ seed, fish }: id, species, seed) in place of the
   // record (localPlayerId, tank, fish with createdAt); the fish and the seeds are the ones this script has always
   // started with. The graph hash did not move: the same scene, drawn the same way.
-  state: 'eaff54fe3d17a7d4',
+  // 2026-12-21 (DEC-179, the copperband): the state hash changed from eaff54fe3d17a7d4 to cce83c8e756e5375 on purpose: the
+  // tank's fish are now two clownfish, two blue tangs, an angelfish and a copperband (the second angelfish is gone).
+  state: 'cce83c8e756e5375',
   // 2026-11-22: the graph hash changed (the state hash did not) when the far reef (scenes/fishtank/backdrop.js) and the
   // back-row haze layer were added: more nodes under `background` and `water`, and the back decor has no alpha of its own.
   // 2026-12-08 (DEC-120, the reef): the graph hash changed to f12ac19f6feccc86 on purpose and the state hash did not: the
@@ -70,7 +72,9 @@ const GOLDEN = {
   // 2026-12-17 (DEC-123, the 3D rock is the tank, the owner's yes): the graph hash changed from 264bc28240883d1a to
   // 34ccd62734c51d12 on purpose, re-recorded three times with the same result: the flat decor, the far reef and the haze
   // layer are gone and the rock, its shadows and the 3D bubbles are in the graph (57 nodes). The state hash did not move.
-  graph: '34ccd62734c51d12',
+  // 2026-12-21 (DEC-179, the copperband): the graph hash changed from 34ccd62734c51d12 to 2600a2d2e41639b7 on purpose: one of
+  // the six fish is another species, so its mesh is another size and the fish swim to other places.
+  graph: '2600a2d2e41639b7',
 };
 
 const snapshot = `(steps) => {
