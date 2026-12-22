@@ -121,7 +121,7 @@ export function createWeatherView({ renderer, layers, seed }) {
   layers.grade.addChildAt(haze, 1);
   layers.grade.addChildAt(vignette, 2);
 
-  /** A falling thing's place at a time: from its index and the clock only (game/falling.js). */
+  /** A falling thing's place at a time: from its index and the clock only (shared/falling.js). */
   function fall(sprite, i, t, kind, wind) {
     const { x, y, slope, u2, u3 } = fallAt(seed, i, kind, t, wind);
     sprite.position.set(x, y);
@@ -198,7 +198,7 @@ export function createWeatherView({ renderer, layers, seed }) {
         c.sprite.visible = s > 0.02;
         if (!c.sprite.visible) return;
         // The wind pushes the clouds as an offset (not a speed times the clock: that would move them a screen width a frame
-        // whenever the wind changes, game/falling.js).
+        // whenever the wind changes, shared/falling.js).
         const baseX = mod(c.start * span + c.speed * t + weather.wind * 150, span) - 350;
         let want = 0;
         if (pointer) {
