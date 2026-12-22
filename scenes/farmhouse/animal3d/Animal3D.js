@@ -61,7 +61,6 @@ const HEAD_SPEED = 3.2;
 /** The way an animal faces: its heading, or left and right if the scene gives only `facing`. */
 const headingOf = (animal) => animal.heading ?? (animal.facing === 'left' ? Math.PI : 0);
 
-/** An angle brought to between -PI and PI. */
 /** `angle` moved towards `target` by at most `step`, the short way round. */
 const turnTowards = (angle, target, step) => {
   const gap = wrap(target - angle);
