@@ -3,7 +3,7 @@
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
 import { f32 } from '../../../../shared/three-d/uniforms.js';
 import { DEPTH_GL, DEPTH_UNITS } from '../fish3d/heading.js';
-import { clearDepth } from './avoid.js';
+import { clearDepth, stoneExit, stoneForce } from './avoid.js';
 import { buildReef } from './reefPlan.js';
 
 export { DEPTH_GL };
@@ -194,6 +194,16 @@ export class Reef3D {
   /** @see clearDepth */
   clearDepth(fish) {
     return clearDepth(this.balls, fish);
+  }
+
+  /** @see stoneExit */
+  stoneExit(fish) {
+    return stoneExit(this.balls, fish);
+  }
+
+  /** @see stoneForce */
+  stoneForce(fish, out) {
+    return stoneForce(this.balls, fish, out);
   }
 
   update(time) {

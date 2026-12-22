@@ -21,6 +21,7 @@ import {
   length,
   limit,
   predictInterceptPoint,
+  depthApart,
   separationForce,
   wallForce,
 } from './steering.js';
@@ -28,6 +29,8 @@ import { visual } from './visualConfig.js';
 
 const cfg = visual.fish;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/** How fast (tank depths a second) two fish that overlap at one depth move apart in it. */
+const DEPTH_APART_RATE = 0.9;
 
 export class Fish {
   /**
@@ -87,6 +90,10 @@ export class Fish {
       chaseArea: { x: 0, y: 0, width: 0, height: 0 },
       steps: [0, 0, 0, 0],
       others: [],
+      depthSelf: { x: 0, y: 0, z: 0, len: 0, order: 0 },
+      depthOthers: [],
+      stoneAt: { x: 0, y: 0, z: 0, radius: 0 },
+      stone: { x: 0, y: 0 },
       reactionInput: {
         personality: this.personality,
         pos: this.pos,
@@ -336,6 +343,11 @@ export class Fish {
       );
       desired.x += (walls.x * 1.6 + apart.x * 1.2) * baseSpeed;
       desired.y += (walls.y * 1.6 + apart.y * 1.2) * baseSpeed;
+      if (this.reef) {
+        const stone = this.reef.stoneForce(this.stoneAt(this.heading.z), s.stone);
+        desired.x += stone.x * 1.5 * baseSpeed;
+        desired.y += stone.y * 1.5 * baseSpeed;
+      }
       desired.y = clamp(
         desired.y,
         -maxSpeed * cfg.verticalSpeedFraction,
@@ -349,7 +361,9 @@ export class Fish {
     if (!food && Math.abs(desired.x) > baseSpeed * cfg.turnAt) this.faceSign = Math.sign(desired.x);
     stepHeading(this.heading, dt, this.faceSign, Boolean(food), length(desired), u);
     const wantedX = sidewaysSpeed(this.heading, desired.x, this.faceSign);
+    // The stone comes first; then a fish moves in depth for another fish, but never into the stone for it.
     if (this.reef) this.goRound(dt, Boolean(food));
+    this.keepApartInDepth(dt, env.others);
 
     // It loses time in its turns, so while it chases its speed follows its wish more quickly.
     const follow = Math.min(1, dt * (food ? cfg.chaseAcceleration : cfg.acceleration));
@@ -385,10 +399,51 @@ export class Fish {
     this.applyTransform();
   }
 
+  /** Moves in depth, away from a fish it overlaps on the screen at about its own depth (DEC-177). */
+  keepApartInDepth(dt, others) {
+    const s = this.scratch;
+    const self = s.depthSelf;
+    self.x = this.pos.x;
+    self.y = this.pos.y;
+    self.z = this.heading.z;
+    self.len = this.lengthPx;
+    self.order = this.seed;
+    const list = s.depthOthers;
+    let n = 0;
+    for (let i = 0; i < others.length; i++) {
+      const o = others[i];
+      if (o === this) continue;
+      let slot = list[n];
+      if (!slot) slot = list[n] = { x: 0, y: 0, z: 0, len: 0, order: 0 };
+      slot.x = o.pos.x;
+      slot.y = o.pos.y;
+      slot.z = o.heading.z;
+      slot.len = o.lengthPx;
+      slot.order = o.seed;
+      n++;
+    }
+    list.length = n;
+    const h = this.heading;
+    const z = clamp(h.z + depthApart(self, list, DEPTH_APART_RATE) * dt, -1, 1);
+    // Never into the stone to get clear of a fish.
+    if (this.reef && z !== h.z && this.reef.stoneExit(this.stoneAt(z)) !== null) return;
+    h.z = z;
+  }
+
+  /** Where the fish is, at a depth, for the stone to test against. */
+  stoneAt(z) {
+    const at = this.scratch.stoneAt;
+    at.x = this.pos.x;
+    at.y = this.pos.y;
+    at.z = z;
+    at.radius = this.lengthPx * 0.3;
+    return at;
+  }
+
   /** Moves in depth, in front of the rock or behind it, when stone is in its way. */
   goRound(dt, chasing) {
     const h = this.heading;
-    const target = this.reef.clearDepth({
+    let target = this.reef.clearDepth({
       x: this.pos.x,
       y: this.pos.y,
       vx: this.vel.x,
@@ -397,8 +452,11 @@ export class Fish {
       radius: this.lengthPx * 0.3,
       front: chasing,
     });
-    // The first step puts a fish that starts inside the rock clear of it at once.
-    const rate = this.time <= dt ? 100 : chasing ? 2 : 0.9;
+    // The first step puts a fish that starts inside the rock clear of it at once; one that is in it now gets out the
+    // nearest way, fast (DEC-177).
+    const way = this.reef.stoneExit(this.stoneAt(h.z));
+    const rate = this.time <= dt ? 100 : way !== null ? 4 : chasing ? 2.5 : 1.2;
+    if (way !== null) target = way;
     if (target !== null) h.z += clamp(target - h.z, -rate * dt, rate * dt);
   }
 

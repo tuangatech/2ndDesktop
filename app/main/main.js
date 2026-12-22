@@ -49,6 +49,7 @@ import { createSoundGate } from './sound-gate.js';
 import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
 import { createFrameWatch } from './frame-watch.js';
+import { createPageGc } from './page-gc.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -246,6 +247,7 @@ process.on('exit', (code) => log(`process exit, code ${code}`));
 // Keeps the page of the scene alive (killed renderer, hung page; app/main/page-watch.js, DEC-74). Made below.
 let pageWatch = null;
 let frameWatch = null;
+const pageGc = createPageGc({ log: (line) => log(line) });
 app.on('render-process-gone', (_event, contents, details) => {
   log(`renderer process gone: ${details.reason}, exit code ${details.exitCode}`);
   if (pageWatch && contents === controller?.getWindow()?.webContents) pageWatch.gone(details);
@@ -278,6 +280,7 @@ async function loadRenderer(win, mode, extra = {}) {
       `${SCENE_SCHEME}://${sceneOf.get(win.webContents) ?? chosenScene()}/index.html?${new URLSearchParams(query)}`,
     );
   }
+  pageGc.loaded(win.webContents); // the garbage of the scene's start, a few seconds from now (DEC-176)
 }
 
 // Windows starts the tank again after a crash while it is on the desktop (an Explorer restart ends the app, see
