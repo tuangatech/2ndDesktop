@@ -2,6 +2,8 @@
 // of the common light and one species skin (skins.js). No textures: pattern, scales, fin rays and eyes are made here.
 
 export const vertex = `#version 300 es
+#define SOFT_WAVE 0.3
+#define SOFT_CURL 0.18
 in vec3 aPosition;
 in vec3 aNormal;
 in vec2 aUV;
@@ -69,6 +71,18 @@ void main() {
   float sn = -slope * c;
   p = vec3(p.x - sn * p.z, p.y, off + c * p.z);
   n = vec3(c * n.x - sn * n.z, n.y, sn * n.x + c * n.z);
+
+  // A soft body (DEC-178): the same wave bends it up and down too, a quarter of a beat later, and a turn curls it, so
+  // that a fish seen from the side is not a plank: the tail half flexes, and the whole body bows into a turn.
+  float phy = ph - 0.9;
+  float envY = (0.03 + 0.06 * s + 0.12 * s * s) * uSway;
+  float denvY = (0.06 + 0.24 * s) * uSway;
+  float offY = SOFT_WAVE * uAmp * envY * sin(phy) + SOFT_CURL * uBend * sb * sb;
+  float slopeY = SOFT_WAVE * uAmp * (denvY * sin(phy) + envY * uWaveK * cos(phy)) + 2.0 * SOFT_CURL * uBend * sb;
+  float cy = inversesqrt(1.0 + slopeY * slopeY);
+  float sy = -slopeY * cy;
+  p = vec3(p.x - sy * p.y, offY + cy * p.y, p.z);
+  n = vec3(cy * n.x - sy * n.y, sy * n.x + cy * n.y, n.z);
 
   // Lean into the turn, tilt up or down, then head where it is going.
   p.yz = turnBy(p.yz, uRoll);

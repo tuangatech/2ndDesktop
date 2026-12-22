@@ -215,3 +215,105 @@ test('the stingray takes off when clicked and changes no game number', async () 
     await close();
   }
 });
+
+// A soft body (DEC-178): seen from the side a fish is not a plank. Its tail half flexes up and down with the beat, and a
+// turn curls it. Measured on the picture: the middle of the tail's quarter of the fish moves between two moments.
+test('a fish seen from the side flexes its body as it swims and as it turns', async () => {
+  const { page, close } = await launch({
+    env: { DESKTOP2_SCENE_OPTIONS: '{"rock3d":false}', DESKTOP2_WINDOW_SIZE: '1280x720' },
+  });
+  try {
+    const pose = async (wave, bend) => {
+      await page.evaluate(
+        async ([wave, bend]) => {
+          const { scene } = window.__scene;
+          const fish = [...scene.fishes.values()][0];
+          // Still: the scene's own steps would take the pose away.
+          fish.update = () => {};
+          fish.placeAt(640, 300);
+          fish.body.wave(wave, 1);
+          Object.assign(fish.heading, {
+            yaw: fish.faceSign > 0 ? 0 : Math.PI,
+            bend,
+            roll: 0,
+            z: 0,
+          });
+          fish.applyTransform();
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        },
+        [wave, bend],
+      );
+      const shot = async (visible) => {
+        await page.evaluate(async (visible) => {
+          window.__scene.scene.water.fish.visible = visible;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        }, visible);
+        return (await page.screenshot()).toString('base64');
+      };
+      const [shown, hidden] = [await shot(true), await shot(false)];
+      await page.evaluate(() => (window.__scene.scene.water.fish.visible = true));
+      // The tail's quarter of the fish: where the fish is on the picture, the vertical middle of its two end quarters.
+      return page.evaluate(
+        async ([a, b]) => {
+          const pixels = async (data) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${data}`;
+            await image.decode();
+            const canvas = new OffscreenCanvas(image.width, image.height);
+            const context = canvas.getContext('2d');
+            context.drawImage(image, 0, 0);
+            return [context.getImageData(0, 0, image.width, image.height).data, image.width];
+          };
+          const [[one, width], [two]] = [await pixels(a), await pixels(b)];
+          const columns = new Map();
+          for (let i = 0; i < one.length; i += 4) {
+            if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) <= 24) continue;
+            // In the pixels of the window (the screenshot has more of them on a screen of 2 pixels to the point).
+            const x = ((i / 4) % width) / (width / 1280);
+            const y = Math.floor(i / 4 / width) / (width / 1280);
+            // Round the fish only (a bubble or the hint is not the fish).
+            if (Math.abs(x - 640) > 160 || Math.abs(y - 300) > 110) continue;
+            const c = columns.get(x) ?? { sum: 0, n: 0 };
+            c.sum += y;
+            c.n++;
+            columns.set(x, c);
+          }
+          const xs = [...columns.keys()].sort((p, q) => p - q);
+          const [left, right] = [xs[0], xs.at(-1)];
+          const quarter = (from, to) => {
+            let sum = 0;
+            let n = 0;
+            for (const x of xs) {
+              if (x < from || x > to) continue;
+              sum += columns.get(x).sum;
+              n += columns.get(x).n;
+            }
+            return n ? sum / n : 0;
+          };
+          const span = right - left;
+          return {
+            span,
+            left: quarter(left, left + span * 0.25),
+            right: quarter(right - span * 0.25, right),
+          };
+        },
+        [shown, hidden],
+      );
+    };
+    await page.evaluate(() => {
+      const { tank } = window.__scene;
+      tank.dev.setFish([{ species: 'clownfish', seed: 5 }]);
+    });
+    const up = await pose(0, 0);
+    const down = await pose(Math.PI, 0);
+    const curled = await pose(0, 0.9);
+    const straight = await pose(0, 0);
+    const moved = (a, b) => Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right));
+    // The beat moves one end of the fish up and down by more than 3% of its length (a plank moves it by none).
+    expect(moved(up, down)).toBeGreaterThan(up.span * 0.03);
+    // A turn bows it: an end moves by more than 3% of its length too.
+    expect(moved(curled, straight)).toBeGreaterThan(up.span * 0.03);
+  } finally {
+    await close();
+  }
+});
