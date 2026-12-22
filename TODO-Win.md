@@ -516,6 +516,16 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next (B-54 item 2, second half).** `game/falling.js` (rain, snow, leaves, petals as a function of index and clock; the design size becomes an argument) is a PR of its own, on top of this one or after it.
 
+### M-66: open, review and merge `shared-falling` (B-54, item 2, second half): the falling rules go to `shared/falling.js`
+
+**Why.** B-54: the lake has rain, snow, leaves and petals that are a function of the clock, the same as the farm house. The owner asked (2026-12-22) to go on with them after the sky rules. Built on `main` at `4b1a7e5`; **independent of M-65** (`shared-sky`): different files, and I checked that the two branches merge without a conflict (`git merge-tree`). Rule 5 of section 10.3 still says "nothing is changed yet" on `main`; M-65 updates that sentence, so please say in it what is then true (the sky and the falling rules have moved) when both are in, or tell me and I do it.
+
+**What.** One commit, 7 files, +60 / -25 and a new test. `scenes/farmhouse/game/falling.js` becomes `shared/falling.js` (a `git mv`): `KIND`, `MOTION`, and `fallAt(design, seed, i, kind, t, wind)`, where **the design space is the first argument** (it used to be the farm house's `DESIGN`, 2100 x 900) and `unit` comes from `shared/math.js`. `scenes/farmhouse/game/falling.js` is a small wrapper that gives the farm house's `DESIGN` (`fallAt(seed, i, kind, t, wind)` as before) and re-exports `KIND` and `MOTION`, so `weatherView.js` and `falling.test.js` did not change. New `tests/host/shared-falling.test.js` (inside the design and its margin for two design sizes, a lap of the design's own height). A row in the table of section 10.3. `MOTION` (the speeds the owner tuned) stays the farm house's default; the lake adds its own when it needs one.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 135 files / 1565 unit. **Old against new, same inputs:** the old `fallAt` from `main` and the farm house's wrapper on 400,000 random (seed, index, kind, time, wind): **0 differences**, and `MOTION` is the same. Farm house pictures: desktop 1920x1080, 4:3 and wide are byte-identical to `main` (`992f82ae...`, `76322242...`, `33c10e4e...`); the 1600x900 window one gave `9ebc5b32...`, one of the two hashes `main` itself gives on this Mac (see M-65). Not run: the full e2e (CI does), and no picture with rain or snow (the unit comparison covers that).
+
+**Next (B-54 item 3).** The year curves (`keyed`, `wrapDay`, `northernDay`, `YEAR`) and the flowering envelope: with the lake's step 2, not before.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -550,4 +560,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-65, B-54 (W ids are the Windows session's).
+Highest ids used: M-66, B-54 (W ids are the Windows session's).
