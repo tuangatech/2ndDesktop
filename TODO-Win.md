@@ -557,6 +557,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Not asked.** No lake code; `M-68` (the integrated-GPU run of the spike) stays open and is still wanted for the frame time.
 
+### M-70: open, review and merge `lake-skeleton` (the lake, step 1a of `implementation-plan/v0.4.md`; the owner started v0.4 on 2026-12-22: "Start v0.4, do 1a")
+
+**Why.** The owner said to start v0.4 and do step 1a: the lake's skeleton. Built on `main` at `b88f9c0`. 
+
+**What.** One commit, 19 files, +320 / -11. `npm run new-scene -- lake "Lake"`, then: `scenes/lake/scene.json` (`dev: true`, `fps` 15, `weather@1` and `place: "coarse"` from the first `index.js` as DEC-94 asks, no options, `budget` 40 MB); `layout.js` (`DESIGN` 1920 x 1080, `fit(w, h)` scales from the height and gives the width in units, `place(anchor, x, width)` holds a thing to the left edge, the right edge or the middle; narrower than 4:3 it scales from 1440 units and stands on the bottom edge) with `tests/layout.test.js` (ten screen shapes); `index.js` (thirteen layers in the order of the design, a flat sky and a flat water, no record, no clock, no tray item, `serialize` is `{}`); `tests/lake.spec.js` (the page: layers in order, no record file, the fit at four shapes). **`DESIGN.md` and its five pictures move from `docs/scenes/lake/` to `scenes/lake/`** (`platform/01` appendix A; a `git mv`), with a short `docs/scenes/lake.md` like the tank's; the references in `docs/2nddesktop-specs.md` and `implementation-plan/v0.4.md` follow; **`docs/STATUS.md` still names the old path in its "Next" line: please change it when you merge** (I left STATUS alone on the branch to avoid a conflict).
+
+**Tests that had to change because there is a third listed scene (not a loosening):** `tests/host/scene-registry.test.js` (the repository's scene ids), `tests/e2e/switch.spec.js` (two tray lists gain `Lake`), `tests/host/weather-grant.test.js` (the lake holds the weather grant: one line). **One change to the contract test, please look at it:** `tests/e2e/contract.spec.js` lets PixiJS draw three frames before it counts the textures for "30 resizes add no textures". The lake failed it (1 texture before, 3 after) because PixiJS makes two textures of its own (`WHITE` and a 480 x 32 one) at the **first** draw, and a scene that draws only flat shapes and saves no record has had no frame by then (the empty scene has: its second instance for the saved record gives it time). A new scene that draws flat shapes would hit the same, so the wait is in the test, not in the lake. The test still catches a scene that adds a texture on a resize. `scripts/measure-switch.mjs` lists `lake` among its scenes (it starts a `dev` scene: it sets `DESKTOP2_TEST`).
+
+**Proofs on the Mac.** Full `npm run verify` on the branch before the three fixes above: 178 e2e passed and the only three failures were these (the contract of the lake and the two tray lists); after them the quick verify is green (lint, format, 137 files / 1573 unit) and the specs `contract`, `switch` and `lake` pass (14). Not re-run in full after the fixes. **The lake alone, measured:** `npm run measure:switch -- --scene lake --switches 0` reads **294 MB total** (GPU 186, Tab 32, Browser 69, Utility 7) and 14.9 fps with 0.3 ms of work a frame: the cost of the host with a flat scene, for step 1g to compare with. A shot at 1440x1080 shows the flat sky above the flat water, as expected; I did not commit it. The golden hash is not touched (nothing of the tank changed).
+
+**Next.** 1b `lake-landscape` (sky gradient, two ranges, the far forest, the banks), after this merges. The owner's questions 2 and 3 of the plan (where the mock-up scripts are; the size of the crowns' textures) are still open and are not needed before 1d.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -591,4 +603,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-69, B-56 (W ids are the Windows session's).
+Highest ids used: M-70, B-56 (W ids are the Windows session's).
