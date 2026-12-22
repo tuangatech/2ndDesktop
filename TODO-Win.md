@@ -569,6 +569,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 1b `lake-landscape` (sky gradient, two ranges, the far forest, the banks), after this merges. The owner's questions 2 and 3 of the plan (where the mock-up scripts are; the size of the crowns' textures) are still open and are not needed before 1d.
 
+### M-71: open, review and merge `lake-landscape` **after M-70** (the lake, step 1b of `implementation-plan/v0.4.md`; the owner: "Start 1b")
+
+**Why.** Step 1b: the land of the lake, a summer noon. **The branch is stacked on `lake-skeleton` (M-70, not merged when I wrote this)**: it holds the 1a commit `70252ea` and one commit of its own, `e0b1a8f`. Merge M-70 first (`--merge`), then open this one against `main`: the PR then shows 1b only. If you would rather have one PR, say so.
+
+**What.** One commit, 6 files, +424 / -24 (about 170 of them tests). `art/palette.js` (the summer-noon colours, read from the mock-ups `lake-spring.png` and `lake-autumn.png`). `art/landscape.js` (pure: a seed in, points out; the far range, the near ridge, the far forest, the two banks): each line is control points read from the mock-up, a value noise of two wavelengths (a function of x alone, so a wider screen shows more of the same hills) and a three-point average; the far forest is about 150 small spruces, tallest in the middle; the banks are two grass edges with a lip, tapering to nothing at the water line. `index.js` draws them: **the sky is one 4 x 700 gradient texture** (`shared/picture`, `rasterize`) stretched over the width, everything else flat Pixi polygons drawn again only when the width the screen shows changes (a resize to the same shape draws nothing, and no texture is made on a resize). `layout.js` gets `WATERLINE = 730` (the spike's 600 was a guess; the mock-up's water starts at 730 of 1080) and `FAR_SHORE = 700`. `dispose` frees the sky texture too. Tests: `landscape.test.js` (same seed same land, finite numbers sorted by x, the lines reach past a 32:9 screen, the peaks of the mock-up, the banks hold the edges for eight screen shapes and meet the water line, the forest's numbers, palette strings) and one page test (the land is drawn again only on a new width).
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 138 files / 1581 unit. The specs `contract`, `switch` and `lake` pass (15), with the contract fix of M-70. Not run: the full e2e (nothing of `app/` changed). **Memory and time of the lake alone:** `npm run measure:switch -- --scene lake --switches 0`: 295 MB total (the flat skeleton read 294), 14.9 fps, 0.32 ms of work a frame. **Pictures** (`SHOT_SCENE=lake npm run shot -- lake-1b-<shape> <shape> desktop 2`, not committed: `docs/screenshots` is ignored): 1440x1080, 1920x1080 and 2560x1080 are in `docs/screenshots/` of the Mac's clone; the banks stay on the edges and the water and mountains widen. They are not byte-reproducible claims: no baseline is asked for yet (the pictures are placeholders for the trees and the water). The golden hash is not touched.
+
+**For the review.** The shapes are my reading of the mock-up pictures, not their code; the owner's look decides (the far range is rounder than the mock-up's, the banks are flat slabs until the trees and flowers come, the middle water is flat until 1c). Those are the points to look at.
+
+**Next.** 1c `lake-water` (the reflection and the strips), after this merges.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -603,4 +615,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-70, B-56 (W ids are the Windows session's).
+Highest ids used: M-71, B-56 (W ids are the Windows session's).
