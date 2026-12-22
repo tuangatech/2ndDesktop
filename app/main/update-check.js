@@ -5,6 +5,7 @@
 // that a newer version exists. The app only tells; it installs nothing. Plain Node (the fetch is passed in), so it is
 // unit-tested.
 
+import { readCappedText } from './capped-body.js';
 import { readJson, writeJsonAtomic } from './store.js';
 
 // The one host the check talks to. The address is one constant, so a move of the Pages site is one change and one
@@ -74,27 +75,6 @@ export function compareVersions(a, b) {
   return comparePre(x.pre, y.pre);
 }
 
-/** The body of `response` as text, at most `maxBytes`; throws the word `size` for a longer one (the rest is never read). */
-async function readLimited(response, maxBytes) {
-  const declared = Number(response.headers?.get?.('content-length'));
-  if (Number.isFinite(declared) && declared > maxBytes) throw new Error('size');
-  if (!response.body?.getReader) throw new Error('format');
-  const reader = response.body.getReader();
-  const chunks = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {});
-      throw new Error('size');
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder('utf-8', { fatal: false }).decode(Buffer.concat(chunks));
-}
-
 /**
  * One check. Never throws.
  * @param {{fetch: typeof fetch, url: string|null, current: string, timeoutMs?: number, maxBytes?: number}} options
@@ -117,7 +97,7 @@ export async function checkForUpdate({
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) return { status: 'error', reason: `http ${response.status}` };
-    const version = parseVersion(await readLimited(response, maxBytes));
+    const version = parseVersion(await readCappedText(response, maxBytes, 'size'));
     if (!version) return { status: 'error', reason: 'format' };
     return compareVersions(version, current) > 0
       ? { status: 'newer', version }
