@@ -4,6 +4,24 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+Livelier fish, calmer farm house animals and a lighter app. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.3.1 it is not signed, so each system warns once when it is first opened.
+
+**Fish Tank**
+
+- The fish keep apart from each other and stay out of the rock. Their bodies are softer, their fins move, and they turn without a jump.
+- A copperband butterflyfish takes the place of the second angelfish, and two kelps stand on the sand.
+
+**Farm House**
+
+- The animals turn, walk, look aside at a noise and breathe more like real ones.
+
+**The app**
+
+- A new Settings switch keeps the city label on the desktop. The city is edited with a pencil, and the label sits a little higher over the taskbar and the Dock.
+- The app uses less memory, and a watchdog replaces a scene that gets slow or stuck.
+
 ## [0.3.1] - 2026-12-17
 
 The fish tank is a 3D reef now, and the farm house animals are solid 3D bodies. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.3.0 it is not signed, so each system warns once when it is first opened.
