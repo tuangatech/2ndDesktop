@@ -581,6 +581,8 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 1c `lake-water` (the reflection and the strips), after this merges.
 
+**Update, same day (the owner showed a picture and asked for a more mountainous land with larger banks and several land layers).** The branch has a second commit of its own, `ea40feb` (5 files, +107 / -39), so it is now two commits on top of the 1a commit: a pale second range behind the far range (shown above it at the sides, never over the saddle), sharper crags (the far range has no moving average now), the near ridge moved to the mock-up's peaks, darker foothills in front of the ridge, and **a back mound behind each bank** (a new layer `banks-back` between `water` and `trees-back`: the trees will stand on the mound and the front bank, with the lip and the flowers, hides their feet). The layer list of DESIGN.md section 5 gets one name: please add `banks-back` there when you merge. Tests: the layer list in `lake.spec.js` and `landscape.test.js` (the new lines are sorted and reach past 32:9, the pale range shows at the sides and not over the saddle, the foothills sit below the ridge, each back mound is above its bank). `verify --quick` green (138 files / 1583 unit), specs `contract`, `switch` and `lake` 15 passed.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
