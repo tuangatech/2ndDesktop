@@ -1,0 +1,89 @@
+import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { launch, makeDataDir } from '../../../tests/e2e/helpers.js';
+
+// The lake in the real page (the contract test, tests/e2e/contract.spec.js, already runs it through create, resize, updates,
+// pause and resume, serialize and dispose): the scene is chosen by the main process, shows its layers in order and keeps
+// no record.
+const lakeDir = () => {
+  const dir = makeDataDir();
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'lake' }));
+  return dir;
+};
+
+test.describe('the lake scene', () => {
+  test('runs with its layers in order, a status line, no tray items and no record', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const info = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank; // the active scene, whatever its name (the key is older than the scenes)
+        return {
+          id: scene.id,
+          layers: scene.root.children[0].children.map((c) => c.label),
+          menu: scene.menuItems(),
+          status: scene.status(),
+          state: scene.serialize(),
+        };
+      });
+      expect(info.id).toBe('lake');
+      expect(info.layers).toEqual(
+        [
+          'sky',
+          'stars',
+          'sun-moon',
+          'clouds',
+          'mountains',
+          'ridge',
+          'forest',
+          'mist',
+          'water',
+          'trees-back',
+          'trees-front',
+          'banks',
+          'falling',
+        ].map((name) => `layer-${name}`),
+      );
+      expect(info.menu).toEqual([]);
+      expect(info.status.line).toBe('Lake');
+      expect(info.state).toEqual({});
+      expect(fs.existsSync(path.join(dir, 'records', 'lake.json'))).toBe(false);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('keeps the whole design on the screen at 16:9, 4:3, 21:9 and a portrait window', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const fits = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        const out = {};
+        for (const [name, w, h] of [
+          ['wide', 1920, 1080],
+          ['four-three', 1440, 1080],
+          ['ultrawide', 2560, 1080],
+          ['portrait', 800, 1200],
+        ]) {
+          scene.resize(w, h);
+          out[name] = { ...scene.debug.fit(), world: scene.root.children[0].scale.x };
+        }
+        return out;
+      });
+      expect(fits.wide).toMatchObject({ scale: 1, width: 1920, top: 0, world: 1 });
+      expect(fits['four-three']).toMatchObject({ scale: 1, width: 1440, top: 0 });
+      expect(fits.ultrawide.width).toBeCloseTo(2560, 6);
+      expect(fits.portrait.scale).toBeCloseTo(800 / 1440, 6);
+      expect(fits.portrait.top).toBeGreaterThan(0);
+      expect(fits.portrait.world).toBeCloseTo(800 / 1440, 6);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

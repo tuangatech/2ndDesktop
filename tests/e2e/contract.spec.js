@@ -187,6 +187,9 @@ async function runContract({ id, sizes, extraResizes, changes }) {
 
     // More resizes must not add textures.
     if (mode === 'window') {
+      // PixiJS makes a few textures of its own at its first draw (a scene that draws only flat shapes, and saves no record that
+      // a second instance would show, has had no frame yet): let it draw before the textures are counted.
+      for (let i = 0; i < 3; i++) await frames(1);
       const before = counts().textures;
       await attempt('window: 30 resizes', async () => {
         for (let i = 0; i < extraResizes; i++) {

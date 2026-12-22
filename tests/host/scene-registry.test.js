@@ -158,7 +158,7 @@ describe('readSceneManifests', () => {
   it('finds the scenes of the repository and rejects none', () => {
     const { scenes, rejected } = readSceneManifests(scenesDir);
     expect(rejected).toEqual([]);
-    expect(scenes.map((s) => s.id)).toEqual(['empty', 'farmhouse', 'fishtank', 'plain']);
+    expect(scenes.map((s) => s.id)).toEqual(['empty', 'farmhouse', 'fishtank', 'lake', 'plain']);
   });
 
   it('lists the same scene ids as the page does (the page finds them with Vite at build time)', () => {
