@@ -641,6 +641,22 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 1g `lake-step1-gate`: memory and frame time on the integrated GPU computer, shots at four screen shapes, the golden hash of the pictures' operations, the owner's approval.
 
+### M-76: open, review and merge `lake-step1-gate` **after M-75** (the lake, step 1g of `implementation-plan/v0.4.md`; the owner: "Looks good. Start 1g")
+
+**Why.** Step 1g, the gate of step 1 (the still picture). **Stacked on `lake-conifers` (M-75, on M-74, on M-73)**: merge M-73, M-74, M-75 in order, then open this one against `main`; it then shows 1g only.
+
+**What.** One commit (`3e83e6f`), 2 files, +45 / -2. (1) `scenes/lake/tests/golden.test.js` (new, a unit test): the golden hash of the picture operations of every placed tree at its seed (`f927f0f17379b2a2`) and of every line and bank of the land at the scene seed (`b764d75b09f1fd5c`), plus a test that a second run gives the same hash and another seed another one. The operations are rounded plain data, so the hash should be the same on Windows: **please run it there; if it differs, tell me which of the two** (floating-point in `Math.sin` is the only thing I can think of). (2) **A bug the gate found:** at 21:9 two pale cream blobs floated on the far shore, because the far tufts at the bank tips were anchored on the middle while the banks are held to their edges. The tufts now move with their bank (`index.js`, 6 lines); `landscape()` is unchanged, so the golden hash of the land does not depend on it.
+
+**Shots (Mac, window 1512x859 points at 2x, the dev kit's stage shapes).** 16:9, 4:3, 21:9: the trees stay with their banks, the water and mountains widen, the reflections show every tree, nothing floats. **Not done on the Mac: 3840x2160** (the window cannot be that big here, and `force-device-scale-factor` is ignored by the window). The gate's 4K look and the memory at 4K (the plan's risk: a full-size texture is 33 MB) are for Windows: `SHOT_SCENE=lake npm run shot -- lake-4k 3840x2160 desktop 3` on a 4K screen, or a 4K monitor with the dev kit.
+
+**Numbers.** `measure:switch --scene lake --switches 0`: **317.3 MB total on the Mac** (GPU 196, Tab 47, Browser 67), 14.9 fps, 0.80 ms of work a frame (limit 410). **Windows: please read the total (limit 320; the Mac sits at 317 with a far bigger GPU budget) and the frame time on the integrated-GPU computer, the last open item of the gate (the old M-68 question).**
+
+**Proofs on the Mac.** `verify --quick`: 141 files / 1627 unit. Specs `contract`, `switch`, `lake`: 17 passed. Not run: the full e2e (nothing of `app/` changed). The golden hash of the tank is not touched.
+
+**For the owner.** The look is approved in words ("Looks good"); the gate also asks you to look at the shots at four screen shapes (the 4K one on Windows).
+
+**Next.** Step 2 (the day and the year: sky, light, flowers and reeds on the banks, seasons), when the owner starts it.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -675,4 +691,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-75, B-56 (W ids are the Windows session's).
+Highest ids used: M-76, B-56 (W ids are the Windows session's).
