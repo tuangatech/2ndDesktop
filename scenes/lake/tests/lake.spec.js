@@ -40,6 +40,7 @@ test.describe('the lake scene', () => {
           'forest',
           'mist',
           'water',
+          'banks-back',
           'trees-back',
           'trees-front',
           'banks',
@@ -81,6 +82,73 @@ test.describe('the lake scene', () => {
       expect(fits.portrait.scale).toBeCloseTo(800 / 1440, 6);
       expect(fits.portrait.top).toBeGreaterThan(0);
       expect(fits.portrait.world).toBeCloseTo(800 / 1440, 6);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('draws the land again only when the width it shows changes', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const counts = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        scene.resize(1920, 1080);
+        const first = scene.debug.redraws();
+        scene.resize(3840, 2160); // the same shape: the same width in units
+        const same = scene.debug.redraws();
+        scene.resize(2560, 1080); // wider
+        const wider = scene.debug.redraws();
+        return { first, same, wider };
+      });
+      expect(counts.same).toBe(counts.first);
+      expect(counts.wider).toBe(counts.first + 1);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test('draws the reflection about once a second, and slides its rows with the clock', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const out = await run.page.evaluate(async () => {
+        const scene = window.__scene.fishtank;
+        scene.resize(1920, 1080);
+        const first = scene.debug.water();
+        scene.resize(1920, 1080); // the same size: nothing is built again
+        const same = scene.debug.water();
+        scene.update(0.5);
+        const half = scene.debug.water().reflections;
+        scene.update(0.6);
+        const later = scene.debug.water();
+        scene.resize(1440, 1080); // a new width: a new reflection
+        const narrow = scene.debug.water();
+        scene.resize(1920, 1080);
+        const before = scene.debug.water().offsets;
+        await new Promise((r) => setTimeout(r, 400));
+        scene.update(0.01);
+        const after = scene.debug.water().offsets;
+        return {
+          first,
+          same,
+          half,
+          later,
+          narrow,
+          moved: before.some((x, i) => x !== after[i]),
+        };
+      });
+      const n = out.first.reflections; // the page's own sizes came first
+      expect(out.first.rows).toBeGreaterThan(80);
+      expect(out.same.reflections).toBe(n); // the same size: nothing drawn again
+      expect(out.half).toBe(n); // half a second: not yet
+      expect(out.later.reflections).toBe(n + 1); // a second: drawn again
+      expect(out.narrow.size[0]).toBeLessThan(out.first.size[0]);
+      expect(out.narrow.reflections).toBe(n + 2); // a new width: a new reflection
+      expect(out.moved).toBe(true); // the rows slid with the clock
     } finally {
       await run?.close();
       fs.rmSync(dir, { recursive: true, force: true });

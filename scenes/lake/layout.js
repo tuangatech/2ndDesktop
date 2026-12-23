@@ -14,8 +14,11 @@
 /** The design space: the units every shape of the scene is written in. */
 export const DESIGN = Object.freeze({ width: 1920, height: 1080 });
 
-/** Where the water meets the land, in design units from the top (the far forest and the banks end here; the water is below). */
-export const WATERLINE = 600;
+/** Where the near banks meet the water, in design units from the top: the axis the reflection is mirrored about. */
+export const WATERLINE = 730;
+
+/** Where the far shore meets the water (the foot of the far forest): the water shows from here down, between the banks. */
+export const FAR_SHORE = 700;
 
 /** The narrowest width, in design units, that always shows both banks (4:3 at the full height). */
 export const MIN_WIDTH = 1440;

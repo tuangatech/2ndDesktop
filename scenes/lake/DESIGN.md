@@ -103,7 +103,7 @@ A simulated world does not use the city, so its days are the northern ones: a he
 
 ## 5. Look and sound
 
-**Layers, back to front:** sky gradient; stars; sun or moon with a halo; clouds; far mountains; near ridge; far forest; mist; water with mirrored land, ripples and glints; back trees; front trees; banks, reeds and flowers; falling things, fireflies, rain, snow, fog.
+**Layers, back to front:** sky gradient; stars; sun or moon with a halo; clouds; far mountains; near ridge; far forest; mist; water with mirrored land, ripples and glints; back banks (the mounds the trees stand on); back trees; front trees; banks, reeds and flowers; falling things, fireflies, rain, snow, fog.
 
 **Style:** flat shapes in a few tones, soft colours, light from the sun's side. The mountains and banks are the calm part; the detail is in the trees.
 
