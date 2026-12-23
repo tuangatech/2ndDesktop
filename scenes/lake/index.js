@@ -110,9 +110,10 @@ export default async function create(host) {
     }
     const stand = new Container();
     stand.label = `tree-${tree.species}`;
-    // a tree may be mirrored (`flip`), stretched in height (`stretch`) or darkened (`shade`, a tint): the same picture, another tree
+    // a tree may be mirrored (`flip`), stretched in height (`stretch`), leaning (`lean`) or toned (`shade`, a tint): the same picture, another tree
     stand.scale.set(tree.scale * (tree.flip ? -1 : 1), tree.scale * (tree.stretch ?? 1));
     if (tree.shade) stand.tint = tree.shade;
+    if (tree.lean) stand.rotation = tree.lean;
     for (const { picture, texture } of pictures.get(key))
       stand.addChild(spriteOf(picture, texture));
     layers[tree.layer].addChild(stand);

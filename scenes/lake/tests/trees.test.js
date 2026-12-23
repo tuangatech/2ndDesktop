@@ -236,7 +236,10 @@ describe('the placed trees', () => {
     for (const tree of TREES) {
       expect(tree.stretch ?? 1).toBeGreaterThan(0.85);
       expect(tree.stretch ?? 1).toBeLessThan(1.2);
-      if (tree.shade !== undefined) expect(tree.shade).toBeGreaterThan(0xd0d0d0);
+      if (tree.shade !== undefined)
+        for (const shift of [16, 8, 0])
+          expect((tree.shade >> shift) & 0xff).toBeGreaterThanOrEqual(0xd8); // a tone, not a night
+      expect(Math.abs(tree.lean ?? 0)).toBeLessThan(0.1);
     }
     // two trees of one picture on opposite banks never look the same
     const twins = new Map();
@@ -250,6 +253,15 @@ describe('the placed trees', () => {
     // the two dogwoods are not at the same place on their banks
     const [left, right] = TREES.filter((t) => t.species === 'dogwood');
     expect(Math.abs(DESIGN.width - right.x - left.x)).toBeGreaterThan(120);
+    // the banks do not repeat each other: the sorted gaps between the leafy trees of the two banks differ
+    const gaps = (anchor) => {
+      const xs = TREES.filter((t) => t.anchor === anchor && !(t.species in CONIFERS)).map(
+        (t) => t.x,
+      );
+      xs.sort((a, b) => a - b);
+      return xs.slice(1).map((x, i) => x - xs[i]);
+    };
+    expect(gaps('left')).not.toEqual(gaps('right'));
   });
 
   it('stand with their feet inside the bank: the same species and seed share one picture', () => {
