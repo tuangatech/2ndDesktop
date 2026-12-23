@@ -12,7 +12,7 @@ The app is a **platform**: it does everything that is the same for every scene (
 
 - **Fish tank:** drop the fish a few flakes when you like; nothing dies, no scores. The project grew out of it.
 - **Farm house:** a stone house under a forested mountain that shows today's season, time of day and weather.
-- **Lake** (planned, v0.4): a still lake between wooded banks, with mountains behind, that shows today's season, time of day and weather.
+- **Lake** (planned, v0.4.1): a still lake between wooded banks, with mountains behind, that shows today's season, time of day and weather.
 
 **One sentence for a player:** "Your desktop, alive, and quiet about it."
 
@@ -107,7 +107,7 @@ A scene gets these through `host` and nothing else (no Node, no files, no `fetch
 | **Bundled scenes** | Fish tank, then farm house (simulated weather) | v0.1, v0.2 |
 | **Public preview** | Unsigned Windows installer and Mac build (a pre-release), download page, first-open README with the SmartScreen and Open Anyway steps, an app update check separate from the store (a notice only), the error report, the Settings window | v0.3 |
 | **Live weather and place** | The host asks the free Open-Meteo service (no key, no account) for the hourly values of the next 24 hours (and, once, the last 72 hours for the snow on the ground), about once an hour while the computer is awake and a weather scene is active; the place comes from the time zone, a typed city, or later an IP lookup only with consent; the player can say never; the scene falls back to simulated weather | v0.3 |
-| **Lake** | The third bundled scene (DEC-173), written against `host.world` (`scenes/lake/DESIGN.md`) | v0.4 |
+| **Lake** | The third bundled scene (DEC-173), written against `host.world` (`scenes/lake/DESIGN.md`) | v0.4.1 |
 | **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | v0.5 |
 | **Signed release** | Apple Developer ID and a notarized Mac build, Windows signing, automatic update installing; the last step of releasing (DEC-87) | v0.6 |
 | **Contract v1** | A third scene from outside the project (loaded by Developer mode) is written against the contract; `.d.ts` published | v1.0 |
