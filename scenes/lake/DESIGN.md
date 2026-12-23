@@ -132,7 +132,7 @@ Nothing new from the host: `host.world`, `host.clock`, `host.safeArea` and `host
 
 - **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in a day all of autumn passes in under five hours, so step 2 measures the time one crown takes.
 - **Light** is a tint on the layers, so the hour does not redraw them.
-- **Water:** the reflection is the land drawn mirrored into a half-size texture, shown as horizontal strips that shift slightly. A displacement filter is the other way; step 1 measures both.
+- **Water:** the reflection is the land drawn mirrored into a half-size texture, drawn from the land layers (no full-size picture of the land), shown as 4-unit rows that shift sideways; not a displacement filter (DEC-181).
 - **Memory:** the aim is 40 MB over the empty host at 1080p, inside the app's 320 MB (Windows) and 410 MB (macOS). Full-screen textures are the risk on a 4K screen (about 33 MB each), so the sky and water are gradients and shapes, not screen-sized pictures.
 - **Frame rate:** 15, as the farm house. Ripples and sway are slow; measure whether 15 looks smooth.
 - Paused when the desktop is covered (the host's setting).
