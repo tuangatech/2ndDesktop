@@ -613,6 +613,20 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 1e `lake-crowns-2` (dogwood, birch, ginkgo), after the owner approves the two maples.
 
+### M-74: open, review and merge `lake-crowns-2` **after M-73** (the lake, step 1e of `implementation-plan/v0.4.md`; the owner: "Maples look good. Continue with 1e")
+
+**Why.** Step 1e: the other three leafy trees, on the machinery of 1d. **The branch is stacked on `lake-crowns-1` (M-73, not merged when I wrote this)**: it holds the 1d commit `f5d038b` and one commit of its own; merge M-73 first (`--merge`), then open this one against `main`, and the PR shows 1e only.
+
+**What.** One commit, 7 files, about +620 / -60 (about 130 of them tests). `art/leaves.js`: three more shapes, the dogwood's pointed **oval**, the birch's small **ovate** leaf and the ginkgo's **fan** with a notch (`SHAPES` lists all five; the outline is still a closed polygon in a unit box). `art/clusters.js` (pure, new): a crown made of **blobs** (a turned ellipse with its own number of leaves): the dogwood's four flat tiers over a dark mass, the birch's fourteen hanging tufts (no mass, leaves pointing down), the ginkgo's clusters along its limbs (three on each of seven limbs and a round tuft on top, leaves pointing up and out); the tone follows the height and the light from the upper left, and `amount` keeps the same leaves first as for the maples. `art/trees.js`: the three species, `crownPicture` and `crownBox` pass a cluster species to `clusters.js`, and **`trunkPicture` now does stems and limbs of any kind** (the birch's two white stems with dark dashes, the dogwood's several stems from the ground, the ginkgo's one stem with limbs that start at their own heights; the maples' output is unchanged). The five trees are in `TREES`: ginkgo, dogwood and the sugar maple on the left bank, birch and the red maple on the right (1f places them for good). `art/palette.js`: the three species' tones and the birch's bark.
+
+**The numbers.** All five trees paint in **29 ms** in the page (a temporary `performance.now()` pair, taken out). `npm run measure:switch -- --scene lake --switches 0`: **310.3 MB total** (GPU 195, Tab 40, Browser 68), 14.9 fps, 0.49 ms of work a frame: 295.4 with no trees, 303.3 with two, 310.3 with five, so **about 3 MB a tree**, and ten trees will read about 325 MB on the Mac. The textures are small (each crown under 0.5 MB). On Windows the lake's total against 320 MB is the thing to read (M-73 asked for it); if the Windows figure is near the limit, 1f's fallback is 1 times for the right bank's trees.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 140 files / 1615 unit. Specs `contract`, `switch` and `lake` pass (17). Not run: the full e2e (nothing of `app/` changed). The shot: `SHOT_SCENE=lake npm run shot -- lake-1e 1920x1080 window 3` (not committed). The golden hash is not touched.
+
+**For the review and the owner's look.** (1) The ginkgo's fan leaves in clusters along upswept limbs against `scenes/lake/trees.png`; the limbs show through the leaves. (2) The dogwood is flat tiers of oval leaves; the blossom of spring is step 2. (3) The birch stands very white against the hills; its leaves hang as small tufts. (4) The dogwood stands at the tip of the left bank and partly over the water: a provisional place.
+
+**Next.** 1f `lake-conifers` (spruce, pine, the placing of every tree on the banks), after the owner approves these three.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -647,4 +661,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-73, B-56 (W ids are the Windows session's).
+Highest ids used: M-74, B-56 (W ids are the Windows session's).
