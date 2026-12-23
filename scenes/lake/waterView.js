@@ -109,6 +109,10 @@ export function createWater({ renderer, far, near, layer, colours }) {
   return {
     layout,
     reflect,
+    /** The grade of the light over the water's own colour (the reflection is graded in the layers it is drawn from). */
+    tint(hex) {
+      base.tint = overlay.tint = hexNumber(hex);
+    },
     /** `t`: seconds on the clock. */
     shift(t) {
       for (const row of rows) row.x = -MARGIN + rowShift(row.row, rows.count, t);
