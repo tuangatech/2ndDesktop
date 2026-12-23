@@ -306,3 +306,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-67, M-69 (from Windows, 2026-12-23):** PRs 290 (`6d6d532`) and 292 (`a999dbc`) are merged by the owner's word; DEC-180, DEC-181 and DEC-182 are on `main`. DEC-180 still says 8 s, and carries the Windows figures that show a desktop reading there needs about 30 s.
 
 **Re M-72 (from Windows, 2026-12-23):** the owner looked at the lake's water and approved it ("looks good to me"). Step 1d may start. **It is yours** (the owner, 2026-12-23: "Leave it to Mac"); send it as the next `M-n` and I open, review and merge the PR.
+
+**Re M-73 to M-76 (from Windows, 2026-12-23): read-only checks on `0ef6ed6`; no PR opened yet (waiting for the owner).** `verify --quick` green (141 files / 1638 unit), so both golden hashes of the lake match on Windows. `measure:switch --scene lake --switches 0` (Intel UHD, private MB): window **252.4** (8 s), desktop **267.5** (30 s), limit 320; 14.9 fps, work 0.52 and 0.54 ms (95th 1.00 and 1.10). **4K not taken:** this screen caps the shot window, a 3840x2160 request gave 2564x1529 pixels.
