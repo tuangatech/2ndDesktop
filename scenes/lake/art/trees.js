@@ -102,6 +102,50 @@ export const SPECIES = Object.freeze({
   },
 });
 
+/** How far a seed moves one number of a species' shape: `amount` either way, from the seed and the number's place `k`. */
+const wobble = (seed, k, amount) => (unit(seed, k, 31) * 2 - 1) * amount;
+const tenth = (v) => Math.round(v * 10) / 10;
+
+/**
+ * The shape of one tree: its species' shape, every number moved a little by the seed (a crown wider or narrower, higher or lower,
+ * its blobs and limbs shifted, a trunk thicker or thinner), so no two trees of a species have one outline. The same seed gives
+ * the same shape; `seed` undefined is the species' own shape. The crown and the trunk of a tree both read this, so they agree.
+ */
+export function shapeOf(species, seed) {
+  const base = SPECIES[species];
+  if (seed === undefined) return base;
+  let k = 0;
+  const w = (amount) => wobble(seed, k++, amount);
+  const trunk = {
+    ...base.trunk,
+    width: tenth(base.trunk.width * (1 + w(0.12))),
+    limbs: base.trunk.limbs.map(([x, y, ...rest]) => [tenth(x + w(8)), tenth(y + w(7)), ...rest]),
+  };
+  if (base.crown) {
+    const rx = tenth(base.crown.rx * (1 + w(0.12)));
+    const ry = tenth(base.crown.ry * (1 + w(0.12)));
+    const crown = {
+      ...base.crown,
+      rx,
+      ry,
+      cy: tenth(base.crown.cy + w(6)),
+      leaves: Math.round((base.crown.leaves * rx * ry) / (base.crown.rx * base.crown.ry)),
+    };
+    return { ...base, crown, trunk };
+  }
+  const cluster = { ...base.cluster };
+  if (base.cluster.blobs)
+    cluster.blobs = base.cluster.blobs.map((b) => ({
+      ...b,
+      cx: tenth(b.cx + w(9)),
+      cy: tenth(b.cy + w(7)),
+      rx: tenth(b.rx * (1 + w(0.14))),
+      ry: tenth(b.ry * (1 + w(0.14))),
+      rot: Math.round((b.rot + w(0.05)) * 100) / 100,
+    }));
+  return { ...base, cluster, trunk };
+}
+
 /** The radius of a crown's edge at `angle` (1 is the ellipse): a few waves, so no two crowns have one outline. */
 function edgeOf(rng) {
   const [p1, p2, p3] = [rng.next() * 6.28, rng.next() * 6.28, rng.next() * 6.28];
@@ -118,10 +162,9 @@ function crownPoint(c, r, a) {
 }
 
 /** The box a crown's picture covers (tree space): the ellipse and a leaf's length on every side. */
-export function crownBox(species) {
-  const { cluster, trunk } = SPECIES[species];
+export function crownBox(species, seed) {
+  const { cluster, trunk, crown: c } = shapeOf(species, seed);
   if (cluster) return clusterBox(cluster, trunk);
-  const { crown: c } = SPECIES[species];
   const pad = c.size[1];
   return {
     x: -c.rx - pad,
@@ -138,9 +181,8 @@ export function crownBox(species) {
  * @param {number} [amount]  0 to 1, the share of the leaves that are there (all of them by default)
  */
 export function crownPicture(species, seed, amount = 1) {
-  const { cluster, trunk, colours } = SPECIES[species];
+  const { cluster, trunk, colours, crown: c, leaf } = shapeOf(species, seed);
   if (cluster) return clusterPicture({ ...cluster, colours }, trunk, seed, amount, RESOLUTION);
-  const { crown: c, leaf } = SPECIES[species];
   const rng = makeRng(seed);
   const edge = edgeOf(rng);
   const outline = leafOutline(leaf);
@@ -189,7 +231,7 @@ export function crownPicture(species, seed, amount = 1) {
         fill: colours.leaves[l.tone],
       });
   }
-  const box = crownBox(species);
+  const box = crownBox(species, seed);
   return makePicture({ ...box, resolution: RESOLUTION }, ops);
 }
 
@@ -243,7 +285,7 @@ function stemOps(t, bark, { dx = 0, lean = 0 }, rng) {
 
 /** The picture of a trunk (or stems) and the limbs that go up into the crown. */
 export function trunkPicture(species, seed) {
-  const { trunk: t, bark = T.bark } = SPECIES[species];
+  const { trunk: t, bark = T.bark } = shapeOf(species, seed);
   const rng = makeRng(seed + 101);
   const stems = t.stems ?? [{ dx: 0, lean: (rng.next() - 0.5) * 6 }]; // one trunk leans a little
   const ops = t.top > 0 ? stems.flatMap((stem) => stemOps(t, bark, stem, rng)) : [];
