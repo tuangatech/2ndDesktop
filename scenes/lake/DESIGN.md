@@ -1,8 +1,8 @@
 # Scene: Lake (`lake`)
 
-Status: **design draft, nothing built.** The look and the first set of moving things were chosen by the owner from mock-ups (2026-12-19). **Version: v0.4** (DEC-173; it takes the place of the shop street). A feature is not built before its version starts: step 1 of section 9 waits for the owner to start v0.4.
+Status: **design draft; only the skeleton is built (step 1a: `scenes/lake/`, a flat sky and water, the layers in order, the fit to the screen).** The look and the first set of moving things were chosen by the owner from mock-ups (2026-12-19). **Version: v0.4** (DEC-173; it takes the place of the shop street). A feature is not built before its version starts: step 1 of section 9 waits for the owner to start v0.4.
 
-It will live in `docs/scenes/lake/` until `scenes/lake/` exists, then this file moves next to the code (`platform/01`, appendix A).
+This file lives next to the code (`platform/01`, appendix A); it moved from `docs/scenes/lake/` with its pictures when `scenes/lake/` was made (2026-12-22). The plan of the build is `implementation-plan/v0.4.md`.
 
 ## 1. Summary and vibe
 

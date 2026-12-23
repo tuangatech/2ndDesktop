@@ -187,6 +187,12 @@ async function runContract({ id, sizes, extraResizes, changes }) {
 
     // More resizes must not add textures.
     if (mode === 'window') {
+      // Only the scene is drawn while its textures are counted: the host's own labels on the stage upload theirs whenever they
+      // first show. And draw once before counting: PixiJS makes textures of its own at its first draw, and a few animation
+      // frames do not promise one (the ticker is capped).
+      const hidden = app.stage.children.filter((child) => child !== scene.root && child.visible);
+      for (const child of hidden) child.visible = false;
+      app.render();
       const before = counts().textures;
       await attempt('window: 30 resizes', async () => {
         for (let i = 0; i < extraResizes; i++) {
@@ -197,6 +203,7 @@ async function runContract({ id, sizes, extraResizes, changes }) {
         }
       });
       result.texturesAfterResizes = { before, after: counts().textures };
+      for (const child of hidden) child.visible = true;
     }
 
     await attempt(`${mode}: dispose`, () => scene.dispose());
@@ -234,6 +241,7 @@ async function runContract({ id, sizes, extraResizes, changes }) {
         scene.update(1 / 30);
       }
       await frames(1);
+      app.render(); // a scene of flat shapes may not have been drawn by the ticker yet
     });
     await attempt(`cycle ${i}: dispose`, () => scene.dispose());
     const destroyed = scene.root.destroyed;

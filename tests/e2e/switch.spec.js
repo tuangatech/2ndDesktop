@@ -40,6 +40,7 @@ test.describe('switching the scene', () => {
         ['Empty', 'radio', false],
         ['Farm house', 'radio', false],
         ['Fish Tank', 'radio', true],
+        ['Lake', 'radio', false],
         ['Plain', 'radio', false],
       ]);
     } finally {
@@ -67,6 +68,7 @@ test.describe('switching the scene', () => {
         ['Empty', 'radio', true],
         ['Farm house', 'radio', false],
         ['Fish Tank', 'radio', false],
+        ['Lake', 'radio', false],
         ['Plain', 'radio', false],
       ]);
       expect(readJson(path.join(dir, 'settings.json')).activeScene).toBe('empty');

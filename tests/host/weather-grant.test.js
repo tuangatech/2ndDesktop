@@ -17,12 +17,13 @@ describe('the weather grant', () => {
       expect(hasWeatherGrant(nothing)).toBe(false);
   });
 
-  it('is held by the farm house, and not by the fish tank, the empty scene or the plain one', () => {
+  it('is held by the farm house and the lake, and not by the fish tank, the empty scene or the plain one', () => {
     const read = (id) =>
       JSON.parse(
         fs.readFileSync(new URL(`../../scenes/${id}/scene.json`, import.meta.url), 'utf8'),
       );
     expect(hasWeatherGrant(read('farmhouse'))).toBe(true);
+    expect(hasWeatherGrant(read('lake'))).toBe(true);
     for (const id of ['fishtank', 'empty', 'plain']) expect(hasWeatherGrant(read(id))).toBe(false);
   });
 });
