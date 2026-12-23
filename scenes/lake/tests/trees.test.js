@@ -208,6 +208,26 @@ describe('the placed trees', () => {
       expect(tree.anchor === 'left' ? tree.x < 700 : tree.x > 1180).toBe(true);
   });
 
+  it('differ from their twins: a tree of a shared picture is mirrored, stretched or darkened, and no two stand alike', () => {
+    for (const tree of TREES) {
+      expect(tree.stretch ?? 1).toBeGreaterThan(0.85);
+      expect(tree.stretch ?? 1).toBeLessThan(1.2);
+      if (tree.shade !== undefined) expect(tree.shade).toBeGreaterThan(0xd0d0d0);
+    }
+    // two trees of one picture on opposite banks never look the same
+    const twins = new Map();
+    for (const tree of TREES) {
+      const key = `${tree.species}:${tree.seed}`;
+      const look = JSON.stringify([tree.scale, tree.stretch ?? 1, !!tree.flip, tree.shade ?? 0]);
+      const seen = twins.get(key) ?? [];
+      expect(seen).not.toContain(look);
+      twins.set(key, [...seen, look]);
+    }
+    // the two dogwoods are not at the same place on their banks
+    const [left, right] = TREES.filter((t) => t.species === 'dogwood');
+    expect(Math.abs(DESIGN.width - right.x - left.x)).toBeGreaterThan(120);
+  });
+
   it('stand with their feet inside the bank: the same species and seed share one picture', () => {
     const keys = TREES.map((t) => `${t.species}:${t.seed}`);
     expect(new Set(keys).size).toBeLessThan(keys.length); // some pictures are shared

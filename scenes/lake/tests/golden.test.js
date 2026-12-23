@@ -9,9 +9,12 @@ import { TREES, treePictures } from '../art/trees.js';
 // file, read the new value from the failure and paste it below in the same commit, saying why in the comment. A move of files or
 // a change of the host must not change it. Never update it to make a failing test pass without knowing what moved: with a
 // changed hash, the first thing to do is to compare the two outputs (print `JSON.stringify` of the pictures on both builds).
+// 2026-12-23 (step 1g, the owner's look): the land hash changed from b764d75b09f1fd5c to 5f82f6a915aa50a0 on purpose, because the
+// far range is no longer the mirror of itself (a lower, broader shoulder on the left, a taller sharp peak right of the saddle).
+// The trees' hash did not move: the pictures are the same, only how a tree stands (mirrored, stretched, darkened) changed.
 const GOLDEN = {
   trees: 'f927f0f17379b2a2',
-  land: 'b764d75b09f1fd5c',
+  land: '5f82f6a915aa50a0',
 };
 
 const hash = (value) =>
