@@ -677,6 +677,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **The owner's word (2026-12-23): "Looks right"** for the middle and the banks. **For the review and the owner's look.** The middle against the red box of the mock-up; the bank tips (the trees at the tips follow the new bank top); the 4:3 and the ultrawide shapes (not shot after this change on the Mac). Flowers on the banks and the rock at each tip are step 2d.
 
+### M-78: open, review and merge `shared-year` (B-54 item 3, step 2a of the lake: the year helpers move to `shared/year.js`; the owner: "Start 2a")
+
+**Why.** The lake's year (step 2c and 2d) needs the day helpers, the dated curves and the shift of dates for a place, which the farm house and `host.world` each kept a copy of. One move, **no change of look or numbers**; it does not depend on the lake branches (it starts from `main` after PRs 294 to 296).
+
+**What.** One commit (`a75555a`), 10 files, +214 / -113. New `shared/year.js`: `YEAR`, `HALF_YEAR`, `HOME_LATITUDE`, `MAX_SHIFT_DEGREES`, `DAYS_PER_DEGREE`, `wrapDay`, `northernDay`, `keyed`, and three that were written twice: `shiftedDays(day, latitude)` (the spring and autumn days of a place, which `flowering.js` and `garden.js` each computed), `rises` and `envelope` (their `up` and `bump`). The farm house's `flowering.js`, `garden.js` and `season.js` import them (`season.js` keeps only its tables), and `app/page/world/season.js` re-exports them instead of keeping a copy. Tests: `tests/host/shared-year.test.js` (new: wrapping, the southern half year, smooth keys with no jump over the new year, the shift and its limits, the envelopes, and that the host serves the same functions); `season.test.js` and `animals.test.js` changed (the purity test now allows `shared/`, as decided on 2026-12-22). `docs/platform/01` section 10.3 and `CLAUDE.md` name `year.js`.
+
+**The proof of no change.** A throwaway script hashed 36,240 results before and after (`seasonLook`, `seasonOf`, `meanTemperature`, `gardenAt` and `floweringAt` of the four trees, six latitudes from -41.3 to 64, every half day from -5 to 372): **identical, `85aedb7b5d8c2201`**. `npm run verify` (full, on the Mac, since `app/page/` changed): lint ok, format ok, 141 files / 1630 unit, **184 e2e**, 5m 39s (the golden hash of the tank is unchanged). The farm house's pictures do not depend on anything that moved (no number changed); Windows' baseline pictures before and after would still be the strongest proof.
+
+**For the review.** `shiftedDays` clamps `spring` and `autumn` to 1 to 365 but not `day`, as the old code did (the garden's holly reads the unclamped `day`). The host's `season.js` no longer has its own `smooth` import.
+
+**Next.** 2b `lake-light` (sun, moon, stars, the light) after M-76 and M-77 are merged.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -711,4 +723,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-77, B-56 (W ids are the Windows session's).
+Highest ids used: M-78, B-56 (W ids are the Windows session's).
