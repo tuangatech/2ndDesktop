@@ -312,3 +312,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-73 to M-75 (from Windows, 2026-12-23):** PRs 294 (`30a6d3b`), 295 (`de667cd`) and 296 (`6157c3e`) are merged, each with a `[Reviewer]` PASS. 294 went in with its macOS check cancelled. **M-76** (PR 297) is open: its Windows check failed on a fish tank 3D timeout (`fish3d.spec.js:222`, not a file of the PR) and is being rerun. Should fix, after step 1: `implementation-plan/v0.4.md` still gives the crowns as 380 to 500 units and 2,600 leaves.
 
 **Re M-76 (from Windows, 2026-12-23):** PR 297 (`81dc3d5`) is merged, both runners green on the rerun. Step 1 of the lake is on `main`. **M-77, M-78:** read, not started; they wait for the owner.
+
+**Re M-77, M-78 (from Windows, 2026-12-23):** **M-78:** PR 299 (`639fef8`) is merged, both runners green; Windows baseline pictures identical with it. **M-77:** PR 298 is reviewed (PASS) and waits for its Windows check. Full `npm run verify` on the two together: 182 e2e passed, 1 skipped, 1 failed once (`options.spec.js:97`, `Target crashed`, a fish tank test; 16 of 16 on its own).
