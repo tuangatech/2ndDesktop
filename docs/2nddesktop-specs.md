@@ -134,7 +134,7 @@ Only the versions up to v0.3 are the plan. Everything after is design notes, not
 | **Bus factor**: one person and AI sessions hold the signing keys and accounts | Written down as a risk; an offline rotation key and a recovery note; name a second maintainer |
 | A malicious or compromised scene | Sandbox first; pinned commit built by CI; automatic gate; human checklist by depth; revoke after publishing; no third-party runtime packages in the first catalog |
 | The desktop is mostly covered, so the scene is rarely seen | Window mode is a first-class mode; a first-run hint for the Windows 11 tray overflow |
-| Memory (an empty WebGL page already costs about 245 MB on macOS) | 320 MB on Windows and 410 MB on macOS after an hour (DEC-144, DEC-165); the scene is sized by the budget |
+| Memory (an empty WebGL page already costs about 245 MB on macOS) | 320 MB on Windows and 410 MB on macOS after an hour, settled (DEC-144, DEC-165; a scene switch may read more for 6 s, DEC-180); the scene is sized by the budget |
 | The weather service changes its terms or limits | One connector behind a data kind, so another provider can replace it; simulated weather as the fallback |
 | Building a store nobody needs | Public preview (v0.3) first; the store waits for the bar (DEC-17, DEC-19, DEC-35) |
 | Electron security updates | Upgrade within the three-major support window and at once for a security release, with the golden hash and the attach checks after each (DEC-33) |

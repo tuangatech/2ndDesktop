@@ -4,7 +4,8 @@
 // It starts the built app with a clean data folder, lets it settle, measures memory of every process and the frame
 // time of the page, switches between the tank and the empty scene N times (the same call the tray menu makes, through
 // the test hook), settles again (with --gc 1 and a forced garbage collection of the page) and measures again. Memory that grows by more than the noise (about 3 MB) over 20
-// switches is a leak of the host or of a scene.
+// switches is a leak of the host or of a scene. For 3 to 6 s after a switch the total reads about 100 MB higher (the old and
+// the new scene together); the memory limits are read settled, as here (DEC-180).
 //
 // Usage (after `npm run build`):
 //   npm run measure:switch -- [--switches 20] [--scene fishtank|empty] [--mode window|desktop] [--seconds 10] [--settle 8] [--gc 0|1]
