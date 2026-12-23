@@ -26,7 +26,7 @@ export const SUMMER_NOON = Object.freeze({
 });
 
 /**
- * The leafy trees on a summer day (step 1d: the two maples). `mass` is the darker body behind the leaves, `leaves` five tones
+ * The leafy trees on a summer day (steps 1d and 1e: the maples, the dogwood, the birch and the ginkgo). `mass` is the darker body behind the leaves, `leaves` five tones
  * from the darkest to the lightest (the light comes from the upper left of the picture), `bark` the trunk, its shade and its
  * lit side.
  */
@@ -38,6 +38,17 @@ export const SUMMER_TREES = Object.freeze({
   red: {
     mass: '#1d4a33',
     leaves: ['#245c3d', '#2f7048', '#3f8654', '#559c5f', '#6fb26b'],
+  },
+  dogwood: {
+    mass: '#244a2a',
+    leaves: ['#2a5a33', '#376b3c', '#46804a', '#589654', '#6bab61'],
+  },
+  birch: {
+    leaves: ['#4f8238', '#699b43', '#85b44e', '#a1cb5c', '#bddf71'],
+    bark: { body: '#e4e0d4', shade: '#c8c3b4', light: '#f4f1e8', line: '#2d2824' },
+  },
+  ginkgo: {
+    leaves: ['#4d8a34', '#63a03d', '#7cb648', '#97ca56', '#b3dc6a'],
   },
   bark: { body: '#5a4636', shade: '#42332a', light: '#7a6350', line: '#3a2d25' },
 });
