@@ -1,7 +1,7 @@
 // The lake scene (scenes/lake/DESIGN.md): a still lake between two wooded banks, seen through the real day, season and
-// weather. **Steps 1b and 1c, the landscape and the water:** the sky, the ranges, the near ridge, the far forest and the two
-// banks of a summer noon, and the lake with the land upside down in it, its rows sliding; the trees are not there yet (1d to
-// 1f). The scene keeps no record; the water's rows slide with `host.clock`, the rest is still: what it shows is a function of
+// weather. **Steps 1b to 1d, the landscape, the water and the first trees:** the sky, the ranges, the near ridge, the far forest and the two
+// banks of a summer noon, the lake with the land upside down in it, its rows sliding, and the two maples; the other trees come
+// with 1e and 1f. The scene keeps no record; the water's rows slide with `host.clock`, the rest is still: what it shows is a function of
 // the clock and `host.world` from step 2 on (DESIGN.md section 4).
 //
 // The sky is one small gradient texture stretched over the width; the rest are flat polygons, drawn again when the width the
@@ -13,6 +13,7 @@ import { rasterize, spriteOf } from '../../shared/picture/raster.js';
 import { landscape, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C } from './art/palette.js';
 import { FAR_SHORE, fit, place } from './layout.js';
+import { TREES, crownPicture, trunkPicture } from './art/trees.js';
 import { createWater } from './waterView.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
@@ -92,6 +93,21 @@ export default async function create(host) {
   layers.forest.addChild(forest);
   layers['banks-back'].addChild(banksBack);
   layers.banks.addChild(banks);
+
+  // The trees: each a trunk and a crown, two textures painted once at 1.5 times the design size, standing on its bank.
+  const trees = TREES.map((tree) => {
+    const stand = new Container();
+    stand.label = `tree-${tree.species}`;
+    stand.scale.set(tree.scale);
+    for (const picture of [
+      trunkPicture(tree.species, tree.seed),
+      crownPicture(tree.species, tree.seed),
+    ]) {
+      stand.addChild(spriteOf(picture, rasterize(picture, host.app.renderer)));
+    }
+    layers[tree.layer].addChild(stand);
+    return { tree, stand };
+  });
 
   // The water: the layers above (all but itself and the falling things) drawn upside down, the far land about the far shore and the banks and trees about the water line, into a half-size texture.
   const water = createWater({
@@ -185,6 +201,8 @@ export default async function create(host) {
       world.scale.set(current.scale);
       world.position.set(current.x, current.y);
       draw();
+      for (const { tree, stand } of trees)
+        stand.position.set(place(tree.anchor, tree.x, current.width), tree.base);
       if (water.layout(current)) water.reflect();
     },
     update(dt) {
@@ -196,7 +214,7 @@ export default async function create(host) {
     },
     pointer() {},
     click() {}, // desktop mode takes no clicks, and the lake has nothing to click in window mode either (DESIGN.md section 3)
-    status: () => ({ line: 'Lake', diagnostics: 'lake, landscape and water' }),
+    status: () => ({ line: 'Lake', diagnostics: 'lake, landscape, water and two maples' }),
     menuItems: () => [], // no scene actions: the tray has the host's items
     onMenu() {},
     serialize: () => ({}), // no record, no state
@@ -210,6 +228,8 @@ export default async function create(host) {
       land: () => land,
       redraws: () => redraws,
       water: () => water.debug(),
+      trees: () =>
+        trees.map(({ tree, stand }) => ({ species: tree.species, x: stand.x, y: stand.y })),
     },
   };
 }

@@ -24,3 +24,20 @@ export const SUMMER_NOON = Object.freeze({
   bankBackLip: '#7f9c55',
   bankLip: '#6c8c47',
 });
+
+/**
+ * The leafy trees on a summer day (step 1d: the two maples). `mass` is the darker body behind the leaves, `leaves` five tones
+ * from the darkest to the lightest (the light comes from the upper left of the picture), `bark` the trunk, its shade and its
+ * lit side.
+ */
+export const SUMMER_TREES = Object.freeze({
+  sugar: {
+    mass: '#26532f',
+    leaves: ['#2f6a38', '#3f7e43', '#55954b', '#70ad58', '#8cc263'],
+  },
+  red: {
+    mass: '#1d4a33',
+    leaves: ['#245c3d', '#2f7048', '#3f8654', '#559c5f', '#6fb26b'],
+  },
+  bark: { body: '#5a4636', shade: '#42332a', light: '#7a6350', line: '#3a2d25' },
+});
