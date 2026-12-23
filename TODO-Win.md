@@ -675,7 +675,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Numbers (Mac).** `verify --quick`: 141 files / 1640 unit. Specs `contract`, `switch`, `lake`: 17 passed. `measure:switch --scene lake --switches 0`: **314.3 MB total**, 14.9 fps, 0.51 ms of work a frame. Not run: the full e2e (nothing of `app/` changed).
 
-**For the review and the owner's look.** The middle against the red box of the mock-up; the bank tips (the trees at the tips follow the new bank top); the 4:3 and the ultrawide shapes (not shot after this change on the Mac). Flowers on the banks and the rock at each tip are step 2d.
+**The owner's word (2026-12-23): "Looks right"** for the middle and the banks. **For the review and the owner's look.** The middle against the red box of the mock-up; the bank tips (the trees at the tips follow the new bank top); the 4:3 and the ultrawide shapes (not shot after this change on the Mac). Flowers on the banks and the rock at each tip are step 2d.
 
 ## Closed
 
