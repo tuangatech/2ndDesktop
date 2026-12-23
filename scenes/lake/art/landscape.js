@@ -1,0 +1,169 @@
+// The land of the lake as plain data (DESIGN.md section 5): the far range (two ranges), the near ridge and the foothills, the far
+// forest and the two banks (each a back mound and a front lip).
+// Pure: a seed in, lists of points out, the same on every machine; no Pixi, no clock. The view (`index.js`) turns the points
+// into polygons and redraws them when the screen's width changes.
+//
+// Every line is a function of x in the design's coordinates, so a wider screen shows more of the same hills and a seed never
+// changes what a narrower screen showed: the mountain range and the ridge are anchored on the middle (`centre`), the banks on
+// their own edge (`left`, `right`), see `layout.place`. A line is made of control points (the shape the owner chose in the
+// mock-ups), a smooth value noise of two wavelengths (so no two ridges look drawn by one hand) and a short moving average that
+// rounds the peaks a little.
+import { lerp, smooth, unit } from '../../../shared/math.js';
+import { makeRng } from '../../../shared/rng.js';
+import { DESIGN, FAR_SHORE, WATERLINE } from '../layout.js';
+
+/** The scene's own seed (a fixed number: the same land at every launch). */
+export const SEED = 20261222;
+
+/** How far, in design units, a line reaches either side of the design: enough for the widest screen shown, 32:9 at 1080 high. */
+const REACH = 1100;
+/** The distance between two points of a line. */
+const STEP = 20;
+
+/** A smooth value noise in [-0.5, 0.5] along x: the same x and seed give the same number. */
+const noise = (x, wavelength, seed) => {
+  const p = x / wavelength;
+  const i = Math.floor(p);
+  return lerp(unit(seed, i), unit(seed, i + 1), smooth(p - i)) - 0.5;
+};
+
+/** The value at x of a line given by `[x, y]` control points sorted by x (straight between them, flat beyond the ends). */
+function through(controls, x) {
+  if (x <= controls[0][0]) return controls[0][1];
+  for (let i = 1; i < controls.length; i++) {
+    if (x <= controls[i][0]) {
+      const [x0, y0] = controls[i - 1];
+      const [x1, y1] = controls[i];
+      return lerp(y0, y1, (x - x0) / (x1 - x0));
+    }
+  }
+  return controls.at(-1)[1];
+}
+
+/**
+ * A line across the design and `REACH` units beyond it either side: control points, noise of `rough` units at wavelengths 170
+ * and 60, then a moving average of `2 * average + 1` points (0: none, so the peaks stay sharp). Returns `[x, y]` points every
+ * `STEP` units.
+ */
+function line(controls, { rough, seed, average = 1, from = -REACH, to = DESIGN.width + REACH }) {
+  const raw = [];
+  for (let x = from; x <= to + 1e-9; x += STEP) {
+    raw.push([
+      x,
+      through(controls, x) + rough * (noise(x, 170, seed) + 0.5 * noise(x, 60, seed + 1)),
+    ]);
+  }
+  return raw.map(([x], i) => {
+    let sum = 0;
+    let count = 0;
+    for (let k = Math.max(0, i - average); k <= Math.min(raw.length - 1, i + average); k++) {
+      sum += raw[k][1];
+      count++;
+    }
+    return [x, Math.round((sum / count) * 10) / 10];
+  });
+}
+
+// The far pale range, behind the main one: it shows above it at the sides, a second row of peaks.
+const PALE_RANGE = [
+  [-1100, 420], [-500, 380], [-120, 330], [60, 300], [200, 330], [360, 392], [520, 440], [700, 545], [900, 565],
+  [1100, 520], [1300, 420], [1500, 372], [1640, 352], [1760, 378], [1900, 400], [2100, 360], [2400, 340],
+  [2800, 380], [3020, 400],
+]; // prettier-ignore
+// The far range: a long ridge with a peak left of the middle, a saddle at the middle and two peaks to the right (mock-up),
+// steep in the middle and cut by crags.
+const FAR_RANGE = [
+  [-1100, 470], [-600, 430], [-200, 400], [-40, 380], [60, 372], [140, 376], [220, 365], [300, 356], [360, 380],
+  [420, 428], [540, 482], [660, 520], [800, 538], [920, 520], [1040, 462], [1130, 408], [1200, 372], [1240, 348],
+  [1280, 366], [1310, 382], [1345, 372], [1385, 366], [1440, 384], [1520, 410], [1620, 424], [1720, 430],
+  [1920, 432], [2300, 470], [2700, 440], [3020, 470],
+]; // prettier-ignore
+// The near ridge: a green hill on each side, low in the middle where the far forest stands.
+const NEAR_RIDGE = [
+  [-1100, 640], [-300, 600], [0, 560], [120, 530], [220, 520], [340, 540], [460, 575], [580, 630], [700, 680],
+  [800, 698], [900, 690], [1000, 660], [1100, 615], [1220, 586], [1300, 580], [1400, 590], [1520, 604],
+  [1650, 622], [1800, 646], [2100, 630], [3020, 650],
+]; // prettier-ignore
+// The foothills: darker, low hills in front of the ridge that reach the far shore.
+const FOOTHILLS = [
+  [-1100, 680], [0, 652], [200, 636], [380, 646], [520, 668], [640, 690], [740, 706], [1080, 706], [1200, 676], [1400, 654],
+  [1600, 668], [1800, 654], [2100, 662], [3020, 670],
+]; // prettier-ignore
+// The banks, from the screen's edge to where the bank meets the water (the water line is `WATERLINE`). A bank is written in
+// its own edge's coordinates: the left bank from the left edge (-60 is a little off the screen), the right bank in the design's
+// x (1920 is its edge, 1980 a little off the screen). Each is a back mound (high and wide, where the trees stand) and a front
+// bank (lower, with the lip of lighter grass and the flowers).
+const LEFT_BACK = [
+  [-60, 628], [100, 624], [240, 634], [400, 660], [540, 690], [650, 716], [720, WATERLINE],
+]; // prettier-ignore
+const RIGHT_BACK = [
+  [1120, WATERLINE], [1200, 714], [1320, 690], [1470, 664], [1620, 646], [1780, 636], [1920, 630], [1980, 628],
+]; // prettier-ignore
+const LEFT_BANK = [
+  [-60, 676], [120, 680], [260, 690], [420, 706], [560, 718], [650, 727], [700, WATERLINE],
+]; // prettier-ignore
+const RIGHT_BANK = [
+  [1140, WATERLINE], [1200, 727], [1300, 716], [1430, 704], [1580, 692], [1720, 684], [1860, 680], [1980, 676],
+]; // prettier-ignore
+
+/** Where a bank ends below: its foot is the water line, so a bank tapers to nothing where it meets the water. */
+const BANK_FOOT = WATERLINE + 1;
+/** How far down from the top edge of a bank its lip of lighter grass reaches. */
+export const BANK_LIP = 7;
+
+/** A bank: the points of its top edge (the noise gives the grass a living edge), and where the lip ends. */
+function bank(controls, seed) {
+  const top = [];
+  const last = controls.at(-1)[0];
+  const first = controls[0][0];
+  for (let x = first; x <= last + 1e-9; x += STEP) {
+    const edge = x <= first + 1e-9 || x >= last - 1e-9 ? 0 : 1; // the two ends stay where they are
+    const y = through(controls, x) + edge * 7 * noise(x, 90, seed);
+    top.push([x, Math.round(Math.min(y, WATERLINE) * 10) / 10]);
+  }
+  return { top, foot: BANK_FOOT };
+}
+
+/**
+ * The far forest: small spruces on the far shore, a few hundred of them, tallest in the middle and thinning out to nothing
+ * at either end. Each is `{x, base, height, width, tone}` (a narrow triangle; `tone` is an index into the palette's list).
+ */
+function forest(seed) {
+  const rng = makeRng(seed);
+  const trees = [];
+  const from = 400;
+  const to = 1420;
+  for (let x = from; x <= to; x += 4 + rng.next() * 5) {
+    const t = (x - from) / (to - from);
+    const envelope = Math.sin(Math.PI * t) ** 0.8; // 0 at the ends, 1 in the middle
+    const height = (20 + rng.next() * 30) * envelope;
+    if (height < 6) continue;
+    trees.push({
+      x: Math.round(x * 10) / 10,
+      base: Math.round((FAR_SHORE - rng.next() * 4) * 10) / 10,
+      height: Math.round(height * 10) / 10,
+      width: Math.round(height * (0.28 + rng.next() * 0.1) * 10) / 10,
+      tone: Math.floor(rng.next() * 3),
+    });
+  }
+  return trees;
+}
+
+/**
+ * All the land, from a seed. `pale`, `range`, `ridge` and `foothills` are `[x, y]` lines to close down to `FAR_SHORE` and anchored
+ * on the middle; `forest` is anchored on the middle; `left`, `right` (the front banks) and `leftBack`, `rightBack` (the mounds
+ * behind them) are banks anchored on their edges.
+ */
+export function landscape(seed = SEED) {
+  return {
+    pale: line(PALE_RANGE, { rough: 20, seed: seed + 3, average: 0 }),
+    range: line(FAR_RANGE, { rough: 24, seed, average: 0 }),
+    ridge: line(NEAR_RIDGE, { rough: 16, seed: seed + 11 }),
+    foothills: line(FOOTHILLS, { rough: 8, seed: seed + 17 }),
+    forest: forest(seed + 23),
+    left: bank(LEFT_BANK, seed + 31),
+    right: bank(RIGHT_BANK, seed + 37),
+    leftBack: bank(LEFT_BACK, seed + 41),
+    rightBack: bank(RIGHT_BACK, seed + 43),
+  };
+}
