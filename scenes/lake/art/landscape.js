@@ -70,13 +70,14 @@ const PALE_RANGE = [
   [1100, 520], [1300, 420], [1500, 372], [1640, 352], [1760, 378], [1900, 400], [2100, 360], [2400, 340],
   [2800, 380], [3020, 400],
 ]; // prettier-ignore
-// The far range: a long ridge with a peak left of the middle, a saddle at the middle and two peaks to the right (mock-up),
-// steep in the middle and cut by crags.
+// The far range: a long ridge with a broad, lower shoulder on the left, a saddle left of the middle, one tall sharp peak right of
+// it and a small second summit further right (not the mirror of itself, after the owner's look at step 1g), steep in the middle
+// and cut by crags.
 const FAR_RANGE = [
-  [-1100, 470], [-600, 430], [-200, 400], [-40, 380], [60, 372], [140, 376], [220, 365], [300, 356], [360, 380],
-  [420, 428], [540, 482], [660, 520], [800, 538], [920, 520], [1040, 462], [1130, 408], [1200, 372], [1240, 348],
-  [1280, 366], [1310, 382], [1345, 372], [1385, 366], [1440, 384], [1520, 410], [1620, 424], [1720, 430],
-  [1920, 432], [2300, 470], [2700, 440], [3020, 470],
+  [-1100, 470], [-600, 440], [-250, 418], [-40, 402], [80, 396], [160, 404], [230, 388], [300, 380], [380, 398],
+  [470, 440], [560, 462], [640, 468], [700, 486], [760, 520], [820, 532], [900, 520], [980, 470], [1060, 410],
+  [1130, 362], [1190, 330], [1230, 308], [1262, 300], [1300, 322], [1340, 348], [1390, 340], [1450, 356],
+  [1520, 376], [1580, 372], [1640, 388], [1720, 420], [1920, 438], [2300, 470], [2700, 440], [3020, 470],
 ]; // prettier-ignore
 // The near ridge: a green hill on each side, low in the middle where the far forest stands.
 const NEAR_RIDGE = [

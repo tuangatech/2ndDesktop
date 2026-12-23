@@ -9,6 +9,7 @@ import {
   TREES,
   crownBox,
   crownPicture,
+  shapeOf,
   treePictures,
   trunkPicture,
 } from '../art/trees.js';
@@ -46,7 +47,7 @@ describe('the leaf outlines', () => {
 
 describe('the maples’ crowns', () => {
   for (const id of MAPLES) {
-    const { crown, colours } = SPECIES[id];
+    const { crown, colours } = shapeOf(id, 5); // the shape of the tree of seed 5
 
     it(`of the ${id} maple has its leaves, in five tones, inside its box`, () => {
       const picture = crownPicture(id, 5);
@@ -55,7 +56,7 @@ describe('the maples’ crowns', () => {
       const used = new Set(picture.ops.slice(1).map((op) => op.fill));
       for (const tone of used) expect(colours.leaves).toContain(tone);
       expect(used.size).toBe(5);
-      const box = crownBox(id);
+      const box = crownBox(id, 5);
       for (const op of picture.ops) {
         for (const [x, y] of [...op.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [
           +m[1],
@@ -94,7 +95,7 @@ describe('the maples’ crowns', () => {
 
 describe('the clustered crowns', () => {
   for (const id of CLUSTERS) {
-    const { cluster, colours, trunk } = SPECIES[id];
+    const { cluster, colours, trunk } = shapeOf(id, 5);
 
     it(`of the ${id} have leaves of their own shape and tones, inside their box`, () => {
       const picture = crownPicture(id, 5);
@@ -105,7 +106,7 @@ describe('the clustered crowns', () => {
       const used = new Set(picture.ops.slice(mass).map((op) => op.fill));
       for (const tone of used) expect(colours.leaves).toContain(tone);
       expect(used.size).toBeGreaterThanOrEqual(4);
-      const box = crownBox(id);
+      const box = crownBox(id, 5);
       for (const op of picture.ops) {
         for (const [x, y] of [...op.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [
           +m[1],
@@ -149,8 +150,8 @@ describe('the trunks', () => {
     it(`of the ${id} maple stand on the ground, reach the limbs' ends and are the same for a seed`, () => {
       const p = trunkPicture(id, 5);
       expect(p.y + p.height).toBeGreaterThanOrEqual(0); // down to the ground
-      expect(p.y).toBeLessThan(-SPECIES[id].trunk.top);
-      for (const [x, y] of SPECIES[id].trunk.limbs) {
+      expect(p.y).toBeLessThan(-shapeOf(id, 5).trunk.top);
+      for (const [x, y] of shapeOf(id, 5).trunk.limbs) {
         expect(x).toBeGreaterThanOrEqual(p.x);
         expect(x).toBeLessThanOrEqual(p.x + p.width);
         expect(y).toBeGreaterThanOrEqual(p.y);
@@ -187,6 +188,29 @@ describe('the conifers', () => {
   });
 });
 
+describe('the shape of a tree', () => {
+  for (const id of SPECIES_IDS) {
+    it(`of a ${id} comes from its seed: the same seed, the same shape, another seed, another one`, () => {
+      expect(shapeOf(id, 5)).toEqual(shapeOf(id, 5));
+      expect(shapeOf(id, 5)).not.toEqual(shapeOf(id, 6));
+      expect(shapeOf(id)).toBe(SPECIES[id]); // no seed: the species' own shape
+      expect(crownBox(id, 5)).not.toEqual(crownBox(id, 6));
+      expect(crownBox(id, 5)).toEqual(crownBox(id, 5));
+    });
+
+    it(`of a ${id} stays close to its species' (a tenth or so wider, taller, a little shifted)`, () => {
+      const base = crownBox(id);
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        const box = crownBox(id, seed);
+        expect(box.width / base.width).toBeGreaterThan(0.8);
+        expect(box.width / base.width).toBeLessThan(1.25);
+        expect(box.height / base.height).toBeGreaterThan(0.8);
+        expect(box.height / base.height).toBeLessThan(1.25);
+      }
+    });
+  }
+});
+
 describe('the placed trees', () => {
   it('are of a known kind, in a layer of the scene, held to an edge, on a bank of the design', () => {
     expect(TREES).toHaveLength(16);
@@ -206,6 +230,38 @@ describe('the placed trees', () => {
     // a bank's trees stand on its own side of the picture
     for (const tree of TREES)
       expect(tree.anchor === 'left' ? tree.x < 700 : tree.x > 1180).toBe(true);
+  });
+
+  it('differ from their twins: a tree of a shared picture is mirrored, stretched or darkened, and no two stand alike', () => {
+    for (const tree of TREES) {
+      expect(tree.stretch ?? 1).toBeGreaterThan(0.85);
+      expect(tree.stretch ?? 1).toBeLessThan(1.2);
+      if (tree.shade !== undefined)
+        for (const shift of [16, 8, 0])
+          expect((tree.shade >> shift) & 0xff).toBeGreaterThanOrEqual(0xd8); // a tone, not a night
+      expect(Math.abs(tree.lean ?? 0)).toBeLessThan(0.1);
+    }
+    // two trees of one picture on opposite banks never look the same
+    const twins = new Map();
+    for (const tree of TREES) {
+      const key = `${tree.species}:${tree.seed}`;
+      const look = JSON.stringify([tree.scale, tree.stretch ?? 1, !!tree.flip, tree.shade ?? 0]);
+      const seen = twins.get(key) ?? [];
+      expect(seen).not.toContain(look);
+      twins.set(key, [...seen, look]);
+    }
+    // the two dogwoods are not at the same place on their banks
+    const [left, right] = TREES.filter((t) => t.species === 'dogwood');
+    expect(Math.abs(DESIGN.width - right.x - left.x)).toBeGreaterThan(120);
+    // the banks do not repeat each other: the sorted gaps between the leafy trees of the two banks differ
+    const gaps = (anchor) => {
+      const xs = TREES.filter((t) => t.anchor === anchor && !(t.species in CONIFERS)).map(
+        (t) => t.x,
+      );
+      xs.sort((a, b) => a - b);
+      return xs.slice(1).map((x, i) => x - xs[i]);
+    };
+    expect(gaps('left')).not.toEqual(gaps('right'));
   });
 
   it('stand with their feet inside the bank: the same species and seed share one picture', () => {

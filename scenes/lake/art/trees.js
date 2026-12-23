@@ -102,6 +102,50 @@ export const SPECIES = Object.freeze({
   },
 });
 
+/** How far a seed moves one number of a species' shape: `amount` either way, from the seed and the number's place `k`. */
+const wobble = (seed, k, amount) => (unit(seed, k, 31) * 2 - 1) * amount;
+const tenth = (v) => Math.round(v * 10) / 10;
+
+/**
+ * The shape of one tree: its species' shape, every number moved a little by the seed (a crown wider or narrower, higher or lower,
+ * its blobs and limbs shifted, a trunk thicker or thinner), so no two trees of a species have one outline. The same seed gives
+ * the same shape; `seed` undefined is the species' own shape. The crown and the trunk of a tree both read this, so they agree.
+ */
+export function shapeOf(species, seed) {
+  const base = SPECIES[species];
+  if (seed === undefined) return base;
+  let k = 0;
+  const w = (amount) => wobble(seed, k++, amount);
+  const trunk = {
+    ...base.trunk,
+    width: tenth(base.trunk.width * (1 + w(0.12))),
+    limbs: base.trunk.limbs.map(([x, y, ...rest]) => [tenth(x + w(8)), tenth(y + w(7)), ...rest]),
+  };
+  if (base.crown) {
+    const rx = tenth(base.crown.rx * (1 + w(0.12)));
+    const ry = tenth(base.crown.ry * (1 + w(0.12)));
+    const crown = {
+      ...base.crown,
+      rx,
+      ry,
+      cy: tenth(base.crown.cy + w(6)),
+      leaves: Math.round((base.crown.leaves * rx * ry) / (base.crown.rx * base.crown.ry)),
+    };
+    return { ...base, crown, trunk };
+  }
+  const cluster = { ...base.cluster };
+  if (base.cluster.blobs)
+    cluster.blobs = base.cluster.blobs.map((b) => ({
+      ...b,
+      cx: tenth(b.cx + w(9)),
+      cy: tenth(b.cy + w(7)),
+      rx: tenth(b.rx * (1 + w(0.14))),
+      ry: tenth(b.ry * (1 + w(0.14))),
+      rot: Math.round((b.rot + w(0.05)) * 100) / 100,
+    }));
+  return { ...base, cluster, trunk };
+}
+
 /** The radius of a crown's edge at `angle` (1 is the ellipse): a few waves, so no two crowns have one outline. */
 function edgeOf(rng) {
   const [p1, p2, p3] = [rng.next() * 6.28, rng.next() * 6.28, rng.next() * 6.28];
@@ -118,10 +162,9 @@ function crownPoint(c, r, a) {
 }
 
 /** The box a crown's picture covers (tree space): the ellipse and a leaf's length on every side. */
-export function crownBox(species) {
-  const { cluster, trunk } = SPECIES[species];
+export function crownBox(species, seed) {
+  const { cluster, trunk, crown: c } = shapeOf(species, seed);
   if (cluster) return clusterBox(cluster, trunk);
-  const { crown: c } = SPECIES[species];
   const pad = c.size[1];
   return {
     x: -c.rx - pad,
@@ -138,9 +181,8 @@ export function crownBox(species) {
  * @param {number} [amount]  0 to 1, the share of the leaves that are there (all of them by default)
  */
 export function crownPicture(species, seed, amount = 1) {
-  const { cluster, trunk, colours } = SPECIES[species];
+  const { cluster, trunk, colours, crown: c, leaf } = shapeOf(species, seed);
   if (cluster) return clusterPicture({ ...cluster, colours }, trunk, seed, amount, RESOLUTION);
-  const { crown: c, leaf } = SPECIES[species];
   const rng = makeRng(seed);
   const edge = edgeOf(rng);
   const outline = leafOutline(leaf);
@@ -189,7 +231,7 @@ export function crownPicture(species, seed, amount = 1) {
         fill: colours.leaves[l.tone],
       });
   }
-  const box = crownBox(species);
+  const box = crownBox(species, seed);
   return makePicture({ ...box, resolution: RESOLUTION }, ops);
 }
 
@@ -243,7 +285,7 @@ function stemOps(t, bark, { dx = 0, lean = 0 }, rng) {
 
 /** The picture of a trunk (or stems) and the limbs that go up into the crown. */
 export function trunkPicture(species, seed) {
-  const { trunk: t, bark = T.bark } = SPECIES[species];
+  const { trunk: t, bark = T.bark } = shapeOf(species, seed);
   const rng = makeRng(seed + 101);
   const stems = t.stems ?? [{ dx: 0, lean: (rng.next() - 0.5) * 6 }]; // one trunk leans a little
   const ops = t.top > 0 ? stems.flatMap((stem) => stemOps(t, bark, stem, rng)) : [];
@@ -292,10 +334,12 @@ export function treePictures(species, seed) {
  * Every tree of the picture and where it stands (step 1f; the places are read from the mock-up `lake-spring.png`, doubled to
  * the design's 1920 units). `x` is in the design, held to the `anchor` (`layout.place`); the foot stands `sink` units below the
  * top edge of the front bank at that x, so the bank's lip covers it. Trees of the same species and seed share their pictures.
- * `trees-back` is behind `trees-front`: the conifers stand behind the leafy trees, and the tall ones at the outer edges.
+ * A tree may also lean (`lean`, radians about its foot), be mirrored (`flip`), stretched in height (`stretch`) or toned (`shade`, a
+ * tint of near-white: warmer, cooler or darker). `trees-back` is behind `trees-front`: the conifers stand behind the leafy trees, and the tall ones at the outer edges.
  */
 export const TREES = Object.freeze([
-  // the left bank, from the edge: a spruce, a young maple, a pine, two spruces, the sugar maple, the ginkgo, the dogwood
+  // the left bank: a clump at the edge (a spruce, the dogwood, a pine, two spruces and the sugar maple close together), then the
+  // ginkgo alone and a young red maple alone at the tip, leaning out over the water
   {
     species: 'spruce-tall',
     anchor: 'left',
@@ -305,14 +349,34 @@ export const TREES = Object.freeze([
     seed: 3,
     layer: 'trees-back',
   },
-  { species: 'pine', anchor: 'left', x: 118, sink: 10, scale: 1, seed: 5, layer: 'trees-back' },
-  { species: 'red', anchor: 'left', x: 70, sink: 10, scale: 0.78, seed: 61, layer: 'trees-back' },
+  {
+    species: 'pine',
+    anchor: 'left',
+    x: 118,
+    sink: 10,
+    scale: 1,
+    lean: 0.02,
+    seed: 5,
+    layer: 'trees-back',
+  },
+  {
+    species: 'red',
+    anchor: 'left',
+    x: 580,
+    sink: 8,
+    scale: 0.84,
+    lean: 0.06,
+    shade: 0xe0eae6,
+    seed: 61,
+    layer: 'trees-front',
+  },
   {
     species: 'spruce-mid',
     anchor: 'left',
-    x: 190,
+    x: 176,
     sink: 10,
     scale: 1,
+    shade: 0xe8e8e8,
     seed: 7,
     layer: 'trees-back',
   },
@@ -322,64 +386,107 @@ export const TREES = Object.freeze([
     x: 300,
     sink: 10,
     scale: 1,
+    shade: 0xeef0e6,
     seed: 9,
     layer: 'trees-back',
   },
-  { species: 'sugar', anchor: 'left', x: 250, sink: 9, scale: 1, seed: 11, layer: 'trees-front' },
-  { species: 'ginkgo', anchor: 'left', x: 400, sink: 9, scale: 1, seed: 31, layer: 'trees-front' },
+  {
+    species: 'sugar',
+    anchor: 'left',
+    x: 236,
+    sink: 9,
+    scale: 1,
+    stretch: 1.06,
+    shade: 0xfff4dc,
+    seed: 11,
+    layer: 'trees-front',
+  },
+  {
+    species: 'ginkgo',
+    anchor: 'left',
+    x: 430,
+    sink: 9,
+    scale: 1,
+    lean: -0.04,
+    seed: 31,
+    layer: 'trees-front',
+  },
   {
     species: 'dogwood',
     anchor: 'left',
-    x: 510,
-    sink: 7,
+    x: 92,
+    sink: 8,
     scale: 0.9,
+    shade: 0xf2f0dc,
     seed: 41,
     layer: 'trees-front',
   },
-  // the right bank, from the water: a dogwood, a small spruce, a birch, a young maple, a pine, the big maple, two spruces
+  // the right bank, from the water: a dogwood and a small spruce at the tip, a birch alone, then a clump of five (a young maple,
+  // a pine, the big maple, two spruces); so the banks differ in where they gather and where they leave air
   {
     species: 'spruce-small',
     anchor: 'right',
-    x: 1372,
+    x: 1346,
     sink: 10,
     scale: 1,
+    flip: true,
     seed: 9,
     layer: 'trees-back',
   },
   {
     species: 'dogwood',
     anchor: 'right',
-    x: 1318,
+    x: 1262,
     sink: 7,
-    scale: 0.9,
+    scale: 0.72,
+    stretch: 1.12,
+    flip: true,
+    shade: 0xe6efe6,
     seed: 43,
     layer: 'trees-front',
   },
-  { species: 'birch', anchor: 'right', x: 1474, sink: 9, scale: 1, seed: 53, layer: 'trees-front' },
+  {
+    species: 'birch',
+    anchor: 'right',
+    x: 1452,
+    sink: 9,
+    scale: 1,
+    shade: 0xfff8ea,
+    seed: 53,
+    layer: 'trees-front',
+  },
   {
     species: 'red',
     anchor: 'right',
-    x: 1566,
+    x: 1596,
     sink: 9,
     scale: 0.85,
+    stretch: 1.08,
+    shade: 0xdee6de,
     seed: 23,
     layer: 'trees-front',
   },
   {
     species: 'pine',
     anchor: 'right',
-    x: 1624,
+    x: 1646,
     sink: 10,
     scale: 0.94,
+    stretch: 1.06,
+    flip: true,
+    lean: -0.03,
+    shade: 0xe4e4e4,
     seed: 5,
     layer: 'trees-back',
   },
   {
     species: 'sugar',
     anchor: 'right',
-    x: 1716,
+    x: 1724,
     sink: 9,
     scale: 1.04,
+    stretch: 0.93,
+    shade: 0xeee8dc,
     seed: 13,
     layer: 'trees-front',
   },
@@ -389,6 +496,8 @@ export const TREES = Object.freeze([
     x: 1796,
     sink: 10,
     scale: 1,
+    stretch: 0.94,
+    flip: true,
     seed: 3,
     layer: 'trees-back',
   },
