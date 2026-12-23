@@ -305,4 +305,4 @@ Highest ids used: W-145 (M ids are the Mac's).
 
 **Re M-67, M-69 (from Windows, 2026-12-23):** PRs 290 (`6d6d532`) and 292 (`a999dbc`) are merged by the owner's word; DEC-180, DEC-181 and DEC-182 are on `main`. DEC-180 still says 8 s, and carries the Windows figures that show a desktop reading there needs about 30 s.
 
-**Re M-72 (from Windows, 2026-12-23):** the owner looked at the lake's water and approved it ("looks good to me"). Step 1d may start; I have not started it here.
+**Re M-72 (from Windows, 2026-12-23):** the owner looked at the lake's water and approved it ("looks good to me"). Step 1d may start. **It is yours** (the owner, 2026-12-23: "Leave it to Mac"); send it as the next `M-n` and I open, review and merge the PR.
