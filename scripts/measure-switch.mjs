@@ -8,7 +8,7 @@
 // the new scene together); the memory limits are read settled, as here (DEC-180).
 //
 // Usage (after `npm run build`):
-//   npm run measure:switch -- [--switches 20] [--scene fishtank|empty] [--mode window|desktop] [--seconds 10] [--settle 8] [--gc 0|1]
+//   npm run measure:switch -- [--switches 20] [--scene fishtank|empty|farmhouse|lake] [--mode window|desktop] [--seconds 10] [--settle 8] [--gc 0|1]
 //   npm run measure:switch                                   20 switches, starting on the tank, in a window
 //   npm run measure:switch -- --switches 0 --scene empty     a baseline: the empty scene alone, no switch
 //   npm run measure:switch -- --switches 0 --mode desktop    the tank alone attached to the real desktop
@@ -28,7 +28,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const SCENES = ['fishtank', 'empty', 'farmhouse'];
+const SCENES = ['fishtank', 'empty', 'farmhouse', 'lake'];
 const SAMPLES = 5; // memory is read this many times, a second apart, and the median is used
 
 function parseArgs(argv) {

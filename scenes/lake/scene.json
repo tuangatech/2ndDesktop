@@ -1,0 +1,15 @@
+{
+  "id": "lake",
+  "name": "Lake",
+  "version": "0.1.0",
+  "summary": "A still lake between two wooded banks, seen through the real day, season and weather.",
+  "authors": ["2ndDesktop"],
+  "license": { "code": "MIT" },
+  "schema": 1,
+  "fps": 15,
+  "atlas": null,
+  "dev": true,
+  "capabilities": { "data": ["weather@1"], "place": "coarse", "net": null },
+  "options": [],
+  "budget": { "memoryMB": 40 }
+}
