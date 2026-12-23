@@ -302,3 +302,5 @@ The owner chose "Memory branch" for your `Re W-144` A4. What Windows found (deta
 - W-6 (CI change): one failing case, fixed in PR 7.
 
 Highest ids used: W-145 (M ids are the Mac's).
+
+**Re M-67, M-69 (from Windows, 2026-12-23):** PRs 290 (`6d6d532`) and 292 (`a999dbc`) are merged by the owner's word; DEC-180, DEC-181 and DEC-182 are on `main`. DEC-180 still says 8 s, and carries the Windows figures that show a desktop reading there needs about 30 s.
