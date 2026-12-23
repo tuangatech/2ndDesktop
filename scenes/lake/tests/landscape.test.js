@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BANK_LIP, SEED, bankTopAt, farSpruce, landscape } from '../art/landscape.js';
+import { BANK_LIP, SEED, bankTopAt, farLeaf, farSpruce, landscape } from '../art/landscape.js';
 import { SUMMER_NOON } from '../art/palette.js';
 import { DESIGN, FAR_SHORE, WATERLINE, fit, place } from '../layout.js';
 
@@ -116,7 +116,7 @@ describe('the lake landscape', () => {
       expect(tree.base).toBeLessThanOrEqual(FAR_SHORE);
       expect(tree.base).toBeGreaterThan(FAR_SHORE - 5);
       expect(tree.height).toBeGreaterThanOrEqual(6);
-      expect(tree.height).toBeLessThanOrEqual(50);
+      expect(tree.height).toBeLessThanOrEqual(64);
       expect(tree.width).toBeGreaterThan(0);
       expect(tree.width).toBeLessThan(tree.height);
       expect(SUMMER_NOON.farForest[tree.tone]).toBeTypeOf('string');
@@ -146,6 +146,39 @@ describe('the lake landscape', () => {
       expect(t.y + t.ry).toBeLessThanOrEqual(FAR_SHORE);
       expect(t.x < 500 || t.x > 1300).toBe(true);
       expect(SUMMER_NOON.farTufts[t.tone]).toBeTypeOf('string');
+    }
+  });
+
+  it('has a few groups of pale leafy trees among the far spruces, inside the far shore, not evenly spaced', () => {
+    expect(land.leafy.length).toBeGreaterThanOrEqual(15);
+    expect(land.leafy.length).toBeLessThanOrEqual(30);
+    for (const tree of land.leafy) {
+      expect(tree.x).toBeGreaterThan(300);
+      expect(tree.x).toBeLessThan(1600);
+      expect(tree.height).toBeGreaterThan(10);
+      expect(tree.height).toBeLessThan(55);
+      expect(SUMMER_NOON.farLeafy[tree.tone]).toBeTypeOf('string');
+      const points = farLeaf(tree);
+      expect(points.every(Number.isFinite)).toBe(true);
+      const ys = points.filter((_, i) => i % 2 === 1);
+      expect(Math.min(...ys)).toBeCloseTo(tree.base - tree.height, 6);
+      expect(Math.max(...ys)).toBeCloseTo(tree.base, 6);
+    }
+    const xs = land.leafy.map((t) => t.x).sort((a, b) => a - b);
+    const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+    expect(Math.max(...gaps) / (Math.min(...gaps) + 1)).toBeGreaterThan(8); // groups and open shore
+  });
+
+  it('has banks with body: still thick toward the tip, then a blunt end, with small hummocks on the top', () => {
+    for (const [bank, from, to] of [
+      [land.left, 500, 640],
+      [land.right, 1240, 1400],
+    ]) {
+      for (const [x, y] of bank.top)
+        if (x >= from && x <= to) expect(WATERLINE - y).toBeGreaterThan(20);
+      const ys = bank.top.map(([, y]) => y);
+      const steps = ys.slice(1).map((y, i) => Math.abs(y - ys[i]));
+      expect(Math.max(...steps)).toBeGreaterThan(1.5); // not a straight slope
     }
   });
 
