@@ -166,11 +166,15 @@ test.describe('the lake scene', () => {
         scene.resize(2560, 1080); // 640 units wider
         return { wide, wider: scene.debug.trees() };
       });
-      const [left, right] = out.wide;
-      expect(left.species).toBe('sugar');
-      expect(out.wider[0].x).toBe(left.x); // the left tree stays with the left bank
-      expect(out.wider[1].x - right.x).toBeCloseTo(640, 6); // the right one moves with the right edge
-      expect(out.wider[0].y).toBe(left.y);
+      const at = (list, species) => list.find((t) => t.species === species);
+      expect(out.wide).toHaveLength(5);
+      for (const species of ['sugar', 'ginkgo', 'dogwood']) {
+        expect(at(out.wider, species).x).toBe(at(out.wide, species).x); // held to the left bank
+      }
+      for (const species of ['birch', 'red']) {
+        expect(at(out.wider, species).x - at(out.wide, species).x).toBeCloseTo(640, 6); // moves with the right edge
+      }
+      expect(at(out.wider, 'sugar').y).toBe(at(out.wide, 'sugar').y);
     } finally {
       await run?.close();
       fs.rmSync(dir, { recursive: true, force: true });

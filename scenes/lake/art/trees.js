@@ -4,12 +4,14 @@
 // up is negative. A tree is a crown picture over a trunk picture, so step 2 can paint a crown again alone when its colour or
 // its leaves move a step (`amount` is the share of the leaves that are there).
 //
-// Step 1d has the two maples, the sizes of the mock-ups (`lake-spring.png`): a crown 120 to 200 units across, a few hundred
-// leaves of 10 to 15 units. The plan had written 380 to 500 and 2,600 leaves: the pictures are far smaller.
+// The sizes are those of the mock-ups (`lake-spring.png`): a crown 120 to 200 units across, a few hundred leaves of 8 to 18
+// units. The plan had written 380 to 500 and 2,600 leaves: the pictures are far smaller. The maples (1d) are one ellipse of
+// leaves; the dogwood, birch and ginkgo (1e) are clusters (`clusters.js`).
 import { n } from '../../../shared/draw-ops.js';
 import { clamp, lerp, unit } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
 import { makeRng } from '../../../shared/rng.js';
+import { clusterBox, clusterPicture } from './clusters.js';
 import { leafOutline, leafPath } from './leaves.js';
 import { SUMMER_TREES as T } from './palette.js';
 
@@ -17,9 +19,11 @@ import { SUMMER_TREES as T } from './palette.js';
 export const RESOLUTION = 1.5;
 
 /**
- * The species. A crown is an ellipse of `rx` by `ry` around (0, `cy`); `egg` narrows its top; `leaves` is the number of leaves
- * at full leaf, `size` their length range, `clumps` the number of lighter and darker patches. A trunk widens to `base` units
- * at the ground, rises `top` units and sends `limbs` (end points) into the crown.
+ * The species. A maple's crown is an ellipse of `rx` by `ry` around (0, `cy`); `egg` narrows its top; `leaves` is the number of
+ * leaves at full leaf, `size` their length range, `clumps` the number of lighter and darker patches. The other species have a
+ * `cluster` crown instead (`clusters.js`): blobs of leaves (the dogwood's tiers, the birch's tufts) or clusters along the limbs
+ * (the ginkgo). A trunk widens to `base` units at the ground, rises `top` units (`stems`: one or more, with `marks` on the
+ * bark) and sends `limbs` into the crown: `[x, y, attach height, width]`, the last two optional. `bark` is the species' own.
  */
 export const SPECIES = Object.freeze({
   sugar: {
@@ -35,6 +39,65 @@ export const SPECIES = Object.freeze({
     colours: T.red,
     crown: { rx: 64, ry: 92, cy: -165, egg: 1, leaves: 720, size: [10, 13], clumps: 6 },
     trunk: { base: 22, top: 80, width: 11, limbs: [[-22, -150], [24, -158], [0, -210]] }, // prettier-ignore
+  },
+  dogwood: {
+    name: 'Dogwood',
+    colours: T.dogwood,
+    cluster: {
+      leaf: 'oval',
+      size: [13, 18],
+      aim: 'out',
+      mass: true,
+      blobs: [
+        { cx: 2, cy: -100, rx: 52, ry: 13, rot: 0, leaves: 120 },
+        { cx: -56, cy: -72, rx: 58, ry: 14, rot: -0.06, leaves: 130 },
+        { cx: 58, cy: -64, rx: 62, ry: 14, rot: 0.05, leaves: 130 },
+        { cx: -14, cy: -48, rx: 40, ry: 11, rot: 0, leaves: 80 },
+      ],
+    },
+    trunk: { base: 20, top: 0, width: 8, limbs: [[-54, -64, 0, 9], [2, -92, 0, 10], [58, -58, 0, 9], [-24, -50, 0, 7]] }, // prettier-ignore
+  },
+  birch: {
+    name: 'Birch',
+    colours: T.birch,
+    bark: T.birch.bark,
+    cluster: {
+      leaf: 'birch',
+      size: [8, 11],
+      aim: 'down',
+      mass: false,
+      blobs: [
+        [-34, -150], [-8, -176], [22, -168], [38, -142], [-42, -118], [-16, -134], [14, -128],
+        [40, -110], [-24, -206], [4, -214], [28, -196], [-2, -244], [-18, -180], [10, -150],
+      ].map(([cx, cy], i) => ({ cx, cy, rx: 15, ry: 26, rot: ((i % 5) - 2) * 0.06, leaves: 30 })), // prettier-ignore
+    },
+    trunk: {
+      base: 12,
+      top: 125,
+      width: 6,
+      stems: [{ dx: -5, lean: -9 }, { dx: 7, lean: 8 }], // prettier-ignore
+      marks: 7,
+      limbs: [[-26, -168, -96, 3], [24, -182, -104, 3]], // prettier-ignore
+    },
+  },
+  ginkgo: {
+    name: 'Ginkgo',
+    colours: T.ginkgo,
+    cluster: {
+      leaf: 'fan',
+      size: [14, 19],
+      aim: 'up',
+      mass: false,
+      along: [0.45, 0.75, 1.0],
+      cluster: [24, 11],
+      perBlob: 24,
+    },
+    trunk: {
+      base: 20,
+      top: 236,
+      width: 5,
+      limbs: [[-62, -112, -72], [64, -128, -86], [-66, -156, -114], [66, -168, -128], [-52, -192, -156], [52, -204, -170], [-30, -224, -196], [28, -232, -206]], // prettier-ignore
+    },
   },
 });
 
@@ -55,6 +118,8 @@ function crownPoint(c, r, a) {
 
 /** The box a crown's picture covers (tree space): the ellipse and a leaf's length on every side. */
 export function crownBox(species) {
+  const { cluster, trunk } = SPECIES[species];
+  if (cluster) return clusterBox(cluster, trunk);
   const { crown: c } = SPECIES[species];
   const pad = c.size[1];
   return {
@@ -67,12 +132,14 @@ export function crownBox(species) {
 
 /**
  * The picture of a crown.
- * @param {'sugar'|'red'} species
+ * @param {keyof typeof SPECIES} species
  * @param {number} seed
  * @param {number} [amount]  0 to 1, the share of the leaves that are there (all of them by default)
  */
 export function crownPicture(species, seed, amount = 1) {
-  const { crown: c, leaf, colours } = SPECIES[species];
+  const { cluster, trunk, colours } = SPECIES[species];
+  if (cluster) return clusterPicture({ ...cluster, colours }, trunk, seed, amount, RESOLUTION);
+  const { crown: c, leaf } = SPECIES[species];
   const rng = makeRng(seed);
   const edge = edgeOf(rng);
   const outline = leafOutline(leaf);
@@ -125,36 +192,30 @@ export function crownPicture(species, seed, amount = 1) {
   return makePicture({ ...box, resolution: RESOLUTION }, ops);
 }
 
-/** The picture of a trunk and the limbs that go up into the crown. */
-export function trunkPicture(species, seed) {
-  const { trunk: t } = SPECIES[species];
-  const rng = makeRng(seed + 101);
+/** The ops of one stem: wide at the ground, `width` at the top, a lit left side and a shaded right side, furrows or marks. */
+function stemOps(t, bark, { dx = 0, lean = 0 }, rng) {
   const half = t.width / 2;
   const flare = t.base / 2;
-  const lean = (rng.next() - 0.5) * 6; // the trunk leans a little
-  const topX = lean;
+  const topX = dx + lean;
   const topY = -t.top;
-  const bark = T.bark;
-  // the trunk: wide at the ground, `width` at the top, a lit left side and a shaded right side
-  const body = `M${n(-flare)} 0 Q${n(-half - 1)} ${n(topY * 0.4)} ${n(topX - half)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(half + 1)} ${n(topY * 0.4)} ${n(flare)} 0Z`;
+  const body = `M${n(dx - flare)} 0 Q${n(dx - half - 1)} ${n(topY * 0.4)} ${n(topX - half)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(dx + half + 1)} ${n(topY * 0.4)} ${n(dx + flare)} 0Z`;
   const ops = [
     { t: 'path', d: body, fill: bark.body },
     {
       t: 'path',
-      d: `M${n(flare * 0.1)} 0 Q${n(half * 0.3)} ${n(topY * 0.45)} ${n(topX + half * 0.2)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(half + 1)} ${n(topY * 0.4)} ${n(flare)} 0Z`,
+      d: `M${n(dx + flare * 0.1)} 0 Q${n(dx + half * 0.3)} ${n(topY * 0.45)} ${n(topX + half * 0.2)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(dx + half + 1)} ${n(topY * 0.4)} ${n(dx + flare)} 0Z`,
       fill: bark.shade,
     },
     {
       t: 'path',
-      d: `M${n(-flare + 2)} 0 Q${n(-half + 1)} ${n(topY * 0.4)} ${n(topX - half + 2)} ${n(topY)}`,
+      d: `M${n(dx - flare + 2)} 0 Q${n(dx - half + 1)} ${n(topY * 0.4)} ${n(topX - half + 2)} ${n(topY)}`,
       stroke: bark.light,
       width: 2.4,
       cap: 'round',
     },
   ];
   for (let i = 0; i < 4; i++) {
-    // furrows
-    const x = lerp(-half * 0.6, half * 0.6, rng.next());
+    const x = dx + lerp(-half * 0.6, half * 0.6, rng.next());
     const y0 = -rng.next() * t.top * 0.3;
     ops.push({
       t: 'path',
@@ -164,29 +225,53 @@ export function trunkPicture(species, seed) {
       alpha: 0.55,
     });
   }
-  for (const [x, y] of t.limbs) {
+  for (let i = 0; i < (t.marks ?? 0); i++) {
+    // the dark dashes across a birch's white bark
+    const y = -lerp(0.08, 0.92, rng.next()) * t.top;
+    const x = dx + lean * (-y / t.top) + (rng.next() - 0.5) * half;
+    ops.push({
+      t: 'path',
+      d: `M${n(x)} ${n(y)} L${n(x + 2.6)} ${n(y)}`,
+      stroke: bark.line,
+      width: 1.8,
+      cap: 'round',
+    });
+  }
+  return ops;
+}
+
+/** The picture of a trunk (or stems) and the limbs that go up into the crown. */
+export function trunkPicture(species, seed) {
+  const { trunk: t, bark = T.bark } = SPECIES[species];
+  const rng = makeRng(seed + 101);
+  const stems = t.stems ?? [{ dx: 0, lean: (rng.next() - 0.5) * 6 }]; // one trunk leans a little
+  const ops = t.top > 0 ? stems.flatMap((stem) => stemOps(t, bark, stem, rng)) : [];
+  const lean = t.top > 0 ? stems[0].dx + stems[0].lean : 0;
+  for (const [x, y, from = -t.top, width = t.width * 0.55] of t.limbs) {
     // a limb is two strokes, thick then thin, bending a little
-    const mx = lerp(topX, x, 0.5) + (rng.next() - 0.5) * 8;
-    const my = lerp(topY, y, 0.5);
+    const ax = t.top > 0 ? lean * (from / -t.top) : 0;
+    const mx = lerp(ax, x, 0.5) + (rng.next() - 0.5) * 8;
+    const my = lerp(from, y, 0.5);
     ops.push(
       {
         t: 'path',
-        d: `M${n(topX)} ${n(topY + 4)} Q${n(topX)} ${n(my)} ${n(mx)} ${n(my)}`,
+        d: `M${n(ax)} ${n(from + 4)} Q${n(ax)} ${n(my)} ${n(mx)} ${n(my)}`,
         stroke: bark.body,
-        width: t.width * 0.55,
+        width,
         cap: 'round',
       },
       {
         t: 'path',
         d: `M${n(mx)} ${n(my)} Q${n(mx)} ${n(y)} ${n(x)} ${n(y)}`,
         stroke: bark.body,
-        width: t.width * 0.3,
+        width: width * 0.55,
         cap: 'round',
       },
     );
   }
-  const reach = Math.max(...t.limbs.map(([x]) => Math.abs(x))) + t.width;
-  const top = Math.min(...t.limbs.map(([, y]) => y)) - 4;
+  const stemReach = Math.max(...stems.map((s) => Math.abs(s.dx + s.lean)), 0);
+  const reach = Math.max(stemReach, ...t.limbs.map(([x]) => Math.abs(x))) + t.width + t.base / 2;
+  const top = Math.min(-t.top, ...t.limbs.map(([, y]) => y)) - 4;
   return makePicture(
     { x: -reach, y: top, width: 2 * reach, height: -top + 2, resolution: RESOLUTION },
     ops,
@@ -194,10 +279,29 @@ export function trunkPicture(species, seed) {
 }
 
 /**
- * The trees of the picture and where they stand (step 1d: two maples; 1f places them all). `x` is in the design, held to the
+ * The trees of the picture and where they stand (steps 1d and 1e: the two maples and the other three; 1f places them all). `x` is in the design, held to the
  * `anchor` (layout.place); `base` is the y of the trunk's foot, on the bank.
  */
 export const TREES = Object.freeze([
   { species: 'sugar', anchor: 'left', x: 330, base: 706, scale: 1, seed: 11, layer: 'trees-front' },
+  { species: 'ginkgo', anchor: 'left', x: 478, base: 716, scale: 1, seed: 31, layer: 'trees-back' },
+  {
+    species: 'dogwood',
+    anchor: 'left',
+    x: 590,
+    base: 724,
+    scale: 1,
+    seed: 41,
+    layer: 'trees-front',
+  },
+  {
+    species: 'birch',
+    anchor: 'right',
+    x: 1296,
+    base: 718,
+    scale: 1,
+    seed: 53,
+    layer: 'trees-front',
+  },
   { species: 'red', anchor: 'right', x: 1610, base: 697, scale: 1, seed: 23, layer: 'trees-front' },
 ]);
