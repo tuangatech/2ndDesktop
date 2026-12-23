@@ -11,7 +11,7 @@ describe('the water rows', () => {
   });
 
   it('do not slide at amplitude 0', () => {
-    for (let row = 0; row < 88; row++) expect(rowShift(row, 88, 12.3, 0)).toBe(0);
+    for (let row = 0; row < 88; row++) expect(Math.abs(rowShift(row, 88, 12.3, 0))).toBe(0);
   });
 
   it('slide by no more than the amplitude, and the margin covers it', () => {
@@ -41,6 +41,6 @@ describe('the water rows', () => {
     expect(rowShift(10, 88, 5)).not.toBe(rowShift(10, 88, 5.5));
     expect(rowShift(10, 88, 5)).not.toBe(rowShift(11, 88, 5)); // neighbours differ: a ripple, not a slab
     expect(Number.isFinite(rowShift(0, 1, 1.7e9))).toBe(true); // an epoch time in seconds
-    expect(rowShift(0, 0, 0)).toBe(0);
+    expect(Math.abs(rowShift(0, 0, 0))).toBe(0);
   });
 });
