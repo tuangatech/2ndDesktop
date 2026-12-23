@@ -154,4 +154,26 @@ test.describe('the lake scene', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+  test('holds each tree to its bank when the screen is wider', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const out = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        scene.resize(1920, 1080);
+        const wide = scene.debug.trees();
+        scene.resize(2560, 1080); // 640 units wider
+        return { wide, wider: scene.debug.trees() };
+      });
+      const [left, right] = out.wide;
+      expect(left.species).toBe('sugar');
+      expect(out.wider[0].x).toBe(left.x); // the left tree stays with the left bank
+      expect(out.wider[1].x - right.x).toBeCloseTo(640, 6); // the right one moves with the right edge
+      expect(out.wider[0].y).toBe(left.y);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
