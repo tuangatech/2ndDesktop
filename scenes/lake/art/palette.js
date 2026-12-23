@@ -14,6 +14,8 @@ export const SUMMER_NOON = Object.freeze({
   nearRidge: '#8bb19b',
   foothills: '#6f9783',
   farForest: ['#648d7d', '#7fa393', '#5a8070'],
+  /** The pale rounded trees among the far spruces. */
+  farTufts: ['#a9bf86', '#c4c08c', '#9db88a'],
   /** The water between the far shore and the banks: the water's own colour under the reflection (step 1c). */
   waterFar: '#79a193',
   /** The deeper water laid over the reflection, more toward the viewer. */
@@ -51,4 +53,12 @@ export const SUMMER_TREES = Object.freeze({
     leaves: ['#4d8a34', '#63a03d', '#7cb648', '#97ca56', '#b3dc6a'],
   },
   bark: { body: '#5a4636', shade: '#42332a', light: '#7a6350', line: '#3a2d25' },
+});
+
+/** The conifers (step 1f): a spruce is dark or light (the light ones stand farther back), a pine has reddish bark. */
+export const CONIFER_COLOURS = Object.freeze({
+  dark: { body: '#235a41', lit: '#2d6b4d' },
+  light: { body: '#58966b', lit: '#6aaa7b' },
+  trunk: '#4a3326',
+  pine: { pad: '#2c6347', top: '#3f7e58', trunk: '#6a3b30', trunkLit: '#8a5645' },
 });
