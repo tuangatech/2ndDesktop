@@ -337,7 +337,8 @@ export function treePictures(species, seed) {
  * `trees-back` is behind `trees-front`: the conifers stand behind the leafy trees, and the tall ones at the outer edges.
  */
 export const TREES = Object.freeze([
-  // the left bank, from the edge: a spruce, a young maple, a pine, two spruces, the sugar maple, the ginkgo, the dogwood
+  // the left bank, from the edge: a spruce, a pine, the dogwood (low, at the edge), two spruces, the sugar maple, the ginkgo, a
+  // young red maple at the tip; the right bank has its dogwood at the tip, so the two banks differ
   {
     species: 'spruce-tall',
     anchor: 'left',
@@ -348,7 +349,7 @@ export const TREES = Object.freeze([
     layer: 'trees-back',
   },
   { species: 'pine', anchor: 'left', x: 118, sink: 10, scale: 1, seed: 5, layer: 'trees-back' },
-  { species: 'red', anchor: 'left', x: 70, sink: 10, scale: 0.78, seed: 61, layer: 'trees-back' },
+  { species: 'red', anchor: 'left', x: 514, sink: 8, scale: 0.84, seed: 61, layer: 'trees-front' },
   {
     species: 'spruce-mid',
     anchor: 'left',
@@ -382,8 +383,8 @@ export const TREES = Object.freeze([
   {
     species: 'dogwood',
     anchor: 'left',
-    x: 510,
-    sink: 7,
+    x: 92,
+    sink: 8,
     scale: 0.9,
     seed: 41,
     layer: 'trees-front',
