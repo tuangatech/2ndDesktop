@@ -1,7 +1,8 @@
 // The lake scene (scenes/lake/DESIGN.md): a still lake between two wooded banks, seen through the real day, season and
-// weather. **Step 1b, the landscape:** the sky, the far range, the near ridge, the far forest and the two banks of a summer
-// noon; the water is still one flat colour (1c) and the trees are not there yet (1d to 1f). The scene keeps no record and
-// reads no clock yet: what it shows is a function of the clock and `host.world` from step 2 on (DESIGN.md section 4).
+// weather. **Steps 1b and 1c, the landscape and the water:** the sky, the ranges, the near ridge, the far forest and the two
+// banks of a summer noon, and the lake with the land upside down in it, its rows sliding; the trees are not there yet (1d to
+// 1f). The scene keeps no record; the water's rows slide with `host.clock`, the rest is still: what it shows is a function of
+// the clock and `host.world` from step 2 on (DESIGN.md section 4).
 //
 // The sky is one small gradient texture stretched over the width; the rest are flat polygons, drawn again when the width the
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
@@ -11,7 +12,8 @@ import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
 import { landscape, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C } from './art/palette.js';
-import { DESIGN, FAR_SHORE, fit, place } from './layout.js';
+import { FAR_SHORE, fit, place } from './layout.js';
+import { createWater } from './waterView.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
 export const LAYERS = [
@@ -83,15 +85,24 @@ export default async function create(host) {
   const ridge = new Graphics();
   const foothills = new Graphics();
   const forest = new Graphics();
-  const water = new Graphics();
   const banksBack = new Graphics();
   const banks = new Graphics();
   layers.mountains.addChild(pale, range);
   layers.ridge.addChild(ridge, foothills);
   layers.forest.addChild(forest);
-  layers.water.addChild(water);
   layers['banks-back'].addChild(banksBack);
   layers.banks.addChild(banks);
+
+  // The water: the layers above (all but itself and the falling things) drawn upside down, the far land about the far shore and the banks and trees about the water line, into a half-size texture.
+  const water = createWater({
+    renderer: host.app.renderer,
+    far: ['sky', 'stars', 'sun-moon', 'clouds', 'mountains', 'ridge', 'forest', 'mist'].map(
+      (n) => layers[n],
+    ),
+    near: ['banks-back', 'trees-back', 'trees-front', 'banks'].map((n) => layers[n]),
+    layer: layers.water,
+    colours: C,
+  });
 
   let current = fit(1, 1);
   let drawnFor = null; // the width and top the polygons were drawn for
@@ -146,11 +157,6 @@ export default async function create(host) {
         .fill(hexNumber(C.farForest[tree.tone]));
     }
 
-    water
-      .clear()
-      .rect(0, FAR_SHORE, width, DESIGN.height - FAR_SHORE)
-      .fill(hexNumber(C.waterFar));
-
     banks.clear();
     banksBack.clear();
     for (const [g, side, bank, body, lip] of [
@@ -179,16 +185,23 @@ export default async function create(host) {
       world.scale.set(current.scale);
       world.position.set(current.x, current.y);
       draw();
+      if (water.layout(current)) water.reflect();
     },
-    update() {}, // nothing moves yet
-    setVisible() {}, // a function of the clock: nothing to catch up
+    update(dt) {
+      water.shift(host.clock.now() / 1000); // the rows slide as a function of the clock
+      if (water.due(dt)) water.reflect();
+    },
+    setVisible(value) {
+      if (value) water.reflect(); // the light may have moved while nobody looked
+    },
     pointer() {},
     click() {}, // desktop mode takes no clicks, and the lake has nothing to click in window mode either (DESIGN.md section 3)
-    status: () => ({ line: 'Lake', diagnostics: 'lake, landscape' }),
+    status: () => ({ line: 'Lake', diagnostics: 'lake, landscape and water' }),
     menuItems: () => [], // no scene actions: the tray has the host's items
     onMenu() {},
     serialize: () => ({}), // no record, no state
     dispose() {
+      water.dispose();
       root.destroy({ children: true, texture: true, textureSource: true });
     },
     debug: {
@@ -196,6 +209,7 @@ export default async function create(host) {
       fit: () => ({ ...current }),
       land: () => land,
       redraws: () => redraws,
+      water: () => water.debug(),
     },
   };
 }

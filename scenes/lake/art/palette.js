@@ -14,8 +14,10 @@ export const SUMMER_NOON = Object.freeze({
   nearRidge: '#8bb19b',
   foothills: '#6f9783',
   farForest: ['#648d7d', '#7fa393', '#5a8070'],
-  /** The water between the far shore and the banks: a flat placeholder until the water is drawn (step 1c). */
+  /** The water between the far shore and the banks: the water's own colour under the reflection (step 1c). */
   waterFar: '#79a193',
+  /** The deeper water laid over the reflection, more toward the viewer. */
+  waterDeep: '#4d8587',
   /** The banks: the body and the lip of lighter grass along the top edge, of the front bank and of the mound behind it. */
   bank: '#4f6c37',
   bankBack: '#61814a',
