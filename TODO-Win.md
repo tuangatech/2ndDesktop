@@ -597,6 +597,22 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 1d `lake-crowns-1` (two maples), after this merges and the owner approves the water.
 
+### M-73: open, review and merge `lake-crowns-1` (the lake, step 1d of `implementation-plan/v0.4.md`; the owner: "If nothing to do from there, start 1d"; from `main` at `1613a9e`, not stacked)
+
+**Why.** Step 1d: the first two trees, and the go or no-go on the crowns' memory that the plan asks for before 1e and 1f.
+
+**What.** One commit, 6 files, +444 / -4 (about 150 of them tests). `art/leaves.js` (pure): the lobes of the sugar maple (five) and the red maple (three and two small), `leafOutline(kind)` (a closed polygon in a unit box) and `leafPath` (one leaf placed, turned and sized, as path text). `art/trees.js` (pure): the `SPECIES` table, `crownPicture(species, seed, amount)` (a darker mass inside the edge, then single leaves in five tones: the light comes from the upper left, patches ("clumps") lighter and darker, a few leaves on the very edge so the outline is made of leaves, the lower leaves drawn over the upper; **`amount` keeps the same leaves first** (`unit(seed, i, 7) < amount`), so step 2 can drop the leaves of autumn without a new tree), `trunkPicture(species, seed)` (a trunk that flares at the foot, a lit left and a shaded right side, furrows, limbs into the crown, hidden by the leaves in summer and there for winter) and `TREES`, where the two stand. `art/palette.js`: `SUMMER_TREES`. `index.js`: each tree is a container of two sprites (trunk, crown), painted once with `shared/picture` at **1.5 times** (`RESOLUTION`), in layer `trees-front`, held to its edge (`place`): the sugar maple on the left bank, the red maple on the right; the water's reflection takes them with the other layers. Tests: `trees.test.js` (outlines closed and inside the unit box, the leaf count, all five tones, every point inside the crown's box, same seed same picture, the same leaves go first, none at amount 0, the texture under 1 MB, the trunk reaches the ground and the limbs, the placed trees are of known species in a layer of the scene) and a page test (the left tree stays when the screen is 640 units wider, the right one moves 640).
+
+**Sizes: not the plan's.** The plan had written crowns of 380 to 500 units and 2,600 leaves. **The mock-ups' maples are 180 to 200 units across** (`lake-spring.png` is 960 x 540, so double what you measure on it), so a crown here is 200 by 156 units (the sugar maple, 950 leaves of 11 to 15 units) and 128 by 184 (the red maple, 720 leaves of 10 to 13): a texture of about 0.4 MB. The plan's section 4.3 and its memory risk should say so; the larger sizes would make the trees much bigger than the owner's pictures.
+
+**The go or no-go.** Painting the two trees (four pictures) takes **17 ms** in the page on the Mac (one `performance.now()` pair, taken out again). `npm run measure:switch -- --scene lake --switches 0`: **303.3 MB total** (GPU 189, Tab 39; the water alone read 295.4), 14.9 fps, 0.51 ms of work a frame. So two trees cost about 8 MB in all, most of it not the textures (their pixels are 2 MB or less): ten trees may cost 20 to 40 MB, near the design's 40 MB aim, so **the figure to watch is the total at 1g, and the Windows number matters more (limit 320 MB, the tank reads 301.6)**. My call: **go** for 1e and 1f; the fallbacks stay as written (1 times for the right bank's trees, or mirrored copies). Please read the lake's total on Windows when you open the PR.
+
+**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 140 files / 1602 unit. Specs `contract`, `switch` and `lake` pass (17). Not run: the full e2e (nothing of `app/` changed). The shot: `SHOT_SCENE=lake npm run shot -- lake-1d 1920x1080 window 3` (not committed). The golden hash is not touched.
+
+**For the review and the owner's look.** (1) The leaf shapes and tones against the sheet `scenes/lake/trees.png`: the crowns are round and dense; the sheet's have more separate clumps. (2) The trunks are straight with little root flare and no visible limbs in summer. (3) The trees stand with their feet just under the front bank's lip (`base` 706 and 697); 1f places every tree, so these are not final. (4) Reflections: the trunk's reflection ends in the water a little apart from the bank's, because the mirror line is the water line and the foot is above it.
+
+**Next.** 1e `lake-crowns-2` (dogwood, birch, ginkgo), after the owner approves the two maples.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -631,4 +647,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-72, B-56 (W ids are the Windows session's).
+Highest ids used: M-73, B-56 (W ids are the Windows session's).
