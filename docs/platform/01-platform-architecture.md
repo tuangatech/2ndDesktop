@@ -765,6 +765,7 @@ A scene has two doors to the platform. **`host.*`** (section 10) is live: the cl
 | `shared/units.js` | `createFormat`: temperatures, speeds and lengths written the way of the computer's region. It is `host.format`. | the host, the scenes through `host.format` |
 | `shared/zone.js` | `zoneOffsetMinutes(zone, ms)`: how far a time zone is from UTC at a moment | the host's clock and weather text |
 | `shared/sky.js` | the sky: `timeOfDay` (the arcs of the sun and the moon, the golden hour, polar day and night), `skyColours` and `gradeAt` (the palettes `SKY` and `GRADE` are the farm house's; a scene passes its own), `skyKey`, `lightningDim`, `cloudStrengths`, `fogAt`, `fallingAt` (how many of each falling thing) | the farm house |
+| `shared/year.js` | the year: `wrapDay`, `northernDay` (a southern place is half a year later), `keyed` (a value that moves smoothly between dated keys), `shiftedDays` (the days a place reads its tables at: a later spring, an earlier autumn), `rises` and `envelope` (how a blossom, a bloom or a berry comes and goes). The tables themselves stay in the scene. It is what `host.world`'s season serves | the host, the farm house, the lake |
 | `shared/three-d/` | the 3D kit (DEC-146): `vec3.js`, `curve.js`, `tube.js` (tubes of elliptic rings in one mesh), `skin.js` (two-joint skinning on the CPU), `uniforms.js` | the fish tank's fish and reef, the farm house's animals |
 
 The host has helpers of its own that a scene does not use (`app/main/poller.js`, `capped-body.js`, `web-preferences.js`): they are the main process's, not the kit's.
