@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BANK_LIP, SEED, landscape } from '../art/landscape.js';
+import { BANK_LIP, SEED, bankTopAt, farSpruce, landscape } from '../art/landscape.js';
 import { SUMMER_NOON } from '../art/palette.js';
 import { DESIGN, FAR_SHORE, WATERLINE, fit, place } from '../layout.js';
 
@@ -129,5 +129,32 @@ describe('the lake landscape', () => {
   it('uses only colours from the palette, as `#rrggbb` text', () => {
     const colours = [...Object.values(SUMMER_NOON).flat()];
     for (const c of colours) expect(c).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it('has far spruces with tiers (a small one a triangle) and a few pale trees at the ends of the far shore', () => {
+    for (const tree of land.forest) {
+      const points = farSpruce(tree);
+      expect(points.length).toBe(tree.height < 16 ? 6 : 22);
+      expect(points.every(Number.isFinite)).toBe(true);
+      const ys = points.filter((_, i) => i % 2 === 1);
+      expect(Math.min(...ys)).toBeCloseTo(tree.base - tree.height, 6); // the apex
+      expect(Math.max(...ys)).toBeCloseTo(tree.base, 6); // the foot
+    }
+    expect(land.forest.some((t) => t.height >= 16)).toBe(true);
+    expect(land.tufts).toHaveLength(14);
+    for (const t of land.tufts) {
+      expect(t.y + t.ry).toBeLessThanOrEqual(FAR_SHORE);
+      expect(t.x < 500 || t.x > 1300).toBe(true);
+      expect(SUMMER_NOON.farTufts[t.tone]).toBeTypeOf('string');
+    }
+  });
+
+  it('gives the y of a bank at x: on its points, between them, and the end values beyond', () => {
+    const bank = land.left;
+    for (const [x, y] of bank.top.slice(3, 9)) expect(bankTopAt(bank, x)).toBeCloseTo(y, 6);
+    const [[x0, y0], [x1, y1]] = bank.top.slice(10, 12);
+    expect(bankTopAt(bank, (x0 + x1) / 2)).toBeCloseTo((y0 + y1) / 2, 6);
+    expect(bankTopAt(bank, -1e6)).toBe(bank.top[0][1]);
+    expect(bankTopAt(bank, 1e6)).toBe(bank.top.at(-1)[1]);
   });
 });

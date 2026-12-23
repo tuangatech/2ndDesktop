@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { SHAPES, leafOutline, leafPath } from '../art/leaves.js';
 import { SUMMER_TREES } from '../art/palette.js';
 import { blobsOf } from '../art/clusters.js';
-import { RESOLUTION, SPECIES, TREES, crownBox, crownPicture, trunkPicture } from '../art/trees.js';
+import { CONIFERS, coniferPicture } from '../art/conifers.js';
+import {
+  RESOLUTION,
+  SPECIES,
+  TREES,
+  crownBox,
+  crownPicture,
+  treePictures,
+  trunkPicture,
+} from '../art/trees.js';
 import { DESIGN } from '../layout.js';
 import { LAYERS } from '../index.js';
 
@@ -152,18 +161,55 @@ describe('the trunks', () => {
   }
 });
 
+describe('the conifers', () => {
+  for (const id of Object.keys(CONIFERS)) {
+    it(`${id} is one picture standing on the ground, the same for a seed`, () => {
+      const p = coniferPicture(id, 5);
+      expect(p.ops.length).toBeGreaterThan(2);
+      expect(p.y + p.height).toBeGreaterThanOrEqual(0); // reaches the ground
+      expect(p.y + p.height).toBeLessThanOrEqual(4);
+      expect(p.x + p.width / 2).toBeCloseTo(0, 6); // centred on the trunk's axis
+      expect(p.pixelWidth * p.pixelHeight * 4).toBeLessThan(1_000_000);
+      expect(coniferPicture(id, 5)).toEqual(coniferPicture(id, 5));
+      expect(treePictures(id, 5)).toHaveLength(1);
+    });
+  }
+
+  it('make a spruce as tall as it says, with a sawtooth edge, and a pine with its pads', () => {
+    for (const id of ['spruce-tall', 'spruce-mid', 'spruce-small']) {
+      const p = coniferPicture(id, 5);
+      expect(-p.y).toBeCloseTo(CONIFERS[id].height + 2, 6);
+      const outline = p.ops[1].d.match(/[ML]/g).length;
+      expect(outline).toBeGreaterThanOrEqual(CONIFERS[id].tiers * 4 - 2); // two points a tier a side
+    }
+    expect(coniferPicture('pine', 5).ops.length).toBe(2 + 3 * CONIFERS.pine.pads.length); // trunk, then a branch and two discs a pad
+    expect(treePictures('sugar', 5)).toHaveLength(2); // a leafy tree is a trunk and a crown
+  });
+});
+
 describe('the placed trees', () => {
-  it('are of a known species, in a layer of the scene, held to an edge, on the ground of the design', () => {
-    expect(TREES.length).toBeGreaterThanOrEqual(5);
-    expect(new Set(TREES.map((t) => t.species)).size).toBe(SPECIES_IDS.length); // all five leafy trees stand
+  it('are of a known kind, in a layer of the scene, held to an edge, on a bank of the design', () => {
+    expect(TREES).toHaveLength(16);
+    const kinds = new Set(TREES.map((t) => t.species));
+    for (const id of SPECIES_IDS) expect(kinds.has(id)).toBe(true); // all five leafy trees stand
+    expect(kinds.has('pine') && kinds.has('spruce-tall') && kinds.has('spruce-small')).toBe(true);
     for (const tree of TREES) {
-      expect(SPECIES_IDS).toContain(tree.species);
+      expect(SPECIES_IDS.includes(tree.species) || tree.species in CONIFERS).toBe(true);
       expect(LAYERS).toContain(tree.layer);
+      expect(['trees-back', 'trees-front']).toContain(tree.layer);
       expect(['left', 'right']).toContain(tree.anchor);
       expect(tree.x).toBeGreaterThan(0);
       expect(tree.x).toBeLessThan(DESIGN.width);
-      expect(tree.base).toBeGreaterThan(600);
-      expect(tree.base).toBeLessThan(DESIGN.height);
+      expect(tree.sink).toBeGreaterThan(0);
+      expect(tree.scale).toBeGreaterThan(0.5);
     }
+    // a bank's trees stand on its own side of the picture
+    for (const tree of TREES)
+      expect(tree.anchor === 'left' ? tree.x < 700 : tree.x > 1180).toBe(true);
+  });
+
+  it('stand with their feet inside the bank: the same species and seed share one picture', () => {
+    const keys = TREES.map((t) => `${t.species}:${t.seed}`);
+    expect(new Set(keys).size).toBeLessThan(keys.length); // some pictures are shared
   });
 });

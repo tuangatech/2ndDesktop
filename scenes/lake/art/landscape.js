@@ -124,6 +124,17 @@ function bank(controls, seed) {
   return { top, foot: BANK_FOOT };
 }
 
+/** The y of a bank's top edge at x (in the bank's own coordinates), straight between its points; the end values beyond them. */
+export function bankTopAt(bank, x) {
+  const pts = bank.top;
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (x <= pts[i][0])
+      return lerp(pts[i - 1][1], pts[i][1], (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]));
+  }
+  return pts.at(-1)[1];
+}
+
 /**
  * The far forest: small spruces on the far shore, a few hundred of them, tallest in the middle and thinning out to nothing
  * at either end. Each is `{x, base, height, width, tone}` (a narrow triangle; `tone` is an index into the palette's list).
@@ -150,6 +161,57 @@ function forest(seed) {
 }
 
 /**
+ * The outline of a far spruce as flat points `[x0, y0, x1, y1, ...]` (a tree of 16 units or more has three tiers with a notch
+ * between them, a smaller one is a triangle): the mock-up's far forest is made of such small tiered trees.
+ */
+export function farSpruce({ x, base, height, width }) {
+  const half = width / 2;
+  if (height < 16) return [x - half, base, x + half, base, x, base - height];
+  const t1 = base - height * 0.62; // where the second tier starts
+  const t2 = base - height * 0.3;
+  const notch = half * 0.62;
+  return [
+    x, base - height,
+    x + half * 0.42, t1 + height * 0.06,
+    x + notch * 0.5, t1 + height * 0.02,
+    x + half * 0.74, t2 + height * 0.06,
+    x + notch * 0.8, t2 + height * 0.02,
+    x + half, base,
+    x - half, base,
+    x - notch * 0.8, t2 + height * 0.02,
+    x - half * 0.74, t2 + height * 0.06,
+    x - notch * 0.5, t1 + height * 0.02,
+    x - half * 0.42, t1 + height * 0.06,
+  ]; // prettier-ignore
+}
+
+/**
+ * Pale rounded trees, a few on each end of the far shore (the mock-up has yellow-green and tan ones among the spruces):
+ * each `{x, y, rx, ry, tone}`, `y` the centre.
+ */
+function tufts(seed) {
+  const rng = makeRng(seed);
+  const out = [];
+  for (const [from, to, count] of [
+    [404, 470, 7],
+    [1350, 1424, 7],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const rx = 7 + rng.next() * 7;
+      const ry = rx * (0.6 + rng.next() * 0.3);
+      out.push({
+        x: Math.round((from + rng.next() * (to - from)) * 10) / 10,
+        y: Math.round((FAR_SHORE - 1 - ry) * 10) / 10,
+        rx: Math.round(rx * 10) / 10,
+        ry: Math.round(ry * 10) / 10,
+        tone: Math.floor(rng.next() * 3),
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * All the land, from a seed. `pale`, `range`, `ridge` and `foothills` are `[x, y]` lines to close down to `FAR_SHORE` and anchored
  * on the middle; `forest` is anchored on the middle; `left`, `right` (the front banks) and `leftBack`, `rightBack` (the mounds
  * behind them) are banks anchored on their edges.
@@ -161,6 +223,7 @@ export function landscape(seed = SEED) {
     ridge: line(NEAR_RIDGE, { rough: 16, seed: seed + 11 }),
     foothills: line(FOOTHILLS, { rough: 8, seed: seed + 17 }),
     forest: forest(seed + 23),
+    tufts: tufts(seed + 29),
     left: bank(LEFT_BANK, seed + 31),
     right: bank(RIGHT_BANK, seed + 37),
     leftBack: bank(LEFT_BACK, seed + 41),

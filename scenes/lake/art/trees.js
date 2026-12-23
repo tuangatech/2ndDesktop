@@ -12,6 +12,7 @@ import { clamp, lerp, unit } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
 import { makeRng } from '../../../shared/rng.js';
 import { clusterBox, clusterPicture } from './clusters.js';
+import { CONIFERS, coniferPicture } from './conifers.js';
 import { leafOutline, leafPath } from './leaves.js';
 import { SUMMER_TREES as T } from './palette.js';
 
@@ -279,29 +280,125 @@ export function trunkPicture(species, seed) {
 }
 
 /**
- * The trees of the picture and where they stand (steps 1d and 1e: the two maples and the other three; 1f places them all). `x` is in the design, held to the
- * `anchor` (layout.place); `base` is the y of the trunk's foot, on the bank.
+ * The pictures of a tree, back to front: a leafy tree is a trunk and a crown, a conifer one picture. Each is in the tree's own
+ * space (`x` = 0 on the trunk's axis, `y` = 0 on the ground).
+ */
+export function treePictures(species, seed) {
+  if (CONIFERS[species]) return [coniferPicture(species, seed)];
+  return [trunkPicture(species, seed), crownPicture(species, seed)];
+}
+
+/**
+ * Every tree of the picture and where it stands (step 1f; the places are read from the mock-up `lake-spring.png`, doubled to
+ * the design's 1920 units). `x` is in the design, held to the `anchor` (`layout.place`); the foot stands `sink` units below the
+ * top edge of the front bank at that x, so the bank's lip covers it. Trees of the same species and seed share their pictures.
+ * `trees-back` is behind `trees-front`: the conifers stand behind the leafy trees, and the tall ones at the outer edges.
  */
 export const TREES = Object.freeze([
-  { species: 'sugar', anchor: 'left', x: 330, base: 706, scale: 1, seed: 11, layer: 'trees-front' },
-  { species: 'ginkgo', anchor: 'left', x: 478, base: 716, scale: 1, seed: 31, layer: 'trees-back' },
+  // the left bank, from the edge: a spruce, a young maple, a pine, two spruces, the sugar maple, the ginkgo, the dogwood
+  {
+    species: 'spruce-tall',
+    anchor: 'left',
+    x: 34,
+    sink: 10,
+    scale: 1,
+    seed: 3,
+    layer: 'trees-back',
+  },
+  { species: 'pine', anchor: 'left', x: 118, sink: 10, scale: 1, seed: 5, layer: 'trees-back' },
+  { species: 'red', anchor: 'left', x: 70, sink: 10, scale: 0.78, seed: 61, layer: 'trees-back' },
+  {
+    species: 'spruce-mid',
+    anchor: 'left',
+    x: 190,
+    sink: 10,
+    scale: 1,
+    seed: 7,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-small',
+    anchor: 'left',
+    x: 300,
+    sink: 10,
+    scale: 1,
+    seed: 9,
+    layer: 'trees-back',
+  },
+  { species: 'sugar', anchor: 'left', x: 250, sink: 9, scale: 1, seed: 11, layer: 'trees-front' },
+  { species: 'ginkgo', anchor: 'left', x: 400, sink: 9, scale: 1, seed: 31, layer: 'trees-front' },
   {
     species: 'dogwood',
     anchor: 'left',
-    x: 590,
-    base: 724,
-    scale: 1,
+    x: 510,
+    sink: 7,
+    scale: 0.9,
     seed: 41,
     layer: 'trees-front',
   },
+  // the right bank, from the water: a dogwood, a small spruce, a birch, a young maple, a pine, the big maple, two spruces
   {
-    species: 'birch',
+    species: 'spruce-small',
     anchor: 'right',
-    x: 1296,
-    base: 718,
+    x: 1372,
+    sink: 10,
     scale: 1,
-    seed: 53,
+    seed: 9,
+    layer: 'trees-back',
+  },
+  {
+    species: 'dogwood',
+    anchor: 'right',
+    x: 1318,
+    sink: 7,
+    scale: 0.9,
+    seed: 43,
     layer: 'trees-front',
   },
-  { species: 'red', anchor: 'right', x: 1610, base: 697, scale: 1, seed: 23, layer: 'trees-front' },
+  { species: 'birch', anchor: 'right', x: 1474, sink: 9, scale: 1, seed: 53, layer: 'trees-front' },
+  {
+    species: 'red',
+    anchor: 'right',
+    x: 1566,
+    sink: 9,
+    scale: 0.85,
+    seed: 23,
+    layer: 'trees-front',
+  },
+  {
+    species: 'pine',
+    anchor: 'right',
+    x: 1624,
+    sink: 10,
+    scale: 0.94,
+    seed: 5,
+    layer: 'trees-back',
+  },
+  {
+    species: 'sugar',
+    anchor: 'right',
+    x: 1716,
+    sink: 9,
+    scale: 1.04,
+    seed: 13,
+    layer: 'trees-front',
+  },
+  {
+    species: 'spruce-tall',
+    anchor: 'right',
+    x: 1796,
+    sink: 10,
+    scale: 1,
+    seed: 3,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-tall-light',
+    anchor: 'right',
+    x: 1892,
+    sink: 10,
+    scale: 1,
+    seed: 17,
+    layer: 'trees-back',
+  },
 ]);

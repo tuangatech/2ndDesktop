@@ -1,8 +1,8 @@
 // The lake scene (scenes/lake/DESIGN.md): a still lake between two wooded banks, seen through the real day, season and
-// weather. **Steps 1b to 1d, the landscape, the water and the first trees:** the sky, the ranges, the near ridge, the far forest and the two
-// banks of a summer noon, the lake with the land upside down in it, its rows sliding, and the two maples; the other trees come
-// with 1e and 1f. The scene keeps no record; the water's rows slide with `host.clock`, the rest is still: what it shows is a function of
-// the clock and `host.world` from step 2 on (DESIGN.md section 4).
+// weather. **Step 1, the still picture of a summer noon:** the sky, the ranges, the near ridge, the far forest, the two banks
+// with sixteen trees on them (five leafy species, spruces and pines), and the lake with the land upside down in it, its rows
+// sliding. The scene keeps no record; the water's rows slide with `host.clock`, the rest is still: what it shows is a function
+// of the clock and `host.world` from step 2 on (DESIGN.md section 4).
 //
 // The sky is one small gradient texture stretched over the width; the rest are flat polygons, drawn again when the width the
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
@@ -10,10 +10,10 @@ import { Container, Graphics } from 'pixi.js';
 import { hexNumber } from '../../shared/colour.js';
 import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
-import { landscape, BANK_LIP } from './art/landscape.js';
+import { landscape, bankTopAt, farSpruce, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C } from './art/palette.js';
 import { FAR_SHORE, fit, place } from './layout.js';
-import { TREES, crownPicture, trunkPicture } from './art/trees.js';
+import { TREES, treePictures } from './art/trees.js';
 import { createWater } from './waterView.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
@@ -94,19 +94,28 @@ export default async function create(host) {
   layers['banks-back'].addChild(banksBack);
   layers.banks.addChild(banks);
 
-  // The trees: each a trunk and a crown, two textures painted once at 1.5 times the design size, standing on its bank.
+  // The trees: each a container of one to two sprites (trunk and crown, or one conifer), textures painted once at 1.5 times the
+  // design size and shared by the trees of the same species and seed; the foot stands on the front bank at its x.
+  const pictures = new Map(); // `species:seed` -> [{ picture, texture }]
   const trees = TREES.map((tree) => {
+    const key = `${tree.species}:${tree.seed}`;
+    if (!pictures.has(key)) {
+      pictures.set(
+        key,
+        treePictures(tree.species, tree.seed).map((picture) => ({
+          picture,
+          texture: rasterize(picture, host.app.renderer),
+        })),
+      );
+    }
     const stand = new Container();
     stand.label = `tree-${tree.species}`;
     stand.scale.set(tree.scale);
-    for (const picture of [
-      trunkPicture(tree.species, tree.seed),
-      crownPicture(tree.species, tree.seed),
-    ]) {
-      stand.addChild(spriteOf(picture, rasterize(picture, host.app.renderer)));
-    }
+    for (const { picture, texture } of pictures.get(key))
+      stand.addChild(spriteOf(picture, texture));
     layers[tree.layer].addChild(stand);
-    return { tree, stand };
+    const bank = tree.anchor === 'left' ? land.left : land.right;
+    return { tree, stand, base: bankTopAt(bank, tree.x) + tree.sink };
   });
 
   // The water: the layers above (all but itself and the falling things) drawn upside down, the far land about the far shore and the banks and trees about the water line, into a half-size texture.
@@ -159,18 +168,12 @@ export default async function create(host) {
     }
 
     forest.clear();
+    for (const t of land.tufts) {
+      forest.ellipse(t.x + middle, t.y, t.rx, t.ry).fill(hexNumber(C.farTufts[t.tone]));
+    }
     for (const tree of land.forest) {
-      const x = tree.x + middle;
-      forest
-        .poly([
-          x - tree.width / 2,
-          tree.base,
-          x + tree.width / 2,
-          tree.base,
-          x,
-          tree.base - tree.height,
-        ])
-        .fill(hexNumber(C.farForest[tree.tone]));
+      const points = farSpruce({ ...tree, x: tree.x + middle });
+      forest.poly(points).fill(hexNumber(C.farForest[tree.tone]));
     }
 
     banks.clear();
@@ -201,8 +204,9 @@ export default async function create(host) {
       world.scale.set(current.scale);
       world.position.set(current.x, current.y);
       draw();
-      for (const { tree, stand } of trees)
-        stand.position.set(place(tree.anchor, tree.x, current.width), tree.base);
+      for (const { tree, stand, base } of trees) {
+        stand.position.set(place(tree.anchor, tree.x, current.width), base);
+      }
       if (water.layout(current)) water.reflect();
     },
     update(dt) {
@@ -214,13 +218,15 @@ export default async function create(host) {
     },
     pointer() {},
     click() {}, // desktop mode takes no clicks, and the lake has nothing to click in window mode either (DESIGN.md section 3)
-    status: () => ({ line: 'Lake', diagnostics: 'lake, landscape, water and two maples' }),
+    status: () => ({ line: 'Lake', diagnostics: 'lake, still picture' }),
     menuItems: () => [], // no scene actions: the tray has the host's items
     onMenu() {},
     serialize: () => ({}), // no record, no state
     dispose() {
       water.dispose();
-      root.destroy({ children: true, texture: true, textureSource: true });
+      root.destroy({ children: true }); // the sprites; a texture some trees share is freed once, below
+      skyTexture.destroy(true);
+      for (const list of pictures.values()) for (const { texture } of list) texture.destroy(true);
     },
     debug: {
       layers: () => LAYERS.slice(),
