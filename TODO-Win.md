@@ -665,6 +665,18 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** Step 2 (the day and the year: sky, light, flowers and reeds on the banks, seasons), when the owner starts it.
 
+### M-77: open, review and merge `lake-shore` **after M-76** (the lake; the owner compared the scene with `scenes/lake/lake-spring.png`: "mountain layer in the middle", "banks a bit larger, not flat")
+
+**Why.** Two differences from the mock-up that the owner pointed at. (1) The middle of the far shore (the red box he drew) has a hazy low band of hills with the forest in front of it and, among the spruces, small pale maples and ginkgos in yellow-green and tan; ours had only dark spruces on bare water. (2) The mock-up's banks keep their thickness to a blunt, rounded tip and have hummocks; ours were a thin wedge that tapered along 700 units. **Stacked on `lake-step1-gate` (M-76)**: merge M-73 to M-76 first, then open this one against `main`.
+
+**What.** One commit (`4a2f0ef`), 5 files, +116 / -15, all in `scenes/lake/`. `art/landscape.js`: the foothills are a low band across the middle (about 45 units high, behind the forest); `leafy(seed)` and `farLeaf(...)`: 21 small pale trees (a lobed cone, 24 to 46 units tall) in six groups with open shore between them, some behind and some in front of the spruces; the far spruces are taller (up to 64); the four banks have new control points (thick toward a blunt tip, the tips 40 units further apart than before) and a second, finer noise for hummocks. `art/palette.js`: `farLeafy` (four tones) and a lighter `foothills`. `index.js`: draws the leafy trees. Tests: the leafy trees (count, bounds, outline, groups not evenly spaced) and the banks (thick toward the tip, not a straight slope); the tree test and the 17 specs still pass.
+
+**The golden hash.** The land's hash changed from `5f82f6a915aa50a0` to **`4004ff929f75def0`** on purpose (the note is in the test). The trees' hash did not move. Please run `golden.test.js` on Windows.
+
+**Numbers (Mac).** `verify --quick`: 141 files / 1640 unit. Specs `contract`, `switch`, `lake`: 17 passed. `measure:switch --scene lake --switches 0`: **314.3 MB total**, 14.9 fps, 0.51 ms of work a frame. Not run: the full e2e (nothing of `app/` changed).
+
+**For the review and the owner's look.** The middle against the red box of the mock-up; the bank tips (the trees at the tips follow the new bank top); the 4:3 and the ultrawide shapes (not shot after this change on the Mac). Flowers on the banks and the rock at each tip are step 2d.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -699,4 +711,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-76, B-56 (W ids are the Windows session's).
+Highest ids used: M-77, B-56 (W ids are the Windows session's).
