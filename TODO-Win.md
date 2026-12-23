@@ -689,6 +689,22 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 2b `lake-light` (sun, moon, stars, the light) after M-76 and M-77 are merged.
 
+### M-79: open, review and merge `lake-light` (step 2b of the lake: the sky, the sun, the moon, the stars and the grade; the owner: "start 2b")
+
+**Stacked on `lake-shore` (M-77).** M-76 is merged; M-77 is not, so the diff against `main` also shows M-77 until it is merged (the diff against `origin/lake-shore` is 8 files, +573 / -40). Merge M-77 first. It needs nothing of `shared-year` (M-78).
+
+**What.** One commit (`lake-light`): the lake now follows the day of `host.world` (the capability `weather@1` was declared from the start).
+- `game/light.js` (pure): from one snapshot, the sun and the moon on their arc (rising behind the left range, setting behind the right; the sun low in winter and the moon high, a polar day's sun and a polar night's moon go round by the wall clock; each fades over the first and last 4% of its way, so none appears in one frame), the sky's colours (the shared kit's `skyColours` with the lake's five lights in `art/palette.js`), the grade (`gradeAt`, the lake's own colours), a tint for every layer (the far land keeps 22% more of the day at night, so depth holds) and how many stars show.
+- `lightView.js`: the sky picture (4 units wide, drawn again only when `skyKey` moves a step: a few times an hour), the stars (one Graphics, 150 points, drawn again when the width changes), the sun and the moon (a halo and a disc each, from `art/sky.js`).
+- `index.js` reads `host.world.now()` every 2 s (and on resize and on showing again) and sets the layer tints; `waterView.js` gets `tint()` for the water's own colour. The reflection is graded by drawing the tinted layers, so the sky, the moon and the stars are in it.
+- Tests: `tests/light.test.js` (14: the arcs hidden at both ends, climb, winter and summer, polar day and night, noon, midnight, golden hour, cloud, far against near, **no jump across a whole day minute by minute**, one body bright at a time, stars) and one page test in `lake.spec.js` (the sky is drawn again only when its key moves).
+
+**Numbers (Mac).** `verify --quick`: 142 files / 1654 unit. Specs `contract`, `switch`, `lake`: 18 passed. `measure:switch --scene lake --switches 0`: **316.4 MB total** (314.3 before), 14.9 fps, 0.59 ms of work a frame. Not run: the full e2e (nothing of `app/` changed).
+
+**For the review and the owner's look.** Shots at 23:30, 06:30, 12:00 and 20:30 of 15 July (clear weather) and at 21:9 and 9:16 at night: stars fill any width and the sky above a portrait window. The look of the night against `lake-night.png`; the golden hour is mild (the grade's `golden` colour) and the sun is behind the range at sunset. **Not here yet:** clouds, fog and the haze of an overcast day (step 3b; the overcast palette is already blended in), the sun's and the moon's glints on the water (3c), the season (2c). Questions for the owner still open: the four held days; where the autumn and winter mock-up scripts are; whether flowers and reeds belong in 2d.
+
+**Next.** 2c `lake-seasons` (colours and leaves) after this and `shared-year` are merged.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -723,4 +739,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-78, B-56 (W ids are the Windows session's).
+Highest ids used: M-79, B-56 (W ids are the Windows session's).
