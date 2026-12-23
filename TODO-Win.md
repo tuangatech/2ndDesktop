@@ -661,7 +661,7 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Proofs on the Mac.** `verify --quick`: 141 files / 1627 unit. Specs `contract`, `switch`, `lake`: 17 passed. Not run: the full e2e (nothing of `app/` changed). The golden hash of the tank is not touched.
 
-**For the owner.** The look is approved in words ("Looks good"); the gate also asks you to look at the shots at four screen shapes (the 4K one on Windows).
+**The owner's word (2026-12-23): "Step 1 is done"** (after the changes of the commits above), so the five branches can be merged in order once Windows has run its readings. **For the owner.** The look is approved in words ("Looks good"); the gate also asks you to look at the shots at four screen shapes (the 4K one on Windows).
 
 **Next.** Step 2 (the day and the year: sky, light, flowers and reeds on the banks, seasons), when the owner starts it.
 
