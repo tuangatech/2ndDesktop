@@ -1,0 +1,41 @@
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { SEED, landscape } from '../art/landscape.js';
+import { TREES, treePictures } from '../art/trees.js';
+
+// The golden hash of the lake's still picture (step 1g): a hash of the picture operations of every tree, and of every line and
+// bank of the land, at their fixed seeds. The operations are plain data (a path's text, a fill, a width), rounded when they are
+// made, so the same code gives the same hash on every machine. A change that is meant to alter the look changes a hash: run this
+// file, read the new value from the failure and paste it below in the same commit, saying why in the comment. A move of files or
+// a change of the host must not change it. Never update it to make a failing test pass without knowing what moved: with a
+// changed hash, the first thing to do is to compare the two outputs (print `JSON.stringify` of the pictures on both builds).
+const GOLDEN = {
+  trees: 'f927f0f17379b2a2',
+  land: 'b764d75b09f1fd5c',
+};
+
+const hash = (value) =>
+  createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+
+describe('the golden hash of the still picture', () => {
+  it('holds for the operations of every placed tree at its seed', () => {
+    const shown = new Set();
+    const pictures = [];
+    for (const { species, seed } of TREES) {
+      const key = `${species}:${seed}`;
+      if (shown.has(key)) continue; // trees of the same kind and seed share their pictures
+      shown.add(key);
+      pictures.push({ key, pictures: treePictures(species, seed) });
+    }
+    expect(hash(pictures)).toBe(GOLDEN.trees);
+  });
+
+  it('holds for every line and bank of the land at the scene seed', () => {
+    expect(hash(landscape(SEED))).toBe(GOLDEN.land);
+  });
+
+  it('is the same on a second run and not the same for another seed', () => {
+    expect(hash(landscape(SEED))).toBe(hash(landscape(SEED)));
+    expect(hash(landscape(SEED + 1))).not.toBe(hash(landscape(SEED)));
+  });
+});

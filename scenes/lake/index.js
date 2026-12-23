@@ -12,7 +12,7 @@ import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
 import { landscape, bankTopAt, farSpruce, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C } from './art/palette.js';
-import { FAR_SHORE, fit, place } from './layout.js';
+import { DESIGN, FAR_SHORE, fit, place } from './layout.js';
 import { TREES, treePictures } from './art/trees.js';
 import { createWater } from './waterView.js';
 
@@ -168,8 +168,10 @@ export default async function create(host) {
     }
 
     forest.clear();
+    // The tufts stand at the tips of the banks, so each moves with its bank (held to its edge), not with the middle.
     for (const t of land.tufts) {
-      forest.ellipse(t.x + middle, t.y, t.rx, t.ry).fill(hexNumber(C.farTufts[t.tone]));
+      const dx = place(t.x < DESIGN.width / 2 ? 'left' : 'right', 0, width);
+      forest.ellipse(t.x + dx, t.y, t.rx, t.ry).fill(hexNumber(C.farTufts[t.tone]));
     }
     for (const tree of land.forest) {
       const points = farSpruce({ ...tree, x: tree.x + middle });
