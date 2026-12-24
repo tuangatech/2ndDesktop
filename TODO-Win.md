@@ -295,6 +295,12 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 
 **Numbers (Mac).** `verify --quick`: 146 files / 1709 unit (a layout test of the gap at five shapes). Specs `contract`, `switch`, `lake`: 19 passed. Measure: 316.3 MB, 14.9 fps, 0.89 ms of work. Shots at 3:2 and 4:3 look right. No golden hash moved.
 
+### M-86: open, review and merge `lake-roomy` (the owner: "move the banks away or make banks and trees smaller, so the space for the lake becomes bigger; check the ratio of trees to screen height in `lake-spring.png`")
+
+**One branch, stacked on `lake-narrow` (M-85), merge it after M-85 (5 files, +38 / -15).** Two things, both from the mock-up's proportions. (1) The banks, and what stands on them, are drawn at 0.85 of their design reach from their edges (`BANK_SPAN` in `layout.js`, used by `bankPlace`), so on a 16:9 screen the water between the banks is 35% of the width (was 24%; 3:2 and 4:3 about the same, the narrow-screen scale of M-85 still applies on top). (2) In the mock-up a maple, birch or ginkgo is 13 to 18% of the screen's height and a tall spruce or pine about 30%; ours were about 1.5 times as large, so `sizeOf(species)` in `art/trees.js` stands the leafy trees at 0.72 of their drawn size, a shrub at 0.85, and the conifers as drawn; the grass and flowers on the banks at 0.85. The tree list, the pictures and so the golden hashes are untouched (the size is applied when the tree is placed).
+
+**Numbers (Mac).** `verify --quick`: 146 files / 1709 unit (the layout test now asks for over 30% water). Specs `contract`, `switch`, `lake`: 19 passed. `measure:switch --scene lake --switches 0`: 312.3 MB, 14.9 fps, 0.82 ms of work. Shots at 16:9 and 3:2 look right.
+
 ## Closed
 
 - M-20 (review `shopstreet-design`): done, `Re M-20` (points A to L taken), PR 117 merged.
@@ -337,4 +343,4 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-85, B-56 (W ids are the Windows session's).
+Highest ids used: M-86, B-56 (W ids are the Windows session's).
