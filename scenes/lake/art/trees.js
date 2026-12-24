@@ -13,6 +13,7 @@ import { makePicture } from '../../../shared/picture/paint.js';
 import { makeRng } from '../../../shared/rng.js';
 import { clusterBox, clusterPicture } from './clusters.js';
 import { CONIFERS, coniferPicture } from './conifers.js';
+import { massFade } from './fade.js';
 import { leafOutline, leafPath } from './leaves.js';
 import { SUMMER_TREES as T } from './palette.js';
 
@@ -179,9 +180,11 @@ export function crownBox(species, seed) {
  * @param {keyof typeof SPECIES} species
  * @param {number} seed
  * @param {number} [amount]  0 to 1, the share of the leaves that are there (all of them by default)
+ * @param {{leaves: string[], mass?: string}} [look]  the colours of the leaves (the species' summer ones by default)
  */
-export function crownPicture(species, seed, amount = 1) {
-  const { cluster, trunk, colours, crown: c, leaf } = shapeOf(species, seed);
+export function crownPicture(species, seed, amount = 1, look) {
+  const { cluster, trunk, colours: summer, crown: c, leaf } = shapeOf(species, seed);
+  const colours = look ?? summer;
   if (cluster) return clusterPicture({ ...cluster, colours }, trunk, seed, amount, RESOLUTION);
   const rng = makeRng(seed);
   const edge = edgeOf(rng);
@@ -199,7 +202,7 @@ export function crownPicture(species, seed, amount = 1) {
     const [x, y] = crownPoint(c, 0.84 * edge(a), a);
     mass += `${i === 0 ? 'M' : 'L'}${n(x)} ${n(y)}`;
   }
-  const ops = [{ t: 'path', d: mass + 'Z', fill: colours.mass }];
+  const ops = [{ t: 'path', d: mass + 'Z', fill: colours.mass, ...massFade(amount) }];
 
   const leaves = [];
   for (let i = 0; i < c.leaves; i++) {
