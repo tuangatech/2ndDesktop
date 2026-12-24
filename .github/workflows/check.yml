@@ -1,0 +1,67 @@
+name: Check one system
+
+# What `ci.yml` runs for one system (called once for macOS and once for Windows). `quick` is lint, format and the unit
+# tests; `e2e` is the end-to-end tests in three shards, each on a runner of its own at the same time, because the tests of one
+# system add up to 10 to 14 minutes and nothing in them depends on another test. A shard is a share of the test files
+# (Playwright), not of the checks: together the shards run exactly what one runner ran before.
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The runner label, for example macos-latest
+        required: true
+        type: string
+      scope:
+        description: docs, unit, scene or full, from scripts/ci-scope.mjs
+        required: true
+        type: string
+      specs:
+        description: The paths the end-to-end tests are limited to for the scene scope; empty otherwise
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: Lint, format, unit (${{ inputs.os }})
+    runs-on: ${{ inputs.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+        if: inputs.scope != 'docs'
+      - run: npm run format:check
+      - run: npm test
+        if: inputs.scope != 'docs'
+
+  e2e:
+    name: End to end ${{ matrix.shard }}/${{ strategy.job-total }} (${{ inputs.os }})
+    if: inputs.scope == 'full' || inputs.scope == 'scene'
+    runs-on: ${{ inputs.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Desktop mode is checked by hand on real machines: a CI runner has no real desktop to attach to. For the scene
+      # scope SPECS is the host's tests and the folders of the changed scenes (DEC-172); it comes through the
+      # environment, never into the command text, because a folder name comes from the pull request. Empty it is every test.
+      - shell: bash
+        env:
+          SPECS: ${{ inputs.specs }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npx playwright test --shard="$SHARD" $SPECS
