@@ -8,7 +8,7 @@
 // their own edge (`left`, `right`), see `layout.place`. A line is made of control points (the shape the owner chose in the
 // mock-ups), a smooth value noise of two wavelengths (so no two ridges look drawn by one hand) and a short moving average that
 // rounds the peaks a little.
-import { lerp, smooth, unit } from '../../../shared/math.js';
+import { clamp, lerp, smooth, unit } from '../../../shared/math.js';
 import { makeRng } from '../../../shared/rng.js';
 import { DESIGN, FAR_SHORE, WATERLINE } from '../layout.js';
 
@@ -85,26 +85,27 @@ const NEAR_RIDGE = [
   [800, 698], [900, 690], [1000, 660], [1100, 615], [1220, 586], [1300, 580], [1400, 590], [1520, 604],
   [1650, 622], [1800, 646], [2100, 630], [3020, 650],
 ]; // prettier-ignore
-// The foothills: darker, low hills in front of the ridge that reach the far shore.
+// The foothills: darker, low hills in front of the ridge that reach the far shore; across the middle they are a low hazy band
+// (the mock-up's far shore) that the far forest stands in front of.
 const FOOTHILLS = [
-  [-1100, 680], [0, 652], [200, 636], [380, 646], [520, 668], [640, 690], [740, 706], [1080, 706], [1200, 676], [1400, 654],
-  [1600, 668], [1800, 654], [2100, 662], [3020, 670],
+  [-1100, 680], [0, 652], [200, 636], [380, 646], [500, 656], [600, 662], [700, 658], [800, 664], [900, 660], [1000, 656],
+  [1100, 662], [1200, 668], [1300, 660], [1400, 654], [1600, 668], [1800, 654], [2100, 662], [3020, 670],
 ]; // prettier-ignore
 // The banks, from the screen's edge to where the bank meets the water (the water line is `WATERLINE`). A bank is written in
 // its own edge's coordinates: the left bank from the left edge (-60 is a little off the screen), the right bank in the design's
 // x (1920 is its edge, 1980 a little off the screen). Each is a back mound (high and wide, where the trees stand) and a front
 // bank (lower, with the lip of lighter grass and the flowers).
 const LEFT_BACK = [
-  [-60, 628], [100, 624], [240, 634], [400, 660], [540, 690], [650, 716], [720, WATERLINE],
+  [-60, 624], [100, 620], [240, 626], [380, 642], [490, 660], [580, 680], [650, 700], [700, WATERLINE],
 ]; // prettier-ignore
 const RIGHT_BACK = [
-  [1120, WATERLINE], [1200, 714], [1320, 690], [1470, 664], [1620, 646], [1780, 636], [1920, 630], [1980, 628],
+  [1180, WATERLINE], [1212, 704], [1270, 686], [1360, 668], [1480, 652], [1620, 638], [1780, 630], [1920, 626], [1980, 624],
 ]; // prettier-ignore
 const LEFT_BANK = [
-  [-60, 676], [120, 680], [260, 690], [420, 706], [560, 718], [650, 727], [700, WATERLINE],
+  [-60, 668], [100, 668], [240, 678], [380, 686], [500, 692], [580, 698], [640, 706], [680, 718], [700, WATERLINE],
 ]; // prettier-ignore
 const RIGHT_BANK = [
-  [1140, WATERLINE], [1200, 727], [1300, 716], [1430, 704], [1580, 692], [1720, 684], [1860, 680], [1980, 676],
+  [1160, WATERLINE], [1188, 718], [1236, 706], [1296, 698], [1390, 692], [1500, 686], [1640, 680], [1780, 676], [1900, 672], [1980, 668],
 ]; // prettier-ignore
 
 /** Where a bank ends below: its foot is the water line, so a bank tapers to nothing where it meets the water. */
@@ -119,7 +120,8 @@ function bank(controls, seed) {
   const first = controls[0][0];
   for (let x = first; x <= last + 1e-9; x += STEP) {
     const edge = x <= first + 1e-9 || x >= last - 1e-9 ? 0 : 1; // the two ends stay where they are
-    const y = through(controls, x) + edge * 7 * noise(x, 90, seed);
+    // slow swells and small hummocks of grass, so a bank is not a straight slope
+    const y = through(controls, x) + edge * (7 * noise(x, 90, seed) + 4 * noise(x, 36, seed + 5));
     top.push([x, Math.round(Math.min(y, WATERLINE) * 10) / 10]);
   }
   return { top, foot: BANK_FOOT };
@@ -148,7 +150,7 @@ function forest(seed) {
   for (let x = from; x <= to; x += 4 + rng.next() * 5) {
     const t = (x - from) / (to - from);
     const envelope = Math.sin(Math.PI * t) ** 0.8; // 0 at the ends, 1 in the middle
-    const height = (20 + rng.next() * 30) * envelope;
+    const height = (24 + rng.next() * 40) * envelope;
     if (height < 6) continue;
     trees.push({
       x: Math.round(x * 10) / 10,
@@ -183,6 +185,62 @@ export function farSpruce({ x, base, height, width }) {
     x - half * 0.74, t2 + height * 0.06,
     x - notch * 0.5, t1 + height * 0.02,
     x - half * 0.42, t1 + height * 0.06,
+  ]; // prettier-ignore
+}
+
+/**
+ * The pale leafy trees among the far spruces (the mock-up's yellow-green and tan maples and ginkgos, hazy and small): each
+ * `{x, base, height, width, tone}`, spread over the far shore and smaller toward its ends.
+ */
+function leafy(seed) {
+  const rng = makeRng(seed);
+  const out = [];
+  // groups of three or four, with open shore between them, so they are not spaced like fence posts
+  for (const [centre, count] of [
+    [470, 3],
+    [650, 4],
+    [850, 3],
+    [1010, 4],
+    [1210, 4],
+    [1390, 3],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const x = centre + (rng.next() - 0.5) * 130;
+      const t = clamp((x - 400) / 1100, 0, 1);
+      const height = (24 + rng.next() * 22) * (0.6 + 0.4 * Math.sin(Math.PI * t));
+      out.push({
+        x: Math.round(x * 10) / 10,
+        base: Math.round((FAR_SHORE - rng.next() * 3) * 10) / 10,
+        height: Math.round(height * 10) / 10,
+        width: Math.round(height * (0.7 + rng.next() * 0.25) * 10) / 10,
+        tone: Math.floor(rng.next() * 4),
+        front: rng.next() < 0.5, // drawn over the spruces, or behind them
+      });
+    }
+  }
+  return out;
+}
+
+/** The outline of a far leafy tree as flat points: a lobed cone, widest low down, like the mock-up's small maples and ginkgos. */
+export function farLeaf({ x, base, height, width }) {
+  const h = height;
+  const w = width / 2;
+  return [
+    x, base - h,
+    x + w * 0.3, base - h * 0.9,
+    x + w * 0.55, base - h * 0.74,
+    x + w * 0.44, base - h * 0.68,
+    x + w * 0.82, base - h * 0.48,
+    x + w * 0.66, base - h * 0.4,
+    x + w, base - h * 0.16,
+    x + w * 0.84, base,
+    x - w * 0.84, base,
+    x - w, base - h * 0.16,
+    x - w * 0.66, base - h * 0.4,
+    x - w * 0.82, base - h * 0.48,
+    x - w * 0.44, base - h * 0.68,
+    x - w * 0.55, base - h * 0.74,
+    x - w * 0.3, base - h * 0.9,
   ]; // prettier-ignore
 }
 
@@ -224,6 +282,7 @@ export function landscape(seed = SEED) {
     ridge: line(NEAR_RIDGE, { rough: 16, seed: seed + 11 }),
     foothills: line(FOOTHILLS, { rough: 8, seed: seed + 17 }),
     forest: forest(seed + 23),
+    leafy: leafy(seed + 47),
     tufts: tufts(seed + 29),
     left: bank(LEFT_BANK, seed + 31),
     right: bank(RIGHT_BANK, seed + 37),

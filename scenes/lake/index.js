@@ -10,7 +10,7 @@ import { Container, Graphics } from 'pixi.js';
 import { hexNumber } from '../../shared/colour.js';
 import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
-import { landscape, bankTopAt, farSpruce, BANK_LIP } from './art/landscape.js';
+import { landscape, bankTopAt, farLeaf, farSpruce, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C } from './art/palette.js';
 import { DESIGN, FAR_SHORE, fit, place } from './layout.js';
 import { TREES, treePictures } from './art/trees.js';
@@ -176,10 +176,14 @@ export default async function create(host) {
       const dx = place(t.x < DESIGN.width / 2 ? 'left' : 'right', 0, width);
       forest.ellipse(t.x + dx, t.y, t.rx, t.ry).fill(hexNumber(C.farTufts[t.tone]));
     }
+    const leafyTree = (tree) =>
+      forest.poly(farLeaf({ ...tree, x: tree.x + middle })).fill(hexNumber(C.farLeafy[tree.tone]));
+    for (const tree of land.leafy) if (!tree.front) leafyTree(tree);
     for (const tree of land.forest) {
       const points = farSpruce({ ...tree, x: tree.x + middle });
       forest.poly(points).fill(hexNumber(C.farForest[tree.tone]));
     }
+    for (const tree of land.leafy) if (tree.front) leafyTree(tree);
 
     banks.clear();
     banksBack.clear();

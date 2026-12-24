@@ -12,10 +12,12 @@ export const SUMMER_NOON = Object.freeze({
   paleRange: '#c1d5d3',
   farRange: '#adc6c6',
   nearRidge: '#8bb19b',
-  foothills: '#6f9783',
+  foothills: '#79a08b',
   farForest: ['#648d7d', '#7fa393', '#5a8070'],
   /** The pale rounded trees among the far spruces. */
   farTufts: ['#a9bf86', '#c4c08c', '#9db88a'],
+  /** The hazy leafy trees among the far spruces: yellow-green, tan, light green. */
+  farLeafy: ['#9cbd82', '#b8b985', '#8fb686', '#a7c18c'],
   /** The water between the far shore and the banks: the water's own colour under the reflection (step 1c). */
   waterFar: '#79a193',
   /** The deeper water laid over the reflection, more toward the viewer. */

@@ -15,9 +15,12 @@ import { TREES, treePictures } from '../art/trees.js';
 // 2026-12-23 (step 1g, seeded shapes): the trees' hash changed from f927f0f17379b2a2 to 765871fbe9258927 on purpose, because the
 // crowns, blobs, limbs and trunks of the five leafy species now take their shape from the seed (`shapeOf`, within about 12%). The
 // conifers' pictures did not change; the land's hash did not move.
+// 2026-12-23 (the owner's look at lake-spring.png): the land hash changed from 5f82f6a915aa50a0 to 4004ff929f75def0 on purpose: a low
+// hazy band of foothills across the middle, groups of small pale leafy trees among the far spruces, taller spruces, and fuller
+// banks (thick to a blunt tip, with hummocks). The trees' hash did not move.
 const GOLDEN = {
   trees: '765871fbe9258927',
-  land: '5f82f6a915aa50a0',
+  land: '4004ff929f75def0',
 };
 
 const hash = (value) =>
