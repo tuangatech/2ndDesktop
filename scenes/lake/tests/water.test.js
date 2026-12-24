@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AMPLITUDE, MARGIN, ROW, rowCount, rowShift } from '../game/water.js';
+import { AMPLITUDE, MARGIN, MAX_AMPLITUDE, ROW, rowCount, rowShift } from '../game/water.js';
 
 describe('the water rows', () => {
   it('count the rows that cover a height', () => {
@@ -21,7 +21,7 @@ describe('the water rows', () => {
     }
     expect(top).toBeLessThanOrEqual(AMPLITUDE);
     expect(top).toBeGreaterThan(AMPLITUDE * 0.95); // and does reach it
-    expect(MARGIN).toBeGreaterThanOrEqual(AMPLITUDE);
+    expect(MARGIN).toBeGreaterThanOrEqual(MAX_AMPLITUDE);
     expect(ROW).toBeGreaterThan(0);
   });
 

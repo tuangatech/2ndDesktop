@@ -84,6 +84,8 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 
 An event is found from the hash of its time window, so there is no timer and no state: after a gap or a jump of the clock the scene is right at once, and a test can pin any moment. An event reads the world at the start of its window, so a weather change does not remove a flock halfway across.
 
+**Built in step 3** (2026-12-24): the windows live in `shared/events.js` (`visitorsAt`: the rarer kind wins where two overlap; a window keeps the weight it had when it was first seen, so a change of weather does not take a flock away halfway). A fish jumps in 4.6 s (an arc of 0.9 s, then three rings), a flock is five to nine birds and takes 70 s to cross, with no flock at night or in heavy rain and no fish over snow. Rain and snow are `shared/falling.js` over the whole screen; petals and leaves fall only under the crowns of the banks; the ripple of the water and the lean of trees and grass follow `weather.wind` (a calm day is the look that was approved); the sun's and the moon's glints, the mist after sunrise from spring to autumn and the fireflies (late May to early September, dry nights) come from the clock and the world only. Reduced motion: no sway, no flocks, no fish, no flicker, slower ripples and clouds, steady fireflies.
+
 **One visitor at a time.** A fish does not jump while a flock is crossing, and every animal follows the same rule, so the lake never fills with visitors: where two would overlap, the rarer one wins. On average a fish jumps every 3 minutes and a flock crosses every 9 minutes in daylight; the animals' numbers in the table are a first guess, tuned in step 4. There is no option for more or fewer.
 
 ### 4.4 The host's time, place and weather settings

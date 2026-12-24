@@ -6,7 +6,7 @@ import { Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Texture 
 import { hexNumber } from '../../shared/colour.js';
 import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
-import { MARGIN, ROW, REFLECT_EVERY, rowCount, rowShift } from './game/water.js';
+import { AMPLITUDE, MARGIN, ROW, REFLECT_EVERY, rowCount, rowShift } from './game/water.js';
 import { DESIGN, FAR_SHORE, WATERLINE } from './layout.js';
 
 /** How strong the reflection is (the rest is the water's own colour). */
@@ -113,9 +113,9 @@ export function createWater({ renderer, far, near, layer, colours }) {
     tint(hex) {
       base.tint = overlay.tint = hexNumber(hex);
     },
-    /** `t`: seconds on the clock. */
-    shift(t) {
-      for (const row of rows) row.x = -MARGIN + rowShift(row.row, rows.count, t);
+    /** `t`: seconds on the clock; `amp` how far the rows slide and `rate` how fast (the wind's, `rippleOf`). */
+    shift(t, amp = AMPLITUDE, rate = 1) {
+      for (const row of rows) row.x = -MARGIN + rowShift(row.row, rows.count, t * rate, amp);
     },
     /** Counts `dt` seconds; true when the reflection is due to be drawn again. */
     due(dt) {

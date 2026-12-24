@@ -1,0 +1,376 @@
+import { describe, expect, it } from 'vitest';
+import { windowEvent } from '../../../shared/events.js';
+import { KIND } from '../../../shared/falling.js';
+import { MAX_AMPLITUDE } from '../game/water.js';
+import {
+  CROWN,
+  FIREFLIES,
+  GLINT_CAP,
+  JUMP,
+  RING_CAP,
+  SEED,
+  VISITORS,
+  cloudsAt,
+  depthOf,
+  fallingOf,
+  firefliesAt,
+  fireflyAt,
+  fishAt,
+  flockAt,
+  glintAt,
+  hazeTint,
+  lightTint,
+  mistAt,
+  rainRings,
+  rainRingsFor,
+  rippleOf,
+  skyFallAt,
+  swayAt,
+  treeFallAt,
+  visitorsNow,
+  weightOf,
+} from '../game/life.js';
+import { DESIGN, FAR_SHORE, WATERLINE } from '../layout.js';
+
+const NOW = Date.parse('2027-07-15T10:00:00-04:00');
+const CLEAR = {
+  kind: 'clear',
+  cloud: 0.05,
+  precipitation: 0,
+  snowShare: 0,
+  fog: 0,
+  wind: 0.25,
+  storminess: 0,
+};
+const RAIN = {
+  kind: 'rain',
+  cloud: 0.95,
+  precipitation: 0.6,
+  snowShare: 0,
+  fog: 0.1,
+  wind: 0.45,
+  storminess: 0.1,
+};
+const SNOW = { ...RAIN, kind: 'snow', precipitation: 0.5, snowShare: 1 };
+const DAY = { night: 0, golden: 0 };
+const NIGHT = { night: 1, golden: 0 };
+const snap = (weather, snowCover = 0) => ({ weather, snowCover });
+const eventOf = (name, from = 0) => {
+  const spec = VISITORS.find((v) => v.name === name);
+  for (let w = from; w < from + 400; w++) {
+    const e = windowEvent(SEED, spec, w);
+    if (e) return { ...e, x: 0.5, seconds: spec.span * 0.5 };
+  }
+  throw new Error('no event');
+};
+
+describe('the visitors of the lake', () => {
+  it('a fish is wanted more at dawn and dusk, never over snow, and a flock only in daylight and fair weather', () => {
+    const golden = { night: 0, golden: 1 };
+    expect(weightOf('fish', snap(CLEAR), golden)).toBeGreaterThan(
+      weightOf('fish', snap(CLEAR), DAY),
+    );
+    expect(weightOf('fish', snap(CLEAR, 0.6), DAY)).toBe(0);
+    expect(weightOf('flock', snap(CLEAR), DAY)).toBe(1);
+    expect(weightOf('flock', snap(CLEAR), NIGHT)).toBe(0);
+    expect(weightOf('flock', snap(RAIN), DAY)).toBe(0);
+    expect(weightOf('flock', snap({ ...CLEAR, storminess: 0.9 }), DAY)).toBe(0);
+  });
+
+  it('reduced motion has no visitors at all', () => {
+    for (const name of ['fish', 'flock']) expect(weightOf(name, snap(CLEAR), DAY, true)).toBe(0);
+  });
+
+  it('never a fish and a flock together, and both come in a morning', () => {
+    let fish = 0;
+    let flock = 0;
+    for (let ms = NOW; ms < NOW + 4 * 3600e3; ms += 1000) {
+      const now = visitorsNow(ms, (name) => weightOf(name, snap(CLEAR), DAY));
+      expect(now.fish && now.flock).toBeFalsy();
+      if (now.fish) fish++;
+      if (now.flock) flock++;
+    }
+    expect(fish).toBeGreaterThan(100);
+    expect(flock).toBeGreaterThan(200);
+  });
+});
+
+describe('the fish that jumps', () => {
+  const width = DESIGN.width;
+  it('is in the air for the jump and then only its rings are left', () => {
+    const e = eventOf('fish');
+    expect(fishAt({ ...e, seconds: JUMP * 0.5 }, width).fish).not.toBeNull();
+    const after = fishAt({ ...e, seconds: JUMP + 1 }, width);
+    expect(after.fish).toBeNull();
+    expect(after.rings.length).toBeGreaterThan(0);
+    expect(fishAt({ ...e, seconds: 4.5 }, width).rings.length).toBeLessThan(after.rings.length + 1);
+  });
+
+  it('rises from the water and comes back to it at the other side', () => {
+    const e = eventOf('fish', 7);
+    const at = (s) => fishAt({ ...e, seconds: s }, width).fish;
+    const water = at(0.001).y;
+    expect(at(JUMP * 0.5).y).toBeLessThan(water - 15);
+    expect(at(JUMP - 0.001).y).toBeCloseTo(water, 0);
+    expect(Math.abs(at(JUMP - 0.001).x - at(0.001).x)).toBeGreaterThan(15);
+  });
+
+  it('jumps on the water, between the banks, with rings that spread and fade', () => {
+    for (let w = 0; w < 120; w++) {
+      const e = windowEvent(SEED, VISITORS[0], w);
+      if (!e) continue;
+      for (const seconds of [0.2, 0.9, 1.5, 2.5, 3.5]) {
+        const { fish, rings } = fishAt({ ...e, seconds }, width);
+        for (const r of [...rings, ...(fish ? [fish] : [])]) {
+          expect(r.y).toBeGreaterThan(FAR_SHORE - 60);
+          expect(r.y).toBeLessThan(DESIGN.height);
+          expect(r.x).toBeGreaterThan(400);
+          expect(r.x).toBeLessThan(width - 400);
+        }
+        for (const r of rings) {
+          expect(r.age).toBeGreaterThan(0);
+          expect(r.age).toBeLessThan(1);
+        }
+      }
+    }
+  });
+});
+
+describe('the flock', () => {
+  it('is five to nine birds that cross the whole width in the length of the event, one way or the other', () => {
+    for (let w = 0; w < 200; w++) {
+      const e = windowEvent(SEED, VISITORS[1], w);
+      if (!e) continue;
+      const start = flockAt({ ...e, x: 0.02, seconds: 1 }, DESIGN.width);
+      const end = flockAt({ ...e, x: 0.98, seconds: 69 }, DESIGN.width);
+      expect(start.length).toBeGreaterThanOrEqual(5);
+      expect(start.length).toBeLessThanOrEqual(9);
+      const lead = (birds) => birds[0].x;
+      expect(Math.abs(lead(end) - lead(start))).toBeGreaterThan(DESIGN.width * 0.9);
+      expect(Math.sign(lead(end) - lead(start))).toBe(start[0].dir);
+      for (const b of start) {
+        expect(b.y).toBeGreaterThan(40);
+        expect(b.y).toBeLessThan(300);
+        expect(b.wing).toBeGreaterThanOrEqual(0);
+        expect(b.wing).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('crosses a wider screen too', () => {
+    const e = { ...eventOf('flock'), seconds: 1 };
+    const wide = flockAt({ ...e, x: 0.99 }, 2520)[0].x;
+    const narrow = flockAt({ ...e, x: 0.99 }, 1440)[0].x;
+    expect(Math.abs(wide - narrow)).toBeGreaterThan(1000); // 1080 units wider, the flock crosses all of it
+    expect(Math.abs(wide - narrow)).toBeLessThan(1100);
+  });
+});
+
+describe('the rain on the water', () => {
+  it('makes rings only from rain, up to the cap, none from snow', () => {
+    expect(rainRingsFor(CLEAR)).toBe(0);
+    expect(rainRingsFor(SNOW)).toBe(0);
+    expect(rainRingsFor({ ...RAIN, precipitation: 1 })).toBe(RING_CAP);
+    expect(rainRingsFor(RAIN)).toBeGreaterThan(rainRingsFor({ ...RAIN, precipitation: 0.2 }));
+  });
+
+  it('puts every ring on the water with an age of 0 to 1, a function of the clock only', () => {
+    for (const t of [0, 3.3, 1_800_000_000.5]) {
+      const rings = rainRings(t, 40, 1920);
+      expect(rings).toHaveLength(40);
+      expect(rainRings(t, 40, 1920)).toEqual(rings);
+      for (const r of rings) {
+        expect(r.age).toBeGreaterThanOrEqual(0);
+        expect(r.age).toBeLessThan(1);
+        expect(r.y).toBeGreaterThan(FAR_SHORE);
+        expect(r.y).toBeLessThan(DESIGN.height);
+        expect(r.x).toBeGreaterThanOrEqual(0);
+        expect(r.x).toBeLessThanOrEqual(1920);
+        expect(r.size).toBeGreaterThan(0.3);
+        expect(r.size).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('a ring is smaller far away, in perspective', () => {
+    const rings = rainRings(10, 56, 1920);
+    const far = rings.filter((r) => depthOf(r.y) < 0.2);
+    const near = rings.filter((r) => depthOf(r.y) > 0.6);
+    expect(far.length).toBeGreaterThan(0);
+    expect(Math.max(...far.map((r) => r.size))).toBeLessThan(
+      Math.min(...near.map((r) => r.size)) + 0.2,
+    );
+  });
+});
+
+describe('the glints and the wind', () => {
+  it('glints stand in a column under the body that widens toward the viewer', () => {
+    let nearest = 0;
+    let furthest = 0;
+    for (let i = 0; i < GLINT_CAP; i++) {
+      const g = glintAt(i, 12.3, 900);
+      expect(g.y).toBeGreaterThan(FAR_SHORE);
+      expect(g.alpha).toBeGreaterThanOrEqual(0);
+      expect(g.alpha).toBeLessThanOrEqual(1);
+      const spread = Math.abs(g.x - 900);
+      if (depthOf(g.y) < 0.2) nearest = Math.max(nearest, spread);
+      else if (depthOf(g.y) > 0.6) furthest = Math.max(furthest, spread);
+    }
+    expect(furthest).toBeGreaterThan(nearest);
+  });
+
+  it('with reduced motion the glints stand still', () => {
+    expect(glintAt(3, 1, 900, true)).toEqual(glintAt(3, 50, 900, true));
+  });
+
+  it('a tree leans a little, more in the wind, never with reduced motion', () => {
+    const peak = (wind) =>
+      Math.max(...Array.from({ length: 4000 }, (_, k) => Math.abs(swayAt(k * 0.1, 3, wind))));
+    expect(peak(0)).toBeGreaterThan(0.002);
+    expect(peak(1)).toBeGreaterThan(peak(0) * 2);
+    expect(peak(1)).toBeLessThan(0.04);
+    expect(swayAt(12, 3, 1, true)).toBe(0);
+    expect(swayAt(12, 3, 0.5)).toBe(swayAt(12, 3, 0.5));
+  });
+
+  it('the ripple grows with the wind and stays inside what the reflection allows', () => {
+    expect(rippleOf({ wind: 1 }).amp).toBeLessThanOrEqual(MAX_AMPLITUDE);
+    expect(rippleOf({ wind: 0.9 }).amp).toBeGreaterThan(rippleOf({ wind: 0.1 }).amp);
+    expect(rippleOf({ wind: 0.25 }).amp).toBeGreaterThan(2.9); // a calm day is the look that was approved
+    expect(rippleOf({ wind: 0.5 }, true).amp).toBeLessThan(1);
+    expect(rippleOf({ wind: 0.5 }, true).rate).toBeLessThan(1);
+  });
+});
+
+describe('clouds, fog and mist', () => {
+  it('a clear sky has next to none and an overcast one all nine; they drift with the clock', () => {
+    const count = (w) => cloudsAt(w, 100, 1920).filter((c) => c.alpha > 0).length;
+    expect(count(CLEAR)).toBeLessThanOrEqual(1);
+    expect(count({ ...CLEAR, cloud: 1 })).toBe(9);
+    const a = cloudsAt({ ...CLEAR, cloud: 1 }, 100, 1920);
+    const b = cloudsAt({ ...CLEAR, cloud: 1 }, 160, 1920);
+    expect(b[0].x).not.toBe(a[0].x);
+  });
+
+  it('a gust does not make the clouds jump, and reduced motion slows them', () => {
+    const calm = cloudsAt({ ...CLEAR, cloud: 1, wind: 0.5 }, 7777.7, 1920);
+    const gust = cloudsAt({ ...CLEAR, cloud: 1, wind: 0.52 }, 7777.7, 1920);
+    calm.forEach((c, i) => expect(Math.abs(gust[i].x - c.x)).toBeLessThan(10));
+    const slow = cloudsAt({ ...CLEAR, cloud: 1 }, 100, 1920, true);
+    const fast = cloudsAt({ ...CLEAR, cloud: 1 }, 100, 1920);
+    const first = cloudsAt({ ...CLEAR, cloud: 1 }, 0, 1920);
+    expect(Math.abs(slow[0].x - first[0].x)).toBeLessThan(Math.abs(fast[0].x - first[0].x));
+  });
+
+  it('the haze is white by day, grey in rain, dark at night; a snowfall keeps its flakes white', () => {
+    const lum = (hex) =>
+      parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16);
+    expect(hazeTint(DAY, CLEAR)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(lum(hazeTint(DAY, RAIN))).toBeLessThan(lum(hazeTint(DAY, CLEAR)));
+    expect(lum(hazeTint(NIGHT, CLEAR))).toBeLessThan(lum(hazeTint(DAY, CLEAR)));
+    expect(lightTint(DAY)).toBe('#ffffff');
+    expect(lum(lightTint(NIGHT))).toBeLessThan(lum(lightTint(DAY)));
+  });
+
+  it('morning mist lies on the water after sunrise in the growing season, not in winter, rain or a polar day', () => {
+    const sunrise = NOW;
+    const at = (hours, extra = {}, grow = 1) =>
+      mistAt(
+        {
+          ms: sunrise + hours * 3600e3,
+          daylight: { sunrise, polar: null },
+          weather: CLEAR,
+          ...extra,
+        },
+        grow,
+      );
+    expect(at(0.1).low).toBeGreaterThan(0.5);
+    expect(at(0.1).low).toBeGreaterThan(at(1.5).low);
+    expect(at(5).low).toBe(0);
+    expect(at(0.1, {}, 0).low).toBe(0);
+    expect(at(0.1, { weather: RAIN }).low).toBeLessThan(at(0.1).low);
+    expect(at(0.1, { daylight: { sunrise, polar: 'day' } }).low).toBe(0);
+    expect(at(5, { weather: { ...CLEAR, fog: 1 } }).low).toBeGreaterThan(0.7);
+  });
+});
+
+describe('what falls', () => {
+  it('rain and snow come from the weather, leaves from the autumn, petals from the blossom', () => {
+    const none = fallingOf(snap(CLEAR), { turn: 0, leaf: 1 }, 0);
+    expect(none).toEqual({ rain: 0, snow: 0, leaves: 0, petals: 0 });
+    expect(fallingOf(snap(RAIN), { turn: 0, leaf: 1 }, 0).rain).toBeGreaterThan(100);
+    expect(fallingOf(snap(SNOW, 0.5), { turn: 0, leaf: 1 }, 0).snow).toBeGreaterThan(100);
+    expect(fallingOf(snap(CLEAR), { turn: 0.9, leaf: 0.5 }, 0).leaves).toBeGreaterThan(10);
+    expect(fallingOf(snap(CLEAR), { turn: 0.9, leaf: 0.5 }, 0).petals).toBe(0);
+    expect(fallingOf(snap(CLEAR), { turn: 0, leaf: 1 }, 1).petals).toBeGreaterThan(20);
+  });
+
+  it('rain and snow cover the screen at any width and over the top of a tall window', () => {
+    for (const [width, top] of [
+      [1920, 0],
+      [1440, 0],
+      [2520, 0],
+      [1440, 300],
+    ]) {
+      for (let i = 0; i < 60; i++) {
+        const p = skyFallAt(KIND.rain, i, 1234.5, 0.4, width, top);
+        expect(p.y).toBeGreaterThanOrEqual(-top - 40);
+        expect(p.y).toBeLessThan(DESIGN.height + 40);
+        expect(p.x).toBeGreaterThanOrEqual(-150);
+        expect(p.x).toBeLessThan(width + 150);
+      }
+    }
+  });
+
+  it('leaves and petals come down under the crowns of their own bank and fade out before the ground', () => {
+    for (const width of [1440, 1920, 2520]) {
+      for (const kind of [KIND.leaves, KIND.petals]) {
+        for (let i = 0; i < 50; i++) {
+          for (const t of [3, 99.5, 1_800_000_000]) {
+            const p = treeFallAt(kind, i, t, 0.3, width);
+            expect(p.y).toBeGreaterThanOrEqual(CROWN.top - 40);
+            expect(p.y).toBeLessThanOrEqual(CROWN.top + CROWN.span + 40);
+            expect(p.alpha).toBeGreaterThanOrEqual(0);
+            expect(p.alpha).toBeLessThanOrEqual(1);
+            if (p.alpha > 0) {
+              expect(p.y).toBeLessThan(WATERLINE);
+              if (i % 2 === 0) expect(p.x).toBeLessThan(width * 0.45);
+              else expect(p.x).toBeGreaterThan(width * 0.55);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('the fireflies', () => {
+  const summer = { day: 196 };
+  it('glow on summer nights without rain, not by day, in winter or in the rain', () => {
+    const a = (weather, days, tod) => firefliesAt({ weather }, days, tod);
+    expect(a(CLEAR, summer, NIGHT)).toBeGreaterThan(0.8);
+    expect(a(CLEAR, summer, DAY)).toBe(0);
+    expect(a(CLEAR, { day: 15 }, NIGHT)).toBe(0);
+    expect(a(CLEAR, { day: 300 }, NIGHT)).toBe(0);
+    expect(a(RAIN, summer, NIGHT)).toBe(0);
+    expect(a(CLEAR, { day: 150 }, NIGHT)).toBeLessThan(a(CLEAR, summer, NIGHT));
+  });
+
+  it('drift over their own bank, low, and glow on and off', () => {
+    for (let i = 0; i < FIREFLIES; i++) {
+      const lows = [];
+      for (const t of [0, 5, 10, 100, 1_800_000_000]) {
+        const f = fireflyAt(i, t, 1920);
+        expect(f.y).toBeGreaterThan(480);
+        expect(f.y).toBeLessThan(740);
+        expect(f.alpha).toBeGreaterThanOrEqual(0);
+        expect(f.alpha).toBeLessThanOrEqual(1);
+        if (i % 2 === 0) expect(f.x).toBeLessThan(960);
+        else expect(f.x).toBeGreaterThan(960);
+        lows.push(f.alpha);
+      }
+      expect(Math.max(...lows)).toBeGreaterThan(Math.min(...lows));
+    }
+    expect(fireflyAt(2, 1, 1920, true)).toEqual(fireflyAt(2, 900, 1920, true));
+  });
+});
