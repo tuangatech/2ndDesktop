@@ -3,9 +3,17 @@
 // fit to the screen, the record and the tray; the art of each layer is drawn by the steps that follow (P2 plan S4 to S7).
 // Everything the scene shows is a function of the clock (R1), computed by the pure rules in `game/`.
 import { Container, Graphics } from 'pixi.js';
-import { canScatter, HAY, hayWeight, HERD } from './game/animals.js';
+import {
+  canScatter,
+  depthScale,
+  gatherSeconds,
+  HAY,
+  haySpotAt,
+  hayWeight,
+  HERD,
+} from './game/animals.js';
 import { BARN, barnDoorX } from './game/barn.js';
-import { motionAt, slowAt } from './game/view.js';
+import { motionAt, slowAt, herdContext } from './game/view.js';
 import { DESIGN, coverFit, toDesign, visibleDesign } from './layout.js';
 import { seen, startState } from './state.js';
 import { smooth } from './game/hash.js';
@@ -111,7 +119,9 @@ export default async function create(host) {
   // What the dev kit or a test pins (`host.world.preview`: a season, a weather, a temperature) lasts for the
   // session and is never saved; the scene only notices a change of it, to dip into it (`watchPreview`).
   let previewSeen = host.world.preview.active;
-  let hayStartedAt = null; // when "Scatter hay" was last used; lasts for the session, never saved
+  let hayStartedAt = null; // when hay was last put out; lasts for the session, never saved
+  let haySpot = HAY.spot; // where it lies, and how long the animals have to reach it
+  let hayGather = HAY.gather;
   let slow = null;
   let slowFor = -Infinity;
   let motion = null;
@@ -195,6 +205,8 @@ export default async function create(host) {
     motion = motionAt(ms, parts, slow, {
       seed: SEED,
       hayStartedAt,
+      haySpot,
+      hayGather,
       bounds: bounds(),
       barn: { door: barnDoor() },
     });
@@ -338,7 +350,7 @@ export default async function create(host) {
       if (inBarn.delete(a.id)) view.settle(a);
       view.update(a, x, y, dt, now() / 1000); // the legs, the head, the ear, the tail
     });
-    const w = hayWeight(now(), hayStartedAt);
+    const w = hayWeight(now(), hayStartedAt, hayGather);
     if (hay.sprite) {
       hay.sprite.visible = w > 0.01;
       hay.sprite.alpha = Math.min(1, w * 4);
@@ -463,7 +475,7 @@ export default async function create(host) {
     // The hay is a 3D heap, sorted by depth with the animals round it (DEC-129).
     hay.view = createHay3D({ parent: layers.animals, depth: HAY.spot[1] });
     hay.sprite = hay.view.box;
-    hay.sprite.position.set(HAY.spot[0] * DESIGN.width, fieldY(HAY.spot[1]));
+    placeHay();
     hay.sprite.visible = false;
     art.builds++;
     for (const [i, spec] of HERD.entries()) {
@@ -614,8 +626,30 @@ export default async function create(host) {
     changeWithDip(() => {});
   }
 
-  // Scatter hay is for the day (R12): at night and in a storm the animals are in the barn.
-  const hayReady = () => slow.hayAllowed && canScatter(now(), hayStartedAt);
+  // Scatter hay (R12) is refused from the time the cows start heading to the barn, at dusk or in a storm.
+  const hayReady = () => slow.hayAllowed && canScatter(now(), hayStartedAt, hayGather);
+
+  /** The heap at its spot: its place in the sort order, and nearer is bigger, as for the animals. */
+  function placeHay() {
+    if (!hay.view) return;
+    const [x, depth] = haySpot;
+    hay.view.setDepth(depth);
+    hay.sprite.position.set(x * DESIGN.width, fieldY(depth));
+    hay.sprite.scale.set(depthScale(depth) / depthScale(HAY.spot[1]));
+  }
+
+  function scatterHay(spot) {
+    if (!hayReady()) return;
+    hayStartedAt = now();
+    haySpot = spot;
+    const context = herdContext(parts, slow, {
+      seed: SEED,
+      bounds: bounds(),
+      barn: { door: barnDoor() },
+    });
+    hayGather = gatherSeconds(hayStartedAt, spot, context);
+    placeHay();
+  }
 
   return {
     id: 'farmhouse',
@@ -646,6 +680,12 @@ export default async function create(host) {
       pointer = x === null ? null : { x, y };
     },
     click() {}, // the page calls it on a click in window mode; the farm house has nothing to click
+    // Desktop mode (a trial): a double click on the bare desktop scatters hay there, or at the nearest point of the field.
+    drop(x, y) {
+      const point = toDesign(fit, x, y);
+      const depth = (point.y - FIELD_Y) / FIELD_DEPTH;
+      scatterHay(haySpotAt(point.x / DESIGN.width, depth, bounds()));
+    },
     status: () => {
       const season = SEASON_LABEL[slow.season.name];
       return {
@@ -661,13 +701,13 @@ export default async function create(host) {
           ? 'Scatter hay'
           : slow.hayAllowed
             ? 'Scatter hay (wait a moment)'
-            : 'Scatter hay (the animals are in the barn)',
+            : 'Scatter hay (it is barn time)',
         enabled: hayReady(),
       },
       // The weather line and "Use live weather..." are the host's items (V8): the host knows the player's answer.
     ],
     onMenu(id) {
-      if (id === 'hay' && hayReady()) hayStartedAt = now();
+      if (id === 'hay') scatterHay(HAY.spot);
     },
     serialize: () => ({ ...state }),
     dispose() {
@@ -680,7 +720,12 @@ export default async function create(host) {
       view: () => ({ slow, motion, parts }),
       layers: () => LAYERS.slice(),
       fit: () => ({ ...fit }),
-      hay: () => ({ startedAt: hayStartedAt, eatSeconds: HAY.eat }),
+      hay: () => ({
+        startedAt: hayStartedAt,
+        eatSeconds: HAY.eat,
+        spot: haySpot,
+        gather: hayGather,
+      }),
       // For tests and measurements: draw every picture again now, and how many pictures have been drawn.
       rebuild: async () => {
         await art.building;

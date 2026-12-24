@@ -81,7 +81,8 @@ describe('R13 the barn: who wants shelter, and in what order', () => {
   it('allows Scatter hay only by day', () => {
     expect(hayAllowed(0)).toBe(true);
     expect(hayAllowed(0.01)).toBe(true);
-    expect(hayAllowed(0.2)).toBe(false);
+    expect(hayAllowed(0.2)).toBe(true); // the sheep are going in, the others are still out
+    expect(hayAllowed(ORDER['cow-1'])).toBe(false);
     expect(hayAllowed(1)).toBe(false);
   });
 });
@@ -150,7 +151,7 @@ describe('R13 the animals and the barn', () => {
         const now = byId(motion.animals);
         if (last) {
           for (const id of Object.keys(now)) {
-            // A walk is about 40 design units a second (a sheep with its flock and a push apart a little more); going to
+            // A walk is about 60 design units a second (a sheep with its flock and a push apart about twice that); going to
             // the barn adds nothing like a step.
             const ground = Math.hypot(
               (now[id].x - last[id].x) * 2100,
@@ -163,7 +164,7 @@ describe('R13 the animals and the barn', () => {
         }
         last = now;
       }
-      expect(most.ground).toBeLessThan(90);
+      expect(most.ground).toBeLessThan(140);
       expect(most.inside).toBeLessThan(0.01);
       expect(most.alpha).toBeLessThan(0.1);
     }

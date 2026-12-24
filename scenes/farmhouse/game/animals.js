@@ -34,7 +34,7 @@ const SHEEP = {
   depth: [-0.09, 0.09],
   home: [0, 0],
   local: [0.03, 0.08],
-  speed: 20,
+  speed: 30,
 };
 /** Seven animals, in three kinds: two horses (brown and beige), two cows, three sheep (no names, R6). */
 export const HERD = Object.freeze([
@@ -43,28 +43,28 @@ export const HERD = Object.freeze([
     kind: 'horse',
     coat: 'brown',
     home: [0.22, 0.25],
-    roam: zone([0.03, 0.43], [0.06, 0.36], [0.22, 0.22], 30),
+    roam: zone([0.03, 0.43], [0.06, 0.36], [0.22, 0.22], 45),
   },
   {
     id: 'horse-beige',
     kind: 'horse',
     coat: 'beige',
     home: [0.78, 0.25],
-    roam: zone([0.57, 0.97], [0.04, 0.36], [0.78, 0.22], 30),
+    roam: zone([0.57, 0.97], [0.04, 0.36], [0.78, 0.22], 45),
   },
   {
     id: 'cow-1',
     kind: 'cow',
     coat: 'brown-white',
     home: [0.2, 0.62],
-    roam: zone([0.03, 0.43], [0.4, 0.74], [0.2, 0.6], 26),
+    roam: zone([0.03, 0.43], [0.4, 0.74], [0.2, 0.6], 39),
   },
   {
     id: 'cow-2',
     kind: 'cow',
     coat: 'tan-white',
     home: [0.8, 0.62],
-    roam: zone([0.57, 0.97], [0.4, 0.74], [0.8, 0.6], 26),
+    roam: zone([0.57, 0.97], [0.4, 0.74], [0.8, 0.6], 39),
   },
   { id: 'sheep-1', kind: 'sheep', coat: 'white', flock: [-0.08, -0.06], lag: 0, roam: SHEEP },
   { id: 'sheep-2', kind: 'sheep', coat: 'white', flock: [0, 0.16], lag: 1.6, roam: SHEEP },
@@ -84,7 +84,7 @@ const FLOCK = Object.freeze({
     depth: [0.24, 0.52],
     home: [0.5, 0.4],
     local: [0.2, 0.25],
-    speed: 26,
+    speed: 39,
   },
 });
 
@@ -92,7 +92,7 @@ const FLOCK = Object.freeze({
  * of the screen is too big and too many: the owner asked for them a bit farther away). */
 export const FIELD = Object.freeze({ depthMin: 0.04, depthMax: 0.74, xMin: 0.04, xMax: 0.96 });
 /** Scatter hay (R12): seconds to gather, to eat, and to wander off again; and the pause after a use. */
-export const HAY = Object.freeze({ gather: 20, eat: 60, leave: 20, pause: 30, spot: [0.5, 0.52] });
+export const HAY = Object.freeze({ gather: 8, eat: 60, leave: 20, pause: 30, spot: [0.5, 0.52] });
 
 /** The size of an animal at a depth: about 0.68 at the fence to 1.07 at the nearest they go, 1.6 times as big near as far;
  * the size at the barn's depth (a depth of 0.35) is as before, 0.85 (R7, DEC-153; it was 0.5 + depth, 2.3 times). */
@@ -108,18 +108,18 @@ function restSpot(seed, spec, index, centre, dayIndex) {
 }
 
 /**
- * How far into a Scatter hay use a moment is, as the weight of the gathering: 0 outside, rising over 20 seconds,
+ * How far into a Scatter hay use a moment is, as the weight of the gathering: 0 outside, rising over the time to gather,
  * 1 while they eat (a minute), falling over 20 seconds.
  * @param {number} ms
  * @param {number|null} startedAt  epoch ms of the use, or null
  */
-export function hayWeight(ms, startedAt) {
+export function hayWeight(ms, startedAt, gather = HAY.gather) {
   if (startedAt === null || startedAt === undefined) return 0;
   const t = (ms - startedAt) / 1000;
-  if (t < 0 || t >= HAY.gather + HAY.eat + HAY.leave) return 0;
-  if (t < HAY.gather) return smooth(t / HAY.gather);
-  if (t < HAY.gather + HAY.eat) return 1;
-  return smooth((HAY.gather + HAY.eat + HAY.leave - t) / HAY.leave);
+  if (t < 0 || t >= gather + HAY.eat + HAY.leave) return 0;
+  if (t < gather) return smooth(t / gather);
+  if (t < gather + HAY.eat) return 1;
+  return smooth((gather + HAY.eat + HAY.leave - t) / HAY.leave);
 }
 
 /**
@@ -127,71 +127,64 @@ export function hayWeight(ms, startedAt) {
  * @param {number} ms
  * @param {number|null} lastStartedAt
  */
-export function canScatter(ms, lastStartedAt) {
+export function canScatter(ms, lastStartedAt, gather = HAY.gather) {
   if (lastStartedAt === null || lastStartedAt === undefined) return true;
-  return (ms - lastStartedAt) / 1000 >= HAY.gather + HAY.eat + HAY.pause;
+  return (ms - lastStartedAt) / 1000 >= gather + HAY.eat + HAY.pause;
 }
 
-/** How far from the hay an animal stands while it eats, in shares of the width and of the depth (an ellipse round the pile). */
-const HAY_RING = Object.freeze([0.09, 0.1]);
-/** The least angle between two animals at the pile, so that three of them do not stand on each other (radians). */
-const HAY_APART = (Math.PI * 5) / 12;
-/** An animal that is already nearer to the pile than the ring stands a little in from the ring, not out on it (a share of the ring). */
-const HAY_NEAREST = 0.75;
-/** A moment in px of the nominal field, for "the closest" and "the way round the pile": a share of the width is not a share of the depth. */
+/** How far in front of an animal's hooves its muzzle is when its head is down to eat, in design units at scale 1: measured
+ * on the 3D bodies (animal3d/), with the size each is drawn at. */
+const MUZZLE = Object.freeze({ horse: 68, cow: 49, sheep: 32 });
+/** How far from the middle of the pile a muzzle reaches into it from a side (units at scale 1; the pile is about 55 each way). */
+const BITE = 28;
+/** The width of the painted field in design units: what a share of `x` is on the screen. */
+const PAINTED_WIDTH = 2100;
+/** How far round from facing the viewer the one behind the pile is turned, away from the bigger of the two at its sides (radians). */
+const BEHIND_TURN = 0.8;
+/** A moment in px of the nominal field, for "the closest": a share of the width is not a share of the depth. */
 const px = (dx, dy) => Math.hypot(dx * NOMINAL.width, dy * NOMINAL.depth);
 
 /**
  * Who comes to the hay and where each one eats (R12, DEC-112): the closest horse, the closest cow and the closest sheep to the
- * pile at the moment it was put out, three animals; the others go on with their day. Each one eats on the side it comes from
- * (its place is on the straight line from the pile to where it was, so its walk never goes past the pile), and the three
- * are kept an angle apart. A function of the positions at that moment only.
+ * pile at the moment it was put out, three animals; the others go on with their day. Each one stands so that its muzzle is
+ * in the pile: the one that comes from farthest left eats from the left, the one from farthest right from the right, and
+ * the third from behind, its head towards the viewer. A function of the positions at that moment only.
  * @param {{x: number, depth: number}[]} from  where each animal of `HERD` is when the hay is put out
- * @returns {Map<number, {x: number, depth: number}>}  the index in `HERD` of each guest, and its place at the pile
+ * @returns {Map<number, {x: number, depth: number, heading: number}>}  the index in `HERD` of each guest, its place at
+ *          the pile and the way it faces there
  */
-function hayGuests(from) {
-  const picked = new Map();
+function hayGuests(from, spot) {
+  const chosen = [];
   for (const kind of ['horse', 'cow', 'sheep']) {
     let best = -1;
     let bestDistance = Infinity;
     HERD.forEach((spec, index) => {
       if (spec.kind !== kind) return;
-      const d = px(from[index].x - HAY.spot[0], from[index].depth - HAY.spot[1]);
+      const d = px(from[index].x - spot[0], from[index].depth - spot[1]);
       if (d < bestDistance) [best, bestDistance] = [index, d];
     });
-    if (best >= 0) picked.set(best, null);
+    if (best >= 0) chosen.push(best);
   }
-  // The side each one comes from, as an angle round the pile (in the units of the ring, so the ray stays a straight line).
-  const guests = [...picked.keys()].map((index) => {
-    const across = (from[index].x - HAY.spot[0]) / HAY_RING[0];
-    const down = (from[index].depth - HAY.spot[1]) / HAY_RING[1];
-    return {
-      index,
-      angle: Math.atan2(down, across),
-      // One that comes from far eats on the ring; one that is already near eats where it is, not walking out and back.
-      radius: clamp(Math.hypot(across, down), HAY_NEAREST, 1),
-    };
-  });
-  guests.sort((a, b) => a.angle - b.angle || a.index - b.index);
-  // Spread the angles: two that are closer than HAY_APART are pushed apart, half each way (a few passes settle three).
-  for (let pass = 0; pass < 4 && guests.length > 1; pass++) {
-    for (let i = 0; i < guests.length; i++) {
-      const a = guests[i];
-      const b = guests[(i + 1) % guests.length];
-      let gap = b.angle - a.angle;
-      if (i === guests.length - 1) gap += Math.PI * 2;
-      if (gap >= HAY_APART) continue;
-      const push = (HAY_APART - gap) / 2;
-      a.angle -= push;
-      b.angle += push;
+  chosen.sort((a, b) => from[a].x - from[b].x || a - b);
+  const picked = new Map();
+  chosen.forEach((index, order) => {
+    const side = order === 0 ? -1 : order === chosen.length - 1 ? 1 : 0;
+    const depth = spot[1] + (side === 0 ? -0.09 : 0.015);
+    const reach = MUZZLE[HERD[index].kind];
+    let heading = side < 0 ? 0 : Math.PI;
+    let away = side * (BITE + reach); // from the pile's middle to the hooves, units at scale 1
+    if (side === 0) {
+      // Its body goes to the side of the smaller neighbour, so that the bigger one does not hide it.
+      const [left, right] = [chosen[0], chosen.at(-1)].map((i) => MUZZLE[HERD[i].kind]);
+      heading = Math.PI / 2 + (left > right ? BEHIND_TURN : -BEHIND_TURN);
+      away = -Math.cos(heading) * reach;
     }
-  }
-  for (const { index, angle, radius } of guests) {
     picked.set(index, {
-      x: HAY.spot[0] + Math.cos(angle) * HAY_RING[0] * radius,
-      depth: HAY.spot[1] + Math.sin(angle) * HAY_RING[1] * radius,
+      x: spot[0] + (away * depthScale(depth)) / PAINTED_WIDTH,
+      depth,
+      heading,
     });
-  }
+  });
   return picked;
 }
 
@@ -258,6 +251,8 @@ function herdAt(
     restDay = dayIndex,
     still = 0,
     hayStartedAt = null,
+    haySpot: spot = HAY.spot,
+    hayGather = HAY.gather,
     bounds = FIELD,
     barn = null,
   },
@@ -265,7 +260,7 @@ function herdAt(
   const day = { seed, restDay, still, bounds, barn };
   const xMin = Math.max(FIELD.xMin, bounds.xMin ?? FIELD.xMin);
   const xMax = Math.min(FIELD.xMax, bounds.xMax ?? FIELD.xMax);
-  const hay = hayWeight(ms, hayStartedAt);
+  const hay = hayWeight(ms, hayStartedAt, hayGather);
   const wandering = wanderAt(ms, day);
   // Scatter hay: the three guests walk from where they were when it was put out to a place at the pile, and back to where
   // they would be when it is over. Both ends are fixed points (not the animal's wandering of the moment), so the walk is a
@@ -276,9 +271,9 @@ function herdAt(
   let goingIn = true;
   if (hay > 0) {
     before = wanderAt(hayStartedAt, day);
-    after = wanderAt(hayStartedAt + (HAY.gather + HAY.eat + HAY.leave) * 1000, day);
-    guests = hayGuests(before.map(({ x, depth }) => ({ x, depth })));
-    goingIn = (ms - hayStartedAt) / 1000 < HAY.gather + HAY.eat;
+    after = wanderAt(hayStartedAt + (hayGather + HAY.eat + HAY.leave) * 1000, day);
+    guests = hayGuests(before, spot);
+    goingIn = (ms - hayStartedAt) / 1000 < hayGather + HAY.eat;
   }
 
   const animals = HERD.map((spec, index) => {
@@ -303,26 +298,16 @@ function herdAt(
     }
     x = clamp(x, xMin, xMax);
     depth = clamp(depth, FIELD.depthMin, FIELD.depthMax);
-    if (hayHere > 0.02) {
-      // It faces the way it walks (the way it came while it eats); a short walk keeps it facing the pile.
-      const toward = place.x < HAY.spot[0] ? 'right' : 'left';
-      const coming = Math.abs(place.x - before[index].x) > 0.04;
-      const eatFacing = coming ? (place.x > before[index].x ? 'right' : 'left') : toward;
-      const leaving = !goingIn && Math.abs(after[index].x - place.x) > 0.04;
-      facing = leaving ? (after[index].x > place.x ? 'right' : 'left') : eatFacing;
-      const at = [place.x, place.depth];
-      const target = leaving
-        ? headingOf(at, [after[index].x, after[index].depth])
-        : coming
-          ? headingOf([before[index].x, before[index].depth], at)
-          : headingOf(at, HAY.spot);
-      // A short walk to the place (or from it) is no walk: it keeps the way it was facing.
-      const length = leaving
-        ? px(after[index].x - place.x, after[index].depth - place.depth)
-        : coming
-          ? px(place.x - before[index].x, place.depth - before[index].depth)
-          : 1;
-      if (length > 6 || (!coming && !leaving)) heading = target;
+    if (hayHere >= 0.97) {
+      heading = place.heading;
+      facing = Math.cos(heading) >= 0 ? 'right' : 'left';
+    } else if (hayHere > 0.02) {
+      const start = goingIn ? [before[index].x, before[index].depth] : [place.x, place.depth];
+      const end = goingIn ? [place.x, place.depth] : [after[index].x, after[index].depth];
+      // A short walk to the place (or from it) is no walk: it faces as it will when it eats.
+      const walks = px(end[0] - start[0], end[1] - start[1]) > 6;
+      heading = walks ? headingOf(start, end) : place.heading;
+      facing = Math.cos(heading) >= 0 ? 'right' : 'left';
     }
     if (hayHere >= 0.97) pose = 'eat';
     else if (hayHere > 0.02) pose = 'walk';
@@ -368,7 +353,7 @@ const COME_ROUND = 5;
 /** The time either side of a moment over which the way an animal really goes is measured (milliseconds). */
 const LOOK = 300;
 /** The painted width and the field's depth, in design units: what a share of `x` and of `depth` is on the screen. */
-const SCREEN = { width: 2100, depth: 185 };
+const SCREEN = { width: PAINTED_WIDTH, depth: 185 };
 
 /** How far round from one angle to another, the short way: between -PI and PI. */
 const gapOf = (from, to) => to - from - 2 * Math.PI * Math.round((to - from) / (2 * Math.PI));
@@ -384,6 +369,48 @@ const aim = (from, to, w, side = 0) => {
   return at - 2 * Math.PI * Math.round(at / (2 * Math.PI));
 };
 
+/** How far inside the animals' part of the width hay may lie (a share), so that there is room to stand round it. */
+const HAY_INSET = 0.06;
+/** And how far inside the field’s depth. */
+const HAY_EDGE = 0.1;
+/** The pace a walk to the hay may have on average, in ground units a second: they hurry to it. */
+const HAY_PACE = 55;
+
+/**
+ * Where hay lies when it is asked for at (x, depth): that point, or the nearest one where it may lie.
+ * @param {number} x  a share of the painted width
+ * @param {number} depth
+ * @param {{xMin?: number, xMax?: number}} [bounds]  the animals' part of the width
+ * @returns {[number, number]}
+ */
+export function haySpotAt(x, depth, bounds = FIELD) {
+  const lo = Math.max(FIELD.xMin, bounds.xMin ?? FIELD.xMin) + HAY_INSET;
+  const hi = Math.min(FIELD.xMax, bounds.xMax ?? FIELD.xMax) - HAY_INSET;
+  return [
+    lo < hi ? clamp(x, lo, hi) : (lo + hi) / 2,
+    clamp(depth, FIELD.depthMin + HAY_EDGE, FIELD.depthMax - HAY_EDGE),
+  ];
+}
+
+/**
+ * How long the three guests have to reach hay put out at `startedAt`: the usual 8 seconds, longer when one of them is so
+ * far away that it would have to hurry.
+ * @param {number} startedAt  epoch ms
+ * @param {[number, number]} spot
+ * @param {Parameters<typeof animalsAt>[1]} context
+ */
+export function gatherSeconds(startedAt, spot, context) {
+  const free = { ...context, hayStartedAt: null };
+  const from = herdAt(startedAt, free);
+  let longest = 0;
+  for (const [index, place] of hayGuests(from, spot)) {
+    const across = (place.x - from[index].x) * NOMINAL.width;
+    const down = (place.depth - from[index].depth) * NOMINAL.depth * GROUND_DEPTH;
+    longest = Math.max(longest, Math.hypot(across, down));
+  }
+  return Math.max(HAY.gather, longest / HAY_PACE);
+}
+
 /**
  * The seven animals at a moment, back to front, each facing the way it really goes. The rules above (the roaming, the
  * hay, the barn, the push of `keepApart`) each know a way for the nose, but their sum moves the body in another way: it
@@ -398,7 +425,7 @@ export function animalsAt(ms, context) {
   const now = herdAt(ms, context);
   if (!now.some((a) => a.pose === 'walk')) return now; // nobody walks: nobody is measured
   // Only a roaming animal may step back or aside; one that goes to the hay or the barn faces the way it goes.
-  const free = !context.barn && hayWeight(ms, context.hayStartedAt) === 0;
+  const free = !context.barn && hayWeight(ms, context.hayStartedAt, context.hayGather) === 0;
   const before = herdAt(ms - LOOK, context);
   const after = herdAt(ms + LOOK, context);
   for (const a of now) {

@@ -91,7 +91,9 @@ function record(c, mode) {
   const { parts, slow, motion } = view(c, ms, MODES[mode](c.when.dayOfYear));
   const weather = Object.fromEntries(WEATHER_FIELDS.map((k) => [k, slow.weather[k]]));
   const { tripAllowed } = slow;
-  const rest = { ...slow };
+  // Hay is allowed later into the dusk than before the refit: the record keeps the old rule (`barn.test.js` holds the new
+  // one), so that the hashes still show that no other number moved.
+  const rest = { ...slow, hayAllowed: slow.shelter < 0.02 };
   delete rest.tripAllowed;
   delete rest.weather;
   const tod = timeOfDay(ms, slow.sun, slow.nightness);
