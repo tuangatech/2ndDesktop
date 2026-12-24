@@ -142,26 +142,34 @@ export function bankTopAt(bank, x) {
 }
 
 /**
- * The far forest: small spruces on the far shore, a few hundred of them, tallest in the middle and thinning out to nothing
- * at either end. Each is `{x, base, height, width, tone}` (a narrow triangle; `tone` is an index into the palette's list).
+ * The far forest: small spruces on the far shore in two rows, a few hundred of them, tallest in the middle and thinning out to
+ * nothing at either end. The rows stand back from the water on the far meadow (the hazy band between their feet and the water,
+ * as in the mock-up): the back row further up and hazier. Each is `{x, base, height, width, tone, row}` (a narrow triangle;
+ * `tone` is an index into the palette's list).
  */
 function forest(seed) {
   const rng = makeRng(seed);
   const trees = [];
-  const from = 400;
-  const to = 1420;
-  for (let x = from; x <= to; x += 4 + rng.next() * 5) {
-    const t = (x - from) / (to - from);
-    const envelope = Math.sin(Math.PI * t) ** 0.8; // 0 at the ends, 1 in the middle
-    const height = (24 + rng.next() * 40) * envelope;
-    if (height < 6) continue;
-    trees.push({
-      x: Math.round(x * 10) / 10,
-      base: Math.round((FAR_SHORE - rng.next() * 4) * 10) / 10,
-      height: Math.round(height * 10) / 10,
-      width: Math.round(height * (0.28 + rng.next() * 0.1) * 10) / 10,
-      tone: Math.floor(rng.next() * 3),
-    });
+  const from = 340;
+  const to = 1480;
+  for (const [row, foot, scale] of [
+    [0, FAR_SHORE - 38, 0.82],
+    [1, FAR_SHORE - 27, 1],
+  ]) {
+    for (let x = from + row * 4; x <= to; x += 5 + rng.next() * 6) {
+      const t = (x - from) / (to - from);
+      const envelope = Math.sin(Math.PI * t) ** 0.8; // 0 at the ends, 1 in the middle
+      const height = (24 + rng.next() * 52) * envelope * scale;
+      if (height < 6) continue;
+      trees.push({
+        x: Math.round(x * 10) / 10,
+        base: Math.round((foot - rng.next() * 5) * 10) / 10,
+        height: Math.round(height * 10) / 10,
+        width: Math.round(height * (0.28 + rng.next() * 0.1) * 10) / 10,
+        tone: row === 0 ? 1 + Math.floor(rng.next() * 2) : Math.floor(rng.next() * 3),
+        row,
+      });
+    }
   }
   return trees;
 }
@@ -192,34 +200,45 @@ export function farSpruce({ x, base, height, width }) {
 }
 
 /**
- * The pale leafy trees among the far spruces (the mock-up's yellow-green and tan maples and ginkgos, hazy and small): each
- * `{x, base, height, width, tone}`, spread over the far shore and smaller toward its ends.
+ * The leafy trees among the far spruces (maple, ginkgo, birch and dogwood, hazy and small, in the mock-up's yellow-green and tan):
+ * each `{x, base, height, width, tone, kind, front}`, in groups of three to five with open meadow between, smaller toward the
+ * ends of the far shore.
  */
 function leafy(seed) {
   const rng = makeRng(seed);
   const out = [];
-  // groups of three or four, with open shore between them, so they are not spaced like fence posts
-  for (const [centre, count] of [
-    [470, 3],
-    [650, 4],
-    [850, 3],
-    [1010, 4],
-    [1210, 4],
-    [1390, 3],
+  const SIZES = {
+    maple: [30, 44, 0.95],
+    ginkgo: [34, 50, 0.66],
+    birch: [34, 48, 0.3],
+    dogwood: [16, 24, 1.5],
+  };
+  const TONES = { maple: [1, 0, 3], ginkgo: [0, 2], birch: [3], dogwood: [2] };
+  for (const [centre, kinds] of [
+    [430, ['maple', 'birch', 'dogwood']],
+    [560, ['ginkgo', 'maple', 'maple', 'dogwood']],
+    [700, ['birch', 'ginkgo', 'maple']],
+    [850, ['maple', 'dogwood', 'ginkgo', 'birch', 'maple']],
+    [1000, ['ginkgo', 'maple', 'birch', 'dogwood']],
+    [1150, ['maple', 'birch', 'ginkgo', 'ginkgo']],
+    [1290, ['dogwood', 'maple', 'birch']],
+    [1410, ['maple', 'ginkgo', 'birch']],
   ]) {
-    for (let i = 0; i < count; i++) {
-      const x = centre + (rng.next() - 0.5) * 130;
-      const t = clamp((x - 400) / 1100, 0, 1);
-      const height = (24 + rng.next() * 22) * (0.6 + 0.4 * Math.sin(Math.PI * t));
+    kinds.forEach((kind, i) => {
+      const x = centre + (i - (kinds.length - 1) / 2) * 32 + (rng.next() - 0.5) * 22;
+      const t = clamp((x - 340) / 1140, 0, 1);
+      const [lo, hi, aspect] = SIZES[kind];
+      const height = lerp(lo * 0.75, hi * 1.1, rng.next()) * (0.65 + 0.35 * Math.sin(Math.PI * t));
       out.push({
         x: Math.round(x * 10) / 10,
-        base: Math.round((FAR_SHORE - rng.next() * 3) * 10) / 10,
+        base: Math.round((FAR_SHORE - 28 - rng.next() * 8) * 10) / 10,
         height: Math.round(height * 10) / 10,
-        width: Math.round(height * (0.7 + rng.next() * 0.25) * 10) / 10,
-        tone: Math.floor(rng.next() * 4),
-        front: rng.next() < 0.5, // drawn over the spruces, or behind them
+        width: Math.round(height * aspect * 10) / 10,
+        tone: rng.pick(TONES[kind]),
+        kind,
+        front: rng.next() < 0.6, // drawn over the spruces, or behind them
       });
-    }
+    });
   }
   return out;
 }
@@ -245,6 +264,46 @@ export function farLeaf({ x, base, height, width }) {
     x - w * 0.55, base - h * 0.74,
     x - w * 0.3, base - h * 0.9,
   ]; // prettier-ignore
+}
+
+/**
+ * The outline of a far leafy tree as flat polygons (each a list `[x0, y0, x1, y1, ...]`): a maple a lobed round crown on a short
+ * trunk, a ginkgo a lobed cone, a birch a narrow pale oval on a thin trunk, a dogwood two flat tiers. All small and flat: far
+ * trees are only a shape.
+ */
+export function farTree(tree) {
+  const { x, base, height: h, width, kind } = tree;
+  const w = width / 2;
+  const phase = (x * 7.3) % 6.28; // each tree has its own lobes
+  const lobed = (cx, cy, rx, ry, lobes, depth) => {
+    const pts = [];
+    for (let i = 0; i < lobes * 3; i++) {
+      const a = (i / (lobes * 3)) * Math.PI * 2;
+      const r = 1 + depth * Math.sin(a * lobes + phase);
+      pts.push(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r);
+    }
+    return pts;
+  };
+  const trunk = (half, top) => [
+    x - half,
+    base,
+    x + half,
+    base,
+    x + half * 0.8,
+    base - top,
+    x - half * 0.8,
+    base - top,
+  ];
+  if (kind === 'ginkgo') return [farLeaf(tree)];
+  if (kind === 'birch')
+    return [trunk(0.9, h * 0.4), lobed(x, base - h * 0.62, w, h * 0.4, 5, 0.08)];
+  if (kind === 'dogwood')
+    return [
+      trunk(1, h * 0.4),
+      lobed(x, base - h * 0.34, w, h * 0.24, 6, 0.1),
+      lobed(x + w * 0.05, base - h * 0.66, w * 0.62, h * 0.22, 5, 0.1),
+    ];
+  return [trunk(1.2, h * 0.4), lobed(x, base - h * 0.64, w, h * 0.38, 7, 0.09)];
 }
 
 /**
