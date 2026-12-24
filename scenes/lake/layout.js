@@ -57,9 +57,9 @@ export const MIN_BANK_SCALE = 0.78;
 
 /**
  * How far in, from its screen edge, each bank reaches compared with the design: the design's banks reach 700 and 760 units from
- * their edges and leave 24% of a 16:9 screen as water; at 0.85 they leave 35%, as the owner asked ("more room for the lake").
+ * their edges and leave 24% of a 16:9 screen as water; at 0.78 they leave 41%, as the owner asked ("more room for the lake").
  */
-export const BANK_SPAN = 0.85;
+export const BANK_SPAN = 0.78;
 
 /**
  * How much the trees and the grass on the banks shrink on a screen narrower than 16:9. The banks hold their edges (`place`), so
