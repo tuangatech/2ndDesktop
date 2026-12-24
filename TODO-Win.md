@@ -301,6 +301,12 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 
 **Numbers (Mac).** `verify --quick`: 146 files / 1709 unit (the layout test now asks for over 30% water). Specs `contract`, `switch`, `lake`: 19 passed. `measure:switch --scene lake --switches 0`: 312.3 MB, 14.9 fps, 0.82 ms of work. Shots at 16:9 and 3:2 look right.
 
+### M-87: open, review and merge `lake-far-shore` (the owner: "move the far trees in the middle a bit further from the water, add maple, ginkgo, birch, dogwood to that far part", after a mock-up he chose)
+
+**One branch, stacked on `lake-roomy` (M-86), merge it after M-86 (4 files, +190 / -90).** In `art/landscape.js` the far spruces stand in two rows (`row` 0 the hazier back row, 1 the front row) with their feet 22 to 43 units back from the water, so a strip of far meadow (the foothills' colour) shows between them and the shore, and the reflection starts at the shore as before. The pale leafy trees are now four species, `farTree(tree)` (flat shapes: a maple a lobed round crown on a short trunk, a ginkgo the old lobed cone, a birch a narrow oval, a dogwood two flat tiers), in eight groups of three to five with open meadow between. `index.js` draws the back row, the back leafy trees, the front row, then the front leafy trees. No new textures. The land's golden hash changed from 4501ccd6c12678e6 to abba4b1e3e045da3 on purpose (noted in `golden.test.js`); the trees' did not move. Two landscape tests were rewritten for the rows, the meadow and the four species.
+
+**Numbers (Mac).** `verify --quick`: 146 files / 1709 unit. Specs `contract`, `switch`, `lake`: 19 passed. Measure: 314.3 MB, 14.9 fps, 0.75 ms of work. Shots of spring, autumn and winter look right (the far trees turn and go bare with the others).
+
 ## Closed
 
 - M-20 (review `shopstreet-design`): done, `Re M-20` (points A to L taken), PR 117 merged.
@@ -343,4 +349,4 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-86, B-56 (W ids are the Windows session's).
+Highest ids used: M-87, B-56 (W ids are the Windows session's).
