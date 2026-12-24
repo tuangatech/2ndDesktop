@@ -7,7 +7,7 @@ import { n } from '../../../shared/draw-ops.js';
 import { SNOW } from './palette.js';
 
 /** The y (in design units) below which the snow on a range reaches, for the amount of snow 0 to 1: the peaks first. */
-export const snowLevel = (snow) => lerp(330, 570, snow);
+export const snowLevel = (snow) => lerp(290, 420, snow);
 
 /**
  * The caps of snow on a range: for every stretch of the line that stands higher than the snow level, a polygon from the line
