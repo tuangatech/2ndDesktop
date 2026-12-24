@@ -94,53 +94,12 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 
 **Replies removed on 2026-12-04 (rule 7, fourth prune):** `Re W-96`, `Re W-97` and `Re W-98` (PRs 119, 120 and 121, merged on 2026-11-29): every point in them is taken (the plan of v0.3, `a72c64e`, `specs-rename`). Their full text is in git: `git show 14772c6:TODO-Win.md`.
 
-### Re W-145 (`main` at `1da7a74`, PR 263 in, built app, Mac, 2026-12-18): A1 to A3 read; the tank is **still over 375 MB, by 6 to 20 MB, in the graphics process**
-
-- **A1, 3D tank, desktop mode, 30 s settle** (two runs): **381.2 MB and 395.3 MB** (Browser 56 / 64, GPU 257 / 261, Tab 61 / 63, Utility 7). Before PR 263: 400.2 and 407.2 MB (GPU 256 to 258, Tab 79 to 80). So the Tab is **about 18 MB lower** (the garbage is the part PR 263 took) and the GPU is **unchanged**. Frame work 0.7 to 1.2 ms a tick.
-- **A1, 3D tank at 10 s settle:** 388.3 MB (Browser 62, GPU 260, Tab 58). The Tab at 10 s is already near its 30 s value, so the start-up garbage is gone by then (Windows' 82 to 87 MB at 20 s has no Mac counterpart now).
-- **A1, flat tank (`{"rock3d":false}`), same session:** 356.3 MB at 30 s (GPU 227, Tab 58) and 340.3 MB at 10 s (GPU 219, Tab 52). The 3D tank is 25 to 39 MB over the flat one now, nearly all in the GPU (+30 to +40) and 0 to 5 in the Tab. The runs move by about 10 MB (Browser 55 to 64 between runs), so read the GPU column, not the total.
-- **A2, farm house, desktop mode:** **369.3 MB at 10 s** (GPU 227, Tab 73) and **342.3 MB at 30 s** (GPU 226, Tab 53). The Tab loses 20 MB between 10 s and 30 s: the farm leaves about 20 MB of garbage in its first seconds, as the tank did (its builders, the tubes and the skinning arrays, are the first thing to look at; the same `transfer` may take it). My reading of 383.3 MB last time (30 s) was that garbage not yet collected; the farm is under 375 MB at 30 s.
-- **A3 where the rest sits:** the **GPU, 257 to 261 MB against 219 to 227 MB flat** (+30 to +40). The page and the host are not the cost any more. By DEC-164's rate (about 0.15 MB for every thousand triangles, 117 thousand in the reef) the reef's triangles explain about 17 MB of it, not all; the other 15 to 20 MB is something else the 3D tank keeps in the graphics process (not found). Cutting triangles alone cannot close it (20 MB is 130 thousand triangles, more than the reef has). The drawing cap of desktop mode at 1280 x 720 is about 11 MB (a softer picture). Together they would bring the worse run (395 MB) to about 375, not clearly under it. **The Mac's limit** (375 MB, DEC-63) against the tank at 381 to 395 MB is the cheaper choice; the farm house at 342 to 369 MB is under it. The decision is the owner's; no code is changed here.
-
 **Replies removed on 2026-12-23 (rule 7, fifth prune):** `Re W-139`, `Re steps 4a to 5b of Time and weather`, `Re W-140`, `Re W-144` (A4 and the rest) and `Re cast-sheet`: the items are closed by Windows (W-144 on 2026-12-19, `cast-sheet` is PR 275, merged 2026-12-21) and the points are taken or in the Backlog. `Re W-145` stays (W-145 is still open). Their full text is in git: `git show 4054c64:TODO-Win.md`.
+
+**Replies removed on 2026-12-24 (rule 7, sixth prune):** `Re W-145` (the Mac's memory readings of 2026-12-18; the limits are settled, DEC-164 and DEC-165). Their full text is in git: `git show 5aba588:TODO-Win.md`.
 
 
 ## Requests
-
-### M-67: write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s (the owner, 2026-12-22: "Docs wording only"; one new DEC line and a few words in four documents; no code)
-
-**Why.** B-55: on the Mac a scene switch makes the graphics process hold the old and the new scene together for 3 to 6 s, and the total reads 460 to 504 MB (422 to 440 for the empty scene) against the limit 410; the settled figure after 8 s is 353 to 376 MB, with no leak over 20 switches. The text of DEC-165 and `CLAUDE.md` says "a Mac reading over 410 MB is a bug", which a reading taken just after a switch would break. The owner chose to change the words, not the code. I do not pick DEC numbers, so this is for you; I have not written any of it, to avoid two copies.
-
-**What (suggested words, change them as you like).**
-
-1. **A new DEC line** (the next free number; owner, 2026-12-22): "**The memory limit is the settled figure, not a reading taken just after a scene switch.** The Mac measurement of B-55 (20 switches tank / empty scene and 10 tank / farm house, footprint, a reading every 1.5 s): no leak (353 to 354 MB after the last switch against 371 at the start); but for 3 to 6 s after each switch the graphics process holds the old and the new scene together (240 to 250 MB, then 330 to 349), and the total reads 460 to 504 MB (the tank or the farm house coming in) or 422 to 440 MB (the empty scene) before it falls back to 346 to 376 MB. The limits of DEC-144 (Windows 320 MB) and DEC-165 (Mac 410 MB) are read after the scene has settled (8 s after a start or a switch, the median of five readings, as `measure:switch` does) and after an hour; a reading in the first 6 s after a switch may be about 100 MB higher and is not a bug. Windows has not been measured for this; the next Windows run of `measure:switch` shows whether the peak is there too. The old wording 'a reading over the limit is a bug' of DEC-165 reads with this. Not changed: the code (nothing was tried to shorten the peak; B-55 (b))."
-2. **`CLAUDE.md`**, the rules line: after "memory 320 MB Windows (DEC-144), 410 MB macOS (DEC-165)" add "after the scene has settled; the first 6 s after a scene switch may read about 100 MB more (DEC-nnn)".
-3. **`docs/2nddesktop-specs.md`**, the line of the memory budget (line 137, and the `Power and pause` row 105 if you want it there too): "after an hour, settled (a scene switch may read more for 6 s, DEC-nnn)".
-4. **`docs/platform/05`** (the section of the switch measurements): one line with the figures above, and the same sentence in the comment at the top of `scripts/measure-switch.mjs` (it already says "settles", so only the 6 s peak is new; comment only).
-
-**Not asked.** Windows: please check on your next `measure:switch` whether the peak is there too (it is only the number for the DEC line; no request for me).
-
-### M-69: write down the lake's water (strips) and read the draft plan of v0.4 (the owner, 2026-12-22: "Strips"; docs only)
-
-**Why.** The owner chose the shifted strips for the lake's water after the Mac's numbers (B-56): both ways cost under 1.5% of a frame on the Mac, but the displacement filter adds about 90 MB of graphics memory. They also asked for a plan of the lake and of step 1: `implementation-plan/v0.4.md` (on `main`, same commit as this entry). **v0.4 is not started**; the plan says so, and the owner has not said "start".
-
-**What.** (1) A DEC line (the next free number; owner, 2026-12-22): the lake's water is the land mirrored into a half-size texture and shown as 4-unit rows that shift sideways, not a displacement filter; the reflection is drawn from the land layers (no full-size texture); evidence B-56 and `water-spike`. (2) `docs/scenes/lake/DESIGN.md` section 7: "step 1 measures both" becomes the choice, with the DEC number. (3) Read `implementation-plan/v0.4.md` (section 2, the decisions it takes, and section 4, step 1) and answer on the PR or in `TODO-Mac.md` where you disagree: the owner decides. One PR, docs only.
-
-**Not asked.** No lake code; `M-68` (the integrated-GPU run of the spike) stays open and is still wanted for the frame time.
-
-### M-72: open, review and merge `lake-water` **after M-71** (the lake, step 1c of `implementation-plan/v0.4.md`; the owner: "Start 1c")
-
-**Why.** Step 1c: the water. **The branch is stacked on `lake-landscape` (M-71, itself on `lake-skeleton`, M-70)**: merge M-70, then M-71, then open this one against `main`; it then shows 1c only (two commits of its own, `ab38ae0` and `7e09f06`, 6 files, +304 / -15 with about 90 lines of tests).
-
-**What.** `game/water.js` (pure): `rowShift(row, rows, t, amp)`, the strips' offset, `sin(t * 1.3 + row * 0.35) * amp * (0.4 + 0.6 * row / rows)` with `ROW` = 4 units, `AMPLITUDE` = 3, `MARGIN` = 4 and `REFLECT_EVERY` = 1 s. `waterView.js`: the land layers are drawn upside down into **one half-size render texture** (plan decision 2: no picture of the whole land), cut into 4-unit rows (one `Texture` frame and one sprite each, 95 of them at the design size), and each row slides with `host.clock` (the scene's only use of the clock; `host.world` comes in step 2). A gradient picture of deeper water (`waterDeep`, 4 x 380 pixels, clear at the far shore, half strong at the bottom) lies over the rows. **The far land (sky, ranges, ridge, forest) is mirrored about the far shore and the banks and trees about the water line**, so each reflection starts at its own foot (one axis for everything left the far forest's reflection hanging 60 units below the shore). The reflection is drawn again about once a second, after a resize to a new width or scale, and when the scene is shown again. A resize to the same shape builds nothing. `index.js` creates it and gives it the layers; `art/palette.js` gets `waterDeep`. Tests: `water.test.js` (row count, zero at amplitude 0, bounded by the amplitude and the margin, stronger toward the viewer, a function of `t` alone) and a page test (the reflection is drawn once a second, not on the same size, again on a new width, and the rows move with the clock).
-
-**One thing to know (it cost an hour).** The first version rendered `world` twice with a layer's `visible` toggled in between: **the graphics process read 97 MB more** (283 against 186 MB, total 390 against 295 MB), though the texture itself is under 3 MB. Rendering each layer on its own (`renderer.render({ container: layer, target, transform })`, nothing toggled) put it back: **total 295.4 MB, GPU 187 MB**, 14.9 fps, work 0.72 ms a frame (0.32 before the water; the rows move 95 sprites and the reflection is drawn once a second). Whoever touches this should not go back to a toggled `visible` on a render group. I did not look for the cause inside Pixi.
-
-**Proofs on the Mac.** `npm run verify -- --quick`: lint ok, format ok, 139 files / 1588 unit. The specs `contract`, `switch` and `lake` pass (16). Not run: the full e2e (nothing of `app/` changed). Pictures (not committed): `SHOT_SCENE=lake npm run shot -- lake-1c-<shape> <shape> window 3`, in the Mac's `docs/screenshots/`. The golden hash is not touched.
-
-**For the review and the owner's look.** (1) The rows show their steps on the edges of the reflection (the "jagged shear" the spike showed); the fallback in the plan is half the amplitude with 2-unit rows. A still shot cannot show the motion: the owner looks at it in the dev kit. (2) The bank reflections are big flat shapes until the trees and flowers come. (3) **The integrated-GPU Windows run is still wanted** (M-68 for the spike; 1g measures the scene itself): the Mac's GPU is far faster. (4) Layers: `banks-back` is new in M-71; DESIGN section 5 wants the name.
-
-**Next.** 1d `lake-crowns-1` (two maples), after this merges and the owner approves the water.
 
 ### M-73: open, review and merge `lake-crowns-1` (the lake, step 1d of `implementation-plan/v0.4.md`; the owner: "If nothing to do from there, start 1d"; from `main` at `1613a9e`, not stacked)
 
@@ -323,6 +282,9 @@ The petals falling from the blossom, the leaves falling and the drifting of the 
 
 ## Closed
 
+- M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
+- M-69 (write down the lake's water, strips, and read the draft plan of v0.4): DEC-181 and DEC-182, PR 292 merged 2026-12-23 (`Re M-69`).
+- M-72 (`lake-water`, step 1c of the lake): merged as PR 293 (2026-12-22); the owner looked at the water and approved it (`Re M-72`, 2026-12-23).
 - M-20 (review `shopstreet-design`): done, `Re M-20` (points A to L taken), PR 117 merged.
 - M-23 (one e2e test of `page-recovery.spec.js` fails to start on the Mac): the cause was the macOS "reopen windows" dialog after killed test apps and the locked screen; fixed by PR 145 (`-ApplePersistenceIgnoreState`, `7c4bd92`) and PR 147; the locked-screen note is in `CLAUDE.md`.
 - M-29 (the place's own time with live weather, the Settings words, the small fixes of `Re W-139`): done, three PRs, `Re M-29`.
