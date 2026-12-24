@@ -14,6 +14,9 @@ import { driftAt } from './game/life.js';
 import { LITTER_COLOURS, SNOW } from './art/palette.js';
 import { DESIGN, WATERLINE, bankPlace, bankScale } from './layout.js';
 
+/** How often, in seconds, the floes and the floating leaves are drawn again. */
+const DRIFT_EVERY = 0.25;
+
 /** The two shores: each bank's seed, its own distance from its edge to its tip (`reach`) and the line of its bank. */
 const SHORES = [
   { side: 'left', seed: 5101, reach: 700, from: -60 },
@@ -152,6 +155,9 @@ export function createWinter({ layer, land }) {
     },
     /** The drift of the floes and the floating leaves at `t` seconds on the clock (nothing with reduced motion). */
     drift(t, wind, reduced) {
+      // The drift is slow (a fraction of a unit a second): four drawings a second show no step, and a Graphics made again on
+      // every frame costs more than it is worth (memory and time, measured).
+      if (Math.abs(t - wander.t) < DRIFT_EVERY && reduced === wander.reduced) return;
       wander = { t, wind, reduced };
       if (state.ice > 0.02 || (state.litter > 0 && state.ice < 0.98)) drawMoving();
     },
