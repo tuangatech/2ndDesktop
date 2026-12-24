@@ -44,11 +44,14 @@ test.describe('the lake scene', () => {
           'trees-back',
           'trees-front',
           'banks',
+          'litter',
           'falling',
         ].map((name) => `layer-${name}`),
       );
       expect(info.menu).toEqual([]);
-      expect(info.status.line).toBe('Lake');
+      expect(info.status.line).toMatch(
+        /^Lake: (spring|summer|autumn|winter) (morning|afternoon|evening|night|dawn|dusk), [a-z ,]+$/,
+      );
       expect(info.state).toEqual({});
       expect(fs.existsSync(path.join(dir, 'records', 'lake.json'))).toBe(false);
     } finally {
@@ -195,7 +198,9 @@ test.describe('the lake scene', () => {
       expect(out.first.pending).toBe(0);
       expect(out.later.pending).toBe(0);
       // a trunk or a conifer and a crown each: never more textures than that (a crown of the same look is shared)
-      expect(out.first.textures).toBeLessThanOrEqual(out.trees * 2);
+      expect(out.first.textures).toBeLessThanOrEqual(out.trees * 3); // with snow on the ground, a white copy of the wood too
+      expect(out.first.winter.snow).toBeGreaterThanOrEqual(0);
+      expect(out.first.winter.leaves).toBeGreaterThan(100);
       expect(out.later.textures).toBe(out.first.textures);
     } finally {
       await run?.close();

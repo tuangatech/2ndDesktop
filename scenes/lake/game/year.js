@@ -21,8 +21,12 @@ export const YEAR_TABLE = Object.freeze({
 /** The flowers on the banks: from late March they open, they are at their best from mid April to late May and are gone by June (DESIGN.md 4.2). */
 export const BLOOM = [85, 105, 150, 175];
 
+/** The dogwood's blossom, in days: the flowers open from late March, are full from the start of April to mid April and are gone by the end of April (DESIGN.md 4.2). */
+export const DOGWOOD_BLOOM = [83, 92, 110, 122];
+
 /** The steps a look is painted in: a crown is painted again when its leaves or its colour cross one. */
 export const LEAF_STEPS = 10;
+export const BLOOM_STEPS = 4; // the dogwood's blossom, 0 (none) to 4 (full)
 export const COLOUR_STEPS = 8; // for each of the two halves of the colour's way (spring to summer, summer to autumn)
 
 /** A tree's own offset in days, a few either way, from its number. */
@@ -37,7 +41,7 @@ export const offsetOf = (index) => Math.round((unit(index, 91) * 2 - 1) * 6);
  */
 export function lookAt(species, days, offset = 0) {
   const row = YEAR_TABLE[species];
-  if (!row) return { leaf: 1, colour: 1 };
+  if (!row) return { leaf: 1, colour: 1, bloom: 0 };
   const spring = days.spring + offset;
   const autumn = days.autumn + offset;
   const open = rises(spring, row.out);
@@ -45,21 +49,24 @@ export function lookAt(species, days, offset = 0) {
   return {
     leaf: open * (1 - gone),
     colour: rises(spring, [row.out[0] + 7, row.out[1] + row.young]) + rises(autumn, row.turn),
+    bloom: species === 'dogwood' ? envelope(spring, DOGWOOD_BLOOM) * open : 0,
   };
 }
 
 /** The steps of a look: whole numbers, so two trees at the same step share one picture. */
-export function stepsOf({ leaf, colour }) {
+export function stepsOf({ leaf, colour, bloom = 0 }) {
   return {
     leaf: Math.round(clamp01(leaf) * LEAF_STEPS),
     colour: Math.round(colour * COLOUR_STEPS), // 0 to 2 * COLOUR_STEPS
+    bloom: Math.round(clamp01(bloom) * BLOOM_STEPS),
   };
 }
 
 /** The amount and the colour of a step. */
-export const fromSteps = ({ leaf, colour }) => ({
+export const fromSteps = ({ leaf, colour, bloom = 0 }) => ({
   leaf: leaf / LEAF_STEPS,
   colour: colour / COLOUR_STEPS,
+  bloom: bloom / BLOOM_STEPS,
 });
 
 /**
@@ -79,6 +86,8 @@ export function landLookAt(days) {
     grow: rises(days.spring, [60, 100]) * (1 - rises(days.autumn, [292, 335])),
     turn: rises(days.autumn, [250, 292]),
     bloom: envelope(days.spring, BLOOM),
+    // the fallen leaves lie from the end of the fall through the winter until the spring grass covers them
+    litter: Math.max(rises(days.autumn, [285, 320]), 1 - rises(days.spring, [60, 105])),
     leaf,
     c: colour,
   };

@@ -1,0 +1,118 @@
+// The winter and the litter of the banks, drawn over the water's edge (the layer `litter`, in front of the banks and not in the
+// reflection): the rim of ice along each shore with its floes, the fallen leaves lying on the banks and the ones floating near
+// the shore. Redrawn when a step of the snow, the ice or the litter moves, or when the screen's width does: a few hundred small
+// polygons, no textures. Nothing here reads the clock: `look` is given the numbers.
+import { Graphics } from 'pixi.js';
+import { hexNumber } from '../../shared/colour.js';
+import { lerp, smooth, unit } from '../../shared/math.js';
+import { bankTopAt } from './art/landscape.js';
+import { floesOf } from './art/snow.js';
+import { litterOf } from './art/litter.js';
+import { LITTER_COLOURS, SNOW } from './art/palette.js';
+import { DESIGN, WATERLINE, bankPlace, bankScale } from './layout.js';
+
+/** The two shores: each bank's seed, its own distance from its edge to its tip (`reach`) and the line of its bank. */
+const SHORES = [
+  { side: 'left', seed: 5101, reach: 700, from: -60 },
+  { side: 'right', seed: 5103, reach: 760, from: 1160 },
+];
+
+/**
+ * @param {object} args
+ * @param {import('pixi.js').Container} args.layer
+ * @param {ReturnType<typeof import('./art/landscape.js').landscape>} args.land
+ */
+export function createWinter({ layer, land }) {
+  const ice = new Graphics();
+  const ground = new Graphics();
+  const afloat = new Graphics();
+  layer.addChild(ground, afloat, ice);
+  const shores = SHORES.map((s) => ({
+    ...s,
+    bank: s.side === 'left' ? land.left : land.right,
+    floes: floesOf(s.seed, s.reach),
+    leaves: litterOf(s.seed + 1, s.side, s.reach),
+  }));
+  let width = DESIGN.width;
+  let state = { snow: 0, ice: 0, litter: 0, tint: 0xffffff };
+
+  function draw() {
+    ice.clear();
+    ground.clear();
+    afloat.clear();
+    const k = bankScale(width);
+    for (const shore of shores) {
+      const { side, bank, reach } = shore;
+      // the ice: a rim along the water line, thickest in the middle of the bank, tapering at the tip
+      if (state.ice > 0.02) {
+        const t = state.ice;
+        const xs = [];
+        for (let x = 0; x <= reach + 30; x += 20) xs.push(x);
+        const thick = (x) =>
+          t *
+          (9 + 5 * unit(shore.seed, Math.round(x / 20))) *
+          smooth(Math.min(1, (reach + 30 - x) / 120)) *
+          k;
+        const at = (x) => bankPlace(side, side === 'left' ? x : DESIGN.width - x, width);
+        for (const [grow, colour, alpha] of [
+          [5, SNOW.iceEdge, 0.7],
+          [0, SNOW.ice, 0.97],
+        ]) {
+          const top = xs.map((x) => [at(x), WATERLINE - 1]);
+          const low = xs.map((x) => [at(x), WATERLINE - 1 + thick(x) + grow * t * k]).reverse();
+          ice.poly([...top, ...low].flat()).fill({ color: hexNumber(colour), alpha });
+        }
+        for (const f of shore.floes) {
+          if (f.order > t) continue;
+          ice
+            .ellipse(at(f.x), WATERLINE + f.dy * k, f.rx * k * lerp(0.5, 1, t), f.ry * k)
+            .fill({ color: hexNumber(SNOW.floe), alpha: 0.92 });
+        }
+      }
+      // the leaves: the ones on the bank lie on its face, the others float
+      for (const leaf of shore.leaves) {
+        if (leaf.order > state.litter) continue;
+        const x = bankPlace(side, side === 'left' ? leaf.x : DESIGN.width - leaf.x, width);
+        const top = bankTopAt(bank, side === 'left' ? leaf.x : DESIGN.width - leaf.x);
+        const y = leaf.water
+          ? WATERLINE + leaf.drop * k
+          : top + 3 + Math.min(leaf.drop, Math.max(0, (WATERLINE - top) * 0.6));
+        if (!leaf.water && top > WATERLINE - 6) continue;
+        const w = leaf.size * k * 1.25;
+        const h = leaf.size * k * 0.55;
+        const c = Math.cos(leaf.turn);
+        const s = Math.sin(leaf.turn);
+        const pts = [
+          [-w, 0],
+          [0, -h],
+          [w, 0],
+          [0, h],
+        ].flatMap(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
+        (leaf.water ? afloat : ground).poly(pts).fill(hexNumber(LITTER_COLOURS[leaf.tone]));
+      }
+    }
+    ground.alpha = 1 - state.snow * 0.97;
+    ground.tint = state.tint;
+    afloat.alpha = (1 - state.ice) * 0.95;
+    afloat.tint = state.tint;
+  }
+
+  return {
+    /** Draws for a screen `w` units wide. */
+    layout(w) {
+      width = w;
+      draw();
+    },
+    /** The snow, the ice, the amount of litter (0 to 1) and the tint of the leaves (a number). */
+    look(next) {
+      state = { ...state, ...next };
+      draw();
+    },
+    debug: () => ({ ...state, leaves: shores.reduce((a, s) => a + s.leaves.length, 0) }),
+    dispose() {
+      ice.destroy();
+      ground.destroy();
+      afloat.destroy();
+    },
+  };
+}

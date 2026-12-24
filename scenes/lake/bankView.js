@@ -88,11 +88,14 @@ export function createBankLife({ renderer, layer, land }) {
       }
     },
     /** The season: the grass tints, the flowers' bloom (0 to 1). */
-    look({ grow, turn, bloom }) {
+    look({ grow, turn, bloom, snow = 0 }) {
       for (const kind of Object.keys(KINDS)) {
         const tint = tintFor(tuftColour(kind, { grow, turn }));
         for (const item of items) if (item.kind === kind) item.sprite.tint = tint;
       }
+      // snow covers the low grass; the tall grass and the reeds stand out of it
+      for (const item of items)
+        if (item.kind === 'sprig' || item.kind === 'grass') item.sprite.alpha = 1 - snow * 0.92;
       for (const item of items) {
         if (item.kind !== 'flower') continue;
         item.sprite.visible = bloom > 0.03;

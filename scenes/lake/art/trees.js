@@ -51,6 +51,8 @@ export const SPECIES = Object.freeze({
       size: [13, 18],
       aim: 'out',
       mass: true,
+      // the flowers (white and pink, a yellow eye): about one for every nine leaves when the tree is in full bloom
+      blossom: { colours: ['#f7f3ea', '#f0b3c3'], eye: '#e3a935', size: 4.2, per: 9 },
       blobs: [
         { cx: 2, cy: -100, rx: 52, ry: 13, rot: 0, leaves: 120 },
         { cx: -56, cy: -72, rx: 58, ry: 14, rot: -0.06, leaves: 130 },
@@ -201,11 +203,13 @@ export function crownBox(species, seed) {
  * @param {number} seed
  * @param {number} [amount]  0 to 1, the share of the leaves that are there (all of them by default)
  * @param {{leaves: string[], mass?: string}} [look]  the colours of the leaves (the species' summer ones by default)
+ * @param {number} [bloom]  0 to 1, how much of its blossom a flowering tree (the dogwood) has open
  */
-export function crownPicture(species, seed, amount = 1, look) {
+export function crownPicture(species, seed, amount = 1, look, bloom = 0) {
   const { cluster, trunk, colours: summer, crown: c, leaf } = shapeOf(species, seed);
   const colours = look ?? summer;
-  if (cluster) return clusterPicture({ ...cluster, colours }, trunk, seed, amount, RESOLUTION);
+  if (cluster)
+    return clusterPicture({ ...cluster, colours }, trunk, seed, amount, RESOLUTION, bloom);
   const rng = makeRng(seed);
   const edge = edgeOf(rng);
   const outline = leafOutline(leaf);

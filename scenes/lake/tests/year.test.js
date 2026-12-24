@@ -25,6 +25,36 @@ const SUMMER = 196;
 const AUTUMN = 293;
 const WINTER = 15;
 
+describe('the dogwood blossom and the fallen leaves', () => {
+  it('has the dogwood in flower from late March to late April and no other tree', () => {
+    const bloom = (species, day) => lookAt(species, shiftedDays(day)).bloom;
+    expect(bloom('dogwood', 60)).toBe(0);
+    expect(bloom('dogwood', 100)).toBeGreaterThan(0.9);
+    expect(bloom('dogwood', 140)).toBe(0);
+    expect(bloom('dogwood', 200)).toBe(0);
+    expect(bloom('dogwood', 350)).toBe(0);
+    for (const species of ['sugar', 'red', 'birch', 'ginkgo', 'spruce'])
+      expect(bloom(species, 100)).toBe(0);
+    let last = 0;
+    for (let day = 78; day <= 100; day++) {
+      const b = bloom('dogwood', day);
+      expect(Math.abs(b - last)).toBeLessThan(0.3); // it opens over days, it does not step
+      last = b;
+    }
+  });
+
+  it('lets the leaves lie from the autumn through the winter, and the spring grass cover them', () => {
+    const litter = (day) => landLookAt(shiftedDays(day)).litter;
+    expect(litter(196)).toBe(0); // July
+    expect(litter(260)).toBe(0);
+    expect(litter(330)).toBeGreaterThan(0.95); // late November
+    expect(litter(15)).toBeGreaterThan(0.95); // January
+    expect(litter(60)).toBeGreaterThan(0.95);
+    expect(litter(95)).toBeLessThan(0.5);
+    expect(litter(120)).toBe(0);
+  });
+});
+
 describe('the lake year: when a tree has its leaves and what colour they are', () => {
   it('has young leaves in spring, full summer green, autumn colour, and bare winter trees on the four held days', () => {
     for (const species of SPECIES) {
@@ -32,7 +62,7 @@ describe('the lake year: when a tree has its leaves and what colour they are', (
       expect(spring.leaf, species).toBeGreaterThan(0.4);
       expect(spring.colour, species).toBeLessThan(0.7);
       const summer = on(species, SUMMER);
-      expect(summer, species).toEqual({ leaf: 1, colour: 1 });
+      expect(summer, species).toEqual({ leaf: 1, colour: 1, bloom: 0 });
       expect(on(species, WINTER).leaf, species).toBe(0);
     }
     // on 20 October every leafy tree has most of its leaves, and all but the ginkgo are in autumn colour
@@ -46,7 +76,7 @@ describe('the lake year: when a tree has its leaves and what colour they are', (
 
   it('keeps the conifers as they are all year', () => {
     for (const day of [1, 100, 200, 300])
-      expect(lookAt('spruce', shiftedDays(day))).toEqual({ leaf: 1, colour: 1 });
+      expect(lookAt('spruce', shiftedDays(day))).toEqual({ leaf: 1, colour: 1, bloom: 0 });
   });
 
   it('puts the leaves out in order: the maples and the birch in mid March, the sugar maple and the ginkgo late in March', () => {
@@ -114,9 +144,14 @@ describe('the lake year: when a tree has its leaves and what colour they are', (
     expect(stepsOf({ leaf: 0.5, colour: 1 })).toEqual({
       leaf: LEAF_STEPS / 2,
       colour: COLOUR_STEPS,
+      bloom: 0,
     });
-    expect(fromSteps(stepsOf({ leaf: 1, colour: 2 }))).toEqual({ leaf: 1, colour: 2 });
-    expect(stepsOf(on('sugar', 200))).toEqual({ leaf: LEAF_STEPS, colour: COLOUR_STEPS });
+    expect(fromSteps(stepsOf({ leaf: 1, colour: 2, bloom: 1 }))).toEqual({
+      leaf: 1,
+      colour: 2,
+      bloom: 1,
+    });
+    expect(stepsOf(on('sugar', 200))).toEqual({ leaf: LEAF_STEPS, colour: COLOUR_STEPS, bloom: 0 });
     expect(daysOf({ dayOfYear: 100 }, 40)).toEqual(shiftedDays(100, 40));
   });
 
