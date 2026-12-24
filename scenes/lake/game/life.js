@@ -9,6 +9,7 @@ import { KIND, fallAt } from '../../../shared/falling.js';
 import { blend, cloudStrengths, fallingAt, fogAt } from '../../../shared/sky.js';
 import { visitorsAt } from '../../../shared/events.js';
 import { DESIGN, FAR_SHORE, bankPlace, place } from '../layout.js';
+import { ANIMAL_VISITORS, animalWeight } from './animals.js';
 
 /** The seed of everything here (the hashes of the pieces are told apart by their kinds and salts). */
 export const SEED = 5210;
@@ -19,11 +20,13 @@ const mod = (v, m) => ((v % m) + m) % m;
 
 /**
  * The kinds of visitor, with the windows of DESIGN.md 4.3 (seconds). A fish jumps in about one window of 45 s in four, a flock
- * crosses in about one of 180 s in three. Step 4 adds the animals to this table; the rarer kind wins where two would overlap.
+ * crosses in about one of 180 s in three; the animals of step 4 come after them (`game/animals.js`). The rarer kind wins where
+ * two would overlap.
  */
 export const VISITORS = Object.freeze([
   { name: 'fish', period: 45, chance: 0.25, span: 4.6, salt: 71 },
   { name: 'flock', period: 180, chance: 1 / 3, span: 70, salt: 72 },
+  ...ANIMAL_VISITORS,
 ]);
 
 /**
@@ -33,8 +36,9 @@ export const VISITORS = Object.freeze([
  * @param {{weather: object, snowCover: number}} snapshot
  * @param {{night: number, golden: number}} tod
  * @param {boolean} reduced
+ * @param {number} days  the day of the year (`daysOf`), for the animals of the warm months
  */
-export function weightOf(name, snapshot, tod, reduced = false) {
+export function weightOf(name, snapshot, tod, reduced = false, days = 0) {
   if (reduced) return 0;
   const { weather } = snapshot;
   if (name === 'fish')
@@ -43,7 +47,7 @@ export function weightOf(name, snapshot, tod, reduced = false) {
     const flying = weather.precipitation < 0.4 && weather.storminess < 0.5;
     return flying ? clamp01(1 - tod.night * 4) : 0;
   }
-  return 0;
+  return animalWeight(name, snapshot, tod, days);
 }
 
 /** The visitors going on now: `{fish, flock}`, each an event (`shared/events.js`) or null. */

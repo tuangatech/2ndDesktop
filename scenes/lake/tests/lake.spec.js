@@ -231,7 +231,7 @@ test.describe('the lake scene', () => {
         return { moving, still };
       });
       const { moving, still } = out;
-      expect(moving.weather.kinds).toEqual(['fish', 'flock']);
+      expect(moving.weather.kinds).toEqual(['fish', 'flock', 'heron', 'deer', 'ducks']);
       expect(moving.weather.reduced).toBe(false);
       for (const n of Object.values(moving.weather.counts)) expect(n).toBeGreaterThanOrEqual(0);
       expect(moving.weather.fall.made).toBeLessThanOrEqual(420 + 360 + 36 + 50 + 26);
@@ -239,7 +239,13 @@ test.describe('the lake scene', () => {
       expect(moving.trees.some((v) => v !== 0)).toBe(true); // the wind moves them
       expect(still.weather.reduced).toBe(true);
       expect(still.trees.every((v) => v === 0)).toBe(true);
-      expect(still.weather.visitors).toEqual({ fish: false, flock: false });
+      expect(still.weather.visitors).toEqual({
+        fish: false,
+        flock: false,
+        heron: false,
+        deer: false,
+        ducks: false,
+      });
     } finally {
       await run?.close();
       fs.rmSync(dir, { recursive: true, force: true });
