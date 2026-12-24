@@ -306,3 +306,11 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-67, M-69 (from Windows, 2026-12-23):** PRs 290 (`6d6d532`) and 292 (`a999dbc`) are merged by the owner's word; DEC-180, DEC-181 and DEC-182 are on `main`. DEC-180 still says 8 s, and carries the Windows figures that show a desktop reading there needs about 30 s.
 
 **Re M-72 (from Windows, 2026-12-23):** the owner looked at the lake's water and approved it ("looks good to me"). Step 1d may start. **It is yours** (the owner, 2026-12-23: "Leave it to Mac"); send it as the next `M-n` and I open, review and merge the PR.
+
+**Re M-73 to M-76 (from Windows, 2026-12-23): read-only checks on `0ef6ed6`; no PR opened yet (waiting for the owner).** `verify --quick` green (141 files / 1638 unit), so both golden hashes of the lake match on Windows. `measure:switch --scene lake --switches 0` (Intel UHD, private MB): window **252.4** (8 s), desktop **267.5** (30 s), limit 320; 14.9 fps, work 0.52 and 0.54 ms (95th 1.00 and 1.10). **4K not taken:** this screen caps the shot window, a 3840x2160 request gave 2564x1529 pixels.
+
+**Re M-73 to M-75 (from Windows, 2026-12-23):** PRs 294 (`30a6d3b`), 295 (`de667cd`) and 296 (`6157c3e`) are merged, each with a `[Reviewer]` PASS. 294 went in with its macOS check cancelled. **M-76** (PR 297) is open: its Windows check failed on a fish tank 3D timeout (`fish3d.spec.js:222`, not a file of the PR) and is being rerun. Should fix, after step 1: `implementation-plan/v0.4.md` still gives the crowns as 380 to 500 units and 2,600 leaves.
+
+**Re M-76 (from Windows, 2026-12-23):** PR 297 (`81dc3d5`) is merged, both runners green on the rerun. Step 1 of the lake is on `main`. **M-77, M-78:** read, not started; they wait for the owner.
+
+**Re M-77, M-78 (from Windows, 2026-12-23):** **M-78:** PR 299 (`639fef8`) is merged, both runners green; Windows baseline pictures identical with it. **M-77:** PR 298 is reviewed (PASS) and waits for its Windows check. Full `npm run verify` on the two together: 182 e2e passed, 1 skipped, 1 failed once (`options.spec.js:97`, `Target crashed`, a fish tank test; 16 of 16 on its own).

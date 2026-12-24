@@ -1,44 +1,9 @@
 // What the farm house makes of the season (docs/scenes/farmhouse.md section 4 and table 4.2): the tables that turn the day on the
 // northern curve into a look (the leaves, their colour, the field, the winter light), as smooth curves and not four switches. The
 // season itself (its name, the hemisphere shift, the day on the northern curve) is `host.world`'s since v0.3 (DEC-93); the day
-// helpers (`wrapDay`, `northernDay`, `YEAR`) stay for the flowering and the garden, which have their own dates. Pure: no Pixi,
-// no clock.
+// helpers (`wrapDay`, `northernDay`, `keyed`, `YEAR`) are `shared/year.js`. Pure: no Pixi, no clock.
 
-import { smooth } from './hash.js';
-
-export const YEAR = 365;
-/** Half a year, as whole days: a southern place is this far from the northern curve (and back: 182 + 183 = 365). */
-export const HALF_YEAR = 183;
-/** Atlanta's latitude, the place the keys are written for. */
-export const HOME_LATITUDE = 33.7;
-/** The shifts of the tables for a place (cooler, later spring) use at most this many degrees of latitude away from Atlanta,
- *  until the tables are fitted for other places (0.3). */
-export const MAX_SHIFT_DEGREES = 12;
-
-/** A day of the year folded into 1 to 365 (day 366 of a leap year counts as day 1). */
-export const wrapDay = (day) => ((((Math.round(day) - 1) % YEAR) + YEAR) % YEAR) + 1;
-
-/** The day on the northern curve: a southern place is half a year later. */
-export const northernDay = (dayOfYear, latitude) =>
-  latitude < 0 ? wrapDay(dayOfYear + HALF_YEAR) : wrapDay(dayOfYear);
-
-/**
- * A value that moves smoothly (an S curve) between `[day, value]` keys. The keys cover day 1 to day 365 and start and
- * end at the same value, so the year has no jump.
- * @param {number} day  1 to 365, may have a fraction
- * @param {[number, number][]} keys
- */
-export function keyed(day, keys) {
-  const d = Math.max(keys[0][0], Math.min(keys.at(-1)[0], day));
-  for (let i = 1; i < keys.length; i++) {
-    if (d <= keys[i][0]) {
-      const [d0, v0] = keys[i - 1];
-      const [d1, v1] = keys[i];
-      return v0 + (v1 - v0) * smooth((d - d0) / (d1 - d0));
-    }
-  }
-  return keys.at(-1)[1];
-}
+import { keyed } from '../../../shared/year.js';
 
 // Leaves on the forest: none in winter, fresh in April, full from May, falling from mid-November.
 const LEAF = [

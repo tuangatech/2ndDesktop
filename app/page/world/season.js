@@ -3,43 +3,27 @@
 // hemisphere: a southern place is half a year later. What a tree or a field does with the day (the farm house's `LEAF`,
 // `TURN`, `GRASS` and `WINTER`) stays in the scene; the host does not know what a tree is. Pure: no clock, no Pixi.
 
-import { smooth } from './math.js';
+import {
+  HOME_LATITUDE,
+  MAX_SHIFT_DEGREES,
+  YEAR,
+  keyed,
+  northernDay,
+} from '../../../shared/year.js';
 
-export const YEAR = 365;
-/** Half a year, as whole days: a southern place is this far from the northern curve (and back: 182 + 183 = 365). */
-export const HALF_YEAR = 183;
+// The day helpers are `shared/year.js`, which a scene can use too (the farm house's flowering and the lake's year do).
+export {
+  HALF_YEAR,
+  HOME_LATITUDE,
+  MAX_SHIFT_DEGREES,
+  YEAR,
+  keyed,
+  northernDay,
+  wrapDay,
+} from '../../../shared/year.js';
 export const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
-/** Atlanta's latitude, the place the tables are written for. */
-export const HOME_LATITUDE = 33.7;
-/** The tables are shifted for a place (cooler) by at most this many degrees of latitude away from Atlanta. */
-export const MAX_SHIFT_DEGREES = 12;
 /** Cooling per degree of latitude away from Atlanta (towards the pole), degrees C. */
 const COOLING_PER_DEGREE = 0.7;
-
-/** A day of the year folded into 1 to 365 (day 366 of a leap year counts as day 1). */
-export const wrapDay = (day) => ((((Math.round(day) - 1) % YEAR) + YEAR) % YEAR) + 1;
-
-/** The day on the northern curve: a southern place is half a year later. */
-export const northernDay = (dayOfYear, latitude) =>
-  latitude < 0 ? wrapDay(dayOfYear + HALF_YEAR) : wrapDay(dayOfYear);
-
-/**
- * A value that moves smoothly (an S curve) between `[day, value]` keys. The keys cover day 1 to day 365 and start and
- * end at the same value, so the year has no jump. (The host's own copy; a scene keeps its own for its tables.)
- * @param {number} day  1 to 365, may have a fraction
- * @param {[number, number][]} keys
- */
-export function keyed(day, keys) {
-  const d = Math.max(keys[0][0], Math.min(keys.at(-1)[0], day));
-  for (let i = 1; i < keys.length; i++) {
-    if (d <= keys[i][0]) {
-      const [d0, v0] = keys[i - 1];
-      const [d1, v1] = keys[i];
-      return v0 + (v1 - v0) * smooth((d - d0) / (d1 - d0));
-    }
-  }
-  return keys.at(-1)[1];
-}
 
 // Mean daily temperature (degrees C) of Atlanta by day of the year; the year starts and ends at the same value.
 const MEAN = [

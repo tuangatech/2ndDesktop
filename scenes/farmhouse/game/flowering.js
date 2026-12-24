@@ -3,11 +3,17 @@
 // about 4 days later for each degree of latitude further from the equator than Atlanta and the autumn ones earlier (a
 // rule of thumb to be tuned by eye, not a climate model); a southern city is shifted by half a year.
 
-import { HOME_LATITUDE, MAX_SHIFT_DEGREES, YEAR, northernDay } from './season.js';
+import {
+  DAYS_PER_DEGREE,
+  HOME_LATITUDE,
+  envelope,
+  rises,
+  shiftedDays,
+} from '../../../shared/year.js';
 import { smooth } from './hash.js';
 
 export const SPECIES = ['redbud', 'cherry', 'dogwood', 'peach'];
-export const DAYS_PER_DEGREE = 4;
+export { DAYS_PER_DEGREE };
 
 // Day-of-year events on the northern curve for Atlanta. blossom: [from, full, full ends, gone]; leafIn: [from, full];
 // leafOut: [from, bare]; turn: [from, full colour]; fruit and berries: [from, full, full ends, gone].
@@ -44,9 +50,6 @@ const TREES = {
   },
 };
 
-const up = (day, [a, b]) => smooth((day - a) / (b - a));
-const bump = (day, [a, b, c, d]) => smooth((day - a) / (b - a)) * (1 - smooth((day - c) / (d - c)));
-
 /**
  * What a flowering tree shows.
  * @param {string} species  one of SPECIES
@@ -59,27 +62,17 @@ const bump = (day, [a, b, c, d]) => smooth((day - a) / (b - a)) * (1 - smooth((d
 export function floweringAt(species, dayOfYear, latitude = HOME_LATITUDE) {
   const spec = TREES[species];
   if (!spec) throw new Error(`no tree "${species}"`);
-  const away = Math.max(
-    -MAX_SHIFT_DEGREES,
-    Math.min(MAX_SHIFT_DEGREES, Math.abs(latitude) - HOME_LATITUDE),
-  );
-  const shift = away * DAYS_PER_DEGREE;
-  const day = northernDay(dayOfYear, latitude);
-  const spring = day - shift; // a later spring is an earlier day on the table
-  const autumn = day + shift; // an earlier autumn is a later day on the table
-  const wrap = (d) => Math.max(1, Math.min(YEAR, d));
-  const s = wrap(spring);
-  const a = wrap(autumn);
-  const leaf = up(s, spec.leafIn) * (1 - up(a, spec.leafOut));
-  const blossom = bump(s, spec.blossom);
+  const { spring: s, autumn: a } = shiftedDays(dayOfYear, latitude, DAYS_PER_DEGREE);
+  const leaf = rises(s, spec.leafIn) * (1 - rises(a, spec.leafOut));
+  const blossom = envelope(s, spec.blossom);
   const fading =
     blossom > 0 ? smooth((s - spec.blossom[2]) / (spec.blossom[3] - spec.blossom[2])) : 0;
   return {
     blossom,
     leaf,
-    turn: up(a, spec.turn) * (leaf > 0 ? 1 : 0),
-    fruit: spec.fruit ? bump(s, spec.fruit) : 0,
-    berries: spec.berries ? bump(a, spec.berries) : 0,
+    turn: rises(a, spec.turn) * (leaf > 0 ? 1 : 0),
+    fruit: spec.fruit ? envelope(s, spec.fruit) : 0,
+    berries: spec.berries ? envelope(a, spec.berries) : 0,
     petals: fading > 0 && fading < 1 ? Math.sin(Math.PI * fading) * blossom : 0,
   };
 }
