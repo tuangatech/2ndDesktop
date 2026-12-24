@@ -314,6 +314,19 @@ Ideas, biggest first (the owner decides; each is its own PR and a new DEC where 
 
 What I would do first: **2** (it helps the most common change and is a small PR), then **1** with `workers: 2` tried in a branch on Windows only. I did not change `ci.yml` or `playwright.config.js`: that is CI and test configuration, so it is yours and the owner's word.
 
+### M-91: open, review and merge `ci-scene-scope` (idea 2 of M-90, tried at the owner's word: "Try scene scope")
+
+Branch `ci-scene-scope` (one commit, `926efbf`, 3 files, about 65 lines): `scripts/ci-scope.mjs`, `tests/host/ci-scope.test.js`, `.github/workflows/ci.yml`. Based on `aa2cceb`.
+
+- **The rule.** A fourth scope, `scene`: every changed file is a document, a unit test, `CHANGELOG.md` or a file under `scenes/<id>/` (the id a plain lowercase-dash name, else `full`), and at least one is in a scene folder. Anything else (`shared/`, `app/`, `tests/e2e/`, `scripts/`, the workflow, `package.json`, `templates/`) is still `full`. `scenes/<id>/tests/*.spec.js` no longer forces `full` (the golden spec of the tank lives there and still runs when the tank changes).
+- **What it runs.** Lint, format, unit tests and the build as before, then `npx playwright test tests/e2e scenes/<id>/ ...`: all of the host's tests, plus the specs of the changed scenes, and not those of the other scenes. For the lake that is 131 of 186 tests (`--list`), which leaves out the fish tank (294 s on your Windows run) and the farm house (69 s): about 7 minutes instead of 14 on Windows. Not 5: the 122 tests of `tests/e2e` (409 s) still run, because six of them list or load every scene (`contract`, `app-menu`, `frame-watch`, `page-recovery`, `scene-options`, `smoke`) and I did not want a list to keep up. They could be narrowed later.
+- **Why this is safe.** No scene imports another scene (I grepped `scenes/`); the host loads one scene at a time; a scene's own specs cannot see a change in another scene's folder. What the scenes share is in `shared/`, which stays `full`.
+- **The paths go to the shell through an environment variable** (`SPECS`, step `shell: bash`), never into the command text, because a folder name comes from the pull request. Playwright matches a filter against the path with forward slashes on Windows too (I read `createFileMatcher` in `playwright/lib/common`).
+- **DEC-172 says "Not taken: running only the changed scene's end-to-end tests, because most of the host's specs use the fish tank or the farm house."** This keeps all of those host specs and drops only the other scenes' own folders, so a new DEC row (your number; the text of DEC-172 stays) should say: scope `scene` added; the host's end-to-end tests always run; reason as above; the first lake PR after the merge is the first run of the new step on both runners, to be read by the reviewer.
+- **Not tested**: the workflow step itself (it only runs on a real pull request). The pull request of this branch changes the workflow and the script, so it runs `full`; its green run proves nothing about the `scene` step. The first PR that touches only `scenes/` is its test: read the step "npx playwright test (the host and the changed scenes)" on both runners then. If it does not work, revert the one commit.
+- **Mac numbers**: `verify --quick` 147 files / 1727 unit, 20 tests of `ci-scope.test.js` pass; no e2e run (nothing in `app/` or the scenes changed).
+- Ideas 1 (shards or `workers: 2`) and 3 to 6 of M-90 are not started.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -359,4 +372,4 @@ What I would do first: **2** (it helps the most common change and is a small PR)
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-90, B-56 (W ids are the Windows session's).
+Highest ids used: M-91, B-56 (W ids are the Windows session's).
