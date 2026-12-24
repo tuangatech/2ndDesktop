@@ -705,6 +705,25 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 2c `lake-seasons` (colours and leaves) after this and `shared-year` are merged.
 
+### M-80: open, review and merge `lake-seasons` (step 2c of the lake: the leaves come out, turn and fall; the owner: "Continue with next step")
+
+**Stacked on `lake-light` (M-79), which is stacked on `lake-shore` (M-77).** Merge in that order; the diff against `origin/lake-light` is 9 files, +564 / -44. The branch also holds one merge of `origin/main` (to get `shared/year.js` of M-78); it adds nothing else.
+
+**What.** One commit. A leafy tree's leaves follow the day of `host.world` (`season.dayOfYear`, shifted for the place with `shared/year.js` `shiftedDays`).
+- `game/year.js` (pure): the design's table (4.2) as days of the year per species (leaves out, young green ageing, turn, fall, bare), a few days of offset for each tree, and the look of a tree on a day: `leaf` 0 to 1 and `colour` 0 (young spring) to 1 (summer) to 2 (autumn); the steps (10 for the leaves, 8 for each half of the colour) in which a crown is painted; and the land's look (`grow`, `turn`).
+- `art/palette.js`: the spring and the autumn leaf colours read from `trees.png` (five tones each), `treeColours(species, c)`, and `landColours` (the banks' grass green, straw, dull; the far pale trees young, summer, autumn, bare).
+- `treeView.js` (the trees moved out of `index.js`): trunks and conifers painted once; a crown is painted again **one tree a frame** when its look crosses a step, its old texture freed when no other tree shows it (counted). A crown with no leaves is not shown; the dark mass behind the leaves thins with them (`art/fade.js`), so a bare tree shows its limbs. Twigs for a bare winter tree are step 2d.
+- `art/trees.js`: `crownPicture(species, seed, amount, look)` takes the colours; **the golden hash of the trees and the land do not change** (the summer picture is the same operations).
+- `index.js`: reads the year with the light (every 2 s), sets the trees' wanted looks, draws the land again in its season colours when they cross a step.
+
+**Numbers (Mac).** `verify --quick`: 144 files / 1675 unit. Specs `contract`, `switch`, `lake`: 19 passed. `measure:switch --scene lake --switches 0`: **308.3 MB total**, 14.9 fps, 0.74 ms of work a frame. **A whole year walked in 3-day steps in the dev kit** (every change painted): 131 frames with a repaint, 3 ms each on average, worst 8 ms; at most 21 textures alive; nothing left pending. Not run: the full e2e (nothing of `app/` changed).
+
+**The dates, as the design has them.** 5 April: young leaves (not the ginkgo and the sugar maple, which open later); 15 July: summer; 20 October: all but the ginkgo in autumn colour, the ginkgo still green; 15 January: bare. Shots of the four held days are with the owner.
+
+**For the review.** The ginkgo is still green on the held "autumn" day (20 October), as the design says; the owner may want the held autumn later. Not here: blossom, flowers, reeds, snow, winter twigs (2d), fallen leaves and the status line (2e).
+
+**Next.** 2d `lake-blossom` after the three are merged.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -739,4 +758,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-79, B-56 (W ids are the Windows session's).
+Highest ids used: M-80, B-56 (W ids are the Windows session's).
