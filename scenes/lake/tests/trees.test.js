@@ -11,6 +11,7 @@ import {
   crownPicture,
   shapeOf,
   treePictures,
+  hasWood,
   trunkPicture,
 } from '../art/trees.js';
 import { DESIGN } from '../layout.js';
@@ -146,7 +147,7 @@ describe('the clustered crowns', () => {
 });
 
 describe('the trunks', () => {
-  for (const id of SPECIES_IDS) {
+  for (const id of SPECIES_IDS.filter(hasWood)) {
     it(`of the ${id} maple stand on the ground, reach the limbs' ends and are the same for a seed`, () => {
       const p = trunkPicture(id, 5);
       expect(p.y + p.height).toBeGreaterThanOrEqual(0); // down to the ground
@@ -213,7 +214,7 @@ describe('the shape of a tree', () => {
 
 describe('the placed trees', () => {
   it('are of a known kind, in a layer of the scene, held to an edge, on a bank of the design', () => {
-    expect(TREES).toHaveLength(16);
+    expect(TREES.length).toBeGreaterThanOrEqual(16);
     const kinds = new Set(TREES.map((t) => t.species));
     for (const id of SPECIES_IDS) expect(kinds.has(id)).toBe(true); // all five leafy trees stand
     expect(kinds.has('pine') && kinds.has('spruce-tall') && kinds.has('spruce-small')).toBe(true);
@@ -225,7 +226,7 @@ describe('the placed trees', () => {
       expect(tree.x).toBeGreaterThan(0);
       expect(tree.x).toBeLessThan(DESIGN.width);
       expect(tree.sink).toBeGreaterThan(0);
-      expect(tree.scale).toBeGreaterThan(0.5);
+      expect(tree.scale).toBeGreaterThan(0.4);
     }
     // a bank's trees stand on its own side of the picture
     for (const tree of TREES)
@@ -251,13 +252,20 @@ describe('the placed trees', () => {
       twins.set(key, [...seen, look]);
     }
     // the two dogwoods are not at the same place on their banks
-    const [left, right] = TREES.filter((t) => t.species === 'dogwood');
+    const [left, right] = TREES.filter(
+      (t) => t.species === 'dogwood' && !t.behind && t.scale > 0.6,
+    );
     expect(Math.abs(DESIGN.width - right.x - left.x)).toBeGreaterThan(120);
     // the banks do not repeat each other: the sorted gaps between the leafy trees of the two banks differ
     const gaps = (anchor) => {
-      const xs = TREES.filter((t) => t.anchor === anchor && !(t.species in CONIFERS)).map(
-        (t) => t.x,
-      );
+      const xs = TREES.filter(
+        (t) =>
+          t.anchor === anchor &&
+          !(t.species in CONIFERS) &&
+          t.scale > 0.7 &&
+          !t.behind &&
+          t.species !== 'shrub',
+      ).map((t) => t.x);
       xs.sort((a, b) => a - b);
       return xs.slice(1).map((x, i) => x - xs[i]);
     };

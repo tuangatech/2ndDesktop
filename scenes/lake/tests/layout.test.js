@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DESIGN, MIN_WIDTH, fit, place } from '../layout.js';
+import { DESIGN, MIN_BANK_SCALE, MIN_WIDTH, bankPlace, bankScale, fit, place } from '../layout.js';
+import { landscape } from '../art/landscape.js';
 
 const SHAPES = [
   [1920, 1080], // 16:9
@@ -54,5 +55,34 @@ describe('the lake layout', () => {
     expect(place('right', 1820, 1920)).toBe(1820);
     expect(place('right', 1820, 1440)).toBe(1340);
     expect(() => place('top', 0, 1920)).toThrow(/anchor/);
+  });
+
+  it('keeps the water between the banks about a quarter of the screen down to 4:3 and does not shrink a wide screen', () => {
+    expect(bankScale(1920)).toBe(1);
+    expect(bankScale(2520)).toBe(1);
+    expect(bankScale(1440)).toBeGreaterThanOrEqual(MIN_BANK_SCALE);
+    expect(bankScale(100)).toBe(MIN_BANK_SCALE);
+    const land = landscape();
+    const tip = (bank) => bank.top.at(-1)[0];
+    for (const [w, h] of [
+      [1920, 1080],
+      [1620, 1080],
+      [1440, 1080],
+      [2560, 1080],
+      [3840, 1080],
+    ]) {
+      const { width } = fit(w, h);
+      // the inner tips of the left bank (its last point is at 700) and of the right bank (its first at 1160)
+      const left = bankPlace('left', 700, width);
+      const right = bankPlace('right', land.right.top[0][0], width);
+      const gap = (right - left) / width;
+      expect(gap).toBeGreaterThan(0.2);
+      expect(right).toBeGreaterThan(left);
+    }
+    expect(tip(land.left)).toBeGreaterThan(0);
+    // at 16:9 nothing moves
+    expect(bankPlace('left', 300, 1920)).toBe(300);
+    expect(bankPlace('right', 1700, 1920)).toBe(1700);
+    expect(() => bankPlace('centre', 0, 1920)).toThrow(/side/);
   });
 });

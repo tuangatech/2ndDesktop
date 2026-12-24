@@ -11,8 +11,10 @@ import { n } from '../../../shared/draw-ops.js';
 import { clamp, lerp, unit } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
 import { makeRng } from '../../../shared/rng.js';
-import { clusterBox, clusterPicture } from './clusters.js';
+import { blobsOf, clusterBox, clusterPicture } from './clusters.js';
 import { CONIFERS, coniferPicture } from './conifers.js';
+import { woodOf } from './branches.js';
+import { massFade } from './fade.js';
 import { leafOutline, leafPath } from './leaves.js';
 import { SUMMER_TREES as T } from './palette.js';
 
@@ -32,14 +34,14 @@ export const SPECIES = Object.freeze({
     leaf: 'sugar',
     colours: T.sugar,
     crown: { rx: 100, ry: 78, cy: -125, egg: 0, leaves: 950, size: [11, 15], clumps: 7 },
-    trunk: { base: 30, top: 70, width: 15, limbs: [[-42, -112], [40, -120], [2, -158]] }, // prettier-ignore
+    trunk: { base: 30, top: 70, width: 15, twigs: { depth: 3, curl: 0.5 }, limbs: [[-42, -112], [40, -120], [2, -158]] }, // prettier-ignore
   },
   red: {
     name: 'Red maple',
     leaf: 'red',
     colours: T.red,
     crown: { rx: 64, ry: 92, cy: -165, egg: 1, leaves: 720, size: [10, 13], clumps: 6 },
-    trunk: { base: 22, top: 80, width: 11, limbs: [[-22, -150], [24, -158], [0, -210]] }, // prettier-ignore
+    trunk: { base: 22, top: 80, width: 11, twigs: { depth: 3, curl: 0.5 }, limbs: [[-22, -150], [24, -158], [0, -210]] }, // prettier-ignore
   },
   dogwood: {
     name: 'Dogwood',
@@ -56,7 +58,24 @@ export const SPECIES = Object.freeze({
         { cx: -14, cy: -48, rx: 40, ry: 11, rot: 0, leaves: 80 },
       ],
     },
-    trunk: { base: 20, top: 0, width: 8, limbs: [[-54, -64, 0, 9], [2, -92, 0, 10], [58, -58, 0, 9], [-24, -50, 0, 7]] }, // prettier-ignore
+    trunk: { base: 20, top: 0, width: 8, twigs: { depth: 2, curl: 0.15 }, limbs: [[-54, -64, 0, 9], [2, -92, 0, 10], [58, -58, 0, 9], [-24, -50, 0, 7]] }, // prettier-ignore
+  },
+  shrub: {
+    name: 'Evergreen shrub',
+    colours: T.shrub,
+    cluster: {
+      leaf: 'oval',
+      size: [8, 11],
+      aim: 'free',
+      mass: true,
+      blobs: [
+        { cx: 0, cy: -26, rx: 36, ry: 24, rot: 0, leaves: 70 },
+        { cx: -28, cy: -16, rx: 24, ry: 17, rot: -0.1, leaves: 44 },
+        { cx: 28, cy: -15, rx: 25, ry: 16, rot: 0.1, leaves: 44 },
+        { cx: 4, cy: -44, rx: 22, ry: 15, rot: 0.05, leaves: 30 },
+      ],
+    },
+    trunk: { base: 0, top: 0, width: 0, limbs: [] }, // no wood: a shrub is its leaves down to the ground
   },
   birch: {
     name: 'Birch',
@@ -78,6 +97,7 @@ export const SPECIES = Object.freeze({
       width: 6,
       stems: [{ dx: -5, lean: -9 }, { dx: 7, lean: 8 }], // prettier-ignore
       marks: 7,
+      twigs: { depth: 3, curl: -0.5 },
       limbs: [[-26, -168, -96, 3], [24, -182, -104, 3]], // prettier-ignore
     },
   },
@@ -97,6 +117,7 @@ export const SPECIES = Object.freeze({
       base: 20,
       top: 236,
       width: 5,
+      twigs: { depth: 1, curl: 0.6 },
       limbs: [[-62, -112, -72], [64, -128, -86], [-66, -156, -114], [66, -168, -128], [-52, -192, -156], [52, -204, -170], [-30, -224, -196], [28, -232, -206]], // prettier-ignore
     },
   },
@@ -179,9 +200,11 @@ export function crownBox(species, seed) {
  * @param {keyof typeof SPECIES} species
  * @param {number} seed
  * @param {number} [amount]  0 to 1, the share of the leaves that are there (all of them by default)
+ * @param {{leaves: string[], mass?: string}} [look]  the colours of the leaves (the species' summer ones by default)
  */
-export function crownPicture(species, seed, amount = 1) {
-  const { cluster, trunk, colours, crown: c, leaf } = shapeOf(species, seed);
+export function crownPicture(species, seed, amount = 1, look) {
+  const { cluster, trunk, colours: summer, crown: c, leaf } = shapeOf(species, seed);
+  const colours = look ?? summer;
   if (cluster) return clusterPicture({ ...cluster, colours }, trunk, seed, amount, RESOLUTION);
   const rng = makeRng(seed);
   const edge = edgeOf(rng);
@@ -199,7 +222,7 @@ export function crownPicture(species, seed, amount = 1) {
     const [x, y] = crownPoint(c, 0.84 * edge(a), a);
     mass += `${i === 0 ? 'M' : 'L'}${n(x)} ${n(y)}`;
   }
-  const ops = [{ t: 'path', d: mass + 'Z', fill: colours.mass }];
+  const ops = [{ t: 'path', d: mass + 'Z', fill: colours.mass, ...massFade(amount) }];
 
   const leaves = [];
   for (let i = 0; i < c.leaves; i++) {
@@ -235,90 +258,32 @@ export function crownPicture(species, seed, amount = 1) {
   return makePicture({ ...box, resolution: RESOLUTION }, ops);
 }
 
-/** The ops of one stem: wide at the ground, `width` at the top, a lit left side and a shaded right side, furrows or marks. */
-function stemOps(t, bark, { dx = 0, lean = 0 }, rng) {
-  const half = t.width / 2;
-  const flare = t.base / 2;
-  const topX = dx + lean;
-  const topY = -t.top;
-  const body = `M${n(dx - flare)} 0 Q${n(dx - half - 1)} ${n(topY * 0.4)} ${n(topX - half)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(dx + half + 1)} ${n(topY * 0.4)} ${n(dx + flare)} 0Z`;
-  const ops = [
-    { t: 'path', d: body, fill: bark.body },
-    {
-      t: 'path',
-      d: `M${n(dx + flare * 0.1)} 0 Q${n(dx + half * 0.3)} ${n(topY * 0.45)} ${n(topX + half * 0.2)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(dx + half + 1)} ${n(topY * 0.4)} ${n(dx + flare)} 0Z`,
-      fill: bark.shade,
-    },
-    {
-      t: 'path',
-      d: `M${n(dx - flare + 2)} 0 Q${n(dx - half + 1)} ${n(topY * 0.4)} ${n(topX - half + 2)} ${n(topY)}`,
-      stroke: bark.light,
-      width: 2.4,
-      cap: 'round',
-    },
-  ];
-  for (let i = 0; i < 4; i++) {
-    const x = dx + lerp(-half * 0.6, half * 0.6, rng.next());
-    const y0 = -rng.next() * t.top * 0.3;
-    ops.push({
-      t: 'path',
-      d: `M${n(x)} ${n(y0)} L${n(x + (rng.next() - 0.5) * 2)} ${n(y0 - t.top * lerp(0.25, 0.5, rng.next()))}`,
-      stroke: bark.line,
-      width: 1,
-      alpha: 0.55,
+/** Where the crown is, for the twigs: inside the crown's ellipse, or inside one of a cluster crown's blobs. */
+function insideCrown({ crown: c, cluster, trunk }) {
+  if (c) return (x, y) => (x / (0.95 * c.rx)) ** 2 + ((y - c.cy) / (0.92 * c.ry)) ** 2 <= 1;
+  const blobs = blobsOf(cluster, trunk);
+  return (x, y) =>
+    blobs.some((b) => {
+      const cos = Math.cos(b.rot);
+      const sin = Math.sin(b.rot);
+      const u = (x - b.cx) * cos + (y - b.cy) * sin;
+      const v = -(x - b.cx) * sin + (y - b.cy) * cos;
+      return (u / b.rx) ** 2 + (v / b.ry) ** 2 <= 1;
     });
-  }
-  for (let i = 0; i < (t.marks ?? 0); i++) {
-    // the dark dashes across a birch's white bark
-    const y = -lerp(0.08, 0.92, rng.next()) * t.top;
-    const x = dx + lean * (-y / t.top) + (rng.next() - 0.5) * half;
-    ops.push({
-      t: 'path',
-      d: `M${n(x)} ${n(y)} L${n(x + 2.6)} ${n(y)}`,
-      stroke: bark.line,
-      width: 1.8,
-      cap: 'round',
-    });
-  }
-  return ops;
 }
 
-/** The picture of a trunk (or stems) and the limbs that go up into the crown. */
+/** Whether a species has wood to show (a shrub is leaves down to the ground). */
+export const hasWood = (species) => {
+  const { trunk } = SPECIES[species];
+  return trunk.top > 0 || trunk.limbs.length > 0;
+};
+
+/** The picture of a trunk (or stems), the limbs that go up into the crown, and their branches and twigs (`branches.js`). */
 export function trunkPicture(species, seed) {
-  const { trunk: t, bark = T.bark } = shapeOf(species, seed);
-  const rng = makeRng(seed + 101);
-  const stems = t.stems ?? [{ dx: 0, lean: (rng.next() - 0.5) * 6 }]; // one trunk leans a little
-  const ops = t.top > 0 ? stems.flatMap((stem) => stemOps(t, bark, stem, rng)) : [];
-  const lean = t.top > 0 ? stems[0].dx + stems[0].lean : 0;
-  for (const [x, y, from = -t.top, width = t.width * 0.55] of t.limbs) {
-    // a limb is two strokes, thick then thin, bending a little
-    const ax = t.top > 0 ? lean * (from / -t.top) : 0;
-    const mx = lerp(ax, x, 0.5) + (rng.next() - 0.5) * 8;
-    const my = lerp(from, y, 0.5);
-    ops.push(
-      {
-        t: 'path',
-        d: `M${n(ax)} ${n(from + 4)} Q${n(ax)} ${n(my)} ${n(mx)} ${n(my)}`,
-        stroke: bark.body,
-        width,
-        cap: 'round',
-      },
-      {
-        t: 'path',
-        d: `M${n(mx)} ${n(my)} Q${n(mx)} ${n(y)} ${n(x)} ${n(y)}`,
-        stroke: bark.body,
-        width: width * 0.55,
-        cap: 'round',
-      },
-    );
-  }
-  const stemReach = Math.max(...stems.map((s) => Math.abs(s.dx + s.lean)), 0);
-  const reach = Math.max(stemReach, ...t.limbs.map(([x]) => Math.abs(x))) + t.width + t.base / 2;
-  const top = Math.min(-t.top, ...t.limbs.map(([, y]) => y)) - 4;
-  return makePicture(
-    { x: -reach, y: top, width: 2 * reach, height: -top + 2, resolution: RESOLUTION },
-    ops,
-  );
+  const shape = shapeOf(species, seed);
+  const { trunk: t, bark = T.bark } = shape;
+  const { ops, box } = woodOf(t, bark, seed, insideCrown(shape));
+  return makePicture({ ...box, resolution: RESOLUTION }, ops);
 }
 
 /**
@@ -327,17 +292,204 @@ export function trunkPicture(species, seed) {
  */
 export function treePictures(species, seed) {
   if (CONIFERS[species]) return [coniferPicture(species, seed)];
-  return [trunkPicture(species, seed), crownPicture(species, seed)];
+  return hasWood(species)
+    ? [trunkPicture(species, seed), crownPicture(species, seed)]
+    : [crownPicture(species, seed)];
 }
 
 /**
  * Every tree of the picture and where it stands (step 1f; the places are read from the mock-up `lake-spring.png`, doubled to
  * the design's 1920 units). `x` is in the design, held to the `anchor` (`layout.place`); the foot stands `sink` units below the
  * top edge of the front bank at that x, so the bank's lip covers it. Trees of the same species and seed share their pictures.
- * A tree may also lean (`lean`, radians about its foot), be mirrored (`flip`), stretched in height (`stretch`) or toned (`shade`, a
+ * A tree with `behind` stands on the mound behind the bank. A tree may also lean (`lean`, radians about its foot), be mirrored (`flip`), stretched in height (`stretch`) or toned (`shade`, a
  * tint of near-white: warmer, cooler or darker). `trees-back` is behind `trees-front`: the conifers stand behind the leafy trees, and the tall ones at the outer edges.
  */
 export const TREES = Object.freeze([
+  // a second row on the mounds behind the banks (`behind`), drawn first: a bare winter bank has green behind it
+  {
+    species: 'spruce-small',
+    anchor: 'left',
+    x: 110,
+    sink: 8,
+    scale: 0.6,
+    behind: true,
+    seed: 41,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 170,
+    sink: 8,
+    scale: 1.0,
+    behind: true,
+    seed: 2,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-mid',
+    anchor: 'left',
+    x: 240,
+    sink: 8,
+    scale: 0.55,
+    behind: true,
+    seed: 43,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 310,
+    sink: 8,
+    scale: 1.0,
+    behind: true,
+    flip: true,
+    seed: 4,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-small',
+    anchor: 'left',
+    x: 380,
+    sink: 8,
+    scale: 0.6,
+    behind: true,
+    seed: 45,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 450,
+    sink: 8,
+    scale: 0.9,
+    behind: true,
+    seed: 6,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-mid',
+    anchor: 'left',
+    x: 520,
+    sink: 8,
+    scale: 0.5,
+    behind: true,
+    seed: 47,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 590,
+    sink: 8,
+    scale: 0.8,
+    behind: true,
+    flip: true,
+    seed: 8,
+    layer: 'trees-back',
+  },
+  {
+    species: 'dogwood',
+    anchor: 'left',
+    x: 250,
+    sink: 8,
+    scale: 0.45,
+    behind: true,
+    seed: 49,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1230,
+    sink: 8,
+    scale: 0.81,
+    behind: true,
+    seed: 2,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-small',
+    anchor: 'right',
+    x: 1290,
+    sink: 8,
+    scale: 0.55,
+    behind: true,
+    seed: 52,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1370,
+    sink: 8,
+    scale: 1.01,
+    behind: true,
+    flip: true,
+    seed: 4,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-mid',
+    anchor: 'right',
+    x: 1450,
+    sink: 8,
+    scale: 0.55,
+    behind: true,
+    seed: 54,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1530,
+    sink: 8,
+    scale: 0.91,
+    behind: true,
+    seed: 6,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-small',
+    anchor: 'right',
+    x: 1610,
+    sink: 8,
+    scale: 0.6,
+    behind: true,
+    seed: 56,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1690,
+    sink: 8,
+    scale: 1.01,
+    behind: true,
+    flip: true,
+    seed: 8,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-mid',
+    anchor: 'right',
+    x: 1770,
+    sink: 8,
+    scale: 0.55,
+    behind: true,
+    seed: 58,
+    layer: 'trees-back',
+  },
+  {
+    species: 'dogwood',
+    anchor: 'right',
+    x: 1560,
+    sink: 8,
+    scale: 0.45,
+    behind: true,
+    seed: 59,
+    layer: 'trees-back',
+  },
   // the left bank: a clump at the edge (a spruce, the dogwood, a pine, two spruces and the sugar maple close together), then the
   // ginkgo alone and a young red maple alone at the tip, leaning out over the water
   {
@@ -445,6 +597,19 @@ export const TREES = Object.freeze([
     seed: 43,
     layer: 'trees-front',
   },
+  // a second, bigger birch beside it, toward the water (after the owner's look: a pair of birches, the way they grow)
+  {
+    species: 'birch',
+    anchor: 'right',
+    x: 1356,
+    sink: 9,
+    scale: 1.22,
+    stretch: 1.04,
+    flip: true,
+    shade: 0xfff4e4,
+    seed: 55,
+    layer: 'trees-front',
+  },
   {
     species: 'birch',
     anchor: 'right',
@@ -509,5 +674,242 @@ export const TREES = Object.freeze([
     scale: 1,
     seed: 17,
     layer: 'trees-back',
+  },
+
+  // the shrubs and the saplings (step 2d, after the owner's look at the winter: more behind the trees): evergreen shrubs along both
+  // banks, small young trees, and more spruces, so a winter bank is never bare
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 64,
+    sink: 6,
+    scale: 0.92,
+    seed: 2,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 330,
+    sink: 6,
+    scale: 0.87,
+    flip: true,
+    seed: 4,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 386,
+    sink: 4,
+    scale: 0.72,
+    seed: 6,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 512,
+    sink: 6,
+    scale: 0.92,
+    flip: true,
+    seed: 8,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 560,
+    sink: 4,
+    scale: 0.78,
+    seed: 2,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 640,
+    sink: 3,
+    scale: 0.68,
+    flip: true,
+    seed: 4,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 150,
+    sink: 4,
+    scale: 0.73,
+    seed: 6,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'left',
+    x: 470,
+    sink: 4,
+    scale: 0.63,
+    flip: true,
+    seed: 8,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1208,
+    sink: 3,
+    scale: 0.69,
+    seed: 2,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1300,
+    sink: 6,
+    scale: 0.84,
+    flip: true,
+    seed: 4,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1428,
+    sink: 4,
+    scale: 0.79,
+    seed: 6,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1520,
+    sink: 6,
+    scale: 0.94,
+    flip: true,
+    seed: 8,
+    layer: 'trees-back',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1560,
+    sink: 4,
+    scale: 0.75,
+    seed: 2,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1680,
+    sink: 4,
+    scale: 0.8,
+    flip: true,
+    seed: 4,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1770,
+    sink: 4,
+    scale: 0.85,
+    seed: 6,
+    layer: 'trees-front',
+  },
+  {
+    species: 'shrub',
+    anchor: 'right',
+    x: 1850,
+    sink: 6,
+    scale: 0.95,
+    flip: true,
+    seed: 8,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-small',
+    anchor: 'left',
+    x: 470,
+    sink: 10,
+    scale: 0.9,
+    seed: 21,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-mid',
+    anchor: 'left',
+    x: 540,
+    sink: 10,
+    scale: 0.7,
+    seed: 23,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-small',
+    anchor: 'right',
+    x: 1250,
+    sink: 10,
+    scale: 0.8,
+    seed: 25,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-mid',
+    anchor: 'right',
+    x: 1420,
+    sink: 10,
+    scale: 0.75,
+    seed: 27,
+    layer: 'trees-back',
+  },
+  {
+    species: 'spruce-small',
+    anchor: 'right',
+    x: 1570,
+    sink: 10,
+    scale: 0.9,
+    seed: 29,
+    layer: 'trees-back',
+  },
+  {
+    species: 'dogwood',
+    anchor: 'left',
+    x: 300,
+    sink: 6,
+    scale: 0.5,
+    seed: 31,
+    layer: 'trees-front',
+  },
+  {
+    species: 'dogwood',
+    anchor: 'right',
+    x: 1650,
+    sink: 6,
+    scale: 0.48,
+    flip: true,
+    seed: 33,
+    layer: 'trees-front',
+  },
+  {
+    species: 'birch',
+    anchor: 'left',
+    x: 620,
+    sink: 6,
+    scale: 0.5,
+    seed: 35,
+    layer: 'trees-front',
+  },
+  {
+    species: 'red',
+    anchor: 'right',
+    x: 1340,
+    sink: 6,
+    scale: 0.45,
+    seed: 37,
+    layer: 'trees-front',
   },
 ]);

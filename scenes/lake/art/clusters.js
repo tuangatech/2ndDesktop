@@ -7,6 +7,7 @@ import { clamp, lerp, unit } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
 import { makeRng } from '../../../shared/rng.js';
 import { leafOutline, leafPath } from './leaves.js';
+import { massFade } from './fade.js';
 
 /**
  * The blobs of a crown: the spec's own list, or, for `along: 'limbs'`, small clusters along each limb of the trunk (the ginkgo
@@ -89,7 +90,7 @@ export function clusterPicture(spec, trunk, seed, amount, resolution) {
         const [x, y] = inBlob(b, 0.78, (i / 16) * Math.PI * 2);
         d += `${i === 0 ? 'M' : 'L'}${n(x)} ${n(y)}`;
       }
-      ops.push({ t: 'path', d: d + 'Z', fill: spec.colours.mass });
+      ops.push({ t: 'path', d: d + 'Z', fill: spec.colours.mass, ...massFade(amount) });
     }
   }
   const leaves = [];

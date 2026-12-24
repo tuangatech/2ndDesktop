@@ -2,6 +2,9 @@
 // in this folder) and a little greener; step 2 turns each of these into a table of the season and the light (DESIGN.md 4.1 and
 // 4.2), so a colour is named by what it is, not by when. No pure white and no pure black (`docs/art-style.md`).
 
+import { mix } from '../../../shared/colour.js';
+import { clamp01 } from '../../../shared/math.js';
+
 export const SUMMER_NOON = Object.freeze({
   /** The sky: from the top of the screen to the haze at the horizon (a gradient of the picture, so it is a texture of its own). */
   skyTop: '#82b0c6',
@@ -54,6 +57,11 @@ export const SUMMER_TREES = Object.freeze({
   ginkgo: {
     leaves: ['#4d8a34', '#63a03d', '#7cb648', '#97ca56', '#b3dc6a'],
   },
+  /** An evergreen shrub (holly, laurel): the same dark greens in every season. */
+  shrub: {
+    mass: '#183d2c',
+    leaves: ['#1f4f38', '#2a6044', '#357550', '#438a5c', '#58a06e'],
+  },
   bark: { body: '#5a4636', shade: '#42332a', light: '#7a6350', line: '#3a2d25' },
 });
 
@@ -88,3 +96,75 @@ export const LAKE_GRADE = Object.freeze({
   storm: '#bcc3c8',
   dim: '#4a4f5c',
 });
+
+// ---- The year (step 2c): the leafy trees in their young spring leaves and in their autumn colour, read from `trees.png` ----
+// A tree's leaves are one of three sets, mixed by a number `c` from 0 to 2: 0 young spring leaves, 1 a summer's (`SUMMER_TREES`),
+// 2 autumn colour. Each set is five tones from the darkest to the lightest, and a darker `mass` behind the leaves where the
+// species has one (the maples and the dogwood).
+const SPRING_TREES = Object.freeze({
+  sugar: { mass: '#3c6a2c', leaves: ['#4c7633', '#69983d', '#8cb948', '#afd05d', '#d4e784'] },
+  red: { mass: '#4a5a2c', leaves: ['#566b31', '#8e8e3f', '#abab47', '#bdcb5d', '#dde382'] },
+  dogwood: { mass: '#2e5236', leaves: ['#38603a', '#568543', '#6b9d49', '#8cb758', '#b2d174'] },
+  birch: { leaves: ['#82a842', '#a6c650', '#a8c756', '#c5da6a', '#e1eb95'] },
+  ginkgo: { leaves: ['#6b7a3f', '#80ab42', '#98c34a', '#bbdb60', '#d5e887'] },
+});
+const AUTUMN_TREES = Object.freeze({
+  sugar: { mass: '#7a3314', leaves: ['#b04a1a', '#d2791f', '#e09a22', '#eeb02a', '#fdc95a'] },
+  red: { mass: '#4a0f1c', leaves: ['#5a101c', '#98203a', '#bd2f2c', '#d73f31', '#f2704a'] },
+  dogwood: { mass: '#4a1830', leaves: ['#601f3a', '#852c45', '#aa4050', '#cf4a45', '#e0705f'] },
+  birch: { leaves: ['#ae8a22', '#d2aa2c', '#d7b031', '#ecc841', '#fce380'] },
+  ginkgo: { leaves: ['#a17b14', '#cea921', '#ebbe1a', '#fcd830', '#fde870'] },
+});
+
+/**
+ * The leaf colours of a species at `c`: 0 young spring leaves, 1 summer, 2 autumn, mixed between (so a tree's colour moves
+ * smoothly with the days).
+ * @returns {{leaves: string[], mass?: string}}
+ */
+export function treeColours(species, c) {
+  if (!SPRING_TREES[species]) return SUMMER_TREES[species]; // an evergreen: one look all year
+  const [a, b, t] =
+    c <= 1
+      ? [SPRING_TREES[species], SUMMER_TREES[species], clamp01(c)]
+      : [SUMMER_TREES[species], AUTUMN_TREES[species], clamp01(c - 1)];
+  const out = { leaves: a.leaves.map((colour, i) => mix(colour, b.leaves[i], t)) };
+  if (a.mass) out.mass = mix(a.mass, b.mass, t);
+  return out;
+}
+
+/**
+ * The land's colours through the year: the banks' grass (green, then straw in autumn, then dull in winter) and the pale trees of
+ * the far forest (young, summer, autumn colours, then bare). `grow` 0 (winter) to 1 (growing), `turn` 0 to 1 (autumn), `leaf`
+ * 0 (bare) to 1, `c` the leaves' colour as in `treeColours`.
+ */
+export function landColours({ grow, turn, leaf, c }) {
+  const grass = (summer, autumn, winter) => mix(winter, mix(summer, autumn, turn), grow);
+  // a pale far tree: young and light in spring, its summer colour, an autumn tone, bare (a muted brown-grey) without leaves
+  const far = (summer, autumn, bare) => {
+    const coloured =
+      c <= 1
+        ? mix(mix(summer, '#d4e48e', 0.45), summer, clamp01(c))
+        : mix(summer, autumn, clamp01(c - 1));
+    return mix(bare, coloured, clamp01(leaf * 1.4));
+  };
+  return {
+    bank: grass(SUMMER_NOON.bank, '#7d6c38', '#6b6a4b'),
+    bankLip: grass(SUMMER_NOON.bankLip, '#9a8545', '#85805a'),
+    bankBack: grass(SUMMER_NOON.bankBack, '#8c7a42', '#7a7757'),
+    bankBackLip: grass(SUMMER_NOON.bankBackLip, '#a8924c', '#928c66'),
+    farLeafy: SUMMER_NOON.farLeafy.map((tone, i) => far(tone, AUTUMN_FAR[i], BARE_FAR[i])),
+    farTufts: SUMMER_NOON.farTufts.map((tone, i) => far(tone, AUTUMN_FAR[i], BARE_FAR[i])),
+  };
+}
+const AUTUMN_FAR = ['#e0a04a', '#d9784a', '#e6b84e', '#c4506a'];
+const BARE_FAR = ['#8d8a72', '#8a8470', '#7d8470', '#948a74'];
+
+/**
+ * The colour of the tufts along the banks: `grass` and `tall` are green, then straw, then dull; a reed is green in summer and
+ * straw from autumn through the winter. `grow` 0 (winter) to 1, `turn` 0 to 1 as in `landColours`.
+ */
+export function tuftColour(kind, { grow, turn }) {
+  if (kind === 'reed') return mix('#c9b068', mix('#86a557', '#c9b068', turn), grow);
+  const summer = kind === 'tall' ? '#7fa24c' : '#74a04b';
+  return mix('#a89d70', mix(summer, '#c4aa5c', turn), grow);
+}
