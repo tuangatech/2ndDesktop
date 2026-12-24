@@ -52,7 +52,15 @@ jobs:
       - run: npm test
         if: steps.scope.outputs.scope != 'docs'
       - run: npm run build
-        if: steps.scope.outputs.scope == 'full'
+        if: steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'scene'
       # Desktop mode is checked by hand on real machines: a CI runner has no real desktop to attach to.
       - run: npx playwright test
         if: steps.scope.outputs.scope == 'full'
+      # A change inside scene folders: the host's end-to-end tests and those of the changed scenes only (DEC-172). The
+      # paths come from the script (a plain lowercase-dash name each), through the environment, never into the command text.
+      - name: npx playwright test (the host and the changed scenes)
+        if: steps.scope.outputs.scope == 'scene'
+        shell: bash
+        env:
+          SPECS: ${{ steps.scope.outputs.specs }}
+        run: npx playwright test $SPECS
