@@ -358,6 +358,7 @@ export default async function create(host) {
         stand.skew.x = swayAt(t, i, weather.wind, reduced);
       });
       bankLife.sway(t, weather.wind, reduced);
+      winter.drift(t, weather.wind, reduced); // the floes and the floating leaves
 
       // The visitors of the clock: one at a time, none with reduced motion (`shared/events.js`).
       visitors = reduced ? { fish: null, flock: null } : visitorsNow(ms, weightFor);

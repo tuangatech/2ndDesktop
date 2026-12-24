@@ -12,6 +12,7 @@ import {
   VISITORS,
   cloudsAt,
   depthOf,
+  driftAt,
   fallingOf,
   firefliesAt,
   fireflyAt,
@@ -372,5 +373,38 @@ describe('the fireflies', () => {
       expect(Math.max(...lows)).toBeGreaterThan(Math.min(...lows));
     }
     expect(fireflyAt(2, 1, 1920, true)).toEqual(fireflyAt(2, 900, 1920, true));
+  });
+});
+
+describe('what floats', () => {
+  it('a leaf or a floe drifts a little, bounded, as a function of the clock', () => {
+    for (const kind of ['leaf', 'floe']) {
+      let wide = 0;
+      for (let i = 0; i < 60; i++) {
+        for (let t = 0; t < 600; t += 7.3) {
+          const d = driftAt(kind, i, t, 1);
+          expect(Math.abs(d.dx)).toBeLessThanOrEqual(kind === 'leaf' ? 32 : 18);
+          expect(Math.abs(d.dy)).toBeLessThan(6);
+          expect(Math.abs(d.turn)).toBeLessThanOrEqual(0.5);
+          wide = Math.max(wide, Math.abs(d.dx));
+        }
+      }
+      expect(wide).toBeGreaterThan(kind === 'leaf' ? 10 : 5);
+      expect(driftAt(kind, 4, 99.9, 0.3)).toEqual(driftAt(kind, 4, 99.9, 0.3));
+    }
+    expect(driftAt('floe', 3, 400, 1).turn).toBe(0);
+  });
+
+  it('a gust does not make anything jump, and each thing wanders in its own way', () => {
+    for (let i = 0; i < 40; i++) {
+      const calm = driftAt('leaf', i, 1_800_000_000.3, 0.5);
+      const gust = driftAt('leaf', i, 1_800_000_000.3, 0.52);
+      expect(Math.abs(gust.dx - calm.dx)).toBeLessThan(1);
+    }
+    expect(driftAt('leaf', 1, 100, 0.3).dx).not.toBe(driftAt('leaf', 2, 100, 0.3).dx);
+  });
+
+  it('with reduced motion nothing drifts', () => {
+    expect(driftAt('leaf', 5, 321, 1, true)).toEqual({ dx: 0, dy: 0, turn: 0 });
   });
 });

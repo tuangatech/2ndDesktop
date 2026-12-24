@@ -178,6 +178,37 @@ export function glintAt(i, t, bodyX, still = false) {
   };
 }
 
+// ---- The drift of what floats ------------------------------------------------------------------------------------------------------
+
+/**
+ * How far a floe or a floating leaf has drifted from where it lies, at a time: a slow wander along the shore, a small bob on the
+ * water and, for a leaf, a slow turn. Every number is bounded and a function of the clock (a pause, a gap or a jump makes no
+ * difference); the wind makes the wander wider, it never adds up. Nothing for reduced motion.
+ * @param {'leaf'|'floe'} kind
+ * @param {number} i  the thing's number
+ * @param {number} t  seconds
+ * @param {number} wind  0 to 1
+ * @param {boolean} [reduced]
+ * @returns {{dx: number, dy: number, turn: number}}  design units, and radians
+ */
+export function driftAt(kind, i, t, wind, reduced = false) {
+  if (reduced) return { dx: 0, dy: 0, turn: 0 };
+  const leaf = kind === 'leaf';
+  const salt = leaf ? 121 : 122;
+  const wander = (leaf ? 16 : 9) * (1 + wind);
+  const period = (leaf ? 55 : 80) + unit(SEED, i, salt, 1) * (leaf ? 55 : 80);
+  const phase = unit(SEED, i, salt, 2) * Math.PI * 2;
+  const bob = leaf ? 1.4 : 0.4;
+  const bobRate = 0.7 + unit(SEED, i, salt, 3) * 0.5;
+  return {
+    dx: Math.sin((t * Math.PI * 2) / period + phase) * wander,
+    dy:
+      Math.sin(t * bobRate + phase * 3) * bob +
+      Math.sin((t * Math.PI * 2) / (period * 1.7) + phase) * wander * 0.08,
+    turn: leaf ? Math.sin((t * Math.PI * 2) / (period * 0.6) + phase * 2) * 0.5 : 0,
+  };
+}
+
 // ---- The wind ----------------------------------------------------------------------------------------------------------------
 
 /**
