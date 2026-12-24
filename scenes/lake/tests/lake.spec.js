@@ -156,6 +156,31 @@ test.describe('the lake scene', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+  test('shows the light of the day: one sky, the sun or the moon, the sky drawn again only when its look moves', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const out = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        scene.resize(1920, 1080);
+        const first = scene.debug.light();
+        scene.update(2.1); // the light is read again: the same minute gives the same sky
+        scene.update(2.1);
+        const later = scene.debug.light();
+        scene.resize(2560, 1080); // a wider screen draws the stars again, not the sky
+        return { first, later, wide: scene.debug.light() };
+      });
+      expect(out.later.skyRedraws).toBe(out.first.skyRedraws);
+      expect(out.wide.skyRedraws).toBe(out.first.skyRedraws);
+      expect(out.first.sun === null || out.first.moon === null).toBe(true);
+      expect(out.first.grade).toMatch(/^#[0-9a-f]{6}$/);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('holds each tree to its bank when the screen is wider', async () => {
     const dir = lakeDir();
     let run;

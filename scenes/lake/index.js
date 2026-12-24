@@ -1,19 +1,21 @@
 // The lake scene (scenes/lake/DESIGN.md): a still lake between two wooded banks, seen through the real day, season and
-// weather. **Step 1, the still picture of a summer noon:** the sky, the ranges, the near ridge, the far forest, the two banks
-// with sixteen trees on them (five leafy species, spruces and pines), and the lake with the land upside down in it, its rows
-// sliding. The scene keeps no record; the water's rows slide with `host.clock`, the rest is still: what it shows is a function
-// of the clock and `host.world` from step 2 on (DESIGN.md section 4).
+// weather. **Step 1, the still picture:** the sky, the ranges, the near ridge, the far forest, the two banks with sixteen trees
+// on them (five leafy species, spruces and pines), and the lake with the land upside down in it, its rows sliding.
+// **Step 2b, the light:** the sky's colours, the sun, the moon and the stars follow the day of `host.world`, and a grade over
+// the land and the water follows the light (`game/light.js`, `lightView.js`). The scene keeps no record: what it shows is a
+// function of the clock and `host.world` (DESIGN.md section 4); the season comes in 2c.
 //
 // The sky is one small gradient texture stretched over the width; the rest are flat polygons, drawn again when the width the
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
 import { Container, Graphics } from 'pixi.js';
 import { hexNumber } from '../../shared/colour.js';
-import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
 import { landscape, bankTopAt, farLeaf, farSpruce, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C } from './art/palette.js';
 import { DESIGN, FAR_SHORE, fit, place } from './layout.js';
 import { TREES, treePictures } from './art/trees.js';
+import { lightAt } from './game/light.js';
+import { createLightView } from './lightView.js';
 import { createWater } from './waterView.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
@@ -34,8 +36,8 @@ export const LAYERS = [
   'falling',
 ];
 
-/** Where the haze of the sky is, as a share of the way down to the far shore (the far range hides all below it). */
-const HAZE = 560 / FAR_SHORE;
+/** How often, in seconds, the scene reads the world again (the sun moves a unit in half a minute, the sky changes in steps). */
+const LIGHT_EVERY = 2;
 
 /**
  * @param {import('../../app/page/host.js').SceneHost} host
@@ -54,32 +56,9 @@ export default async function create(host) {
     world.addChild(layers[name]);
   }
 
-  // The sky: a gradient picture 4 units wide from the top of the design to the far shore, stretched over the width; what the
-  // screen shows above the design (a screen narrower than 4:3) is the top colour.
-  const skyPicture = makePicture({ y: 0, width: 4, height: FAR_SHORE, resolution: 1 }, [
-    {
-      t: 'rect',
-      x: 0,
-      y: 0,
-      w: 4,
-      h: FAR_SHORE,
-      fill: {
-        y0: 0,
-        y1: FAR_SHORE,
-        stops: [
-          [0, C.skyTop, 1],
-          [0.45 * HAZE, C.skyMid, 1],
-          [0.78 * HAZE, C.skyLow, 1],
-          [HAZE, C.skyHorizon, 1],
-          [1, C.skyHorizon, 1],
-        ],
-      },
-    },
-  ]);
-  const skyTexture = rasterize(skyPicture, host.app.renderer);
-  const sky = spriteOf(skyPicture, skyTexture);
-  const aboveSky = new Graphics();
-  layers.sky.addChild(aboveSky, sky);
+  // The light: the sky, the stars, the sun and the moon (`lightView.js`), and the grade over the land (`game/light.js`).
+  let light = lightAt(host.world.now());
+  const lightView = createLightView({ renderer: host.app.renderer, layers, light });
 
   const pale = new Graphics();
   const range = new Graphics();
@@ -132,7 +111,17 @@ export default async function create(host) {
     colours: C,
   });
 
+  /** Reads the world and shows its light: the sky and the bodies, and the grade over the land and the water. */
+  function relight() {
+    light = lightAt(host.world.now());
+    lightView.apply(light);
+    for (const [name, colour] of Object.entries(light.tints)) layers[name].tint = hexNumber(colour);
+    water.tint(light.grade);
+    sinceLight = 0;
+  }
+
   let current = fit(1, 1);
+  let sinceLight = 0;
   let drawnFor = null; // the width and top the polygons were drawn for
   let redraws = 0;
 
@@ -153,11 +142,7 @@ export default async function create(host) {
     if (drawnFor && drawnFor.width === width && drawnFor.top === top) return;
     drawnFor = { width, top };
     redraws++;
-    sky.width = width;
-    aboveSky
-      .clear()
-      .rect(0, -top - 1, width, top + 1)
-      .fill(hexNumber(C.skyTop));
+    lightView.layout(width, top);
 
     const middle = place('centre', 0, width);
     for (const [g, points, colour] of [
@@ -216,14 +201,20 @@ export default async function create(host) {
       for (const { tree, stand, base } of trees) {
         stand.position.set(place(tree.anchor, tree.x, current.width), base);
       }
+      relight();
       if (water.layout(current)) water.reflect();
     },
     update(dt) {
+      sinceLight += dt;
+      if (sinceLight >= LIGHT_EVERY) relight();
       water.shift(host.clock.now() / 1000); // the rows slide as a function of the clock
       if (water.due(dt)) water.reflect();
     },
     setVisible(value) {
-      if (value) water.reflect(); // the light may have moved while nobody looked
+      if (value) {
+        relight(); // the light may have moved while nobody looked
+        water.reflect();
+      }
     },
     pointer() {},
     click() {}, // desktop mode takes no clicks, and the lake has nothing to click in window mode either (DESIGN.md section 3)
@@ -234,7 +225,7 @@ export default async function create(host) {
     dispose() {
       water.dispose();
       root.destroy({ children: true }); // the sprites; a texture some trees share is freed once, below
-      skyTexture.destroy(true);
+      lightView.dispose();
       for (const list of pictures.values()) for (const { texture } of list) texture.destroy(true);
     },
     debug: {
@@ -242,6 +233,12 @@ export default async function create(host) {
       fit: () => ({ ...current }),
       land: () => land,
       redraws: () => redraws,
+      light: () => ({
+        ...lightView.debug(),
+        tod: light.tod,
+        tints: light.tints,
+        grade: light.grade,
+      }),
       water: () => water.debug(),
       trees: () =>
         trees.map(({ tree, stand }) => ({ species: tree.species, x: stand.x, y: stand.y })),

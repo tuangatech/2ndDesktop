@@ -64,3 +64,27 @@ export const CONIFER_COLOURS = Object.freeze({
   trunk: '#4a3326',
   pine: { pad: '#2c6347', top: '#3f7e58', trunk: '#6a3b30', trunkLit: '#8a5645' },
 });
+
+/**
+ * The colours of the sky gradient (top, then the haze at the horizon) in each of the five lights `shared/sky.js` blends: the day
+ * is the summer noon above, the rest are read from `lake-night.png`, `lake-autumn.png` and `lake-winter.png`.
+ */
+export const LAKE_SKY = Object.freeze({
+  day: [SUMMER_NOON.skyTop, SUMMER_NOON.skyHorizon],
+  golden: ['#8da4c6', '#f2c49a'],
+  night: ['#0c1530', '#2d3d63'],
+  grey: ['#9aa7ad', '#d5d7cf'],
+  storm: ['#65727b', '#98a1a3'],
+});
+
+/**
+ * What the grade multiplies into every layer below the sky (white is no change), in each light. The night is deeper than the
+ * farm house's, so a tree is nearly black against a sky that is still blue.
+ */
+export const LAKE_GRADE = Object.freeze({
+  night: '#46548a',
+  golden: '#ffd5a6',
+  cloud: '#d4dadc',
+  storm: '#bcc3c8',
+  dim: '#4a4f5c',
+});

@@ -1,0 +1,140 @@
+// What the light of the lake (`game/light.js`) draws: the sky gradient, the stars, the sun and the moon. The sky is a picture
+// four units wide stretched over the width, drawn again when its look has moved a step (`skyKey`: a few steps an hour); the
+// stars are one Graphics drawn again when the width changes; the sun and the moon are two sprites each (a glow and a disc)
+// that only move, fade and tint. Nothing here reads the clock: `apply(light)` is given the numbers.
+import { Container, Graphics } from 'pixi.js';
+import { hexNumber } from '../../shared/colour.js';
+import { makePicture } from '../../shared/picture/paint.js';
+import { rasterize, spriteOf } from '../../shared/picture/raster.js';
+import { moonDisc, moonHalo, starField, sunDisc, sunHalo } from './art/sky.js';
+import { FAR_SHORE, place } from './layout.js';
+
+/** Where the haze of the sky is, as a share of the way down to the far shore (the far range hides all below it). */
+const HAZE = 560 / FAR_SHORE;
+/** The stars fill the sky down to here (the mountains cover the rest). */
+const STARS_TO = 540;
+
+/** The sky's gradient as a picture, from the top of the design to the far shore. */
+function skyPicture({ top, mid, low, horizon }) {
+  return makePicture({ y: 0, width: 4, height: FAR_SHORE, resolution: 1 }, [
+    {
+      t: 'rect',
+      x: 0,
+      y: 0,
+      w: 4,
+      h: FAR_SHORE,
+      fill: {
+        y0: 0,
+        y1: FAR_SHORE,
+        stops: [
+          [0, top, 1],
+          [0.45 * HAZE, mid, 1],
+          [0.78 * HAZE, low, 1],
+          [HAZE, horizon, 1],
+          [1, horizon, 1],
+        ],
+      },
+    },
+  ]);
+}
+
+/**
+ * @param {object} args
+ * @param {import('pixi.js').Renderer} args.renderer
+ * @param {Record<string, Container>} args.layers  the scene's layers by name (`sky`, `stars`, `sun-moon`)
+ * @param {ReturnType<typeof import('./game/light.js').lightAt>} args.light  the first light: the sky is drawn for it at once
+ */
+export function createLightView({ renderer, layers, light }) {
+  const stars = starField();
+  const starsDraw = new Graphics();
+  layers.stars.addChild(starsDraw);
+
+  const aboveSky = new Graphics(); // what the screen shows above the design (a portrait window): the top colour
+  const picture = skyPicture(light.sky);
+  let skyKeyNow = light.key;
+  const sky = spriteOf(picture, rasterize(picture, renderer));
+  let skyTexture = sky.texture;
+  aboveSky.tint = hexNumber(light.sky.top);
+  layers.sky.addChild(aboveSky, sky);
+
+  const body = (halo, disc) => {
+    const box = new Container();
+    const textures = [rasterize(halo, renderer), rasterize(disc, renderer)];
+    const sprites = [spriteOf(halo, textures[0]), spriteOf(disc, textures[1])];
+    box.addChild(...sprites);
+    layers['sun-moon'].addChild(box);
+    return { box, sprites, textures };
+  };
+  const sun = body(sunHalo(), sunDisc());
+  const moon = body(moonHalo(), moonDisc());
+
+  let width = 1920;
+  let top = 0;
+  let drawnStars = null;
+  let last = light;
+  let skyRedraws = 0;
+
+  function drawStars() {
+    if (drawnStars && drawnStars.width === width && drawnStars.top === top) return;
+    drawnStars = { width, top };
+    starsDraw.clear();
+    for (const s of stars) {
+      starsDraw
+        .circle(s.u * width, -top + s.v * (STARS_TO + top), s.r)
+        .fill({ color: 0xf4f1e4, alpha: s.a });
+    }
+  }
+
+  function placeBody(b, spec) {
+    b.box.visible = spec.alpha > 0.01;
+    if (!b.box.visible) return;
+    b.box.position.set(place('centre', spec.x, width), spec.y);
+    b.box.scale.set(spec.scale);
+    b.box.alpha = spec.alpha;
+  }
+
+  return {
+    /** The screen shows `width` units across and `top` above the design. */
+    layout(w, t) {
+      width = w;
+      top = t;
+      sky.width = width;
+      aboveSky
+        .clear()
+        .rect(0, -top - 1, width, top + 1)
+        .fill(0xffffff);
+      drawStars();
+      this.apply(last);
+    },
+    /** Shows a light (`lightAt`): the sky is drawn again only when its key has changed. */
+    apply(light) {
+      last = light;
+      if (light.key !== skyKeyNow) {
+        skyKeyNow = light.key;
+        skyRedraws++;
+        const next = skyPicture(light.sky);
+        const texture = rasterize(next, renderer);
+        sky.texture = texture;
+        skyTexture.destroy(true);
+        skyTexture = texture;
+        aboveSky.tint = hexNumber(light.sky.top);
+      }
+      starsDraw.alpha = light.stars;
+      starsDraw.visible = light.stars > 0.01;
+      placeBody(sun, light.sun);
+      sun.sprites[1].tint = hexNumber(light.sun.tint);
+      placeBody(moon, light.moon);
+    },
+    debug: () => ({
+      key: skyKeyNow,
+      skyRedraws,
+      stars: starsDraw.visible ? starsDraw.alpha : 0,
+      sun: sun.box.visible ? { x: sun.box.x, y: sun.box.y, alpha: sun.box.alpha } : null,
+      moon: moon.box.visible ? { x: moon.box.x, y: moon.box.y, alpha: moon.box.alpha } : null,
+    }),
+    dispose() {
+      skyTexture.destroy(true);
+      for (const b of [sun, moon]) for (const t of b.textures) t.destroy(true);
+    },
+  };
+}
