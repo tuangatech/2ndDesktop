@@ -108,13 +108,31 @@ const SPRING_TREES = Object.freeze({
   birch: { leaves: ['#82a842', '#a6c650', '#a8c756', '#c5da6a', '#e1eb95'] },
   ginkgo: { leaves: ['#6b7a3f', '#80ab42', '#98c34a', '#bbdb60', '#d5e887'] },
 });
-const AUTUMN_TREES = Object.freeze({
+const AUTUMN_RAW = {
   sugar: { mass: '#7a3314', leaves: ['#b04a1a', '#d2791f', '#e09a22', '#eeb02a', '#fdc95a'] },
   red: { mass: '#4a0f1c', leaves: ['#5a101c', '#98203a', '#bd2f2c', '#d73f31', '#f2704a'] },
   dogwood: { mass: '#4a1830', leaves: ['#601f3a', '#852c45', '#aa4050', '#cf4a45', '#e0705f'] },
   birch: { leaves: ['#ae8a22', '#d2aa2c', '#d7b031', '#ecc841', '#fce380'] },
   ginkgo: { leaves: ['#a17b14', '#cea921', '#ebbe1a', '#fcd830', '#fde870'] },
-});
+};
+
+/**
+ * The autumn colours a little lighter and softer (the owner, 2026-12-24: "too red and too orange"): each tone is mixed part of the
+ * way toward a pale warm yellow, the darker mass behind the leaves less than the leaves.
+ */
+const AUTUMN_PALE = '#f3dfa8';
+const AUTUMN_SOFTEN = 0.3;
+const AUTUMN_TREES = Object.freeze(
+  Object.fromEntries(
+    Object.entries(AUTUMN_RAW).map(([species, set]) => [
+      species,
+      {
+        ...(set.mass ? { mass: mix(set.mass, AUTUMN_PALE, AUTUMN_SOFTEN * 0.7) } : {}),
+        leaves: set.leaves.map((c) => mix(c, AUTUMN_PALE, AUTUMN_SOFTEN)),
+      },
+    ]),
+  ),
+);
 
 /**
  * The leaf colours of a species at `c`: 0 young spring leaves, 1 summer, 2 autumn, mixed between (so a tree's colour moves
@@ -183,8 +201,12 @@ export const SNOW = Object.freeze({
 const LITTER_FRESH = '#ffffff';
 const LITTER_DULL = '#b49a7c';
 /** The fallen leaves' own colours: ochre, rust, crimson, yellow (`lake-autumn.png`). */
-export const LITTER_COLOURS = Object.freeze(['#d9a03a', '#bd5d26', '#a53a36', '#e6c14a']);
-const AUTUMN_FAR = ['#e0a04a', '#d9784a', '#e6b84e', '#c4506a'];
+export const LITTER_COLOURS = Object.freeze(
+  ['#d9a03a', '#bd5d26', '#a53a36', '#e6c14a'].map((c) => mix(c, '#f3dfa8', 0.2)),
+);
+const AUTUMN_FAR = ['#e0a04a', '#d9784a', '#e6b84e', '#c4506a'].map((c) =>
+  mix(c, AUTUMN_PALE, 0.25),
+);
 const BARE_FAR = ['#8d8a72', '#8a8470', '#7d8470', '#948a74'];
 
 /**

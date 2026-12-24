@@ -4,10 +4,12 @@
 
 /** The height of a row, in design units. */
 export const ROW = 4;
-/** The most a row slides, in design units (a row near the water line slides less than one near the viewer). */
+/** The most a row slides on a calm day, in design units (a row near the water line slides less than one near the viewer). */
 export const AMPLITUDE = 3;
+/** The most a row ever slides (a storm's wind, `rippleOf`). */
+export const MAX_AMPLITUDE = 5;
 /** How far the reflection reaches past each side of the screen, in design units, so a slid row never shows an edge. */
-export const MARGIN = AMPLITUDE + 1;
+export const MARGIN = MAX_AMPLITUDE + 1;
 /** How often the reflection is drawn again, in seconds (the light moves slowly; the rows hide the rest). */
 export const REFLECT_EVERY = 1;
 
