@@ -46,6 +46,7 @@ export function createTrees({ renderer, layers, land, looks }) {
     if (tree.lean) stand.rotation = tree.lean;
     const leafy = !CONIFERS[tree.species];
     const item = { tree, stand, leafy, sprite: null, key: null, steps: null, base: 0, snow: null };
+    item.tone = 0xffffff;
     if (leafy) {
       if (hasWood(tree.species)) {
         const trunk = trunkPicture(tree.species, tree.seed);
@@ -61,12 +62,11 @@ export function createTrees({ renderer, layers, land, looks }) {
     } else {
       const [picture] = treePictures(tree.species, tree.seed);
       const key = `${tree.species}:${tree.seed}`;
-      stand.addChild(
-        spriteOf(
-          picture,
-          hold(key, () => rasterize(picture, renderer)),
-        ),
+      item.sprite = spriteOf(
+        picture,
+        hold(key, () => rasterize(picture, renderer)),
       );
+      stand.addChild(item.sprite);
     }
     layers[tree.layer].addChild(stand);
     const left = tree.anchor === 'left';
@@ -99,6 +99,7 @@ export function createTrees({ renderer, layers, land, looks }) {
       if (item.sprite) item.sprite.texture = texture;
       else {
         item.sprite = spriteOf(crownBox(species, seed), texture);
+        item.sprite.tint = item.tone;
         item.stand.addChild(item.sprite);
       }
     }
@@ -152,6 +153,13 @@ export function createTrees({ renderer, layers, land, looks }) {
     /** Sets the look of every tree (steps). */
     look(next) {
       wanted = next;
+    },
+    /** The season's tone of every tree's leaves or needles (a tint, `toneOf`): not of its trunk, not of the snow on it. */
+    tone(colours) {
+      trees.forEach((item, i) => {
+        item.tone = colours[i];
+        if (item.sprite) item.sprite.tint = item.tone;
+      });
     },
     /** How much snow lies on the boughs and the conifers (0 to 1); `now` lays it on every tree at once (the first look). */
     snow(amount, now = false) {

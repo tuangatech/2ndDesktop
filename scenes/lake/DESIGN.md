@@ -59,6 +59,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Ginkgo | upswept limbs with gaps, fan leaves | late March | late October | bright yellow through most of November, then falls within days | late November |
 | Spruce, pine | tall dark conifers | always | never | stay green | never |
 
+- **Tone by season** (the owner, 2026-12-24: the trees were too green): the evergreens are darker in winter; in spring every tree is a little less bright and about half of them darker. A tint on the leaves and needles (`game/year.js` `toneOf`); summer and autumn are as painted.
 - **Banks:** drifts of tiny white, yellow, pink and lavender flowers, late March to June. Reeds turn straw-coloured in autumn. Fallen leaves lie under the trees and float near the shore.
 - **Winter:** the leafy trees are bare, with fine twigs so that they stay trees and not only trunks; the reeds stay straw. While snow lies (`snowCover`) it sits on the boughs, the conifers, the banks and the mountains, and a rim of ice with a few floes runs along the shore. The picture in section 1 shows a day with snow lying; without snow the same bare trees stand over dull grass (not drawn).
 

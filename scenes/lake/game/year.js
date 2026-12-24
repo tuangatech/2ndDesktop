@@ -2,8 +2,10 @@
 // The dates are the design's table (a day of the year, north of the equator, for Atlanta); a place further from the equator is
 // later in spring and earlier in autumn (`shared/year.js` `shiftedDays`), and each tree has its own offset of a few days so
 // they do not all change at once. Pure: a day in, plain numbers out, so every day of the year can be tested without a screen.
+import { mix } from '../../../shared/colour.js';
 import { clamp01, unit } from '../../../shared/math.js';
 import { HOME_LATITUDE, envelope, rises, shiftedDays } from '../../../shared/year.js';
+import { TREE_TONES } from '../art/palette.js';
 
 /**
  * The dates of each species, as days of the year. `out`: the leaves open between its two days (about two weeks); `young`: the
@@ -23,6 +25,25 @@ export const BLOOM = [85, 105, 150, 175];
 
 /** The dogwood's blossom, in days: the flowers open from late March, are full from the start of April to mid April and are gone by the end of April (DESIGN.md 4.2). */
 export const DOGWOOD_BLOOM = [83, 92, 110, 122];
+
+/** The spring tone of a tree: from early March, whole from April to the end of May, gone by the end of June. */
+export const SPRING_TONE = [60, 90, 150, 180];
+
+/** The land's growing season, 0 (winter) to 1. */
+const growOf = (days) => rises(days.spring, [60, 100]) * (1 - rises(days.autumn, [292, 335]));
+
+/**
+ * The colour the season multiplies into a tree's leaves or needles (`TREE_TONES`): white in summer and autumn. A tree that
+ * keeps its leaves is darker in winter; in spring every tree is toned a little and about half of them more.
+ * @param {string} species
+ * @param {number} index  the tree's number (which trees are the darker ones)
+ * @param {{spring: number, autumn: number}} days
+ */
+export function toneOf(species, index, days) {
+  const winter = YEAR_TABLE[species] ? 0 : 1 - growOf(days);
+  const spring = unit(index, 92) < 0.5 ? TREE_TONES.springDeep : TREE_TONES.spring;
+  return mix(mix('#ffffff', spring, envelope(days.spring, SPRING_TONE)), TREE_TONES.winter, winter);
+}
 
 /** The steps a look is painted in: a crown is painted again when its leaves or its colour cross one. */
 export const LEAF_STEPS = 10;
@@ -83,7 +104,7 @@ export const daysOf = (season, latitude = HOME_LATITUDE) => shiftedDays(season.d
 export function landLookAt(days) {
   const { leaf, colour } = lookAt('sugar', days);
   return {
-    grow: rises(days.spring, [60, 100]) * (1 - rises(days.autumn, [292, 335])),
+    grow: growOf(days),
     turn: rises(days.autumn, [250, 292]),
     bloom: envelope(days.spring, BLOOM),
     // the fallen leaves lie from the end of the fall through the winter until the spring grass covers them

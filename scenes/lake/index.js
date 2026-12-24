@@ -38,6 +38,7 @@ import {
   lookAt,
   offsetOf,
   stepsOf,
+  toneOf,
 } from './game/year.js';
 import { createFallView } from './fallView.js';
 import { createLightView } from './lightView.js';
@@ -118,6 +119,7 @@ export default async function create(host) {
     const land = landLookAt(days);
     return {
       looks: TREES.map((tree, i) => stepsOf(lookAt(tree.species, days, offsetOf(i)))),
+      tones: TREES.map((tree, i) => hexNumber(toneOf(tree.species, i, days))),
       land: {
         grow: Math.round(land.grow * LEAF_STEPS),
         turn: Math.round(land.turn * LEAF_STEPS),
@@ -160,6 +162,7 @@ export default async function create(host) {
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
   const trees = treeView.trees;
   treeView.snow(first.land.snow / WINTER_STEPS, true);
+  treeView.tone(first.tones);
   // The winter and the litter: the ice rim and its floes, the fallen leaves (`snowView.js`).
   const winter = createWinter({ layer: layers.litter, land });
   winter.look(winterOf(first.land));
@@ -214,6 +217,7 @@ export default async function create(host) {
     const snapshot = host.world.now();
     const year = yearOf(snapshot);
     treeView.look(year.looks);
+    treeView.tone(year.tones);
     if (Object.keys(year.land).some((k) => year.land[k] !== landSteps[k])) {
       landSteps = year.land;
       L = { ...C, ...landOf(landSteps) };
