@@ -340,6 +340,19 @@ All pushed, none opened. **Merge order for the three CI branches: `ci-scene-scop
 
 **Mac numbers**: `verify --quick` on `ci-merged-once`: lint, format and unit tests ok (23 tests in `ci-scope.test.js`); `scenes/farmhouse` 297 tests pass on `farmhouse-unit-faster`; the two e2e tests pass alone. No full e2e run (nothing in `app/` changed).
 
+### M-93: open, review and merge `lake-animals-shore` (step 4a of the lake: the heron, the deer and the ducks; the owner chose two branches for step 4, the air animals are 4b)
+
+Branch `lake-animals-shore`, one commit `2ebd6ff`, cut from `main` at `a45608e`, 8 files, about 840 lines (a little over 400 because three animals with their pictures and tests are one picture to look at; the pure rules are about 200, the pictures about 190, the tests about 250).
+
+- **`game/animals.js`** (pure, like `life.js`): the three visitors added to `VISITORS` after the fish and the flock (windows of 600 s: heron 1 in 6, 150 s; deer 1 in 6, 136 s; ducks 1 in 4, 220 s; salts 73 to 75), so the rarer-wins rule of `shared/events.js` makes a visit shut out a fish or a flock; `animalWeight` (heron: dawn and dusk, spring to autumn, not in rain, at night or over snow; deer: dawn and dusk all year; ducks: by day, spring to autumn, not in rain or over snow); `heronAt` (fades in, stands under a bank, strikes twice, flies off up and smaller, three wing poses), `deerAt` (walks down from the grass of a bank to the water, drinks with the head up now and then, walks back; the y of the bank's top comes from `bankTopAt`), `ducksAt` (two to four in a file under a bank, three to six ducklings from mid-May to the end of July). All are functions of the event's seconds and the screen's width, so a pause or a jump of the clock changes nothing.
+- **`art/animals.js`** (the pictures, flat style, one texture each: heron 5 poses, deer 4, duck 3 kinds) and **`animalView.js`** (the sprites in the `litter` layer, each with a pale copy under its feet at the water, tinted with the light of the moment). `index.js` wires them; `weightOf` got a fifth argument, the day of the year (`daysOf(...).day`: `daysOf` returns an object, not a number, which I found by looking at a duck count).
+- **Reduce motion**: no animal (`weightOf` is 0 for them as for the fish).
+- **Tests**: `tests/animals.test.js` (20: the weights, one visitor at a time over three days with every kind found, the poses and the timeline of each animal, no jump of the deer in a tenth of a second, the ducklings only in their weeks, the places on a wide and a narrow screen); `lake.spec.js` expects the five kinds.
+- **Mac numbers**: `verify --quick` 150 files / 1789 unit; `scenes/lake`, `contract` and `switch` specs 20 passed; `measure:switch --scene lake --switches 0` 326.4 MB total, 14.9 fps, work 2.0 ms a frame (323 to 325 MB at the last measure before this branch, so about +2 MB for the 12 small textures; the Mac limit is 410 MB; **read it on Windows against 320 MB**). The golden hashes are untouched (nothing in the tank or the farm house changed).
+- **The look**: I looked at shots of the deer drinking, the heron standing and flying, and the ducks with their ducklings (14 July and 1 June 2027, with the animals' weights forced to 1 in a scratch copy, since the real weights show them only at some hours) and fixed what I saw (ducks overlapping, thin deer legs). **The owner has not looked at them yet**; the owner approves the shots (the gate of step 4a).
+- **A nit I did not fix**: the animals are not in the lake's own mirror (their layer is not reflected), so each has a small pale copy under its feet; it is dim where the water's own reflection of the bank is busy.
+- **Next**: 4b, the air animals (butterflies, dragonflies, geese, the shooting star), after the owner has looked at 4a.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -385,4 +398,4 @@ All pushed, none opened. **Merge order for the three CI branches: `ci-scene-scop
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-92, B-56 (W ids are the Windows session's).
+Highest ids used: M-93, B-56 (W ids are the Windows session's).
