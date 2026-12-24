@@ -6,7 +6,7 @@
 import { Container } from 'pixi.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
 import { treeColours } from './art/palette.js';
-import { TREES, crownBox, crownPicture, treePictures, trunkPicture } from './art/trees.js';
+import { TREES, crownBox, crownPicture, hasWood, treePictures, trunkPicture } from './art/trees.js';
 import { CONIFERS } from './art/conifers.js';
 import { fromSteps } from './game/year.js';
 import { bankTopAt } from './art/landscape.js';
@@ -43,14 +43,16 @@ export function createTrees({ renderer, layers, land, looks }) {
     const leafy = !CONIFERS[tree.species];
     const item = { tree, stand, leafy, sprite: null, key: null, steps: null, base: 0 };
     if (leafy) {
-      const trunk = trunkPicture(tree.species, tree.seed);
-      const key = `${tree.species}:${tree.seed}:trunk`;
-      stand.addChild(
-        spriteOf(
-          trunk,
-          hold(key, () => rasterize(trunk, renderer)),
-        ),
-      );
+      if (hasWood(tree.species)) {
+        const trunk = trunkPicture(tree.species, tree.seed);
+        const key = `${tree.species}:${tree.seed}:trunk`;
+        stand.addChild(
+          spriteOf(
+            trunk,
+            hold(key, () => rasterize(trunk, renderer)),
+          ),
+        );
+      }
       paint(item, looks[i]);
     } else {
       const [picture] = treePictures(tree.species, tree.seed);
@@ -63,7 +65,14 @@ export function createTrees({ renderer, layers, land, looks }) {
       );
     }
     layers[tree.layer].addChild(stand);
-    const bank = tree.anchor === 'left' ? land.left : land.right;
+    const left = tree.anchor === 'left';
+    const bank = tree.behind
+      ? left
+        ? land.leftBack
+        : land.rightBack
+      : left
+        ? land.left
+        : land.right;
     item.base = bankTopAt(bank, tree.x) + tree.sink;
     return item;
   });

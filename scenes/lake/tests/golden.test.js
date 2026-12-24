@@ -21,8 +21,11 @@ import { TREES, treePictures } from '../art/trees.js';
 // 2026-12-24 (the owner's look at the winter trees): the trees' hash changed from 765871fbe9258927 to 38574efe8e557d2e on purpose: the
 // trunk is one smooth taper from its flare to its fork, and the limbs, branches and twigs are tapered shapes that bend toward the
 // light (`art/branches.js`), not the two round strokes of 1d. Crowns and conifers did not change; the land's hash did not move.
+// 2026-12-24 (the owner: a winter bank looked bare): the trees' hash changed from 38574efe8e557d2e to d1bff0495129f73e on purpose, because
+// the placed trees now include evergreen shrubs, small young trees and more spruces (forty-three more places in two rows, one
+// on the mounds behind the banks, a new species, `shrub`). The pictures of the trees that stood before did not change; the land's hash did not move.
 const GOLDEN = {
-  trees: '38574efe8e557d2e',
+  trees: 'd1bff0495129f73e',
   land: '4004ff929f75def0',
 };
 

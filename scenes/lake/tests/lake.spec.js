@@ -12,8 +12,6 @@ const lakeDir = () => {
   return dir;
 };
 
-const TREES_LEFT = [0, 1, 2, 3, 4, 5, 6, 7]; // the first eight of `TREES` stand on the left bank (art/trees.js)
-
 test.describe('the lake scene', () => {
   test('runs with its layers in order, a status line, no tray items and no record', async () => {
     const dir = lakeDir();
@@ -217,12 +215,12 @@ test.describe('the lake scene', () => {
         scene.resize(2560, 1080); // 640 units wider
         return { wide, wider: scene.debug.trees() };
       });
-      expect(out.wide).toHaveLength(16);
+      expect(out.wide.length).toBeGreaterThanOrEqual(16);
       out.wide.forEach((t, i) => {
         const dx = out.wider[i].x - t.x;
-        expect(dx).toBeCloseTo(TREES_LEFT.includes(i) ? 0 : 640, 6); // a bank's trees move with its edge
+        expect(dx).toBeCloseTo(t.anchor === 'left' ? 0 : 640, 6); // a bank's trees move with its edge
         expect(out.wider[i].y).toBe(t.y);
-        expect(t.y).toBeGreaterThan(640); // on the bank
+        expect(t.y).toBeGreaterThan(600); // on a bank or its mound
         expect(t.y).toBeLessThan(740);
       });
     } finally {

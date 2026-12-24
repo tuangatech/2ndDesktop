@@ -271,7 +271,12 @@ export default async function create(host) {
       }),
       water: () => water.debug(),
       trees: () =>
-        trees.map(({ tree, stand }) => ({ species: tree.species, x: stand.x, y: stand.y })),
+        trees.map(({ tree, stand }) => ({
+          species: tree.species,
+          anchor: tree.anchor,
+          x: stand.x,
+          y: stand.y,
+        })),
     },
   };
 }

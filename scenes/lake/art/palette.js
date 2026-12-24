@@ -57,6 +57,11 @@ export const SUMMER_TREES = Object.freeze({
   ginkgo: {
     leaves: ['#4d8a34', '#63a03d', '#7cb648', '#97ca56', '#b3dc6a'],
   },
+  /** An evergreen shrub (holly, laurel): the same dark greens in every season. */
+  shrub: {
+    mass: '#183d2c',
+    leaves: ['#1f4f38', '#2a6044', '#357550', '#438a5c', '#58a06e'],
+  },
   bark: { body: '#5a4636', shade: '#42332a', light: '#7a6350', line: '#3a2d25' },
 });
 
@@ -117,6 +122,7 @@ const AUTUMN_TREES = Object.freeze({
  * @returns {{leaves: string[], mass?: string}}
  */
 export function treeColours(species, c) {
+  if (!SPRING_TREES[species]) return SUMMER_TREES[species]; // an evergreen: one look all year
   const [a, b, t] =
     c <= 1
       ? [SPRING_TREES[species], SUMMER_TREES[species], clamp01(c)]
