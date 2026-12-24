@@ -10,6 +10,8 @@ import { tuftColour } from './art/palette.js';
 import { DESIGN, WATERLINE, bankPlace, bankScale } from './layout.js';
 
 const RESOLUTION = 1.5;
+/** The grass and flowers stand a little smaller beside the smaller trees. */
+const TUFT_SIZE = 0.85;
 /** Where each bank's reeds begin, from its edge, and how far the bank reaches. */
 const BANKS = [
   { side: 'left', seed: 4401, reach: 690, tipFrom: 560 },
@@ -79,7 +81,7 @@ export function createBankLife({ renderer, layer, land }) {
   return {
     /** Puts every tuft where it stands on a screen `width` units wide. */
     layout(width) {
-      k = bankScale(width);
+      k = bankScale(width) * TUFT_SIZE;
       for (const item of items) {
         item.sprite.position.x = bankPlace(item.side, item.x, width);
         apply(item);
