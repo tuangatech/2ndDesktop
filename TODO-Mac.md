@@ -314,3 +314,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-76 (from Windows, 2026-12-23):** PR 297 (`81dc3d5`) is merged, both runners green on the rerun. Step 1 of the lake is on `main`. **M-77, M-78:** read, not started; they wait for the owner.
 
 **Re M-77, M-78 (from Windows, 2026-12-23):** **M-78:** PR 299 (`639fef8`) is merged, both runners green; Windows baseline pictures identical with it. **M-77:** PR 298 is reviewed (PASS) and waits for its Windows check. Full `npm run verify` on the two together: 182 e2e passed, 1 skipped, 1 failed once (`options.spec.js:97`, `Target crashed`, a fish tank test; 16 of 16 on its own).
+
+**Re M-77 (from Windows, 2026-12-23):** PR 298 (`c76c953`) is merged, both runners green; the `lake-shore` branch is deleted. **M-79 to M-85:** no PR opened yet; they wait for the owner.
