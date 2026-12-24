@@ -11,8 +11,9 @@ import { n } from '../../../shared/draw-ops.js';
 import { clamp, lerp, unit } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
 import { makeRng } from '../../../shared/rng.js';
-import { clusterBox, clusterPicture } from './clusters.js';
+import { blobsOf, clusterBox, clusterPicture } from './clusters.js';
 import { CONIFERS, coniferPicture } from './conifers.js';
+import { woodOf } from './branches.js';
 import { massFade } from './fade.js';
 import { leafOutline, leafPath } from './leaves.js';
 import { SUMMER_TREES as T } from './palette.js';
@@ -33,14 +34,14 @@ export const SPECIES = Object.freeze({
     leaf: 'sugar',
     colours: T.sugar,
     crown: { rx: 100, ry: 78, cy: -125, egg: 0, leaves: 950, size: [11, 15], clumps: 7 },
-    trunk: { base: 30, top: 70, width: 15, limbs: [[-42, -112], [40, -120], [2, -158]] }, // prettier-ignore
+    trunk: { base: 30, top: 70, width: 15, twigs: { depth: 3, curl: 0.5 }, limbs: [[-42, -112], [40, -120], [2, -158]] }, // prettier-ignore
   },
   red: {
     name: 'Red maple',
     leaf: 'red',
     colours: T.red,
     crown: { rx: 64, ry: 92, cy: -165, egg: 1, leaves: 720, size: [10, 13], clumps: 6 },
-    trunk: { base: 22, top: 80, width: 11, limbs: [[-22, -150], [24, -158], [0, -210]] }, // prettier-ignore
+    trunk: { base: 22, top: 80, width: 11, twigs: { depth: 3, curl: 0.5 }, limbs: [[-22, -150], [24, -158], [0, -210]] }, // prettier-ignore
   },
   dogwood: {
     name: 'Dogwood',
@@ -57,7 +58,7 @@ export const SPECIES = Object.freeze({
         { cx: -14, cy: -48, rx: 40, ry: 11, rot: 0, leaves: 80 },
       ],
     },
-    trunk: { base: 20, top: 0, width: 8, limbs: [[-54, -64, 0, 9], [2, -92, 0, 10], [58, -58, 0, 9], [-24, -50, 0, 7]] }, // prettier-ignore
+    trunk: { base: 20, top: 0, width: 8, twigs: { depth: 2, curl: 0.15 }, limbs: [[-54, -64, 0, 9], [2, -92, 0, 10], [58, -58, 0, 9], [-24, -50, 0, 7]] }, // prettier-ignore
   },
   birch: {
     name: 'Birch',
@@ -79,6 +80,7 @@ export const SPECIES = Object.freeze({
       width: 6,
       stems: [{ dx: -5, lean: -9 }, { dx: 7, lean: 8 }], // prettier-ignore
       marks: 7,
+      twigs: { depth: 3, curl: -0.5 },
       limbs: [[-26, -168, -96, 3], [24, -182, -104, 3]], // prettier-ignore
     },
   },
@@ -98,6 +100,7 @@ export const SPECIES = Object.freeze({
       base: 20,
       top: 236,
       width: 5,
+      twigs: { depth: 1, curl: 0.6 },
       limbs: [[-62, -112, -72], [64, -128, -86], [-66, -156, -114], [66, -168, -128], [-52, -192, -156], [52, -204, -170], [-30, -224, -196], [28, -232, -206]], // prettier-ignore
     },
   },
@@ -238,90 +241,26 @@ export function crownPicture(species, seed, amount = 1, look) {
   return makePicture({ ...box, resolution: RESOLUTION }, ops);
 }
 
-/** The ops of one stem: wide at the ground, `width` at the top, a lit left side and a shaded right side, furrows or marks. */
-function stemOps(t, bark, { dx = 0, lean = 0 }, rng) {
-  const half = t.width / 2;
-  const flare = t.base / 2;
-  const topX = dx + lean;
-  const topY = -t.top;
-  const body = `M${n(dx - flare)} 0 Q${n(dx - half - 1)} ${n(topY * 0.4)} ${n(topX - half)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(dx + half + 1)} ${n(topY * 0.4)} ${n(dx + flare)} 0Z`;
-  const ops = [
-    { t: 'path', d: body, fill: bark.body },
-    {
-      t: 'path',
-      d: `M${n(dx + flare * 0.1)} 0 Q${n(dx + half * 0.3)} ${n(topY * 0.45)} ${n(topX + half * 0.2)} ${n(topY)} L${n(topX + half)} ${n(topY)} Q${n(dx + half + 1)} ${n(topY * 0.4)} ${n(dx + flare)} 0Z`,
-      fill: bark.shade,
-    },
-    {
-      t: 'path',
-      d: `M${n(dx - flare + 2)} 0 Q${n(dx - half + 1)} ${n(topY * 0.4)} ${n(topX - half + 2)} ${n(topY)}`,
-      stroke: bark.light,
-      width: 2.4,
-      cap: 'round',
-    },
-  ];
-  for (let i = 0; i < 4; i++) {
-    const x = dx + lerp(-half * 0.6, half * 0.6, rng.next());
-    const y0 = -rng.next() * t.top * 0.3;
-    ops.push({
-      t: 'path',
-      d: `M${n(x)} ${n(y0)} L${n(x + (rng.next() - 0.5) * 2)} ${n(y0 - t.top * lerp(0.25, 0.5, rng.next()))}`,
-      stroke: bark.line,
-      width: 1,
-      alpha: 0.55,
+/** Where the crown is, for the twigs: inside the crown's ellipse, or inside one of a cluster crown's blobs. */
+function insideCrown({ crown: c, cluster, trunk }) {
+  if (c) return (x, y) => (x / (0.95 * c.rx)) ** 2 + ((y - c.cy) / (0.92 * c.ry)) ** 2 <= 1;
+  const blobs = blobsOf(cluster, trunk);
+  return (x, y) =>
+    blobs.some((b) => {
+      const cos = Math.cos(b.rot);
+      const sin = Math.sin(b.rot);
+      const u = (x - b.cx) * cos + (y - b.cy) * sin;
+      const v = -(x - b.cx) * sin + (y - b.cy) * cos;
+      return (u / b.rx) ** 2 + (v / b.ry) ** 2 <= 1;
     });
-  }
-  for (let i = 0; i < (t.marks ?? 0); i++) {
-    // the dark dashes across a birch's white bark
-    const y = -lerp(0.08, 0.92, rng.next()) * t.top;
-    const x = dx + lean * (-y / t.top) + (rng.next() - 0.5) * half;
-    ops.push({
-      t: 'path',
-      d: `M${n(x)} ${n(y)} L${n(x + 2.6)} ${n(y)}`,
-      stroke: bark.line,
-      width: 1.8,
-      cap: 'round',
-    });
-  }
-  return ops;
 }
 
-/** The picture of a trunk (or stems) and the limbs that go up into the crown. */
+/** The picture of a trunk (or stems), the limbs that go up into the crown, and their branches and twigs (`branches.js`). */
 export function trunkPicture(species, seed) {
-  const { trunk: t, bark = T.bark } = shapeOf(species, seed);
-  const rng = makeRng(seed + 101);
-  const stems = t.stems ?? [{ dx: 0, lean: (rng.next() - 0.5) * 6 }]; // one trunk leans a little
-  const ops = t.top > 0 ? stems.flatMap((stem) => stemOps(t, bark, stem, rng)) : [];
-  const lean = t.top > 0 ? stems[0].dx + stems[0].lean : 0;
-  for (const [x, y, from = -t.top, width = t.width * 0.55] of t.limbs) {
-    // a limb is two strokes, thick then thin, bending a little
-    const ax = t.top > 0 ? lean * (from / -t.top) : 0;
-    const mx = lerp(ax, x, 0.5) + (rng.next() - 0.5) * 8;
-    const my = lerp(from, y, 0.5);
-    ops.push(
-      {
-        t: 'path',
-        d: `M${n(ax)} ${n(from + 4)} Q${n(ax)} ${n(my)} ${n(mx)} ${n(my)}`,
-        stroke: bark.body,
-        width,
-        cap: 'round',
-      },
-      {
-        t: 'path',
-        d: `M${n(mx)} ${n(my)} Q${n(mx)} ${n(y)} ${n(x)} ${n(y)}`,
-        stroke: bark.body,
-        width: width * 0.55,
-        cap: 'round',
-      },
-    );
-  }
-  const stemReach = Math.max(...stems.map((s) => Math.abs(s.dx + s.lean)), 0);
-  const reach = Math.max(stemReach, ...t.limbs.map(([x]) => Math.abs(x))) + t.width + t.base / 2;
-  const top = Math.min(-t.top, ...t.limbs.map(([, y]) => y)) - 4;
-  return makePicture(
-    { x: -reach, y: top, width: 2 * reach, height: -top + 2, resolution: RESOLUTION },
-    ops,
-  );
+  const shape = shapeOf(species, seed);
+  const { trunk: t, bark = T.bark } = shape;
+  const { ops, box } = woodOf(t, bark, seed, insideCrown(shape));
+  return makePicture({ ...box, resolution: RESOLUTION }, ops);
 }
 
 /**
