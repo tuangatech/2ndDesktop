@@ -307,6 +307,18 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 
 **Numbers (Mac).** `verify --quick`: 146 files / 1709 unit. Specs `contract`, `switch`, `lake`: 19 passed. Measure: 314.3 MB, 14.9 fps, 0.75 ms of work. Shots of spring, autumn and winter look right (the far trees turn and go bare with the others).
 
+### M-88: open, review and merge `lake-snow-leaves` (the rest of step 2, 2d and 2e, in one branch at the owner's word: "do them all in 1 branch")
+
+**One branch, stacked on `lake-far-shore` (M-87), merge it after M-87 (15 files, +799 / -40, over the usual 400 lines because the owner asked for one branch; the new files are the pure rules and the views, so it reads in pieces).** Step 2 is now complete.
+- **Snow** (`game/winter.js`, `art/snow.js`, `treeView.js`, `art/palette.js`): from `snapshot.snowCover` (white by half a cover, the world holds 0.5 while snow falls). The banks, the near ridge and the foothills whiten, the two ranges get caps on the peaks that reach lower with more snow (`snowCaps`), the far trees fade toward the snow's blue-white, the low grass is covered (the tall grass and reeds stand out of it, as in `lake-winter.png`). A rim of snow lies along every bough and every tier of a conifer: `snowUnder` makes a white copy of the tree's own wood (or of a conifer) moved up a little, drawn behind it (a texture at 0.45 of the tree's resolution, made when snow comes, one tree a frame, and freed when it goes; laid on every tree at once for the first look).
+- **Ice** (`snowView.js`): a rim of ice along each shore (a pale band with a bluer edge, tapering at the tip) and sixteen floes a side that appear one by one as the ice forms. Not reflected (a new layer `litter`, after `banks`, before `falling`: the layer list changed, the spec expects it).
+- **Dogwood blossom** (`art/clusters.js`, `game/year.js`): white and pink four-petal flowers with a yellow eye on the upper edge of every tier, from late March to late April (`DOGWOOD_BLOOM`, four steps, drawn from a random stream of its own: the leaves of a tree and the golden hash do not change). `lookAt` and `stepsOf` now carry `bloom`.
+- **Fallen leaves** (`art/litter.js`, `snowView.js`): 120 lie on each bank, in drifts under the trees, and 40 float near the shore, in the four autumn colours, from late November until the spring grass covers them (`landLookAt(...).litter`); dull in winter, hidden by snow and by ice. Not textures: small polygons in two Graphics.
+- **Status line** (`game/words.js`): "Lake: autumn evening, light rain" (plus ", snow lying").
+The petals falling from the blossom, the leaves falling and the drifting of the floes and of the floating leaves are step 3.
+
+**Numbers (Mac).** `verify --quick`: 147 files / 1722 unit. Specs `contract`, `switch`, `lake`: 19 passed. Golden hashes (trees and land) unchanged. `measure:switch --scene lake --switches 0`: **321 to 322 MB** with the simulated world's snow on the ground that day (317 with the snow textures off, 314 before this branch): the snow textures cost about 5 MB; **please read the lake on Windows against 320 MB** (the Mac limit is 410). If it is over, the first lever is `SNOW_RESOLUTION` in `treeView.js` (0.45 now). A year in the dev kit, by day: a frame's `scene.update` stays under 1 ms; shots of the four held days, with and without snow, look right (spring shows the dogwood in flower, autumn the leaves lying, winter the caps, rims, ice and floes).
+
 ## Closed
 
 - M-20 (review `shopstreet-design`): done, `Re M-20` (points A to L taken), PR 117 merged.
@@ -349,4 +361,4 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-87, B-56 (W ids are the Windows session's).
+Highest ids used: M-88, B-56 (W ids are the Windows session's).
