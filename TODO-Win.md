@@ -724,6 +724,20 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Next.** 2d `lake-blossom` after the three are merged.
 
+### M-81, M-82, M-83: open, review and merge `lake-wood`, `lake-shrubs` and `lake-bank-life` (the owner's look at the winter: "looks depressing", the trunks "not smooth", the branches "fake", "make the banks uneven, add tall grass and flowers")
+
+**Stacked in this order on `lake-seasons` (M-80):** `lake-wood` (M-81), then `lake-shrubs` (M-82), then `lake-bank-life` (M-83). Each branch starts from the one before; the diffs below are against it. All three are the lake only (`scenes/lake/`), nothing of `app/` changed.
+
+**M-81 `lake-wood` (4 files, +331 / -85).** New `art/branches.js`: the trunk is one smooth taper from its flare to its fork (no step in the width, a test checks it), the limbs leave it and bend out and up to their tips, and branches and twigs fork from them (side branches and two at each tip, to the depth of the species), each a tapered shape, the thin ones a dark stroke. A birch's twigs weep. Twigs stop at the edge of the crown (`insideCrown`), so summer leaves hide them and no stub shows; in winter they are the bare tree. `trunkPicture` uses it. The trees' golden hash changes on purpose (765871fbe9258927 to 38574efe8e557d2e, said in `golden.test.js`).
+
+**M-82 `lake-shrubs` (7 files, +502 / -26).** A new species `shrub` (an evergreen: the same dark greens all year, no wood), 16 shrubs along the two banks, small young trees and more spruces, and a second row of 18 on the mounds behind the banks (`behind: true`, drawn first), so a winter bank is not bare. Shrubs share four pictures (seeds 2, 4, 6, 8; mirrored and scaled), so the textures stay few. Golden hash of the trees changes (38574efe8e557d2e to d1bff0495129f73e).
+
+**M-83 `lake-bank-life` (8 files, +385 / -3).** The banks are more uneven (a long swell of 22 units on top of the old ones: the land hash 4004ff929f75def0 to 4501ccd6c12678e6). New `art/bank.js` and `bankView.js`: tufts of grass, tall grass, reeds with brown heads at the tips by the water, and small flowers in four colours (white, yellow, pink, lavender) in drifts of one colour, about 150 sprites from a few shared textures. The blades are drawn pale and tinted by the season (green, straw, dull; the reeds stay straw all winter), the flowers bloom from late March to early June (`BLOOM` in `game/year.js`), nothing is painted again.
+
+**Numbers (Mac, on `lake-bank-life`, which has all three).** `verify --quick`: 146 files / 1706 unit. Specs `contract`, `switch`, `lake`: 19 passed. `measure:switch --scene lake --switches 0`: **316.3 MB total** (310 before M-82 and M-83), 14.9 fps, 0.85 ms of work a frame. A whole year walked in 3-day steps in the dev kit: a repaint of at most 8 ms, at most 50 textures alive, nothing left pending. On the Windows computer the lake read 252 to 267 MB at 314 MB on the Mac, so expect about the same offset. Not run: the full e2e.
+
+**For the review and the owner's look.** Shots at 16:9 of spring, summer, autumn and winter and at 21:9 in spring look right. Not here yet: snow and the ice rim, blossom on the dogwood (step 2d proper), fallen leaves and the status line (2e).
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -758,4 +772,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-80, B-56 (W ids are the Windows session's).
+Highest ids used: M-83, B-56 (W ids are the Windows session's).
