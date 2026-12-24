@@ -137,7 +137,7 @@ export function treeColours(species, c) {
  * the far forest (young, summer, autumn colours, then bare). `grow` 0 (winter) to 1 (growing), `turn` 0 to 1 (autumn), `leaf`
  * 0 (bare) to 1, `c` the leaves' colour as in `treeColours`.
  */
-export function landColours({ grow, turn, leaf, c }) {
+export function landColours({ grow, turn, leaf, c, snow = 0 }) {
   const grass = (summer, autumn, winter) => mix(winter, mix(summer, autumn, turn), grow);
   // a pale far tree: young and light in spring, its summer colour, an autumn tone, bare (a muted brown-grey) without leaves
   const far = (summer, autumn, bare) => {
@@ -145,17 +145,45 @@ export function landColours({ grow, turn, leaf, c }) {
       c <= 1
         ? mix(mix(summer, '#d4e48e', 0.45), summer, clamp01(c))
         : mix(summer, autumn, clamp01(c - 1));
-    return mix(bare, coloured, clamp01(leaf * 1.4));
+    return mix(mix(bare, SUMMER_NOON.foothills, 0.4), coloured, clamp01(leaf * 1.4));
   };
+  // snow lies on the banks and the low hills; the far trees and the ranges keep more of their own colour
+  const white = (colour, amount, to = SNOW.white) => mix(colour, to, clamp01(snow) * amount);
   return {
-    bank: grass(SUMMER_NOON.bank, '#7d6c38', '#6b6a4b'),
-    bankLip: grass(SUMMER_NOON.bankLip, '#9a8545', '#85805a'),
-    bankBack: grass(SUMMER_NOON.bankBack, '#8c7a42', '#7a7757'),
-    bankBackLip: grass(SUMMER_NOON.bankBackLip, '#a8924c', '#928c66'),
-    farLeafy: SUMMER_NOON.farLeafy.map((tone, i) => far(tone, AUTUMN_FAR[i], BARE_FAR[i])),
-    farTufts: SUMMER_NOON.farTufts.map((tone, i) => far(tone, AUTUMN_FAR[i], BARE_FAR[i])),
+    bank: white(grass(SUMMER_NOON.bank, '#7d6c38', '#6b6a4b'), 0.94),
+    bankLip: white(grass(SUMMER_NOON.bankLip, '#9a8545', '#85805a'), 0.96, SNOW.bright),
+    bankBack: white(grass(SUMMER_NOON.bankBack, '#8c7a42', '#7a7757'), 0.92),
+    bankBackLip: white(grass(SUMMER_NOON.bankBackLip, '#a8924c', '#928c66'), 0.95, SNOW.bright),
+    paleRange: white(SUMMER_NOON.paleRange, 0.3, SNOW.shade),
+    farRange: white(SUMMER_NOON.farRange, 0.3, SNOW.shade),
+    nearRidge: white(SUMMER_NOON.nearRidge, 0.7, SNOW.shade),
+    foothills: white(SUMMER_NOON.foothills, 0.78, SNOW.shade),
+    farForest: SUMMER_NOON.farForest.map((tone) => white(tone, 0.3, SNOW.shade)),
+    farLeafy: SUMMER_NOON.farLeafy.map((tone, i) =>
+      white(far(tone, AUTUMN_FAR[i], BARE_FAR[i]), 0.35, SNOW.shade),
+    ),
+    farTufts: SUMMER_NOON.farTufts.map((tone, i) =>
+      white(far(tone, AUTUMN_FAR[i], BARE_FAR[i]), 0.35, SNOW.shade),
+    ),
+    snowCap: SNOW.cap,
+    litter: mix(LITTER_DULL, LITTER_FRESH, clamp01(turn)),
   };
 }
+/** The snow: the white of a bank, the brighter lip of it, the blue-white of a hill under it and the cap on a peak (read from `lake-winter.png`). */
+export const SNOW = Object.freeze({
+  white: '#e6eef2',
+  bright: '#f4f9fb',
+  shade: '#d3e1e7',
+  cap: '#eef4f7',
+  ice: '#e9f2f6',
+  iceEdge: '#c9dde6',
+  floe: '#f2f8fa',
+});
+/** The colour a fallen leaf is tinted: fresh (autumn) and dull (winter). */
+const LITTER_FRESH = '#ffffff';
+const LITTER_DULL = '#b49a7c';
+/** The fallen leaves' own colours: ochre, rust, crimson, yellow (`lake-autumn.png`). */
+export const LITTER_COLOURS = Object.freeze(['#d9a03a', '#bd5d26', '#a53a36', '#e6c14a']);
 const AUTUMN_FAR = ['#e0a04a', '#d9784a', '#e6b84e', '#c4506a'];
 const BARE_FAR = ['#8d8a72', '#8a8470', '#7d8470', '#948a74'];
 

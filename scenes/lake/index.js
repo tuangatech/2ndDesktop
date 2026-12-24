@@ -25,6 +25,10 @@ import {
 } from './game/year.js';
 import { createLightView } from './lightView.js';
 import { createBankLife } from './bankView.js';
+import { snowCaps } from './art/snow.js';
+import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
+import { statusLine } from './game/words.js';
+import { createWinter } from './snowView.js';
 import { createTrees } from './treeView.js';
 import { createWater } from './waterView.js';
 
@@ -43,6 +47,7 @@ export const LAYERS = [
   'trees-back',
   'trees-front',
   'banks',
+  'litter',
   'falling',
 ];
 
@@ -77,7 +82,9 @@ export default async function create(host) {
   const forest = new Graphics();
   const banksBack = new Graphics();
   const banks = new Graphics();
-  layers.mountains.addChild(pale, range);
+  const capsPale = new Graphics();
+  const capsRange = new Graphics();
+  layers.mountains.addChild(pale, capsPale, range, capsRange);
   layers.ridge.addChild(ridge, foothills);
   layers.forest.addChild(forest);
   layers['banks-back'].addChild(banksBack);
@@ -96,21 +103,32 @@ export default async function create(host) {
         bloom: Math.round(land.bloom * LEAF_STEPS),
         leaf: Math.round(land.leaf * LEAF_STEPS),
         c: Math.round(land.c * COLOUR_STEPS),
+        litter: Math.round(land.litter * LEAF_STEPS),
+        ...winterSteps(winterAt(snapshot)),
       },
     };
   };
-  const landOf = ({ grow, turn, leaf, c }) =>
+  const landOf = ({ grow, turn, leaf, c, snow }) =>
     landColours({
       grow: grow / LEAF_STEPS,
       turn: turn / LEAF_STEPS,
       leaf: leaf / LEAF_STEPS,
       c: c / COLOUR_STEPS,
+      snow: snow / WINTER_STEPS,
     });
   const first = yearOf(host.world.now());
   const tufts = (steps) => ({
     grow: steps.grow / LEAF_STEPS,
     turn: steps.turn / LEAF_STEPS,
     bloom: steps.bloom / LEAF_STEPS,
+    snow: steps.snow / WINTER_STEPS,
+  });
+  /** What the winter view is told: the snow and the ice, the fallen leaves and their tint. */
+  const winterOf = (steps) => ({
+    snow: steps.snow / WINTER_STEPS,
+    ice: steps.ice / WINTER_STEPS,
+    litter: steps.litter / LEAF_STEPS,
+    tint: hexNumber(landOf(steps).litter),
   });
   let landSteps = first.land;
   let L = { ...C, ...landOf(landSteps) }; // the palette the land is drawn in now
@@ -120,6 +138,10 @@ export default async function create(host) {
   bankLife.look(tufts(first.land));
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
   const trees = treeView.trees;
+  treeView.snow(first.land.snow / WINTER_STEPS, true);
+  // The winter and the litter: the ice rim and its floes, the fallen leaves (`snowView.js`).
+  const winter = createWinter({ layer: layers.litter, land });
+  winter.look(winterOf(first.land));
 
   // The water: the layers above (all but itself and the falling things) drawn upside down, the far land about the far shore and the banks and trees about the water line, into a half-size texture.
   const water = createWater({
@@ -141,6 +163,8 @@ export default async function create(host) {
       landSteps = year.land;
       L = { ...C, ...landOf(landSteps) };
       bankLife.look(tufts(landSteps));
+      treeView.snow(landSteps.snow / WINTER_STEPS);
+      winter.look(winterOf(landSteps));
       if (drawnFor) {
         drawnFor = null; // the land is drawn again in its new colours
         draw();
@@ -179,13 +203,23 @@ export default async function create(host) {
 
     const middle = place('centre', 0, width);
     for (const [g, points, colour] of [
-      [pale, land.pale, C.paleRange],
-      [range, land.range, C.farRange],
-      [ridge, land.ridge, C.nearRidge],
-      [foothills, land.foothills, C.foothills],
+      [pale, land.pale, L.paleRange],
+      [range, land.range, L.farRange],
+      [ridge, land.ridge, L.nearRidge],
+      [foothills, land.foothills, L.foothills],
     ]) {
       g.clear();
       closed(g, points, middle, FAR_SHORE + 10, colour);
+    }
+    // the snow on the two ranges: caps on the peaks that reach lower the more snow lies
+    const snow = landSteps.snow / WINTER_STEPS;
+    for (const [g, points, seed] of [
+      [capsPale, land.pale, 11],
+      [capsRange, land.range, 23],
+    ]) {
+      g.clear();
+      for (const cap of snowCaps(points, snow, seed))
+        g.poly(cap.map((v, i) => (i % 2 ? v : v + middle))).fill(hexNumber(L.snowCap));
     }
 
     forest.clear();
@@ -204,7 +238,7 @@ export default async function create(host) {
         if (tree.row !== row) continue;
         forest
           .poly(farSpruce({ ...tree, x: tree.x + middle }))
-          .fill(hexNumber(C.farForest[tree.tone]));
+          .fill(hexNumber(L.farForest[tree.tone]));
       }
     };
     spruces(0);
@@ -250,6 +284,7 @@ export default async function create(host) {
         );
       }
       bankLife.layout(current.width);
+      winter.layout(current.width);
       relight();
       if (water.layout(current)) water.reflect();
     },
@@ -268,7 +303,13 @@ export default async function create(host) {
     },
     pointer() {},
     click() {}, // desktop mode takes no clicks, and the lake has nothing to click in window mode either (DESIGN.md section 3)
-    status: () => ({ line: 'Lake', diagnostics: 'lake, still picture' }),
+    status: () => {
+      const snapshot = host.world.now();
+      return {
+        line: statusLine(snapshot),
+        diagnostics: `lake, ${statusLine(snapshot).toLowerCase()}`,
+      };
+    },
     menuItems: () => [], // no scene actions: the tray has the host's items
     onMenu() {},
     serialize: () => ({}), // no record, no state
@@ -278,6 +319,7 @@ export default async function create(host) {
       lightView.dispose();
       treeView.dispose();
       bankLife.dispose();
+      winter.dispose();
     },
     debug: {
       layers: () => LAYERS.slice(),
@@ -289,6 +331,7 @@ export default async function create(host) {
         textures: treeView.textures(),
         land: landSteps,
         tufts: bankLife.count(),
+        winter: winter.debug(),
         looks: trees.map(({ steps }) => steps),
       }),
       light: () => ({

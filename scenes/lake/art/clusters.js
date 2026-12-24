@@ -76,8 +76,9 @@ function aim(kind, side, rng) {
  * @param {object} trunk  the species' trunk (the limbs the ginkgo's clusters follow)
  * @param {number} seed
  * @param {number} amount  0 to 1, the share of the leaves that are there
+ * @param {number} [bloom]  0 to 1, the share of the flowers that are open (a flowering tree's blossom; none by default)
  */
-export function clusterPicture(spec, trunk, seed, amount, resolution) {
+export function clusterPicture(spec, trunk, seed, amount, resolution, bloom = 0) {
   const rng = makeRng(seed);
   const outline = leafOutline(spec.leaf);
   const blobs = blobsOf(spec, trunk);
@@ -130,5 +131,37 @@ export function clusterPicture(spec, trunk, seed, amount, resolution) {
         fill: spec.colours.leaves[l.tone],
       });
   }
+  if (bloom > 0 && spec.blossom) blossom(ops, spec.blossom, blobs, seed, bloom);
   return makePicture({ ...box, resolution }, ops);
+}
+
+/**
+ * The flowers of a flowering tree (the dogwood's white and pink): small four-petalled flowers with a yellow eye, on the upper
+ * edge of every blob. They come from a random stream of their own, so the leaves of a tree do not change with its blossom.
+ */
+function blossom(ops, spec, blobs, seed, bloom) {
+  const rng = makeRng(seed + 9001);
+  for (const [k, b] of blobs.entries()) {
+    const colours = k % 3 === 2 ? spec.colours.slice().reverse() : spec.colours;
+    const flowers = Math.round((b.leaves / spec.per) * bloom);
+    for (let i = 0; i < flowers; i++) {
+      const a = -rng.next() * Math.PI; // the upper half of the blob
+      const r = lerp(0.35, 1, Math.sqrt(rng.next()));
+      const [x, y] = inBlob(b, r, a);
+      const colour = rng.next() < 0.78 ? colours[0] : colours[1];
+      const s = spec.size * lerp(0.8, 1.2, rng.next());
+      for (let p = 0; p < 4; p++) {
+        const t = (p / 4) * Math.PI * 2 + 0.4;
+        ops.push({
+          t: 'ellipse',
+          x: n(x + Math.cos(t) * s * 0.62),
+          y: n(y + Math.sin(t) * s * 0.62),
+          rx: n(s * 0.62),
+          ry: n(s * 0.62),
+          fill: colour,
+        });
+      }
+      ops.push({ t: 'ellipse', x: n(x), y: n(y), rx: n(s * 0.3), ry: n(s * 0.3), fill: spec.eye });
+    }
+  }
 }

@@ -9,7 +9,11 @@ import { treeColours } from './art/palette.js';
 import { TREES, crownBox, crownPicture, hasWood, treePictures, trunkPicture } from './art/trees.js';
 import { CONIFERS } from './art/conifers.js';
 import { fromSteps } from './game/year.js';
+import { snowUnder } from './art/snow.js';
 import { bankTopAt } from './art/landscape.js';
+
+/** The snow's copy of a tree is painted at this share of the tree's own resolution: a rim of white two units wide needs no more. */
+const SNOW_RESOLUTION = 0.45;
 
 /**
  * @param {object} args
@@ -41,7 +45,7 @@ export function createTrees({ renderer, layers, land, looks }) {
     if (tree.shade) stand.tint = tree.shade;
     if (tree.lean) stand.rotation = tree.lean;
     const leafy = !CONIFERS[tree.species];
-    const item = { tree, stand, leafy, sprite: null, key: null, steps: null, base: 0 };
+    const item = { tree, stand, leafy, sprite: null, key: null, steps: null, base: 0, snow: null };
     if (leafy) {
       if (hasWood(tree.species)) {
         const trunk = trunkPicture(tree.species, tree.seed);
@@ -80,14 +84,17 @@ export function createTrees({ renderer, layers, land, looks }) {
   /** Shows a crown in a look (steps): a texture painted for it, or none when no leaf is there. */
   function paint(item, steps) {
     const { species, seed } = item.tree;
-    const key = steps.leaf === 0 ? null : `${species}:${seed}:${steps.leaf}:${steps.colour}`;
+    const key =
+      steps.leaf === 0
+        ? null
+        : `${species}:${seed}:${steps.leaf}:${steps.colour}:${steps.bloom ?? 0}`;
     const old = item.key;
     item.key = key;
     item.steps = steps;
     if (key) {
-      const { leaf, colour } = fromSteps(steps);
+      const { leaf, colour, bloom } = fromSteps(steps);
       const texture = hold(key, () =>
-        rasterize(crownPicture(species, seed, leaf, treeColours(species, colour)), renderer),
+        rasterize(crownPicture(species, seed, leaf, treeColours(species, colour), bloom), renderer),
       );
       if (item.sprite) item.sprite.texture = texture;
       else {
@@ -99,9 +106,46 @@ export function createTrees({ renderer, layers, land, looks }) {
     if (old) release(old);
   }
 
+  // The snow on the boughs and the tiers: a white copy of a tree's wood (or of a conifer) behind it, moved up a little (`art/snow.js`),
+  // made when the snow comes and freed when it goes, one tree in a frame like the crowns.
+  let snowWanted = 0;
+  const snowKey = (tree) => `${tree.species}:${tree.seed}:snow`;
+  const snowed = (item) => !!item.snow;
+  const snowable = (item) => item.tree.species !== 'shrub';
+  const lays = (item) => snowable(item) && snowWanted > 0.04;
+  function setSnow(item) {
+    const { tree, stand } = item;
+    if (lays(item)) {
+      if (!item.snow) {
+        const picture = item.leafy
+          ? trunkPicture(tree.species, tree.seed)
+          : treePictures(tree.species, tree.seed)[0];
+        const under = snowUnder(
+          picture,
+          item.leafy ? 2.2 : 4.6,
+          (picture.pixelWidth / picture.width) * SNOW_RESOLUTION,
+        );
+        const key = snowKey(tree);
+        item.snow = spriteOf(
+          under,
+          hold(key, () => rasterize(under, renderer)),
+        );
+        stand.addChildAt(item.snow, 0);
+      }
+      item.snow.alpha = Math.min(1, snowWanted * 1.25);
+    } else if (item.snow) {
+      item.snow.destroy();
+      item.snow = null;
+      release(snowKey(tree));
+    }
+  }
+
   let wanted = looks;
   const differs = (item, i) =>
-    item.leafy && (item.steps.leaf !== wanted[i].leaf || item.steps.colour !== wanted[i].colour);
+    item.leafy &&
+    (item.steps.leaf !== wanted[i].leaf ||
+      item.steps.colour !== wanted[i].colour ||
+      (item.steps.bloom ?? 0) !== (wanted[i].bloom ?? 0));
 
   return {
     trees,
@@ -109,15 +153,31 @@ export function createTrees({ renderer, layers, land, looks }) {
     look(next) {
       wanted = next;
     },
-    /** Paints at most one crown whose look is not the wanted one; true when it painted. */
+    /** How much snow lies on the boughs and the conifers (0 to 1); `now` lays it on every tree at once (the first look). */
+    snow(amount, now = false) {
+      snowWanted = amount;
+      if (now)
+        for (const item of trees) if (snowable(item) && lays(item) !== snowed(item)) setSnow(item);
+    },
+    /** Paints at most one crown whose look is not the wanted one, or lays or lifts the snow of one tree; true when it did. */
     pump() {
       const i = trees.findIndex(differs);
-      if (i < 0) return false;
-      paint(trees[i], wanted[i]);
-      return true;
+      if (i >= 0) {
+        paint(trees[i], wanted[i]);
+        return true;
+      }
+      const j = trees.findIndex((item) => snowable(item) && lays(item) !== snowed(item));
+      if (j >= 0) {
+        setSnow(trees[j]);
+        return true;
+      }
+      for (const item of trees) if (item.snow) item.snow.alpha = Math.min(1, snowWanted * 1.25);
+      return false;
     },
-    /** How many crowns still differ from the look wanted. */
-    pending: () => trees.filter(differs).length,
+    /** How many trees still differ from the look (crowns) or the snow wanted. */
+    pending: () =>
+      trees.filter(differs).length +
+      trees.filter((item) => snowable(item) && lays(item) !== snowed(item)).length,
     textures: () => counted.size,
     dispose() {
       for (const { texture } of counted.values()) texture.destroy(true);
