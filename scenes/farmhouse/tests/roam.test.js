@@ -92,19 +92,18 @@ describe('R6 the animals roam freely (DEC-66)', () => {
   });
 
   it('walk at a steady pace of their own: a horse 30 units a second, a cow 26', () => {
+    // On a 16:9 screen the animals' part of the width is 1320 design units, about what a share of the width stands for.
+    const bounds = { xMin: 0.186, xMax: 0.814 };
+    const lists = { 'horse-brown': [], 'cow-1': [] };
+    for (let t = 0; t < 6 * 3600; t++) {
+      for (const a of animalsAt(START + t * 1000, { seed: SEED, dayIndex: 20381, bounds }))
+        lists[a.id]?.push(a);
+    }
     for (const [id, speed] of [
       ['horse-brown', 30],
       ['cow-1', 26],
     ]) {
-      // On a 16:9 screen the animals' part of the width is 1320 design units, about what a share of the width stands for.
-      const bounds = { xMin: 0.186, xMax: 0.814 };
-      const list = [];
-      for (let t = 0; t < 6 * 3600; t++)
-        list.push(
-          animalsAt(START + t * 1000, { seed: SEED, dayIndex: 20381, bounds }).find(
-            (a) => a.id === id,
-          ),
-        );
+      const list = lists[id];
       let steady = 0;
       let total = 0;
       for (let i = 1; i < list.length; i++) {
@@ -358,13 +357,14 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
   it('the nose is always the way the animal goes, and it never changes in a step', () => {
     let walking = 0;
     let off = 0;
+    let biggest = 0; // the biggest change of the nose in one step (a running maximum: no assert in a loop of 750000 steps)
     for (const [spec, i] of spots) {
       let last = null;
       for (let ms = 0; ms < 3 * 3600 * 1000; ms += 100) {
         const r = roam(SEED, spec.roam, i, ms / 1000);
         if (last) {
           // Every change of the nose is small, from a stop to a walk and to the next stop too (0.1 s: 1.4 rad/s at most).
-          expect(Math.abs(wrap(r.heading - last.heading))).toBeLessThan(1.0); // the seam of a run of cycles may jump a little
+          biggest = Math.max(biggest, Math.abs(wrap(r.heading - last.heading)));
           const gx = (r.x - last.x) * NOMINAL.width;
           const gy = (r.depth - last.depth) * NOMINAL.depth * GROUND_DEPTH;
           if (r.walking && Math.hypot(gx, gy) > 1.2) {
@@ -375,6 +375,7 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
         last = r;
       }
     }
+    expect(biggest).toBeLessThan(1.0); // the seam of a run of cycles may jump a little
     expect(walking).toBeGreaterThan(5000);
     expect(off / walking).toBeLessThan(0.05); // a step of under 8 units is made as it is, without a turn
   });

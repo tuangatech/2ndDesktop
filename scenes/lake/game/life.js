@@ -1,0 +1,403 @@
+// What moves on the lake (DESIGN.md 4.3, step 3): the clouds, the fog, the wind in the trees and the grass, the rain and the
+// snow, the rings on the water, the glints of the sun, the fish that jumps, the flock that crosses, the petals and the leaves
+// that fall, the fireflies. Pure: the clock (seconds or ms), the world and a seed go in, plain numbers come out, and the views
+// (`skyView.js`, `fallView.js`, `waterLife.js`) only put sprites where these say. Nothing is added up from frame to frame, so
+// a pause, a gap or a jump of the clock makes no difference (the farm house's rule R1), and every number is a function of its
+// arguments that a test can pin.
+import { clamp01, lerp, smooth, unit } from '../../../shared/math.js';
+import { KIND, fallAt } from '../../../shared/falling.js';
+import { blend, cloudStrengths, fallingAt, fogAt } from '../../../shared/sky.js';
+import { visitorsAt } from '../../../shared/events.js';
+import { DESIGN, FAR_SHORE, bankPlace, place } from '../layout.js';
+
+/** The seed of everything here (the hashes of the pieces are told apart by their kinds and salts). */
+export const SEED = 5210;
+
+const mod = (v, m) => ((v % m) + m) % m;
+
+// ---- The visitors (the events of the clock) ----------------------------------------------------------------------------
+
+/**
+ * The kinds of visitor, with the windows of DESIGN.md 4.3 (seconds). A fish jumps in about one window of 45 s in four, a flock
+ * crosses in about one of 180 s in three. Step 4 adds the animals to this table; the rarer kind wins where two would overlap.
+ */
+export const VISITORS = Object.freeze([
+  { name: 'fish', period: 45, chance: 0.25, span: 4.6, salt: 71 },
+  { name: 'flock', period: 180, chance: 1 / 3, span: 70, salt: 72 },
+]);
+
+/**
+ * How much a window of a kind is wanted by the world it starts in (a weight for the chance, `shared/events.js`): more fish
+ * at dawn and dusk, none with snow lying or ice on the shore, no flock at night or in the heavy rain, nothing with reduced motion.
+ * @param {string} name
+ * @param {{weather: object, snowCover: number}} snapshot
+ * @param {{night: number, golden: number}} tod
+ * @param {boolean} reduced
+ */
+export function weightOf(name, snapshot, tod, reduced = false) {
+  if (reduced) return 0;
+  const { weather } = snapshot;
+  if (name === 'fish')
+    return snapshot.snowCover > 0.3 ? 0 : (1 + 1.4 * tod.golden) * (1 - 0.5 * tod.night);
+  if (name === 'flock') {
+    const flying = weather.precipitation < 0.4 && weather.storminess < 0.5;
+    return flying ? clamp01(1 - tod.night * 4) : 0;
+  }
+  return 0;
+}
+
+/** The visitors going on now: `{fish, flock}`, each an event (`shared/events.js`) or null. */
+export const visitorsNow = (ms, weightFor) => visitorsAt(ms, SEED, VISITORS, weightFor);
+
+/** How far down the water a point is, 0 at the far shore and 1 at the bottom of the screen. */
+export const depthOf = (y) => clamp01((y - FAR_SHORE) / (DESIGN.height - FAR_SHORE));
+
+/** A ring on the water: its centre, how far it has spread (`age` 0 to 1) and the size of the ring in its place. */
+const ringAt = (x, y, age, k = 1) => ({ x, y, age, size: (0.35 + 0.65 * depthOf(y)) * k });
+
+/** How long the fish is in the air, in seconds. */
+export const JUMP = 0.9;
+
+/**
+ * The fish that jumps and the rings it leaves. It rises in an arc over `JUMP` seconds and comes down at the place it left from
+ * (a little to one side), with a small ring where it went up and three rings, one after another, where it falls.
+ * @param {{u: (k: number) => number, seconds: number}} event
+ * @param {number} width  the screen's width in design units
+ * @returns {{fish: {x: number, y: number, angle: number, size: number, flip: boolean}|null, rings: object[]}}
+ */
+export function fishAt(event, width) {
+  const x = place('centre', 560 + event.u(0) * 800, width);
+  const y = FAR_SHORE + 50 + event.u(1) * 230;
+  const size = 0.55 + depthOf(y) * 0.95;
+  const flip = event.u(2) < 0.5;
+  const dir = flip ? -1 : 1;
+  const s = event.seconds;
+  const reach = 46 * size;
+  let fish = null;
+  if (s >= 0 && s < JUMP) {
+    const p = s / JUMP;
+    const high = 40 * size;
+    // the arc, and the way the fish points along it (up as it leaves, down as it falls)
+    fish = {
+      x: x + dir * (p - 0.5) * reach,
+      y: y - 4 * p * (1 - p) * high,
+      angle: dir * Math.atan2(-4 * (1 - 2 * p) * high, reach * 1.0) * 0.9,
+      size,
+      flip,
+    };
+  }
+  const rings = [];
+  const spread = (from, length, k, at) => {
+    const age = (s - from) / length;
+    if (age > 0 && age < 1) rings.push(ringAt(at, y, age, k));
+  };
+  spread(0, 1.4, 0.45, x - dir * reach * 0.5);
+  for (let i = 0; i < 3; i++) spread(JUMP + i * 0.3, 2.3, 1, x + dir * reach * 0.5);
+  return { fish, rings };
+}
+
+/**
+ * The flock that crosses: five to nine birds in a loose V, flying the width of the screen in the event's seconds.
+ * @param {{u: (k: number) => number, x: number, seconds: number}} event
+ * @param {number} width
+ * @returns {{x: number, y: number, wing: number, size: number, dir: number}[]}  `wing` 0 (raised) to 1 (lowered)
+ */
+export function flockAt(event, width) {
+  const dir = event.u(0) < 0.5 ? 1 : -1;
+  const count = 5 + Math.floor(event.u(1) * 5);
+  const y0 = 90 + event.u(2) * 130;
+  const lead = lerp(-140, width + 140, dir > 0 ? event.x : 1 - event.x);
+  return Array.from({ length: count }, (_, k) => {
+    const row = Math.ceil(k / 2);
+    const side = k % 2 ? -1 : 1;
+    return {
+      x: lead - dir * row * 30 + (unit(SEED, event.window, k, 81) - 0.5) * 8,
+      y: y0 + side * row * 11 + Math.sin(event.seconds * 0.9 + k * 1.7) * 4,
+      wing: 0.5 + 0.5 * Math.sin(event.seconds * 7.5 + k * 1.3),
+      size: 0.85 + unit(SEED, event.window, k, 82) * 0.3,
+      dir,
+    };
+  });
+}
+
+// ---- Rain on the water, the glints --------------------------------------------------------------------------------------
+
+/** How many rings of rain the water can have at most. */
+export const RING_CAP = 56;
+
+/**
+ * The rings the rain makes: each drop's ring opens, spreads and fades in about a second, then another opens elsewhere.
+ * @param {number} t  seconds on the clock
+ * @param {number} count  how many (`rainRingsFor`)
+ * @param {number} width
+ */
+export function rainRings(t, count, width) {
+  const rings = [];
+  for (let i = 0; i < count; i++) {
+    const life = 0.9 + unit(SEED, i, 91) * 0.9;
+    const v = t / life + unit(SEED, i, 92) * 9;
+    const cycle = Math.floor(v);
+    const age = v - cycle;
+    const x = unit(SEED, i, cycle, 93) * width;
+    const y = FAR_SHORE + 14 + (DESIGN.height - FAR_SHORE - 30) * unit(SEED, i, cycle, 94) ** 1.6;
+    rings.push(ringAt(x, y, age));
+  }
+  return rings;
+}
+
+/** How many rings of rain, from the rain that falls (snow makes none). */
+export const rainRingsFor = (weather) =>
+  Math.round(RING_CAP * clamp01(weather.precipitation * (1 - (weather.snowShare ?? 0))) ** 0.8);
+
+/** How many glints the water can have at most. */
+export const GLINT_CAP = 36;
+
+/**
+ * One glint of the sun (or the moon) on the water: the glints stand in a column under the body that widens toward the viewer,
+ * each flickering at a rate of its own.
+ * @param {number} i
+ * @param {number} t  seconds
+ * @param {number} bodyX  where the body is, in screen units
+ * @param {boolean} still  reduced motion: they stand still, dimmer
+ */
+export function glintAt(i, t, bodyX, still = false) {
+  const y = FAR_SHORE + 22 + unit(SEED, i, 101) ** 1.3 * 330;
+  const depth = depthOf(y);
+  const wide = 26 + 150 * depth;
+  const side = (unit(SEED, i, 102) - 0.5) * 2;
+  const flick = still
+    ? 0.45
+    : Math.sin(t * (1.1 + unit(SEED, i, 103) * 1.6) + unit(SEED, i, 104) * 40);
+  return {
+    x: bodyX + side * wide + (still ? 0 : Math.sin(t * 0.9 + i) * 2.5),
+    y,
+    width: 0.5 + 0.9 * depth * (0.5 + unit(SEED, i, 105)),
+    alpha: still
+      ? 0.35 * (1 - Math.abs(side))
+      : Math.max(0, flick) ** 3 * (1 - Math.abs(side) * 0.7),
+  };
+}
+
+// ---- The drift of what floats ------------------------------------------------------------------------------------------------------
+
+/**
+ * How far a floe or a floating leaf has drifted from where it lies, at a time: a slow wander along the shore, a small bob on the
+ * water and, for a leaf, a slow turn. Every number is bounded and a function of the clock (a pause, a gap or a jump makes no
+ * difference); the wind makes the wander wider, it never adds up. Nothing for reduced motion.
+ * @param {'leaf'|'floe'} kind
+ * @param {number} i  the thing's number
+ * @param {number} t  seconds
+ * @param {number} wind  0 to 1
+ * @param {boolean} [reduced]
+ * @returns {{dx: number, dy: number, turn: number}}  design units, and radians
+ */
+export function driftAt(kind, i, t, wind, reduced = false) {
+  if (reduced) return { dx: 0, dy: 0, turn: 0 };
+  const leaf = kind === 'leaf';
+  const salt = leaf ? 121 : 122;
+  const wander = (leaf ? 16 : 9) * (1 + wind);
+  const period = (leaf ? 55 : 80) + unit(SEED, i, salt, 1) * (leaf ? 55 : 80);
+  const phase = unit(SEED, i, salt, 2) * Math.PI * 2;
+  const bob = leaf ? 1.4 : 0.4;
+  const bobRate = 0.7 + unit(SEED, i, salt, 3) * 0.5;
+  return {
+    dx: Math.sin((t * Math.PI * 2) / period + phase) * wander,
+    dy:
+      Math.sin(t * bobRate + phase * 3) * bob +
+      Math.sin((t * Math.PI * 2) / (period * 1.7) + phase) * wander * 0.08,
+    turn: leaf ? Math.sin((t * Math.PI * 2) / (period * 0.6) + phase * 2) * 0.5 : 0,
+  };
+}
+
+// ---- The wind ----------------------------------------------------------------------------------------------------------------
+
+/**
+ * How far a tree (or a tuft) leans at a time, as a shear in radians: a slow sway of its own, stronger with the wind, with a
+ * gust now and then. Nothing for reduced motion.
+ * @param {number} t  seconds
+ * @param {number} i  the thing's number (its phase)
+ * @param {number} wind  0 to 1
+ * @param {boolean} [reduced]
+ */
+export function swayAt(t, i, wind, reduced = false) {
+  if (reduced) return 0;
+  const slow = Math.sin(t * 0.55 + i * 1.7) + 0.5 * Math.sin(t * 1.3 + i * 2.9);
+  const gust = 0.6 + 0.4 * Math.sin(t * 0.21 + i * 0.3);
+  return slow * (0.0035 + 0.013 * wind) * gust;
+}
+
+/** The ripple of the water: how much the rows slide and how fast, from the wind (`game/water.js`). */
+export function rippleOf(weather, reduced = false) {
+  return reduced ? { amp: 0.8, rate: 0.35 } : { amp: 2.6 + 2.4 * weather.wind, rate: 1 };
+}
+
+// ---- Clouds, fog and mist -----------------------------------------------------------------------------------------------
+
+/** The most of each cloud there are (`shared/sky.js` `CLOUDS`) and how they are made: the pictures they come in. */
+export const CLOUD_KINDS = 2;
+
+/**
+ * Where each of the nine clouds is: they come in as the cover grows (`cloudStrengths`), drift with the clock and lean on the
+ * wind as an offset (never a speed times the clock: the wind changes, the clouds must not jump).
+ * @param {{cloud: number, wind: number}} weather
+ * @param {number} t  seconds
+ * @param {number} width  the screen's width in design units
+ * @param {boolean} [reduced]  a third of the speed
+ * @returns {{x: number, y: number, scale: number, alpha: number, kind: number}[]}  alpha 0 for a cloud that is not there
+ */
+export function cloudsAt(weather, t, width, reduced = false) {
+  const strengths = cloudStrengths(weather);
+  const span = width + 800;
+  return strengths.map((s, i) => {
+    const speed = (3 + unit(SEED, i, 54) * 6) * (reduced ? 0.33 : 1);
+    return {
+      x: mod(unit(SEED, i, 53) * span + speed * t + weather.wind * 150, span) - 400,
+      y: 40 + unit(SEED, i, 52) * 230,
+      scale: 0.8 + unit(SEED, i, 51) * 0.9,
+      alpha: s > 0.02 ? Math.min(1, s * 0.95) : 0,
+      kind: i % CLOUD_KINDS,
+    };
+  });
+}
+
+/**
+ * The colour of the light on what hangs in the air: warm at the golden hour, dark at night (the falling things use this one:
+ * white snow stays white in a snowfall).
+ * @param {{night: number, golden: number}} tod
+ */
+export function lightTint(tod) {
+  return blend(
+    blend('#ffffff', '#ffd9b0', tod.golden * 0.55 * (1 - tod.night)),
+    '#3d4863',
+    tod.night * 0.82,
+  );
+}
+
+/**
+ * The colour of the clouds and the fog in this light: white by day, grey in rain and heavy cloud, warm at the golden hour,
+ * dark at night.
+ * @param {{night: number, golden: number}} tod
+ * @param {{cloud: number, precipitation: number, storminess: number}} weather
+ */
+export function hazeTint(tod, weather) {
+  const grey = Math.min(
+    1,
+    weather.precipitation * 0.8 + weather.storminess * 0.4 + weather.cloud * 0.25,
+  );
+  let colour = blend('#ffffff', '#8f989e', grey);
+  colour = blend(colour, '#ffd9b0', tod.golden * 0.55 * (1 - tod.night));
+  return blend(colour, '#3d4863', tod.night * 0.82);
+}
+
+/**
+ * The fog of the weather (a cap on the mountains, a bank over the forest, a low bank on the water) and the morning mist.
+ * @param {object} snapshot
+ * @param {number} grow  the land's growing season, 0 to 1 (`landLookAt`): no morning mist in the cold of winter
+ * @returns {{cap: number, mid: number, low: number}}
+ */
+export function mistAt(snapshot, grow) {
+  const fog = fogAt(snapshot.weather);
+  const { sunrise } = snapshot.daylight;
+  let dawn = 0;
+  if (sunrise !== null && sunrise !== undefined && !snapshot.daylight.polar) {
+    const h = (snapshot.ms - sunrise) / 3_600_000; // hours since sunrise
+    dawn = smooth((h + 0.7) / 0.9) * (1 - smooth((h - 0.6) / 1.9));
+  }
+  const morning = dawn * grow * (1 - clamp01(snapshot.weather.precipitation * 2));
+  return {
+    cap: fog.cap,
+    mid: clamp01(Math.max(fog.mid, morning * 0.55)),
+    low: clamp01(Math.max(fog.low, morning * 0.85)),
+  };
+}
+
+// ---- What falls ----------------------------------------------------------------------------------------------------------------
+
+/**
+ * How many of each falling thing the weather and the season ask for (`shared/sky.js` `fallingAt`).
+ * @param {{weather: object, snowCover: number}} snapshot
+ * @param {{turn: number, leaf: number}} land  `landLookAt`
+ * @param {number} petals  the dogwood's blossom, 0 to 1
+ */
+export const fallingOf = (snapshot, land, petals) =>
+  fallingAt(snapshot.weather, land, snapshot.snowCover, petals);
+
+/** The most of each there are (`fallingAt`'s caps). */
+export const POOL = Object.freeze({ rain: 420, snow: 360, leaves: 36, petals: 50 });
+
+/**
+ * Where one rain drop or flake is, in screen units, from its number and the clock (`shared/falling.js`).
+ * @param {number} kind  `KIND.rain` or `KIND.snow`
+ * @param {number} i
+ * @param {number} t
+ * @param {number} wind
+ * @param {number} width  the screen's width in units
+ * @param {number} top  the units the screen shows above the design
+ */
+export function skyFallAt(kind, i, t, wind, width, top) {
+  const p = fallAt({ width, height: DESIGN.height + top }, SEED, i, kind, t, wind);
+  return { ...p, y: p.y - top };
+}
+
+/** Where the leaves and petals fall: from the crowns (`CROWN`), over the bank each belongs to, to the water. */
+export const CROWN = Object.freeze({ top: 300, span: 430, reach: 470, fadeIn: 30, fadeOut: 60 });
+
+/**
+ * Where one falling leaf or petal is: it comes down under the trees of one of the banks (even numbers on the left, odd on the
+ * right), leaning with the wind, and fades in under the crowns and out before it reaches the bank.
+ * @param {number} kind  `KIND.leaves` or `KIND.petals`
+ * @returns {{x: number, y: number, alpha: number, u2: number, u3: number}}
+ */
+export function treeFallAt(kind, i, t, wind, width) {
+  const p = fallAt({ width: CROWN.reach, height: CROWN.span }, SEED, i, kind, t, wind);
+  const left = i % 2 === 0;
+  const x = left
+    ? bankPlace('left', 40 + p.x, width)
+    : bankPlace('right', DESIGN.width - 40 - p.x, width);
+  const y = CROWN.top + p.y;
+  const bottom = CROWN.top + CROWN.span;
+  const alpha = clamp01((y - CROWN.top) / CROWN.fadeIn) * clamp01((bottom - y) / CROWN.fadeOut);
+  return { x, y, alpha, u2: p.u2, u3: p.u3 };
+}
+
+export { KIND };
+
+// ---- Fireflies --------------------------------------------------------------------------------------------------------------------
+
+/** How many fireflies the lake can have at most. */
+export const FIREFLIES = 26;
+
+/**
+ * How many fireflies there are, 0 to 1 of `FIREFLIES`: summer nights without rain (late May to early September, from the
+ * northern day of the place), fewer under cloud.
+ * @param {{weather: object}} snapshot
+ * @param {{day: number}} days  `shiftedDays`
+ * @param {{night: number}} tod
+ */
+export function firefliesAt(snapshot, days, tod) {
+  const season = smooth((days.day - 140) / 25) * (1 - smooth((days.day - 235) / 25));
+  const dry = 1 - clamp01(snapshot.weather.precipitation * 3);
+  return season * smooth((tod.night - 0.5) / 0.4) * dry * (1 - snapshot.weather.cloud * 0.4);
+}
+
+/**
+ * One firefly: it drifts over the bank it keeps to (even numbers left, odd right), a little higher or lower, and glows on and
+ * off about every three seconds.
+ * @param {number} i
+ * @param {number} t
+ * @param {number} width
+ * @param {boolean} [still]  reduced motion: they hang where they are and glow steadily, dimly
+ */
+export function fireflyAt(i, t, width, still = false) {
+  const left = i % 2 === 0;
+  const home = 80 + unit(SEED, i, 111) * 520;
+  const drift = still ? 0 : 1;
+  const x =
+    (left ? bankPlace('left', home, width) : bankPlace('right', DESIGN.width - home, width)) +
+    drift * 38 * Math.sin(t * 0.23 + i * 2.1);
+  const y = 520 + unit(SEED, i, 112) * 170 + drift * 22 * Math.sin(t * 0.31 + i * 1.3);
+  const glow = still
+    ? 0.4
+    : smooth(0.5 + 0.9 * Math.sin(t * (0.45 + unit(SEED, i, 113) * 0.5) + i * 3.1)) ** 2;
+  return { x, y, alpha: glow };
+}

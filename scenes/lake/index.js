@@ -15,6 +15,22 @@ import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js
 import { TREES, sizeOf } from './art/trees.js';
 import { lightAt } from './game/light.js';
 import {
+  VISITORS,
+  fallingOf,
+  firefliesAt,
+  fishAt,
+  flockAt,
+  hazeTint,
+  lightTint,
+  mistAt,
+  rainRings,
+  rainRingsFor,
+  rippleOf,
+  swayAt,
+  visitorsNow,
+  weightOf,
+} from './game/life.js';
+import {
   COLOUR_STEPS,
   LEAF_STEPS,
   daysOf,
@@ -23,7 +39,10 @@ import {
   offsetOf,
   stepsOf,
 } from './game/year.js';
+import { createFallView } from './fallView.js';
 import { createLightView } from './lightView.js';
+import { createSkyView } from './skyView.js';
+import { createWaterLife } from './waterLife.js';
 import { createBankLife } from './bankView.js';
 import { snowCaps } from './art/snow.js';
 import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
@@ -50,6 +69,8 @@ export const LAYERS = [
   'litter',
   'falling',
 ];
+
+const NONE = Object.freeze([]);
 
 /** How often, in seconds, the scene reads the world again (the sun moves a unit in half a minute, the sky changes in steps). */
 const LIGHT_EVERY = 2;
@@ -154,6 +175,40 @@ export default async function create(host) {
     colours: C,
   });
 
+  // The weather and what lives on the lake (step 3): clouds, fog and the flock (`skyView.js`), rain, snow, petals, leaves and
+  // fireflies (`fallView.js`), the rings, the glints and the jumping fish (`waterLife.js`); the wind moves the water, the trees
+  // and the grass in `update`. What the world says is read every `LIGHT_EVERY` seconds (`slow`); the clock moves every frame.
+  const skyView = createSkyView({ renderer: host.app.renderer, layers, over: layers.water });
+  const waterLife = createWaterLife({ renderer: host.app.renderer, layer: layers.water });
+  const fallView = createFallView({ renderer: host.app.renderer, layer: layers.falling });
+  let reduced = host.settings?.reducedMotion === true;
+  let slow = null;
+  let visitors = { fish: null, flock: null };
+  const weights = new Map(); // the weight a window of a visitor had when it was first seen: a weather change does not remove it
+  const weightFor = (name, window) => {
+    const key = `${name}:${window}`;
+    if (!weights.has(key)) {
+      if (weights.size > 64) weights.delete(weights.keys().next().value);
+      weights.set(key, weightOf(name, slow.snapshot, light.tod));
+    }
+    return weights.get(key);
+  };
+  /** What the weather asks for at this reading: counts, mist, the colour of the haze, the fireflies. */
+  const slowOf = (snapshot) => {
+    const days = daysOf(snapshot.season, host.place.get().latitude);
+    const year = landLookAt(days);
+    return {
+      snapshot,
+      counts: fallingOf(snapshot, year, lookAt('dogwood', days).bloom),
+      mist: mistAt(snapshot, year.grow),
+      tint: hexNumber(hazeTint(light.tod, snapshot.weather)),
+      lightTint: hexNumber(lightTint(light.tod)),
+      dim: 1 - 0.25 * light.tod.night,
+      flies: firefliesAt(snapshot, days, light.tod),
+      rings: rainRingsFor(snapshot.weather),
+    };
+  };
+
   /** Reads the world and shows its light (the sky, the bodies, the grade over the land and the water) and its year. */
   function relight() {
     const snapshot = host.world.now();
@@ -171,6 +226,7 @@ export default async function create(host) {
       }
     }
     light = lightAt(snapshot);
+    slow = slowOf(snapshot);
     lightView.apply(light);
     for (const [name, colour] of Object.entries(light.tints)) layers[name].tint = hexNumber(colour);
     water.tint(light.grade);
@@ -292,8 +348,61 @@ export default async function create(host) {
       sinceLight += dt;
       if (sinceLight >= LIGHT_EVERY) relight();
       treeView.pump(); // one crown a frame
-      water.shift(host.clock.now() / 1000); // the rows slide as a function of the clock
+      const ms = host.clock.now();
+      const t = ms / 1000;
+      const { weather } = slow.snapshot;
+      const { width } = current;
+      const ripple = rippleOf(weather, reduced);
+      water.shift(t, ripple.amp, ripple.rate); // the rows slide as a function of the clock
+      trees.forEach(({ stand }, i) => {
+        stand.skew.x = swayAt(t, i, weather.wind, reduced);
+      });
+      bankLife.sway(t, weather.wind, reduced);
+      winter.drift(t, weather.wind, reduced); // the floes and the floating leaves
+
+      // The visitors of the clock: one at a time, none with reduced motion (`shared/events.js`).
+      visitors = reduced ? { fish: null, flock: null } : visitorsNow(ms, weightFor);
+      const jump = visitors.fish ? fishAt(visitors.fish, width) : null;
+      skyView.update({
+        t,
+        width,
+        weather,
+        mist: slow.mist,
+        tint: slow.tint,
+        dim: slow.dim,
+        reduced,
+        birds: visitors.flock ? flockAt(visitors.flock, width) : null,
+      });
+      const body = light.sun.alpha >= light.moon.alpha ? light.sun : light.moon;
+      waterLife.update({
+        t,
+        rings:
+          slow.rings || jump ? [...rainRings(t, slow.rings, width), ...(jump?.rings ?? [])] : NONE,
+        fish: jump?.fish ?? null,
+        tint: hexNumber(light.grade),
+        glint: {
+          x: place('centre', body.x, width),
+          amount:
+            Math.min(1, body.alpha * (body === light.sun ? 1 : 0.7)) *
+            (1 - weather.cloud * 0.5) *
+            (1 - weather.precipitation),
+        },
+        reduced,
+      });
+      fallView.update({
+        t,
+        width,
+        top: current.top,
+        wind: weather.wind,
+        counts: slow.counts,
+        tint: slow.lightTint,
+        flies: slow.flies,
+        reduced,
+      });
       if (water.due(dt)) water.reflect();
+    },
+    onSettings(settings) {
+      reduced = settings.reducedMotion === true;
     },
     setVisible(value) {
       if (value) {
@@ -320,6 +429,9 @@ export default async function create(host) {
       treeView.dispose();
       bankLife.dispose();
       winter.dispose();
+      skyView.dispose();
+      waterLife.dispose();
+      fallView.dispose();
     },
     debug: {
       layers: () => LAYERS.slice(),
@@ -341,12 +453,23 @@ export default async function create(host) {
         grade: light.grade,
       }),
       water: () => water.debug(),
+      weather: () => ({
+        sky: skyView.debug(),
+        fall: fallView.debug(),
+        surface: waterLife.debug(),
+        counts: slow.counts,
+        mist: slow.mist,
+        visitors: { fish: visitors.fish !== null, flock: visitors.flock !== null },
+        kinds: VISITORS.map((v) => v.name),
+        reduced,
+      }),
       trees: () =>
         trees.map(({ tree, stand }) => ({
           species: tree.species,
           anchor: tree.anchor,
           x: stand.x,
           y: stand.y,
+          skew: stand.skew.x,
         })),
     },
   };

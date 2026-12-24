@@ -208,6 +208,44 @@ test.describe('the lake scene', () => {
     }
   });
 
+  test('moves with the weather and the wind, and stands still with reduced motion', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const out = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        scene.resize(1920, 1080);
+        for (let i = 0; i < 10; i++) scene.update(0.07);
+        const moving = {
+          weather: scene.debug.weather(),
+          trees: scene.debug.trees().map((t) => t.skew),
+        };
+        scene.onSettings({ reducedMotion: true });
+        scene.update(0.07);
+        const still = {
+          weather: scene.debug.weather(),
+          trees: scene.debug.trees().map((t) => t.skew),
+        };
+        scene.onSettings({ reducedMotion: false });
+        return { moving, still };
+      });
+      const { moving, still } = out;
+      expect(moving.weather.kinds).toEqual(['fish', 'flock']);
+      expect(moving.weather.reduced).toBe(false);
+      for (const n of Object.values(moving.weather.counts)) expect(n).toBeGreaterThanOrEqual(0);
+      expect(moving.weather.fall.made).toBeLessThanOrEqual(420 + 360 + 36 + 50 + 26);
+      expect(moving.trees.every(Number.isFinite)).toBe(true);
+      expect(moving.trees.some((v) => v !== 0)).toBe(true); // the wind moves them
+      expect(still.weather.reduced).toBe(true);
+      expect(still.trees.every((v) => v === 0)).toBe(true);
+      expect(still.weather.visitors).toEqual({ fish: false, flock: false });
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('holds each tree to its bank when the screen is wider', async () => {
     const dir = lakeDir();
     let run;

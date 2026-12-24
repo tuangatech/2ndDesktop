@@ -1,7 +1,7 @@
 name: CI
 
 # Which of the checks run depends on the files that changed (DEC-172, scripts/ci-scope.mjs). The work is split to finish
-# sooner: per system, one job for lint, format and the unit tests and two for the end-to-end tests (`check.yml`).
+# sooner: per system, one job for lint, format and the unit tests and three for the end-to-end tests (`check.yml`).
 on:
   # A branch is checked through its pull request only; `main` and release tags are checked when pushed.
   push:

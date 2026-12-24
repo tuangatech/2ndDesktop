@@ -15,17 +15,30 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
     for (const kind of KINDS) {
       for (const swing of [0, 0.5, 1]) {
         for (const down of [0, 0.5, 1]) {
+          // Running extremes, checked once after the loop: the same guard without an expect in each of 290000 steps.
+          let finite = true;
+          const most = { head: 0, ear: 0, tail: 0, breath: 0, sway: 0 };
+          let lowest = Infinity;
+          let highest = -Infinity;
           for (let k = 0; k < 600; k++) {
             const v = at(kind, T0 + k * 0.7, { swing, down, phase: (k % 40) / 40 });
-            for (const key of KEYS) expect(Number.isFinite(v[key])).toBe(true);
-            expect(Math.abs(v.head)).toBeLessThan(1.6);
-            expect(Math.abs(v.ear)).toBeLessThan(0.8);
-            expect(Math.abs(v.tail)).toBeLessThan(0.8);
-            expect(Math.abs(v.breath - 1)).toBeLessThan(0.02);
-            expect(Math.abs(v.sway)).toBeLessThan(0.03);
-            expect(v.reach).toBeGreaterThanOrEqual(0);
-            expect(v.reach).toBeLessThanOrEqual(STYLE[kind].reach + 1e-9);
+            for (const key of KEYS) if (!Number.isFinite(v[key])) finite = false;
+            most.head = Math.max(most.head, Math.abs(v.head));
+            most.ear = Math.max(most.ear, Math.abs(v.ear));
+            most.tail = Math.max(most.tail, Math.abs(v.tail));
+            most.breath = Math.max(most.breath, Math.abs(v.breath - 1));
+            most.sway = Math.max(most.sway, Math.abs(v.sway));
+            lowest = Math.min(lowest, v.reach);
+            highest = Math.max(highest, v.reach);
           }
+          expect(finite).toBe(true);
+          expect(most.head).toBeLessThan(1.6);
+          expect(most.ear).toBeLessThan(0.8);
+          expect(most.tail).toBeLessThan(0.8);
+          expect(most.breath).toBeLessThan(0.02);
+          expect(most.sway).toBeLessThan(0.03);
+          expect(lowest).toBeGreaterThanOrEqual(0);
+          expect(highest).toBeLessThanOrEqual(STYLE[kind].reach + 1e-9);
         }
       }
     }
@@ -40,14 +53,17 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
         [0.4, 0.6],
       ]) {
         let last = null;
+        const biggest = { head: 0, ear: 0, tail: 0, sway: 0, reach: 0, glance: 0, shake: 0 };
         for (let k = 0; k < 3000; k++) {
           const v = at(kind, T0 + k / 50, { swing, down, phase: (k / 50 / 1.5) % 1 });
           if (last) {
-            for (const key of ['head', 'ear', 'tail', 'sway', 'reach', 'glance', 'shake'])
-              expect(Math.abs(v[key] - last[key])).toBeLessThan(key === 'reach' ? 0.5 : 0.12);
+            for (const key of Object.keys(biggest))
+              biggest[key] = Math.max(biggest[key], Math.abs(v[key] - last[key]));
           }
           last = v;
         }
+        for (const [key, step] of Object.entries(biggest))
+          expect(step).toBeLessThan(key === 'reach' ? 0.5 : 0.12);
       }
     }
   });
