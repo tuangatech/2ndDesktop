@@ -278,6 +278,13 @@ export const hasWood = (species) => {
   return trunk.top > 0 || trunk.limbs.length > 0;
 };
 
+/**
+ * How large a species stands on the screen, as a share of its drawn size. In `lake-spring.png` a maple, birch or ginkgo is 13 to
+ * 18% of the screen's height and a tall spruce or pine 30%; the first drawing had the leafy trees 1.5 times too large, so they
+ * stand at 0.72 and the conifers as drawn; a shrub is a little smaller.
+ */
+export const sizeOf = (species) => (CONIFERS[species] ? 1 : species === 'shrub' ? 0.85 : 0.72);
+
 /** The picture of a trunk (or stems), the limbs that go up into the crown, and their branches and twigs (`branches.js`). */
 export function trunkPicture(species, seed) {
   const shape = shapeOf(species, seed);

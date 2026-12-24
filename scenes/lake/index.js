@@ -12,7 +12,7 @@ import { hexNumber } from '../../shared/colour.js';
 import { landscape, farLeaf, farSpruce, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
-import { TREES } from './art/trees.js';
+import { TREES, sizeOf } from './art/trees.js';
 import { lightAt } from './game/light.js';
 import {
   COLOUR_STEPS,
@@ -233,7 +233,7 @@ export default async function create(host) {
       world.position.set(current.x, current.y);
       draw();
       for (const { tree, stand, base } of trees) {
-        const k = bankScale(current.width);
+        const k = bankScale(current.width) * sizeOf(tree.species);
         stand.position.set(bankPlace(tree.anchor, tree.x, current.width), base);
         stand.scale.set(
           tree.scale * k * (tree.flip ? -1 : 1),

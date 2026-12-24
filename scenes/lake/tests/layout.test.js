@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DESIGN, MIN_BANK_SCALE, MIN_WIDTH, bankPlace, bankScale, fit, place } from '../layout.js';
+import {
+  DESIGN,
+  BANK_SPAN,
+  MIN_BANK_SCALE,
+  MIN_WIDTH,
+  bankPlace,
+  bankScale,
+  fit,
+  place,
+} from '../layout.js';
 import { landscape } from '../art/landscape.js';
 
 const SHAPES = [
@@ -57,7 +66,7 @@ describe('the lake layout', () => {
     expect(() => place('top', 0, 1920)).toThrow(/anchor/);
   });
 
-  it('keeps the water between the banks about a quarter of the screen down to 4:3 and does not shrink a wide screen', () => {
+  it('keeps over a third of the screen as water between the banks down to 4:3 and does not shrink a wide screen', () => {
     expect(bankScale(1920)).toBe(1);
     expect(bankScale(2520)).toBe(1);
     expect(bankScale(1440)).toBeGreaterThanOrEqual(MIN_BANK_SCALE);
@@ -76,13 +85,13 @@ describe('the lake layout', () => {
       const left = bankPlace('left', 700, width);
       const right = bankPlace('right', land.right.top[0][0], width);
       const gap = (right - left) / width;
-      expect(gap).toBeGreaterThan(0.2);
+      expect(gap).toBeGreaterThan(0.3);
       expect(right).toBeGreaterThan(left);
     }
     expect(tip(land.left)).toBeGreaterThan(0);
-    // at 16:9 nothing moves
-    expect(bankPlace('left', 300, 1920)).toBe(300);
-    expect(bankPlace('right', 1700, 1920)).toBe(1700);
+    // at 16:9 the banks are drawn BANK_SPAN of their length, held to their edges
+    expect(bankPlace('left', 300, 1920)).toBeCloseTo(300 * BANK_SPAN, 6);
+    expect(bankPlace('right', 1700, 1920)).toBeCloseTo(1920 - 220 * BANK_SPAN, 6);
     expect(() => bankPlace('centre', 0, 1920)).toThrow(/side/);
   });
 });
