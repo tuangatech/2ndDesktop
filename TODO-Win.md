@@ -744,6 +744,12 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **Tests and numbers (Mac).** The bank tests changed with it (drifts counted by x, bare stretches left between drifts, the heights of reed, tall grass and flower). The trees' golden hash changed from d1bff0495129f73e to b92b72658d74ee5d on purpose (the extra birch), the land's did not move; both are noted in `golden.test.js`. `verify --quick`: 146 files / 1708 unit. Specs `contract`, `switch`, `lake`: 19 passed. `measure:switch --scene lake --switches 0`: 315.3 MB, 14.9 fps, 0.64 ms of work a frame. Shots of spring and winter at 16:9 look right. The mountains, banks and the trees' colours already come from `lake-spring.png` and `trees.png` (`art/palette.js`); the mountains were not changed.
 
+### M-85: open, review and merge `lake-narrow` (the owner's own screen: the banks reach toward each other and leave a thin strip of water)
+
+**One branch, stacked on `lake-bank-detail` (M-84), merge it after M-84 (4 files, +94 / -17).** The banks hold their screen edges, so on a screen narrower than 16:9 (a MacBook is about 3:2) the water between them shrank to about 12% of the width (at 4:3 the two tips would meet). New in `layout.js`: `bankScale(width)` (width over 1920, held between 0.78 and 1) and `bankPlace(side, x, width)`. The two banks, the trees and the grass on them, and the pale trees at the far shore's ends are drawn that much smaller and closer to their edge, so the water stays about a quarter of the screen (24% at 3:2, 21% at 4:3, as in the mock-up). At 16:9 and wider nothing moves (the scale is 1). Heights are not changed, so the water line, the reflection and the trees' feet stay as they were.
+
+**Numbers (Mac).** `verify --quick`: 146 files / 1709 unit (a layout test of the gap at five shapes). Specs `contract`, `switch`, `lake`: 19 passed. Measure: 316.3 MB, 14.9 fps, 0.89 ms of work. Shots at 3:2 and 4:3 look right. No golden hash moved.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -778,4 +784,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-84, B-56 (W ids are the Windows session's).
+Highest ids used: M-85, B-56 (W ids are the Windows session's).
