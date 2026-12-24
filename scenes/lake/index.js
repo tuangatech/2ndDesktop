@@ -24,6 +24,7 @@ import {
   stepsOf,
 } from './game/year.js';
 import { createLightView } from './lightView.js';
+import { createBankLife } from './bankView.js';
 import { createTrees } from './treeView.js';
 import { createWater } from './waterView.js';
 
@@ -92,6 +93,7 @@ export default async function create(host) {
       land: {
         grow: Math.round(land.grow * LEAF_STEPS),
         turn: Math.round(land.turn * LEAF_STEPS),
+        bloom: Math.round(land.bloom * LEAF_STEPS),
         leaf: Math.round(land.leaf * LEAF_STEPS),
         c: Math.round(land.c * COLOUR_STEPS),
       },
@@ -105,10 +107,17 @@ export default async function create(host) {
       c: c / COLOUR_STEPS,
     });
   const first = yearOf(host.world.now());
+  const tufts = (steps) => ({
+    grow: steps.grow / LEAF_STEPS,
+    turn: steps.turn / LEAF_STEPS,
+    bloom: steps.bloom / LEAF_STEPS,
+  });
   let landSteps = first.land;
   let L = { ...C, ...landOf(landSteps) }; // the palette the land is drawn in now
 
   // The trees: each a container of one to two sprites (trunk and crown, or one conifer); the foot stands on the front bank at its x.
+  const bankLife = createBankLife({ renderer: host.app.renderer, layer: layers.banks, land });
+  bankLife.look(tufts(first.land));
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
   const trees = treeView.trees;
 
@@ -131,6 +140,7 @@ export default async function create(host) {
     if (Object.keys(year.land).some((k) => year.land[k] !== landSteps[k])) {
       landSteps = year.land;
       L = { ...C, ...landOf(landSteps) };
+      bankLife.look(tufts(landSteps));
       if (drawnFor) {
         drawnFor = null; // the land is drawn again in its new colours
         draw();
@@ -224,6 +234,7 @@ export default async function create(host) {
       for (const { tree, stand, base } of trees) {
         stand.position.set(place(tree.anchor, tree.x, current.width), base);
       }
+      bankLife.layout(current.width);
       relight();
       if (water.layout(current)) water.reflect();
     },
@@ -251,6 +262,7 @@ export default async function create(host) {
       root.destroy({ children: true }); // the sprites; the textures are freed below
       lightView.dispose();
       treeView.dispose();
+      bankLife.dispose();
     },
     debug: {
       layers: () => LAYERS.slice(),
@@ -261,6 +273,7 @@ export default async function create(host) {
         pending: treeView.pending(),
         textures: treeView.textures(),
         land: landSteps,
+        tufts: bankLife.count(),
         looks: trees.map(({ steps }) => steps),
       }),
       light: () => ({

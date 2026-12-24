@@ -121,7 +121,10 @@ function bank(controls, seed) {
   for (let x = first; x <= last + 1e-9; x += STEP) {
     const edge = x <= first + 1e-9 || x >= last - 1e-9 ? 0 : 1; // the two ends stay where they are
     // slow swells and small hummocks of grass, so a bank is not a straight slope
-    const y = through(controls, x) + edge * (7 * noise(x, 90, seed) + 4 * noise(x, 36, seed + 5));
+    // long swells (a rise, a dip), slow swells and small hummocks of grass, so a bank is nowhere a straight slope
+    const y =
+      through(controls, x) +
+      edge * (22 * noise(x, 210, seed + 9) + 9 * noise(x, 90, seed) + 5 * noise(x, 36, seed + 5));
     top.push([x, Math.round(Math.min(y, WATERLINE) * 10) / 10]);
   }
   return { top, foot: BANK_FOOT };

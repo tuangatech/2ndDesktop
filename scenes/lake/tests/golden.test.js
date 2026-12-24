@@ -24,9 +24,11 @@ import { TREES, treePictures } from '../art/trees.js';
 // 2026-12-24 (the owner: a winter bank looked bare): the trees' hash changed from 38574efe8e557d2e to d1bff0495129f73e on purpose, because
 // the placed trees now include evergreen shrubs, small young trees and more spruces (forty-three more places in two rows, one
 // on the mounds behind the banks, a new species, `shrub`). The pictures of the trees that stood before did not change; the land's hash did not move.
+// 2026-12-24 (the owner: make the banks uneven): the land hash changed from 4004ff929f75def0 to 4501ccd6c12678e6 on purpose: the banks
+// swell and dip along their length (a long swell of 22 units on top of the slow ones and the hummocks). The trees' hash did not move.
 const GOLDEN = {
   trees: 'd1bff0495129f73e',
-  land: '4004ff929f75def0',
+  land: '4501ccd6c12678e6',
 };
 
 const hash = (value) =>

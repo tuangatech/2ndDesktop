@@ -3,7 +3,7 @@
 // later in spring and earlier in autumn (`shared/year.js` `shiftedDays`), and each tree has its own offset of a few days so
 // they do not all change at once. Pure: a day in, plain numbers out, so every day of the year can be tested without a screen.
 import { clamp01, unit } from '../../../shared/math.js';
-import { HOME_LATITUDE, rises, shiftedDays } from '../../../shared/year.js';
+import { HOME_LATITUDE, envelope, rises, shiftedDays } from '../../../shared/year.js';
 
 /**
  * The dates of each species, as days of the year. `out`: the leaves open between its two days (about two weeks); `young`: the
@@ -17,6 +17,9 @@ export const YEAR_TABLE = Object.freeze({
   birch: { out: [74, 88], young: 30, turn: [278, 292], fall: [291, 305] },
   ginkgo: { out: [85, 99], young: 30, turn: [297, 311], fall: [322, 329] },
 });
+
+/** The flowers on the banks: from late March they open, they are at their best from mid April to late May and are gone by June (DESIGN.md 4.2). */
+export const BLOOM = [85, 105, 150, 175];
 
 /** The steps a look is painted in: a crown is painted again when its leaves or its colour cross one. */
 export const LEAF_STEPS = 10;
@@ -75,6 +78,7 @@ export function landLookAt(days) {
   return {
     grow: rises(days.spring, [60, 100]) * (1 - rises(days.autumn, [292, 335])),
     turn: rises(days.autumn, [250, 292]),
+    bloom: envelope(days.spring, BLOOM),
     leaf,
     c: colour,
   };

@@ -158,3 +158,13 @@ export function landColours({ grow, turn, leaf, c }) {
 }
 const AUTUMN_FAR = ['#e0a04a', '#d9784a', '#e6b84e', '#c4506a'];
 const BARE_FAR = ['#8d8a72', '#8a8470', '#7d8470', '#948a74'];
+
+/**
+ * The colour of the tufts along the banks: `grass` and `tall` are green, then straw, then dull; a reed is green in summer and
+ * straw from autumn through the winter. `grow` 0 (winter) to 1, `turn` 0 to 1 as in `landColours`.
+ */
+export function tuftColour(kind, { grow, turn }) {
+  if (kind === 'reed') return mix('#c9b068', mix('#86a557', '#c9b068', turn), grow);
+  const summer = kind === 'tall' ? '#7fa24c' : '#74a04b';
+  return mix('#a89d70', mix(summer, '#c4aa5c', turn), grow);
+}
