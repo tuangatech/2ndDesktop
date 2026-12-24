@@ -48,6 +48,7 @@ export function createBankLife({ renderer, layer, land }) {
       const x = side === 'left' ? c.x : DESIGN.width - c.x; // the bank's own distance from its edge, in the design
       const top = bankTopAt(bank, x);
       if (top > WATERLINE - 8) continue; // not in the water
+      const drop = Math.min(c.drop, Math.max(0, (WATERLINE - top) * 0.55)); // on the face, never below the bank
       const flower = c.kind === 'flower';
       const key = flower ? `flower:${c.colour}:${c.variant}` : `${c.kind}:${c.variant}`;
       const { texture, box } = textureOf(key, () =>
@@ -55,9 +56,9 @@ export function createBankLife({ renderer, layer, land }) {
       );
       const sprite = new Sprite(texture);
       sprite.anchor.set(-box.x / box.width, -box.y / box.height);
-      const s = c.scale / RESOLUTION;
+      const s = c.scale / RESOLUTION; // a flower is drawn small already
       sprite.scale.set(c.flip ? -s : s, s);
-      sprite.position.y = top + 2;
+      sprite.position.y = top + 2 + drop;
       layer.addChild(sprite);
       items.push({ sprite, side, x, kind: flower ? 'flower' : c.kind, scale: s });
     }

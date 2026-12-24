@@ -597,6 +597,19 @@ export const TREES = Object.freeze([
     seed: 43,
     layer: 'trees-front',
   },
+  // a second, bigger birch beside it, toward the water (after the owner's look: a pair of birches, the way they grow)
+  {
+    species: 'birch',
+    anchor: 'right',
+    x: 1356,
+    sink: 9,
+    scale: 1.22,
+    stretch: 1.04,
+    flip: true,
+    shade: 0xfff4e4,
+    seed: 55,
+    layer: 'trees-front',
+  },
   {
     species: 'birch',
     anchor: 'right',
@@ -763,7 +776,7 @@ export const TREES = Object.freeze([
   {
     species: 'shrub',
     anchor: 'right',
-    x: 1392,
+    x: 1428,
     sink: 4,
     scale: 0.79,
     seed: 6,

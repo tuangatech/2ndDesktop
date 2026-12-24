@@ -29,9 +29,10 @@ function blade(x, h, lean, w) {
  * The kinds of tuft: `count` blades of `height` units, spread `spread` wide, leaning out by up to `lean`.
  */
 export const KINDS = Object.freeze({
-  grass: { count: [6, 9], height: [16, 30], spread: 12, lean: 9, width: 1.3 },
-  tall: { count: [5, 8], height: [34, 54], spread: 14, lean: 12, width: 1.5 },
-  reed: { count: [5, 7], height: [62, 100], spread: 14, lean: 7, width: 1.6 },
+  sprig: { count: [4, 6], height: [6, 12], spread: 7, lean: 5, width: 1.1 },
+  grass: { count: [6, 9], height: [11, 20], spread: 11, lean: 8, width: 1.2 },
+  tall: { count: [5, 8], height: [22, 36], spread: 13, lean: 10, width: 1.4 },
+  reed: { count: [4, 6], height: [34, 52], spread: 12, lean: 6, width: 1.5 },
 });
 
 /**
@@ -54,7 +55,7 @@ export function tuftPicture(kind, variant) {
     if (kind === 'reed' && i % 2 === 0) {
       // a cattail: a brown head on the stalk
       const cx = x + lean;
-      ops.push({ t: 'ellipse', x: n(cx), y: n(-h + 8), rx: 2.2, ry: 8, fill: '#6b4b34' });
+      ops.push({ t: 'ellipse', x: n(cx), y: n(-h + 5), rx: 1.8, ry: 5.5, fill: '#6b4b34' });
     }
   }
   const reach = k.spread + k.lean + 6;
@@ -72,46 +73,45 @@ export function tuftPicture(kind, variant) {
  */
 export function flowerPicture(colour, variant) {
   const rng = makeRng(700 + colour * 31 + variant);
-  const h = lerp(18, 30, rng.next());
-  const lean = (rng.next() - 0.5) * 6;
+  const h = lerp(5, 11, rng.next());
+  const lean = (rng.next() - 0.5) * 3;
   const ops = [
     {
       t: 'path',
       d: `M0 0 Q${n(lean * 0.2)} ${n(-h * 0.5)} ${n(lean)} ${n(-h)}`,
       stroke: BLADE,
-      width: 1.2,
+      width: 0.9,
       cap: 'round',
     },
   ];
   const petals = colour === 3 ? 3 : 5;
-  const r = colour === 3 ? 3 : 3.6;
+  const r = colour === 3 ? 1.6 : 1.9;
   for (let i = 0; i < petals; i++) {
     const a = (i / petals) * Math.PI * 2 + variant;
     const [px, py] =
       colour === 3
-        ? [lean + (i - 1) * 1.8, -h - i * 2.2]
+        ? [lean + (i - 1) * 1, -h - i * 1.3]
         : [lean + Math.cos(a) * r, -h + Math.sin(a) * r];
     ops.push({
       t: 'ellipse',
       x: n(px),
       y: n(py),
-      rx: colour === 3 ? 1.9 : 2.5,
-      ry: colour === 3 ? 3 : 2.5,
+      rx: colour === 3 ? 1 : 1.5,
+      ry: colour === 3 ? 1.6 : 1.5,
       fill: FLOWERS[colour],
     });
   }
   if (colour !== 3)
-    ops.push({ t: 'ellipse', x: n(lean), y: n(-h), rx: 1.6, ry: 1.6, fill: '#e9a73a' });
-  return makePicture(
-    { x: -12, y: -h - 10, width: 24, height: h + 12, resolution: RESOLUTION },
-    ops,
-  );
+    ops.push({ t: 'ellipse', x: n(lean), y: n(-h), rx: 0.9, ry: 0.9, fill: '#e9a73a' });
+  return makePicture({ x: -8, y: -h - 6, width: 16, height: h + 8, resolution: RESOLUTION }, ops);
 }
 
 /**
- * Where the clumps stand along a bank, from a seed: a list of `{x, kind, variant, scale, flip, colour?}` in the bank's own
- * x (from the bank's edge), nothing past `reach`. Most clumps are grass, some tall grass, some a drift of flowers of one colour;
- * the tip of the bank (the last `tipFrom` units before `reach`) has reeds.
+ * Where the clumps stand along a bank, from a seed: a list of `{x, drop, kind, variant, scale, flip, colour?}` in the bank's own
+ * x (from the bank's edge) and `drop` units below its top edge, nothing past `reach`, the lowest (nearest the viewer) last.
+ * Short sprigs dot the whole face of the bank; clumps of grass and a few of tall grass stand along its top; flowers come in a
+ * handful of small drifts of one or two colours with single ones between (only here and there, and small beside a tree); the
+ * tip of the bank (the last `tipFrom` units before `reach`), at the water, has the reeds.
  * @param {number} seed
  * @param {number} reach  how far from its edge the bank goes
  * @param {number} tipFrom  where the reeds start
@@ -119,27 +119,40 @@ export function flowerPicture(colour, variant) {
 export function clumpsOf(seed, reach, tipFrom) {
   const rng = makeRng(seed);
   const out = [];
-  const clump = (x, mix) => {
-    const kind = rng.pick(mix);
-    const flowers = kind === 'flowers';
-    const items = rng.int(flowers ? 4 : 2, flowers ? 7 : 4);
+  const add = (x, drop, kind, extra = {}) =>
+    out.push({
+      x,
+      drop,
+      kind,
+      variant: rng.int(0, 2),
+      scale: lerp(0.85, 1.2, rng.next()),
+      flip: rng.next() < 0.5,
+      ...extra,
+    });
+  for (let x = 10; x < reach - 6; x += rng.range(14, 26)) add(x, rng.range(3, 24), 'sprig');
+  for (let x = 20; x < tipFrom; x += rng.range(40, 80)) {
+    const tall = rng.next() < 0.35;
+    for (let i = rng.int(1, 2); i > 0; i--)
+      add(x + rng.range(-14, 14), rng.range(0, 3), tall ? 'tall' : 'grass');
+  }
+  for (let x = tipFrom; x < reach - 10; x += rng.range(34, 64)) {
+    const reed = rng.next() < 0.6;
+    for (let i = reed ? rng.int(1, 3) : 1; i > 0; i--)
+      add(x + rng.range(-12, 12), rng.range(0, 3), reed ? 'reed' : 'tall');
+  }
+  // the flowers: a few drifts (one main colour, now and then a white among them) and singles between
+  for (let x = rng.range(30, 90); x < reach - 40; x += rng.range(90, 160)) {
     const colour = rng.int(0, FLOWERS.length - 1);
-    for (let i = 0; i < items; i++) {
-      out.push({
-        x: x + (rng.next() - 0.5) * (flowers ? 46 : 36),
-        kind: flowers ? 'flower' : kind,
-        variant: rng.int(0, 2),
-        scale: lerp(0.8, 1.25, rng.next()) * (flowers ? 1.5 : 1),
-        flip: rng.next() < 0.5,
-        ...(flowers ? { colour } : {}),
+    for (let i = rng.int(4, 8); i > 0; i--) {
+      add(x + rng.range(-28, 28), rng.range(1, 18), 'flower', {
+        colour: rng.next() < 0.2 ? 0 : colour,
       });
     }
-  };
-  for (let x = 20; x < tipFrom; x += rng.range(34, 70)) {
-    clump(x, ['grass', 'grass', 'tall', 'flowers', 'flowers', 'flowers']);
   }
-  for (let x = tipFrom; x < reach - 10; x += rng.range(26, 46)) {
-    clump(x, ['reed', 'reed', 'grass', 'tall']);
+  for (let i = 0; i < 6; i++) {
+    add(rng.range(20, reach - 30), rng.range(1, 18), 'flower', {
+      colour: rng.int(0, FLOWERS.length - 1),
+    });
   }
-  return out;
+  return out.sort((a, b) => a.drop - b.drop);
 }

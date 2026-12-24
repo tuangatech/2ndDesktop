@@ -26,8 +26,10 @@ import { TREES, treePictures } from '../art/trees.js';
 // on the mounds behind the banks, a new species, `shrub`). The pictures of the trees that stood before did not change; the land's hash did not move.
 // 2026-12-24 (the owner: make the banks uneven): the land hash changed from 4004ff929f75def0 to 4501ccd6c12678e6 on purpose: the banks
 // swell and dip along their length (a long swell of 22 units on top of the slow ones and the hummocks). The trees' hash did not move.
+// 2026-12-25 (the owner: a bigger birch beside the right bank's birch): the trees' hash changed from d1bff0495129f73e to b92b72658d74ee5d on
+// purpose: one more birch (seed 55, scale 1.22) toward the water, and a shrub moved a little. The land's hash did not move.
 const GOLDEN = {
-  trees: 'd1bff0495129f73e',
+  trees: 'b92b72658d74ee5d',
   land: '4501ccd6c12678e6',
 };
 

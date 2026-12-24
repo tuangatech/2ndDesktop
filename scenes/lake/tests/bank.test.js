@@ -65,12 +65,37 @@ describe('where the clumps stand', () => {
       expect(c.x).toBeGreaterThan(tipFrom - 40);
   });
 
-  it('put a drift of flowers of one colour together', () => {
-    const flowers = clumps.filter((c) => c.kind === 'flower');
+  it('put a drift of flowers of one colour together, and leave the bank open between drifts', () => {
+    const flowers = clumps.filter((c) => c.kind === 'flower').sort((a, b) => a.x - b.x);
     let same = 0;
     for (let i = 1; i < flowers.length; i++)
       if (flowers[i].colour === flowers[i - 1].colour) same++;
-    expect(same).toBeGreaterThan(flowers.length * 0.5);
+    expect(same).toBeGreaterThan(flowers.length * 0.4);
+    // here and there: flowers cover a part of the bank, not all of it
+    const bare = Math.floor(reach / 40) - new Set(flowers.map((f) => Math.floor(f.x / 40))).size;
+    expect(bare).toBeGreaterThan(3);
+  });
+
+  it('stand on the face of the bank, and the sprigs dot all of it', () => {
+    for (const c of clumps) {
+      expect(c.drop).toBeGreaterThanOrEqual(0);
+      expect(c.drop).toBeLessThan(25);
+    }
+    expect(clumps.filter((c) => c.kind === 'sprig').length).toBeGreaterThan(20);
+    for (let i = 1; i < clumps.length; i++)
+      expect(clumps[i].drop).toBeGreaterThanOrEqual(clumps[i - 1].drop);
+  });
+});
+
+describe('the size of the life along the banks', () => {
+  it('keeps the reeds to about a fifth of a tree and the flowers small beside it', () => {
+    // a tree of the lake stands 200 to 400 units high; a reed's tallest blade and a flower head are small beside that
+    for (const v of [0, 1, 2]) {
+      expect(tuftPicture('reed', v).height).toBeLessThan(62);
+      expect(tuftPicture('tall', v).height).toBeLessThan(44);
+      expect(flowerPicture(0, v).height).toBeLessThan(22);
+      expect(flowerPicture(0, v).width).toBeLessThan(18);
+    }
   });
 });
 
