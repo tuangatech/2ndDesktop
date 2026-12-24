@@ -28,9 +28,12 @@ import { TREES, treePictures } from '../art/trees.js';
 // swell and dip along their length (a long swell of 22 units on top of the slow ones and the hummocks). The trees' hash did not move.
 // 2026-12-25 (the owner: a bigger birch beside the right bank's birch): the trees' hash changed from d1bff0495129f73e to b92b72658d74ee5d on
 // purpose: one more birch (seed 55, scale 1.22) toward the water, and a shrub moved a little. The land's hash did not move.
+// 2026-12-25 (the owner: the far trees in the middle further from the water, with maple, ginkgo, birch and dogwood among them): the
+// land hash changed from 4501ccd6c12678e6 to abba4b1e3e045da3 on purpose: the far spruces stand in two rows on a far meadow 22 to
+// 43 units back from the water, and the leafy trees among them are four species (`farTree`) in eight groups. The trees' hash did not move.
 const GOLDEN = {
   trees: 'b92b72658d74ee5d',
-  land: '4501ccd6c12678e6',
+  land: 'abba4b1e3e045da3',
 };
 
 const hash = (value) =>

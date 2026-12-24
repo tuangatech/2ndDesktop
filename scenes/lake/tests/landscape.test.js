@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BANK_LIP, SEED, bankTopAt, farLeaf, farSpruce, landscape } from '../art/landscape.js';
+import { BANK_LIP, SEED, bankTopAt, farSpruce, farTree, landscape } from '../art/landscape.js';
 import { SUMMER_NOON } from '../art/palette.js';
 import { DESIGN, FAR_SHORE, WATERLINE, fit, place } from '../layout.js';
 
@@ -107,23 +107,30 @@ describe('the lake landscape', () => {
     }
   });
 
-  it('has a few hundred small spruces on the far shore, tallest in the middle', () => {
+  it('has a few hundred small spruces in two rows on the far meadow, tallest in the middle, with open meadow before the water', () => {
     expect(land.forest.length).toBeGreaterThan(100);
-    expect(land.forest.length).toBeLessThan(400);
+    expect(land.forest.length).toBeLessThan(500);
+    expect(new Set(land.forest.map((t) => t.row))).toEqual(new Set([0, 1]));
     for (const tree of land.forest) {
-      expect(tree.x).toBeGreaterThanOrEqual(400);
-      expect(tree.x).toBeLessThanOrEqual(1420);
-      expect(tree.base).toBeLessThanOrEqual(FAR_SHORE);
-      expect(tree.base).toBeGreaterThan(FAR_SHORE - 5);
+      expect(tree.x).toBeGreaterThanOrEqual(340);
+      expect(tree.x).toBeLessThanOrEqual(1480);
+      // the feet stand 22 to 43 units back from the water, the back row further than the front row
+      expect(tree.base).toBeLessThanOrEqual(FAR_SHORE - 22);
+      expect(tree.base).toBeGreaterThan(FAR_SHORE - 44);
       expect(tree.height).toBeGreaterThanOrEqual(6);
-      expect(tree.height).toBeLessThanOrEqual(64);
+      expect(tree.height).toBeLessThanOrEqual(80);
       expect(tree.width).toBeGreaterThan(0);
       expect(tree.width).toBeLessThan(tree.height);
       expect(SUMMER_NOON.farForest[tree.tone]).toBeTypeOf('string');
     }
     const tallest = land.forest.reduce((a, b) => (b.height > a.height ? b : a));
-    expect(tallest.x).toBeGreaterThan(700);
-    expect(tallest.x).toBeLessThan(1100);
+    expect(tallest.x).toBeGreaterThan(650);
+    expect(tallest.x).toBeLessThan(1200);
+    const mean = (row) => {
+      const trees = land.forest.filter((t) => t.row === row);
+      return trees.reduce((a, t) => a + t.base, 0) / trees.length;
+    };
+    expect(mean(0)).toBeLessThan(mean(1) - 5);
   });
 
   it('uses only colours from the palette, as `#rrggbb` text', () => {
@@ -149,24 +156,34 @@ describe('the lake landscape', () => {
     }
   });
 
-  it('has a few groups of pale leafy trees among the far spruces, inside the far shore, not evenly spaced', () => {
+  it('has groups of maple, ginkgo, birch and dogwood among the far spruces, on the far meadow, not evenly spaced', () => {
     expect(land.leafy.length).toBeGreaterThanOrEqual(15);
-    expect(land.leafy.length).toBeLessThanOrEqual(30);
+    expect(land.leafy.length).toBeLessThanOrEqual(32);
+    expect(new Set(land.leafy.map((t) => t.kind))).toEqual(
+      new Set(['maple', 'ginkgo', 'birch', 'dogwood']),
+    );
     for (const tree of land.leafy) {
       expect(tree.x).toBeGreaterThan(300);
       expect(tree.x).toBeLessThan(1600);
       expect(tree.height).toBeGreaterThan(10);
-      expect(tree.height).toBeLessThan(55);
+      expect(tree.height).toBeLessThan(60);
+      expect(tree.base).toBeLessThanOrEqual(FAR_SHORE - 20);
+      expect(tree.base).toBeGreaterThan(FAR_SHORE - 40);
       expect(SUMMER_NOON.farLeafy[tree.tone]).toBeTypeOf('string');
-      const points = farLeaf(tree);
-      expect(points.every(Number.isFinite)).toBe(true);
-      const ys = points.filter((_, i) => i % 2 === 1);
-      expect(Math.min(...ys)).toBeCloseTo(tree.base - tree.height, 6);
-      expect(Math.max(...ys)).toBeCloseTo(tree.base, 6);
+      const polygons = farTree(tree);
+      expect(polygons.length).toBeGreaterThan(0);
+      for (const points of polygons) {
+        expect(points.every(Number.isFinite)).toBe(true);
+        const ys = points.filter((_, i) => i % 2 === 1);
+        expect(Math.min(...ys)).toBeGreaterThanOrEqual(tree.base - tree.height * 1.15);
+        expect(Math.max(...ys)).toBeLessThanOrEqual(tree.base + 1e-6);
+      }
+      expect(farTree(tree)).toEqual(polygons); // the same tree, the same shape
     }
     const xs = land.leafy.map((t) => t.x).sort((a, b) => a - b);
     const gaps = xs.slice(1).map((x, i) => x - xs[i]);
-    expect(Math.max(...gaps) / (Math.min(...gaps) + 1)).toBeGreaterThan(8); // groups and open shore
+    const median = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
+    expect(Math.max(...gaps)).toBeGreaterThan(1.6 * median); // groups and open meadow
   });
 
   it('has banks with body: still thick toward the tip, then a blunt end, with small hummocks on the top', () => {

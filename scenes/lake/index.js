@@ -9,7 +9,7 @@
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
 import { Container, Graphics } from 'pixi.js';
 import { hexNumber } from '../../shared/colour.js';
-import { landscape, farLeaf, farSpruce, BANK_LIP } from './art/landscape.js';
+import { landscape, farTree, farSpruce, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
 import { TREES, sizeOf } from './art/trees.js';
@@ -194,13 +194,22 @@ export default async function create(host) {
       const x = bankPlace(t.x < DESIGN.width / 2 ? 'left' : 'right', t.x, width);
       forest.ellipse(x, t.y, t.rx, t.ry).fill(hexNumber(L.farTufts[t.tone]));
     }
-    const leafyTree = (tree) =>
-      forest.poly(farLeaf({ ...tree, x: tree.x + middle })).fill(hexNumber(L.farLeafy[tree.tone]));
+    const leafyTree = (tree) => {
+      const colour = hexNumber(L.farLeafy[tree.tone]);
+      for (const points of farTree({ ...tree, x: tree.x + middle }))
+        forest.poly(points).fill(colour);
+    };
+    const spruces = (row) => {
+      for (const tree of land.forest) {
+        if (tree.row !== row) continue;
+        forest
+          .poly(farSpruce({ ...tree, x: tree.x + middle }))
+          .fill(hexNumber(C.farForest[tree.tone]));
+      }
+    };
+    spruces(0);
     for (const tree of land.leafy) if (!tree.front) leafyTree(tree);
-    for (const tree of land.forest) {
-      const points = farSpruce({ ...tree, x: tree.x + middle });
-      forest.poly(points).fill(hexNumber(C.farForest[tree.tone]));
-    }
+    spruces(1);
     for (const tree of land.leafy) if (tree.front) leafyTree(tree);
 
     banks.clear();
