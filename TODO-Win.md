@@ -738,6 +738,12 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 
 **For the review and the owner's look.** Shots at 16:9 of spring, summer, autumn and winter and at 21:9 in spring look right. Not here yet: snow and the ice rim, blossom on the dogwood (step 2d proper), fallen leaves and the status line (2e).
 
+### M-84: open, review and merge `lake-bank-detail` (the owner's look at lake-spring.png: reeds "half a tree" high, flowers "just here and there and small", "another bigger birch on the right bank")
+
+**One branch, stacked on `lake-bank-life` (M-83), merge it after M-83 (5 files, +98 / -44).** Answer to the owner's question whether the reeds should grow near the water: yes, cattails stand in the shallows, so they stay at the tips of the banks, but they are now about a fifth of a tree (34 to 52 units, were 62 to 100). Tall grass 22 to 36 (were 34 to 54), grass 11 to 20 (were 16 to 30). A new kind `sprig` (6 to 12 units) dots the face of each bank, as in the mock-up, where the bank is covered with small tufts. Flowers are tiny (a head of 3 to 4 units on a stalk of 5 to 11, were 18 to 30) and stand low on the face of the bank in a few drifts of one colour with single ones between (a `drop` below the top edge, nearest the viewer drawn last). A second, bigger birch (seed 55, scale 1.22, mirrored) stands toward the water from the right bank's birch; one shrub moved over a little.
+
+**Tests and numbers (Mac).** The bank tests changed with it (drifts counted by x, bare stretches left between drifts, the heights of reed, tall grass and flower). The trees' golden hash changed from d1bff0495129f73e to b92b72658d74ee5d on purpose (the extra birch), the land's did not move; both are noted in `golden.test.js`. `verify --quick`: 146 files / 1708 unit. Specs `contract`, `switch`, `lake`: 19 passed. `measure:switch --scene lake --switches 0`: 315.3 MB, 14.9 fps, 0.64 ms of work a frame. Shots of spring and winter at 16:9 look right. The mountains, banks and the trees' colours already come from `lake-spring.png` and `trees.png` (`art/palette.js`); the mountains were not changed.
+
 ## Closed
 
 - M-55 and M-56 (2026-12-19): `reef-cull` merged as PR 273 (DEC-170, the reef leaves out the triangles that face away) and `weed-prototype` as PR 274 (DEC-175, two kelps on the sand, W6 and W7 out), both with the owner's yes and answered in `Re M-55` and `Re M-56`. Left open by Windows: the labelled picture `docs/scenes/fishtank-cast.jpg` (branch `cast-sheet` on origin, Windows') and a test that the kelps stand on the sand and are not solid.
@@ -772,4 +778,4 @@ The order: part 2 can go first (it is small and needs no answer); part 1 needs t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-83, B-56 (W ids are the Windows session's).
+Highest ids used: M-84, B-56 (W ids are the Windows session's).
