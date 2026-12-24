@@ -11,7 +11,7 @@ import { Container, Graphics } from 'pixi.js';
 import { hexNumber } from '../../shared/colour.js';
 import { landscape, farLeaf, farSpruce, BANK_LIP } from './art/landscape.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
-import { DESIGN, FAR_SHORE, fit, place } from './layout.js';
+import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
 import { TREES } from './art/trees.js';
 import { lightAt } from './game/light.js';
 import {
@@ -191,8 +191,8 @@ export default async function create(host) {
     forest.clear();
     // The tufts stand at the tips of the banks, so each moves with its bank (held to its edge), not with the middle.
     for (const t of land.tufts) {
-      const dx = place(t.x < DESIGN.width / 2 ? 'left' : 'right', 0, width);
-      forest.ellipse(t.x + dx, t.y, t.rx, t.ry).fill(hexNumber(L.farTufts[t.tone]));
+      const x = bankPlace(t.x < DESIGN.width / 2 ? 'left' : 'right', t.x, width);
+      forest.ellipse(x, t.y, t.rx, t.ry).fill(hexNumber(L.farTufts[t.tone]));
     }
     const leafyTree = (tree) =>
       forest.poly(farLeaf({ ...tree, x: tree.x + middle })).fill(hexNumber(L.farLeafy[tree.tone]));
@@ -211,12 +211,13 @@ export default async function create(host) {
       [banks, 'left', land.left, L.bank, L.bankLip],
       [banks, 'right', land.right, L.bank, L.bankLip],
     ]) {
-      const dx = place(side, 0, width);
-      closed(g, bank.top, dx, bank.foot, lip);
+      // the bank is drawn narrower on a narrow screen (`bankScale`), its heights as they are
+      const at = (points) => points.map(([x, y]) => [bankPlace(side, x, width), y]);
+      closed(g, at(bank.top), 0, bank.foot, lip);
       closed(
         g,
-        bank.top.map(([x, y]) => [x, Math.min(y + BANK_LIP, bank.foot)]),
-        dx,
+        at(bank.top.map(([x, y]) => [x, Math.min(y + BANK_LIP, bank.foot)])),
+        0,
         bank.foot,
         body,
       );
@@ -232,7 +233,12 @@ export default async function create(host) {
       world.position.set(current.x, current.y);
       draw();
       for (const { tree, stand, base } of trees) {
-        stand.position.set(place(tree.anchor, tree.x, current.width), base);
+        const k = bankScale(current.width);
+        stand.position.set(bankPlace(tree.anchor, tree.x, current.width), base);
+        stand.scale.set(
+          tree.scale * k * (tree.flip ? -1 : 1),
+          tree.scale * k * (tree.stretch ?? 1),
+        );
       }
       bankLife.layout(current.width);
       relight();

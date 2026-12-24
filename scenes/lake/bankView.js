@@ -7,7 +7,7 @@ import { rasterize } from '../../shared/picture/raster.js';
 import { BLADE, KINDS, clumpsOf, flowerPicture, tuftPicture } from './art/bank.js';
 import { bankTopAt } from './art/landscape.js';
 import { tuftColour } from './art/palette.js';
-import { DESIGN, WATERLINE, place } from './layout.js';
+import { DESIGN, WATERLINE, bankPlace, bankScale } from './layout.js';
 
 const RESOLUTION = 1.5;
 /** Where each bank's reeds begin, from its edge, and how far the bank reaches. */
@@ -42,6 +42,10 @@ export function createBankLife({ renderer, layer, land }) {
   };
 
   const items = [];
+  let k = 1; // how much the banks are shrunk on this screen (`bankScale`)
+  /** A tuft's size: its own, times the banks' (flowers also rise with the bloom). */
+  const apply = ({ sprite, scale, flip, rise }) =>
+    sprite.scale.set((flip ? -scale : scale) * k, scale * k * rise);
   for (const { side, seed, reach, tipFrom } of BANKS) {
     const bank = side === 'left' ? land.left : land.right;
     for (const c of clumpsOf(seed, reach, tipFrom)) {
@@ -60,14 +64,26 @@ export function createBankLife({ renderer, layer, land }) {
       sprite.scale.set(c.flip ? -s : s, s);
       sprite.position.y = top + 2 + drop;
       layer.addChild(sprite);
-      items.push({ sprite, side, x, kind: flower ? 'flower' : c.kind, scale: s });
+      items.push({
+        sprite,
+        side,
+        x,
+        kind: flower ? 'flower' : c.kind,
+        scale: s,
+        flip: c.flip,
+        rise: 1,
+      });
     }
   }
 
   return {
     /** Puts every tuft where it stands on a screen `width` units wide. */
     layout(width) {
-      for (const { sprite, side, x } of items) sprite.position.x = place(side, x, width);
+      k = bankScale(width);
+      for (const item of items) {
+        item.sprite.position.x = bankPlace(item.side, item.x, width);
+        apply(item);
+      }
     },
     /** The season: the grass tints, the flowers' bloom (0 to 1). */
     look({ grow, turn, bloom }) {
@@ -75,11 +91,12 @@ export function createBankLife({ renderer, layer, land }) {
         const tint = tintFor(tuftColour(kind, { grow, turn }));
         for (const item of items) if (item.kind === kind) item.sprite.tint = tint;
       }
-      const flowers = items.filter((i) => i.kind === 'flower');
-      for (const { sprite, scale } of flowers) {
-        sprite.visible = bloom > 0.03;
-        sprite.alpha = Math.min(1, bloom * 2);
-        sprite.scale.y = scale * (0.25 + 0.75 * bloom);
+      for (const item of items) {
+        if (item.kind !== 'flower') continue;
+        item.sprite.visible = bloom > 0.03;
+        item.sprite.alpha = Math.min(1, bloom * 2);
+        item.rise = 0.25 + 0.75 * bloom;
+        apply(item);
       }
     },
     count: () => items.length,

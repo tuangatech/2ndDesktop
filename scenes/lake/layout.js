@@ -51,3 +51,27 @@ export function place(anchor, x, width) {
   if (anchor === 'centre') return x + (width - DESIGN.width) / 2;
   throw new Error(`unknown anchor: ${anchor}`);
 }
+
+/** The smallest the banks and what stands on them are made on a narrow screen (see `bankScale`). */
+export const MIN_BANK_SCALE = 0.78;
+
+/**
+ * How much the two banks, and the trees and grass on them, shrink on a screen narrower than 16:9. The banks hold their edges
+ * (`place`), so on a narrow screen they would reach toward each other and leave a thin strip of water; instead they are made
+ * smaller in proportion to the width, so the water between them stays about a quarter of the screen (as in the mock-up) down to
+ * 4:3. A wider screen keeps them as designed (1): it shows more water, which is what a wide screen is for.
+ * @param {number} width  `fit(w, h).width`
+ */
+export const bankScale = (width) => Math.min(1, Math.max(MIN_BANK_SCALE, width / DESIGN.width));
+
+/**
+ * Where a thing of a bank, drawn at `x` in the design, stands on a screen `width` units wide: held to its bank's edge like
+ * `place`, but its distance from the edge is shrunk by `bankScale`.
+ * @param {'left'|'right'} side
+ */
+export function bankPlace(side, x, width) {
+  const k = bankScale(width);
+  if (side === 'left') return x * k;
+  if (side === 'right') return width - (DESIGN.width - x) * k;
+  throw new Error(`unknown side: ${side}`);
+}
