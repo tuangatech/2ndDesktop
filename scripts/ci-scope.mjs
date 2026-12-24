@@ -6,6 +6,8 @@
 //         checks of `unit`, the build, and the end-to-end tests of the host (`tests/e2e`) and of the changed scenes only;
 //         the end-to-end tests of the other scenes are left out (a scene shares nothing with another one but `shared/`,
 //         which is `full`). The step output `specs` holds the paths to give Playwright.
+//   A push to `main` that is the merge of a pull request, when `main` gained only documents since the branch was cut, counts
+//   as `docs`: the code in it is the code the pull request's own run checked (`mergedAfterItsRun`).
 //   full  anything else, and whenever the change cannot be worked out: everything, the build and end to end included
 
 import { execFileSync } from 'node:child_process';
@@ -67,9 +69,33 @@ export function changedFiles(base, cwd = process.cwd()) {
   }
 }
 
+/**
+ * True when HEAD is the merge commit of a pull request (GitHub's own words, "Merge pull request #n from ...") and `main`
+ * gained nothing but documents between the commit the branch was cut from and the commit `main` was at: the code of the
+ * merge is then the code the run of the pull request checked (its merge with `main` had the same code), so the run after
+ * the merge would only repeat it. Anything else, a stale branch with code on `main` beside it included, is false.
+ * The rule that a pull request is merged only on green checks (CLAUDE.md) is what this relies on.
+ */
+export function mergedAfterItsRun(cwd = process.cwd()) {
+  const git = (...args) =>
+    execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  try {
+    const [parents, subject] = git('log', '-1', '--format=%P%n%s', 'HEAD').trim().split('\n');
+    const [first, second, ...more] = parents.split(' ');
+    if (!second || more.length > 0 || !/^Merge pull request #\d+ from /.test(subject)) return false;
+    const cut = git('merge-base', first, second).trim();
+    const gained = git('diff', '--name-only', '--no-renames', '-z', cut, first)
+      .split('\0')
+      .filter(Boolean);
+    return gained.every(isDoc);
+  } catch {
+    return false;
+  }
+}
+
 function main([base]) {
   const files = changedFiles(base) ?? [];
-  const scope = scopeOf(files);
+  const scope = base && mergedAfterItsRun() ? 'docs' : scopeOf(files);
   console.log(['Changed files:', ...files, `Scope: ${scope}`].join('\n'));
   if (process.env.GITHUB_OUTPUT) {
     const specs = scope === 'scene' ? `specs=${specsOf(files).join(' ')}\n` : '';

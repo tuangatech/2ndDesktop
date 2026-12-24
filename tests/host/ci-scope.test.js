@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { changedFiles, scopeOf, specsOf } from '../../scripts/ci-scope.mjs';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { changedFiles, mergedAfterItsRun, scopeOf, specsOf } from '../../scripts/ci-scope.mjs';
 
 describe('what CI runs for a change', () => {
   it('only checks the format of documents', () => {
@@ -66,5 +70,64 @@ describe('what CI runs for a change', () => {
     expect(changedFiles('')).toBeNull();
     expect(changedFiles('0'.repeat(40))).toBeNull();
     expect(changedFiles('HEAD')).toEqual([]);
+  });
+});
+
+describe('the run after the merge of a pull request', () => {
+  /** A repository where `main` has one commit; returns helpers to commit a file, branch and merge as GitHub does. */
+  function repo() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-scope-'));
+    const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
+    git('init', '-q', '-b', 'main');
+    git('config', 'user.email', 'test@users.noreply.github.com');
+    git('config', 'user.name', 'test');
+    git('config', 'commit.gpgsign', 'false');
+    const commit = (file) => {
+      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      fs.appendFileSync(path.join(dir, file), 'x\n');
+      git('add', '-A');
+      git('commit', '-q', '-m', `change ${file}`);
+    };
+    const merge = (branch, subject) => git('merge', '-q', '--no-ff', '-m', subject, branch);
+    return { dir, git, commit, merge };
+  }
+  const subject = 'Merge pull request #7 from someone/branch';
+
+  it('is not run again when main gained only documents since the branch was cut', () => {
+    const { dir, git, commit, merge } = repo();
+    commit('app/a.js');
+    git('switch', '-q', '-c', 'branch');
+    commit('scenes/lake/index.js');
+    git('switch', '-q', 'main');
+    commit('TODO-Win.md');
+    commit('docs/STATUS.md');
+    merge('branch', subject);
+    expect(mergedAfterItsRun(dir)).toBe(true);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('is run when main gained code beside the branch', () => {
+    const { dir, git, commit, merge } = repo();
+    commit('app/a.js');
+    git('switch', '-q', '-c', 'branch');
+    commit('scenes/lake/index.js');
+    git('switch', '-q', 'main');
+    commit('shared/sky.js');
+    merge('branch', subject);
+    expect(mergedAfterItsRun(dir)).toBe(false);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('is run for any other commit, a merge that is not a pull request included', () => {
+    const { dir, git, commit, merge } = repo();
+    commit('app/a.js');
+    git('switch', '-q', '-c', 'branch');
+    commit('scenes/lake/index.js');
+    git('switch', '-q', 'main');
+    commit('TODO-Win.md');
+    expect(mergedAfterItsRun(dir)).toBe(false); // a plain commit
+    merge('branch', "Merge remote-tracking branch 'origin/branch'");
+    expect(mergedAfterItsRun(dir)).toBe(false);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
