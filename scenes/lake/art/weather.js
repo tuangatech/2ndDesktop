@@ -117,4 +117,4 @@ export function birdPicture(pose) {
 
 /** A firefly: a small warm glow with a bright point. */
 export const fireflyPicture = () =>
-  centred(26, 26, 2, [glow(0, 0, 12, 12, '#d8f080', 0.7), oval(0, 0, 1.7, 1.7, '#f8fbc4')]);
+  centred(6.5, 6.5, 4, [glow(0, 0, 3, 3, '#d8f080', 0.7), oval(0, 0, 0.45, 0.45, '#f8fbc4')]);

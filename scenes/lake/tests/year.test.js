@@ -12,6 +12,7 @@ import {
   landLookAt,
   lookAt,
   offsetOf,
+  toneOf,
   stepsOf,
 } from '../game/year.js';
 
@@ -225,5 +226,28 @@ describe('the colours of the year', () => {
     expect(winter.farLeafy).not.toEqual(summer.farLeafy);
     const autumn = landColours({ grow: 1, turn: 1, leaf: 1, c: 2 });
     expect(toRgb(autumn.bank)[0]).toBeGreaterThan(toRgb(summer.bank)[0]);
+  });
+});
+
+describe('the season’s tone of the trees', () => {
+  const tone = (species, i, day) => toneOf(species, i, shiftedDays(day));
+  const light = (hex) => toRgb(hex).reduce((a, b) => a + b, 0);
+  const many = Array.from({ length: 40 }, (_, i) => i);
+
+  it('leaves summer and autumn as they are', () => {
+    for (const day of [200, 250, 280])
+      for (const species of ['red', 'shrub', 'spruce'])
+        expect(tone(species, 3, day)).toBe('#ffffff');
+  });
+
+  it('darkens the evergreens in winter', () => {
+    for (const species of ['shrub', 'spruce', 'pine'])
+      expect(light(tone(species, 3, 15))).toBeLessThan(light('#c0c0c0'));
+  });
+
+  it('tones every tree in spring, some more than others', () => {
+    const tones = new Set(many.map((i) => tone('birch', i, 120)));
+    expect(tones.size).toBe(2);
+    expect(tones.has('#ffffff')).toBe(false);
   });
 });

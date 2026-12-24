@@ -135,6 +135,16 @@ const AUTUMN_TREES = Object.freeze(
 );
 
 /**
+ * What the season multiplies into a tree's leaves and needles (white is no change), for the trees that stood too green (the
+ * owner, 2026-12-24): the evergreens in winter; in spring every tree a little and some of them more.
+ */
+export const TREE_TONES = Object.freeze({
+  winter: '#aea6b0',
+  spring: '#e8e2e8',
+  springDeep: '#c0bac4',
+});
+
+/**
  * The leaf colours of a species at `c`: 0 young spring leaves, 1 summer, 2 autumn, mixed between (so a tree's colour moves
  * smoothly with the days).
  * @returns {{leaves: string[], mass?: string}}
