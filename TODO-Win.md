@@ -319,6 +319,8 @@ The petals falling from the blossom, the leaves falling and the drifting of the 
 
 **Numbers (Mac).** `verify --quick`: 147 files / 1722 unit. Specs `contract`, `switch`, `lake`: 19 passed. Golden hashes (trees and land) unchanged. `measure:switch --scene lake --switches 0`: **321 to 322 MB** with the simulated world's snow on the ground that day (317 with the snow textures off, 314 before this branch): the snow textures cost about 5 MB; **please read the lake on Windows against 320 MB** (the Mac limit is 410). If it is over, the first lever is `SNOW_RESOLUTION` in `treeView.js` (0.45 now). A year in the dev kit, by day: a frame's `scene.update` stays under 1 ms; shots of the four held days, with and without snow, look right (spring shows the dogwood in flower, autumn the leaves lying, winter the caps, rims, ice and floes).
 
+**Update (2026-12-24, last commit `f6a9113`):** at the owner's word the caps on the ranges are smaller ("less snow on the mountain tops"): `snowLevel` in `art/snow.js` is now 290 to 420 (was 330 to 570), so at full snow only the peaks are white. The owner saw it and said "Looks right". Nothing else moved.
+
 ## Closed
 
 - M-20 (review `shopstreet-design`): done, `Re M-20` (points A to L taken), PR 117 merged.
