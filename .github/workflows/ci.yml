@@ -1,6 +1,7 @@
 name: CI
 
-# Which of the checks run depends on the files that changed (DEC-172, scripts/ci-scope.mjs).
+# Which of the checks run depends on the files that changed (DEC-172, scripts/ci-scope.mjs). The work is split to finish
+# sooner: per system, one job for lint, format and the unit tests and three for the end-to-end tests (`check.yml`).
 on:
   # A branch is checked through its pull request only; `main` and release tags are checked when pushed.
   push:
@@ -20,13 +21,13 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Check (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
+  # What changed, worked out once. It always runs, whatever changed.
+  scope:
+    name: Which checks to run
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      specs: ${{ steps.scope.outputs.specs }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,25 +35,44 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-      # The job always runs and reports under the same names, whatever changed, because the ruleset of `main` requires
-      # both checks: a workflow that does not start at all (paths-ignore) would leave them "expected" forever and block
-      # the pull request. The base is the pull request's, or the commit `main` was at; empty (a tag, a manual run) means
-      # everything.
-      - name: Which checks to run
-        id: scope
-        shell: bash
+      # The base is the pull request's, or the commit `main` was at; empty (a tag, a manual run) means everything.
+      - id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before) || '' }}
         run: node scripts/ci-scope.mjs "$BASE"
-      - run: npm ci
-      - run: npm run lint
-        if: steps.scope.outputs.scope != 'docs'
-      - run: npm run format:check
-      - run: npm test
-        if: steps.scope.outputs.scope != 'docs'
-      - run: npm run build
-        if: steps.scope.outputs.scope == 'full'
-      # Desktop mode is checked by hand on real machines: a CI runner has no real desktop to attach to.
-      - run: npx playwright test
-        if: steps.scope.outputs.scope == 'full'
+
+  # The work of one system, in a workflow of its own (`check.yml`), once for each.
+  macos:
+    name: macos
+    needs: scope
+    uses: ./.github/workflows/check.yml
+    with:
+      os: macos-latest
+      scope: ${{ needs.scope.outputs.scope }}
+      specs: ${{ needs.scope.outputs.specs }}
+  windows:
+    name: windows
+    needs: scope
+    uses: ./.github/workflows/check.yml
+    with:
+      os: windows-latest
+      scope: ${{ needs.scope.outputs.scope }}
+      specs: ${{ needs.scope.outputs.specs }}
+
+  # The two checks the ruleset of `main` requires, under their old names: each is green when everything its system had to
+  # do is green or was left out by the scope, and red when any of it failed or was cancelled. They always run (a skipped
+  # required check would block the pull request) and are small: they only read the result.
+  check-macos:
+    name: Check (macos-latest)
+    needs: macos
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.macos.result }}" = success
+  check-windows:
+    name: Check (windows-latest)
+    needs: windows
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.windows.result }}" = success

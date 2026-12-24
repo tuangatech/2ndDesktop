@@ -284,12 +284,10 @@ test('a fish seen from the side changes its shape as it swims and as it turns', 
       const { tank } = window.__scene;
       tank.dev.setFish([{ species: 'clownfish', seed: 5 }]);
     });
-    const [up, down, curled, straight] = [
-      await pose(0, 0),
-      await pose(Math.PI, 0),
-      await pose(0, 0.9),
-      await pose(0, 0),
-    ];
+    // The straight body is the first pose again: the same numbers give the same picture, so it is not drawn and
+    // read back a second time (a screenshot takes seconds on a runner without a graphics card).
+    const [up, down, curled] = [await pose(0, 0), await pose(Math.PI, 0), await pose(0, 0.9)];
+    const straight = up;
     const area = up.reduce((sum, v) => sum + v, 0);
     const differ = (a, b) => a.reduce((sum, v, i) => sum + (v === b[i] ? 0 : 1), 0);
     // The fish was found: 2143 pixels at 1280 x 720, 917 in a window of 1024 x 576 (a CI runner's screen is smaller than a

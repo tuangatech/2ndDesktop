@@ -143,6 +143,8 @@ describe('R13 the animals and the barn', () => {
       [at(21, 5, 0), 3],
     ]) {
       let last = null;
+      // The biggest step of each kind, asserted once after the walk (an expect in each of 130000 steps cost half a second).
+      const most = { ground: 0, inside: 0, alpha: 0 };
       for (let s = 0; s <= hours * 3600; s += 1) {
         const { motion } = viewAt(from + s * 1000);
         const now = byId(motion.animals);
@@ -154,13 +156,16 @@ describe('R13 the animals and the barn', () => {
               (now[id].x - last[id].x) * 2100,
               (now[id].depth - last[id].depth) * 185,
             );
-            expect(ground).toBeLessThan(90);
-            expect(Math.abs(now[id].inside - last[id].inside)).toBeLessThan(0.01);
-            expect(Math.abs(now[id].alpha - last[id].alpha)).toBeLessThan(0.1);
+            most.ground = Math.max(most.ground, ground);
+            most.inside = Math.max(most.inside, Math.abs(now[id].inside - last[id].inside));
+            most.alpha = Math.max(most.alpha, Math.abs(now[id].alpha - last[id].alpha));
           }
         }
         last = now;
       }
+      expect(most.ground).toBeLessThan(90);
+      expect(most.inside).toBeLessThan(0.01);
+      expect(most.alpha).toBeLessThan(0.1);
     }
   }, 120_000);
 

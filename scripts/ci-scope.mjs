@@ -2,6 +2,10 @@
 // `scope` from the step's output:
 //   docs  only Markdown files and files under docs/: the format check
 //   unit  also unit test files and CHANGELOG.md (a unit test reads it): lint, format check, unit tests
+//   scene a change inside the folders of one or more scenes (`scenes/<id>/`), besides documents and unit tests: the
+//         checks of `unit`, the build, and the end-to-end tests of the host (`tests/e2e`) and of the changed scenes only;
+//         the end-to-end tests of the other scenes are left out (a scene shares nothing with another one but `shared/`,
+//         which is `full`). The step output `specs` holds the paths to give Playwright.
 //   full  anything else, and whenever the change cannot be worked out: everything, the build and end to end included
 
 import { execFileSync } from 'node:child_process';
@@ -16,15 +20,31 @@ const isDoc = (file) =>
 // What Vitest runs (vitest.config.js). Nothing else imports these files; a helper beside them is not one.
 const isUnitTest = (file) => /^(tests\/host|scenes\/[^/]+\/tests)\/.+\.test\.js$/.test(file);
 
+// The id of the scene a file belongs to: `scenes/<id>/...`. The id is a folder name from the pull request, so it must be
+// a plain lowercase-dash name before it goes near a command line (the repository's rule for names).
+const sceneOf = (file) => /^scenes\/([a-z0-9][a-z0-9-]*)\/./.exec(file)?.[1] ?? null;
+
 /**
  * @param {string[]} files  the changed files, with forward slashes
- * @returns {'docs'|'unit'|'full'}
+ * @returns {'docs'|'unit'|'scene'|'full'}
  */
 export function scopeOf(files) {
   if (files.length === 0) return 'full';
   if (files.every(isDoc)) return 'docs';
   const small = (file) => isDoc(file) || isUnitTest(file) || file === 'CHANGELOG.md';
-  return files.every(small) ? 'unit' : 'full';
+  if (files.every(small)) return 'unit';
+  return files.every((file) => small(file) || sceneOf(file)) ? 'scene' : 'full';
+}
+
+/**
+ * The paths Playwright gets for the `scene` scope: the host's end-to-end tests and those of each changed scene. A
+ * filter is a pattern on the path, so a scene's folder is `scenes/<id>/`, with its slash.
+ * @param {string[]} files
+ * @returns {string[]}
+ */
+export function specsOf(files) {
+  const ids = [...new Set(files.map(sceneOf).filter(Boolean))].sort();
+  return ['tests/e2e', ...ids.map((id) => `scenes/${id}/`)];
 }
 
 /**
@@ -52,7 +72,8 @@ function main([base]) {
   const scope = scopeOf(files);
   console.log(['Changed files:', ...files, `Scope: ${scope}`].join('\n'));
   if (process.env.GITHUB_OUTPUT) {
-    fs.appendFileSync(process.env.GITHUB_OUTPUT, `scope=${scope}\n`);
+    const specs = scope === 'scene' ? `specs=${specsOf(files).join(' ')}\n` : '';
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `scope=${scope}\n${specs}`);
   }
 }
 
