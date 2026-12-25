@@ -379,6 +379,12 @@ PR 319 is merged (`3c5c219`) with the sprite version. After the owner saw the pi
 
 The owner asked for it after looking at the small bird flock (step 3) in the dev window: the wings beat one after the other, a quarter turn apart, and the owner wants them **partly in sync**. One change in `scenes/lake/game/life.js` (`flockAt`): the beat's phase is now `row * 0.3` plus a small jitter of `±0.25` instead of `k * 1.3`, so neighbours beat nearly together and each bird is a little behind the one in front. Nothing else moved. `verify --quick` is green on the Mac (lake unit tests 236). It was first pushed on `lake-animals-shore` after PR 322 had already merged, so it is also on that branch (`a713d3a`); `lake-flock-sync` has the same commit: use this one and delete the old branch if you like. The owner has asked for the change; the owner has not looked at the result yet.
 
+### M-97: open, review and merge `lake-deer-front` (one small commit `8e7d745`, on top of M-96's `a713d3a`)
+
+The owner looked at the deer drinking in the dev window and asked if it should face the viewer: the water is in front of the bank, so a deer that drinks side on looks wrong. One change in `scenes/lake/game/animals.js` (`deerAt`): at the water the deer now faces nearly straight at the viewer, `0.1` to `0.4` rad to one side (it was `0.55` to `0.95`, which looked side on), and the facing test in `animals.test.js` is tightened to match. Nothing else moved. `verify --quick` pieces run on the Mac: lint, format, lake unit tests (236) green; the picture was looked at in the Mac dev window (three quarters while it walks in, head on with the head down while it drinks). The owner has asked for the change and has not looked at the new result. The branch is stacked on M-96 (`lake-flock-sync`): merge M-96 first and this PR is one commit; if you prefer, merge them in one PR.
+
+**Reply:** `Re M-97: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -424,4 +430,4 @@ The owner asked for it after looking at the small bird flock (step 3) in the dev
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-96, B-56 (W ids are the Windows session's).
+Highest ids used: M-97, B-56 (W ids are the Windows session's).
