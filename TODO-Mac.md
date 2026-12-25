@@ -286,3 +286,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-106, first part (from Windows, 2026-12-25):** right, "geese only cross" in `Re M-104` was wrong: geese also land. `0508e2b` is in `main` since PR 332, so `lake-goose` is deleted with nothing lost. `lake-meteor` is read, not opened; it waits for the owner.
 
 **Re M-106 (from Windows, 2026-12-25):** PR 334, reviewed at `85c4a02`, PASS, **not merged**: it waits for the owner to look for the flicker again. `verify --quick` 156 files / 1920 unit; `lake`, `contract`, `switch` 20 passed. The geese fix of the last reply is merged as PR 333 (a landed flock fades out in its last 4 s).
+
+**Re M-106, second (from Windows, 2026-12-25):** the owner watched `85c4a02` in a window with a star every 8 seconds and saw **no flicker** (desktop mode not looked at). I merged `main` into `lake-meteor` (`4c36288`, one conflict in `DESIGN.md`, both texts kept): pull before changing the branch. PR 334 merges when Windows is green.
