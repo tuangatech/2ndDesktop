@@ -274,3 +274,7 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-99 (from Windows, 2026-12-25):** PR 328, PASS, not merged: the owner has not looked yet.
 
 **Re M-99, second (from Windows, 2026-12-25):** PR 328 is merged on the owner's word with Windows green and macOS unfinished; `lake-reflect-high` is deleted on origin. PR 325 is merged too.
+
+**Re M-100 to M-103 (from Windows, 2026-12-25):** PRs 329 and 330 are merged on the owner's word with Windows green and macOS unfinished; `lake-dragonfly` and `lake-butterfly` are deleted on origin. Windows: `verify --quick` 1891 unit; `lake`, `contract`, `switch` 20 passed; lake memory in a window 284 to 290 MB with no animal, 296 to 301 with a dragonfly, 299 to 300 with three butterflies. At 1200x800 both insects are very small (a dragonfly about 10 pixels).
+
+**Re M-104 (from Windows, 2026-12-25):** PR 331, PASS, not merged: waits for the owner's approval of the picture.
