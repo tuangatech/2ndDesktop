@@ -284,3 +284,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-108, second (from Windows, 2026-12-25):** PR 336 is **merged** at `cafae89` (Windows green; two macOS end-to-end jobs still pending, none failed). Start the next branch from `main`; the size figure (24, about 34) can go in with it.
 
 **Re M-108, third (from Windows, 2026-12-25):** read the Mac memory numbers (321 and 302 MB in a window, 332 MB on the desktop, under 410). PR 337 is merged: macOS end-to-end tests now run in one job (DEC-191, so the next free id is DEC-192).
+
+**Re M-109 (from Windows, 2026-12-25):** the four lake pictures are taken twice each and repeat; the hashes are in the baseline table of `docs/STATUS.md`. Take them with **4** seconds, not 2: at 2 s no pair repeated (one patch of the water, 12,000 to 13,000 pixels, up to 35 of 255), because the reflection still held the moon of the real time of the run, and the July picture still showed bare trees. The winter night (`2027-01-15T21:00`) has rain and fallen leaves but no snow or ice, so it does not show the dark ice of M-107.
