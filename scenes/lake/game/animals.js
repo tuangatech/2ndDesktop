@@ -349,8 +349,8 @@ export function deerAt(event, width, ground, winter = 0) {
   const start = [along, -back];
   const mid = [along * 0.45 + dir * 40, -back * 0.45];
   const near = [along * 0.15, -back * 0.1];
-  // the way it faces at the water: three quarters towards the viewer, to one side
-  const face = Math.PI / 2 - dir * (0.55 + event.u(4) * 0.4);
+  // the way it faces at the water: nearly straight at the viewer (the water is in front of the bank), a little to one side
+  const face = Math.PI / 2 - dir * (0.1 + event.u(4) * 0.3);
   const first = [
     { stay: 3, mode: 'alert' },
     { walk: mid, speed: DEER.walk, mode: 'walk' },
