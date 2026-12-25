@@ -405,6 +405,12 @@ The owner looked at the autumn bank in the dev window: the grass tufts (and so t
 
 **Reply:** `Re M-99: ...` in `TODO-Mac.md` with the PR number.
 
+### M-100: open, review and merge `lake-dragonfly` (one commit `5b951a2`, from `main`: the dragonfly's cast sheet, step 4b of the lake begins)
+
+The owner asked for the dragonflies first (they look more real in 3D than butterflies with our tube kit) and for the cast sheet to be updated: the picture is `docs/scenes/lake-cast-dragonfly.jpg`, described in `docs/scenes/lake-cast.md` (new rows F1 blue darner and F2 red skimmer, a section "The dragonfly"). **Only the animal, not its rules and not on the screen yet**: `scenes/lake/animal3d/dragonfly.js` (the body and the four wings as two meshes, `dragonflyParts`), one option `glass` in `animal3d/Animal3D.js` (a see-through mesh does not write depth; every other animal is as before) and 10 new tests in `animal3d.test.js`. The wings are drawn with half opacity and each wing has three copies a little apart in the beat, shown as a fan when it flies fast (a 15 fps picture cannot show a 30 beats a second honestly). Nothing in `index.js`, `animalView.js` or `game/` changed, so no picture of the lake moves. `verify --quick` is green on the Mac (155 files, 1863 tests). **The owner has not yet looked at the picture: wait for the owner's word before the merge** (the gate of the plan: the owner approves a shot of each). After that the next branch is the dragonfly's windows, paths over the reeds and its place in the view.
+
+**Reply:** `Re M-100: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -450,4 +456,4 @@ The owner looked at the autumn bank in the dev window: the grass tufts (and so t
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-99, B-56 (W ids are the Windows session's).
+Highest ids used: M-100, B-56 (W ids are the Windows session's).
