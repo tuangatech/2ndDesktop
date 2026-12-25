@@ -1,10 +1,11 @@
-// The animals that visit the shore (DESIGN.md 4.3, step 4a): the heron in the shallows, the deer that comes down to drink, the
-// ducks that swim along a bank. Pure, like `life.js`: an event of the clock (`shared/events.js`) and the width of the screen go
-// in, plain numbers come out (where it stands, how big, in which pose, how visible), and `animalView.js` only puts sprites
-// there. Nothing is added up from frame to frame, so a pause or a jump of the clock makes no difference, and a test can pin any
-// second of a visit.
-import { clamp01, lerp, smooth } from '../../../shared/math.js';
-import { WATERLINE, bankPlace } from '../layout.js';
+// The animals that visit the shore (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron that flies in, wades and strikes at fish and
+// flies off, the deer that comes down to the water to drink, the ducks that swim in a file. Pure, like `life.js`: an event of the
+// clock (`shared/events.js`) and the width of the screen go in, plain numbers come out (where each is, which way it faces, how it
+// moves, in the centimetres of `animal3d/`), and `animalView.js` only poses a 3D body from them. Nothing is added up from frame
+// to frame, so a pause or a jump of the clock makes no difference, and a test can pin any second of a visit.
+import { clamp01, lerp, smooth, wrapPi } from '../../../shared/math.js';
+import { WATERLINE, bankPlace, bankScale } from '../layout.js';
+import { createRoute } from './route.js';
 
 /**
  * The windows of the animals (seconds): ten minutes each, a heron or a deer in about one in six, ducks in about one in four, and
@@ -49,160 +50,431 @@ export function animalWeight(name, snapshot, tod, days) {
   return 0;
 }
 
-/** Which bank an event is at: `left` or `right`, from its first number. */
-const sideOf = (event) => (event.u(0) < 0.5 ? 'left' : 'right');
+/** How much of the winter coat a deer wears on a day of the year: 1 from November to March, 0 from May to September. */
+export const winterCoat = (days) =>
+  days < 75 || days > 300
+    ? 1
+    : days < 120
+      ? 1 - (days - 75) / 45
+      : days > 270
+        ? (days - 270) / 30
+        : 0;
+
+// ---- Where things stand on the screen -----------------------------------------------------------------------------------------
+
+/** Design units on the screen for a centimetre of a near animal (a deer is 150 cm long: about 60 units). */
+export const CM = 0.44;
+
+/** How much bigger than life each is drawn: the small ones are made a little larger so that they can be seen from across the lake. */
+export const SIZE = Object.freeze({ heron: 1.08, deer: 1, hen: 1.35, drake: 1.35, duckling: 1.7 });
+/** How much of a distance along the ground, towards the viewer, shows as a distance down the screen. */
+export const DEPTH = 0.3;
+/** How far away the far things are drawn: at this many centimetres back an animal is half as big. */
+const FAR = 1800;
+
+/** How big a thing is at `z` centimetres towards the viewer (negative is away), compared with one at 0. */
+export const sizeAt = (z) =>
+  z < 0 ? 1 / (1 - Math.max(z, -9000) / FAR) : 1 + Math.min(z, 3000) / 2400;
+/** How far down the screen (in centimetres of a near thing) a point `z` centimetres towards the viewer is. */
+const downAt = (z) => (z < 0 ? -FAR * Math.log(1 - Math.max(z, -9000) / FAR) : z + (z * z) / 4800);
+
+/**
+ * Turns a spot of the ground, in centimetres from an anchor on the screen, into where it is drawn.
+ * @param {number} ax  the screen's x of the anchor, in design units
+ * @param {number} ay
+ * @param {number} width  the screen's width in design units
+ */
+function groundOf(ax, ay, width, grown = 1) {
+  const base = CM * bankScale(width);
+  return (x, z) => {
+    const size = sizeAt(z);
+    return {
+      x: ax + x * base * size,
+      y: ay + downAt(z) * base * DEPTH,
+      scale: base * size * grown,
+    };
+  };
+}
 
 /** The 'fades in over `inSeconds`, out over `outSeconds` before the end' factor of a visit. */
 const visible = (s, span, inSeconds, outSeconds) =>
   smooth(clamp01(s / inSeconds)) * smooth(clamp01((span - s) / outSeconds));
 
+/** Which bank an event is at: `left` or `right`, from its first number. */
+const sideOf = (event) => (event.u(0) < 0.5 ? 'left' : 'right');
+
+const TAU = Math.PI * 2;
+
+/** A place with its size made `k` times bigger. */
+const grow = (place, k) => ({ ...place, scale: place.scale * k });
+
 // ---- The heron ------------------------------------------------------------------------------------------------------------
 
-/** When a heron that stands in the shallows takes off, in seconds into its visit (`u(4)` moves it a few seconds). */
-const HERON = Object.freeze({ span: 150, stand: 118, jitter: 10, wings: 1.7 });
+/** The heron's visit: it flies in, lands in the shallows, wades and strikes, and flies away. Seconds, and centimetres. */
+export const HERON = Object.freeze({
+  span: 150,
+  arrive: 9,
+  stand: 118,
+  jitter: 10,
+  crouch: 1.3,
+  // flight is shown slower than a real heron flies (about 9 metres a second), so that it can be watched
+  from: { x: 1500, z: -2600, up: 720 },
+  out: { x: 3600, z: -3600, up: 760 },
+  wing: 2.1,
+  water: 9,
+});
 
 /**
- * The heron: it comes into the shallows under a bank and stands there, looking about; a time or two it strikes at a fish (its
- * neck goes down); then it flies off across the lake, slowly, getting smaller as it goes.
+ * One flight: a line in the air from `a` to `b` ({x, z, up} in cm) over `[t0, t1]`, and the numbers of the body in it. `ease`
+ * shapes the way along it (0 to 1), `rise` the height.
+ */
+function flight(s, t0, t1, a, b, ease, rise) {
+  const u = clamp01((s - t0) / (t1 - t0));
+  const at = (v) => {
+    const k = ease(clamp01(v));
+    return { x: lerp(a.x, b.x, k), z: lerp(a.z, b.z, k), up: lerp(a.up, b.up, rise(clamp01(v))) };
+  };
+  const p = at(u);
+  const q = at(Math.min(1, u + 0.01));
+  const r = at(Math.max(0, u - 0.01));
+  const dt = (t1 - t0) * 0.02;
+  const speed = Math.hypot(q.x - r.x, q.z - r.z) / dt;
+  const climb = (q.up - r.up) / dt;
+  const heading = Math.hypot(q.x - r.x, q.z - r.z) < 1e-6 ? null : Math.atan2(q.z - r.z, q.x - r.x);
+  return { ...p, heading, speed, pitch: Math.atan2(climb, Math.max(30, speed)), u };
+}
+
+/**
+ * The heron. It flies in from the far side of the lake, flaring its wings to land in the shallows under a bank, then wades a few
+ * slow steps, stands with its neck stretched and folded in turn, and strikes at a fish a time or two; at last it crouches and
+ * flies off across the lake, getting smaller as it goes.
  * @param {{u: (k: number) => number, seconds: number}} event
  * @param {number} width  the screen's width in design units
- * @returns {{x: number, y: number, size: number, flip: boolean, pose: string, alpha: number, flying: number}|null}
- *   `pose`: stand, dip, fly0, fly1 or fly2; `flying` 0 while it stands, then 0 to 1 over its flight (the reflection fades out)
  */
 export function heronAt(event, width) {
   const s = event.seconds;
   if (s < 0 || s >= HERON.span) return null;
   const side = sideOf(event);
-  const x0 = bankPlace(
+  const ax = bankPlace(
     side,
     side === 'left' ? 300 + event.u(1) * 300 : 1230 + event.u(1) * 330,
     width,
   );
-  const y0 = WATERLINE + 14 + event.u(3) * 12;
-  const flip = event.u(2) < 0.5;
+  const ay = WATERLINE + 16 + event.u(3) * 10;
+  const to = groundOf(ax, ay, width, SIZE.heron);
+  const dir = event.u(2) < 0.5 ? -1 : 1; // which way it faces when it stands: left or right
+  const away = event.u(6) < 0.5 ? -1 : 1; // which way it flies off
+  const approach = event.u(8) < 0.5 ? -1 : 1; // and which way it came from
   const off = HERON.stand + event.u(4) * HERON.jitter;
-  if (s < off) {
-    // standing: two strikes, one after the other a little apart, each a second and a half
-    const first = 30 + event.u(5) * 30;
-    const striking = (s > first && s < first + 1.6) || (s > first + 22 && s < first + 23.4);
-    return {
-      x: x0,
-      y: y0,
-      size: 1,
-      flip,
-      pose: striking ? 'dip' : 'stand',
-      alpha: smooth(clamp01(s / 4)),
-      flying: 0,
-    };
-  }
-  const p = (s - off) / (HERON.span - off);
-  const heading = event.u(6) < 0.5 ? -1 : 1;
-  const beat = Math.floor(s * HERON.wings * 3) % 4;
-  return {
-    x: x0 + heading * 760 * smooth(p) * (0.4 + 0.6 * p),
-    y: y0 - 70 * Math.sin(Math.min(1, p * 4) * Math.PI * 0.5) - 480 * p ** 1.2,
-    size: lerp(1, 0.5, p),
-    flip: heading < 0,
-    pose: `fly${[0, 1, 2, 1][beat]}`,
-    alpha: smooth(clamp01((1 - p) / 0.25)),
-    flying: p,
+  const face = dir > 0 ? 0 : Math.PI;
+
+  // the standing and wading: a stay, a few slow steps, strikes, looks
+  const strikeAt = 14 + event.u(5) * 12;
+  const steps = [
+    { stay: strikeAt, mode: 'look', face },
+    { walk: [dir * 70, 26], speed: 13, mode: 'wade' },
+    { stay: 6, mode: 'strike' },
+    { stay: 9, mode: 'look' },
+    { walk: [dir * 120, 8], speed: 13, mode: 'wade' },
+    { stay: 6, mode: 'strike' },
+    { stay: 8, mode: 'look', face: face + (dir > 0 ? -0.5 : 0.5) },
+    { walk: [dir * 165, -12], speed: 13, mode: 'wade' },
+  ];
+  const lead = createRoute([0, 0], face, steps).duration;
+  const route = createRoute([0, 0], face, [
+    ...steps,
+    { stay: Math.max(2, off - HERON.arrive - lead), mode: 'look', face },
+  ]);
+
+  const frame = (over) => ({
+    kind: 'heron',
+    seconds: s,
+    salt: event.u(7) * 6,
+    alpha: 1,
+    gait: 0,
+    walked: 0,
+    hunch: 0.5,
+    strike: 0,
+    look: 0,
+    open: 0,
+    beat: 0,
+    stroke: 0,
+    tuck: 0,
+    dangle: 0,
+    crouch: 0,
+    pitch: 0,
+    bank: 0,
+    lift: 0,
+    water: HERON.water,
+    mirror: 1,
+    ...over,
+  });
+  const at = (p) => {
+    const place = to(p.x, p.z);
+    return { x: place.x, y: place.y, scale: place.scale };
   };
+
+  if (s < HERON.arrive) {
+    // the flight in: down out of the distance, wings beating, slowing and flaring at the end
+    const from = { x: approach * HERON.from.x, z: HERON.from.z, up: HERON.from.up };
+    const f = flight(
+      s,
+      0,
+      HERON.arrive,
+      from,
+      { x: 0, z: 0, up: 0 },
+      (v) => 1 - (1 - v) ** 1.5,
+      (v) => v ** 0.8,
+    );
+    const land = smooth(clamp01((f.u - 0.85) / 0.15)); // in the last of the flight it turns to face the way it will stand
+    const flying = f.heading ?? face;
+    const flare = smooth(clamp01((f.u - 0.78) / 0.22));
+    return frame({
+      ...at(f),
+      alpha: smooth(clamp01(s / 1.5)),
+      heading: flying + wrapPi(face - flying) * land,
+      lift: f.up,
+      open: 1,
+      beat: s * HERON.wing,
+      stroke: lerp(0.8, 1, flare),
+      tuck: lerp(1, 0.2, flare),
+      dangle: flare,
+      pitch: lerp(f.pitch, 0.4, flare),
+      mirror: clamp01(1 - f.up / 400),
+    });
+  }
+  if (s < off) {
+    const r = route.at(s - HERON.arrive);
+    const wading = r.mode === 'wade';
+    // after the landing the wings come up and in
+    const settle = clamp01((s - HERON.arrive) / 1.6);
+    const look = Math.sin(s * 0.31 + event.u(9) * 6) * 0.7;
+    let hunch = 0.55 + 0.35 * Math.sin(s * 0.11 + 1);
+    let strike = 0;
+    if (r.mode === 'strike') {
+      // coil, shoot forward, hold, and draw the neck back in
+      const t = r.local;
+      hunch = lerp(hunch, 0.9, smooth(clamp01(t / 2.2)));
+      strike = smooth(clamp01((t - 2.2) / 0.22)) * (1 - smooth(clamp01((t - 3.1) / 1.6)));
+    }
+    return frame({
+      ...at(r),
+      heading: r.heading,
+      gait: wading ? 1 : 0,
+      walked: r.walked,
+      hunch,
+      strike,
+      look: strike > 0.05 ? 0 : look,
+      open: 1 - settle,
+      beat: s * HERON.wing,
+      stroke: 0.6,
+      dangle: 1,
+    });
+  }
+  // the take-off: a crouch, a turn into the line of the flight, a spring, and the climb away across the lake
+  const end = route.at(route.duration);
+  const t = s - off;
+  const fly = off + HERON.crouch;
+  const climb = (second) =>
+    flight(
+      second,
+      fly,
+      HERON.span,
+      { x: end.x, z: end.z, up: 0 },
+      { x: end.x + away * HERON.out.x, z: HERON.out.z, up: HERON.out.up },
+      (v) => v ** 1.25,
+      (v) => smooth(Math.min(1, v * 2.4)) * 0.9 + v * 0.1,
+    );
+  if (s < fly) {
+    const launch = climb(fly + 0.3).heading;
+    return frame({
+      ...at(end),
+      heading: end.heading + wrapPi(launch - end.heading) * smooth(clamp01(t / HERON.crouch)),
+      crouch: smooth(clamp01(t / 0.8)),
+      hunch: 0.35,
+      open: smooth(clamp01((t - 0.5) / 0.8)),
+      beat: s * HERON.wing,
+      stroke: 1,
+      dangle: 1,
+    });
+  }
+  const f = climb(s);
+  return frame({
+    ...at(f),
+    alpha: smooth(clamp01((HERON.span - s) / 2.5)),
+    heading: f.heading ?? end.heading,
+    lift: f.up,
+    open: 1,
+    beat: s * HERON.wing,
+    stroke: 1,
+    tuck: smooth(clamp01((s - fly) / 1.6)),
+    dangle: 1 - smooth(clamp01((s - fly) / 1.2)),
+    pitch: f.pitch,
+    mirror: clamp01(1 - f.up / 400) * clamp01(1 - f.u * 1.5),
+  });
 }
 
 // ---- The deer ---------------------------------------------------------------------------------------------------------------
 
-/** The deer's visit: it walks down to the water, drinks with a lift of the head now and then, and walks back. */
-const DEER = Object.freeze({ span: 136, down: 24, away: 108, cycle: 22, drink: 15 });
+/** The deer's visit: it comes down the bank to the water, drinks with its head lifted now and then, and goes back up. */
+export const DEER = Object.freeze({
+  span: 136,
+  walk: 38,
+  hurry: 55,
+  drink: [13, 16],
+  look: [3.5, 5],
+});
 
 /**
- * The deer comes out of the grass of a bank, walks down to the water's edge, drinks (it lifts its head for a few seconds every
- * so often) and goes back up the way it came.
+ * The deer comes out of the grass of a bank, walks down to the water's edge stopping to look, drinks (it lifts its head for a
+ * few seconds every so often, ears turning) and goes back up the way it came.
  * @param {{u: (k: number) => number, seconds: number}} event
  * @param {number} width
  * @param {(side: 'left'|'right', x: number) => number} ground  the y of the top of a bank at x (design units of the bank)
- * @returns {{x: number, y: number, size: number, flip: boolean, pose: string, alpha: number}|null}
- *   `pose`: stand, drink, walk0 or walk1
+ * @param {number} [winter]  0 (the summer coat) to 1 (the winter coat)
  */
-export function deerAt(event, width, ground) {
+export function deerAt(event, width, ground, winter = 0) {
   const s = event.seconds;
   if (s < 0 || s >= DEER.span) return null;
   const side = sideOf(event);
-  const xd = side === 'left' ? 180 + event.u(1) * 420 : 1260 + event.u(1) * 430;
-  const water = WATERLINE - 3; // where its feet are when it drinks
-  const top = Math.min(ground(side, xd) + 10, water - 24);
-  const flip = event.u(2) < 0.5;
-  const dir = flip ? -1 : 1;
-  // how far down to the water it is: 0 in the grass, 1 at the water
-  const walking = s < DEER.down || s >= DEER.away;
-  const reach =
-    s < DEER.down
-      ? smooth(s / DEER.down)
-      : smooth(1 - (s - DEER.away) / (DEER.span - DEER.away - 2));
-  const into = clamp01(reach);
-  let pose;
-  if (walking) pose = `walk${Math.floor(s * 2.4) % 2}`;
-  else {
-    const phase = (s - DEER.down + event.u(5) * DEER.cycle) % DEER.cycle;
-    pose = phase < DEER.drink ? 'drink' : 'stand';
+  const xd = side === 'left' ? 200 + event.u(1) * 400 : 1280 + event.u(1) * 400; // where it drinks, in the design
+  const ax = bankPlace(side, xd, width);
+  const ay = WATERLINE - 3;
+  const base = CM * bankScale(width);
+  // the grass it comes from: up the bank, a little to one side (cm from where it drinks)
+  const dir = event.u(2) < 0.5 ? -1 : 1;
+  const topY = Math.min(ground(side, xd) + 12, ay - 26);
+  const back = ((ay - topY) / (base * DEPTH)) * 0.9;
+  const along = dir * (60 + event.u(3) * 150);
+  const start = [along, -back];
+  const mid = [along * 0.45 + dir * 40, -back * 0.45];
+  const near = [along * 0.15, -back * 0.1];
+  // the way it faces at the water: three quarters towards the viewer, to one side
+  const face = Math.PI / 2 - dir * (0.55 + event.u(4) * 0.4);
+  const first = [
+    { stay: 3, mode: 'alert' },
+    { walk: mid, speed: DEER.walk, mode: 'walk' },
+    { stay: 3.5, mode: 'alert' },
+    { walk: near, speed: DEER.walk, mode: 'walk' },
+    { stay: 2.5, mode: 'alert' },
+    { walk: [0, 0], speed: DEER.walk * 0.8, mode: 'walk' },
+  ];
+  const last = [
+    { stay: 2, mode: 'alert' },
+    { walk: near, speed: DEER.hurry * 0.8, mode: 'walk' },
+    { walk: start, speed: DEER.hurry, mode: 'walk' },
+  ];
+  const heading = Math.atan2(mid[1] - start[1], mid[0] - start[0]);
+  const lead = createRoute(start, heading, first).duration;
+  const tail = createRoute([0, 0], face, last).duration;
+  // drinking: head down, then up to look, then down again, until it is time to go
+  const drinking = [];
+  let t = 0;
+  for (let k = 0; ; k++) {
+    const down = DEER.drink[0] + event.u(10 + k) * (DEER.drink[1] - DEER.drink[0]);
+    const up = DEER.look[0] + event.u(30 + k) * (DEER.look[1] - DEER.look[0]);
+    if (lead + t + down + up + tail > DEER.span - 6) break;
+    drinking.push(
+      { stay: down, mode: 'drink', face: k === 0 ? face : undefined },
+      { stay: up, mode: 'alert' },
+    );
+    t += down + up;
+  }
+  const route = createRoute(start, heading, [...first, ...drinking, ...last]);
+  const end = Math.min(DEER.span, route.duration + 1);
+  if (s >= end) return null;
+  const r = route.at(s);
+  const place = groundOf(ax, ay, width)(r.x, r.z);
+  let lower = 0;
+  let alert = 0.3;
+  let look = 0;
+  if (r.mode === 'drink') {
+    // the head goes down over a second and a half, and comes up at the end
+    lower = smooth(clamp01(r.local / 1.8)) * smooth(clamp01(r.left / 1.2));
+    alert = 0;
+  } else if (r.mode === 'alert') {
+    alert = 1;
+    look = Math.sin(s * 0.9 + event.u(6) * 6) * 0.8;
   }
   return {
-    x: bankPlace(side, xd + dir * 28 * into, width),
-    y: lerp(top, water, into),
-    size: lerp(0.82, 1, into),
-    flip,
-    pose,
-    alpha: visible(s, DEER.span, 2.5, 2.5),
+    kind: 'deer',
+    seconds: s,
+    salt: event.u(7) * 6,
+    ...place,
+    alpha: visible(s, end, 2.5, 3),
+    heading: r.heading,
+    walked: r.walked,
+    gait: r.speed > 0.5 ? 1 : 0,
+    lower,
+    alert,
+    look,
+    turn: 0,
+    buck: event.u(8) < 0.35 && winter > 0.2,
+    winter,
+    mirror: clamp01(1 - Math.hypot(r.x, r.z) / 60),
+    water: 0,
   };
 }
 
 // ---- The ducks ---------------------------------------------------------------------------------------------------------------
 
-/** The ducks' visit: a line of them swims along a bank, the hen first and in the weeks of the ducklings, the ducklings after her. */
-const DUCKS = Object.freeze({ span: 220, spacing: 54, fall: 7 });
+/** The ducks' visit: a file of them swims to and fro in the water under a bank, the hen first, the ducklings after her. */
+export const DUCKS = Object.freeze({ span: 220, fade: 7, lap: 96, follow: 2.1, young: 1.1 });
 
 /**
  * The ducks: two to four (the first a hen, the rest drakes or hens), and from the middle of May to the end of July three to six
- * ducklings in a file behind them; they swim along the water under a bank, slowly, bobbing a little, and leave at the far end.
+ * ducklings in a file behind them. They swim a long, lazy figure of eight, so that they face every way in turn, all over the
+ * same line: each follows the one before it, a moment later. Now and then one tips its head under the water to feed.
  * @param {{u: (k: number) => number, seconds: number}} event
  * @param {number} width
  * @param {number} days  the day of the year (`daysOf(...).day`), for the ducklings
- * @returns {{x: number, y: number, size: number, flip: boolean, kind: string, alpha: number}[]}  `kind`: hen, drake or duckling
+ * @returns {object[]}  one frame for each, `kind` is hen, drake or duckling
  */
 export function ducksAt(event, width, days) {
   const s = event.seconds;
   if (s < 0 || s >= DUCKS.span) return [];
   const side = sideOf(event);
-  const west = side === 'left';
-  const from = west ? 90 : 1230;
-  const to = west ? 650 : 1840;
-  const dir = event.u(2) < 0.5 ? 1 : -1;
+  const cx = side === 'left' ? 260 + event.u(1) * 260 : 1360 + event.u(1) * 260;
+  const to = groundOf(bankPlace(side, cx, width), WATERLINE + 40 + event.u(5) * 20, width);
   const adults = 2 + Math.floor(event.u(3) * 3);
   const young = inYear(days, DUCKLINGS[0], DUCKLINGS[1]) ? 3 + Math.floor(event.u(4) * 4) : 0;
-  const lane = WATERLINE + 24 + event.u(5) * 22;
-  const flip = dir < 0;
+  const A = 300 + event.u(2) * 110; // how far it swims to each side (cm)
+  const B = 60 + event.u(6) * 40; // and how far towards and away from the viewer
+  const w = TAU / DUCKS.lap;
+  const phase = event.u(9) * TAU;
+  const at = (tau) => ({ x: A * Math.sin(w * tau + phase), z: B * Math.sin(2 * w * tau + 1.1) });
+  const alpha = visible(s, DUCKS.span, DUCKS.fade, DUCKS.fade);
   const out = [];
-  const seat = (index, kind, gap, size) => {
-    // each one swims the same line a little behind the one before it: `gap` units back along it
-    const along = clamp01(s / DUCKS.span);
-    const head = lerp(dir > 0 ? from : to, dir > 0 ? to : from, along);
-    // the gap is on the screen, not in the bank's own units (a narrow screen shrinks those)
-    const x = bankPlace(side, head, width) - dir * gap;
-    const bob = Math.sin(s * 1.3 + index * 2.1) * 1.4;
+  const place = (index, kind, lag) => {
+    const tau = s - lag;
+    const p = at(tau);
+    const q = at(tau + 0.15);
+    const r = at(tau - 0.15);
+    // a dabble: now and then the head goes under and the tail comes up, a few seconds, for the adults
+    const m = (tau + index * 11) % (31 + index * 3);
     out.push({
-      x,
-      y: lane + bob + Math.sin(index * 5.3) * 5,
-      size,
-      flip,
       kind,
-      alpha: visible(s, DUCKS.span, DUCKS.fall, DUCKS.fall),
+      seconds: s,
+      salt: index * 1.7 + event.u(7) * 3,
+      ...grow(to(p.x, p.z), SIZE[kind]),
+      alpha,
+      heading: Math.atan2(q.z - r.z, q.x - r.x),
+      float: 3.4,
+      neck: 0.45 + 0.25 * Math.sin(tau * 0.17 + index),
+      look: Math.sin(tau * 0.41 + index * 2.3) * 0.5,
+      dabble: kind !== 'duckling' && m >= 0 && m < 3.6 ? Math.sin((m / 3.6) * Math.PI) ** 0.7 : 0,
+      paddle: 1,
+      walk: tau * (kind === 'duckling' ? 1.9 : 1.1),
+      bob: Math.sin(tau * 1.4 + index * 2.1) * 0.35,
+      water: 0,
+      mirror: 1,
     });
   };
   for (let k = 0; k < adults; k++) {
-    const kind = k === 0 || event.u(10 + k) < 0.4 ? 'hen' : 'drake';
-    seat(k, kind, k * DUCKS.spacing, 1);
+    place(k, k === 0 || event.u(10 + k) < 0.4 ? 'hen' : 'drake', k * DUCKS.follow);
   }
   for (let k = 0; k < young; k++) {
-    seat(adults + k, 'duckling', adults * DUCKS.spacing + 8 + k * 18, 0.55);
+    place(adults + k, 'duckling', adults * DUCKS.follow + 0.4 + k * DUCKS.young);
   }
   return out;
 }
