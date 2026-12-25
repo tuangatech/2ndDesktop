@@ -21,28 +21,27 @@ import {
 export const J = {
   root: 0,
   body: 1,
-  neck: [2, 3, 4],
-  head: 5,
-  tail: 6,
-  stowed: 7,
-  arm: [8, 11],
-  fore: [9, 12],
-  hand: [10, 13],
-  thigh: [14, 17],
-  shin: [15, 18],
-  foot: [16, 19],
-  count: 20,
+  neck: [2, 3, 4, 5, 6, 7],
+  head: 8,
+  tail: 9,
+  stowed: 10,
+  arm: [11, 14],
+  fore: [12, 15],
+  hand: [13, 16],
+  thigh: [17, 20],
+  shin: [18, 21],
+  foot: [19, 22],
+  count: 23,
 };
 const SIDE = [-1, 1];
 
+/** The rings of the neck at rest: a line from the chest to the head, in seven parts; a joint turns about each of the first six. */
+const NECK = Array.from({ length: 8 }, (_, k) => [24 + (8 * k) / 7, 70 + (39.5 * k) / 7, 0]);
+
 export const REST = {
   body: [0, 58, 0],
-  neck: [
-    [26, 80, 0],
-    [28, 92, 0],
-    [30, 103, 0],
-  ],
-  head: [32, 109.5, 0],
+  neck: NECK.slice(0, 6),
+  head: NECK[7],
   tail: [-18, 53, 0],
   arm: SIDE.map((s) => [3, 64, 5 * s]),
   fore: SIDE.map((s) => [1, 65, 24 * s]),
@@ -99,19 +98,23 @@ function buildHeron() {
     },
   );
 
-  // ---- the neck: thin, through three joints, and the head
+  // ---- the neck: thin, through six joints (so that it can bend in a smooth S), and the head
+  const NECK_R = [
+    [5.4, 4.8],
+    [4.0, 3.4],
+    [3.0, 2.6],
+    [2.5, 2.2],
+    [2.2, 2.0],
+    [2.0, 1.9],
+    [1.95, 1.85],
+    [2.0, 1.9],
+  ];
   shape.tube(
-    [
-      ring(24, 70, 4.6, 4.2),
-      ring(26, 80, 2.9, 2.5),
-      ring(28, 92, 2.1, 1.9),
-      ring(30, 103, 1.9, 1.8),
-      ring(32, 109.5, 2, 1.9),
-    ],
+    NECK.map((p, k) => ring(p[0], p[1], NECK_R[k][0], NECK_R[k][1])),
     {
-      skin: through([J.body, J.neck[0], J.neck[1], J.neck[2], J.head]),
+      skin: through([J.body, ...J.neck, J.head]),
       up: [1, 0, 0],
-      count: 16,
+      count: 30,
       segments: 10,
       caps: [false, false],
       colour: (t, p) => {
@@ -380,24 +383,30 @@ export function heronPose(shape, f) {
   m[J.tail] = mul(body, about(REST.tail, rotZ(-0.1 * open)));
 
   // the neck: an S when it is pulled in, a straight stalk when it is stretched, shot forward in a strike
-  const stalk = 1 - hunch;
   const bobWalk = Math.sin(cycle * Math.PI * 2) * 0.1 * gait;
   const look = (f.look ?? 0) * 0.25;
-  // each joint bends (about z, positive lifts the front) : a hunched neck leans back at the base, forward in the middle
-  const s = hunch * (1 - tuck) * (1 - strike);
-  const a0 = -0.3 - 0.85 * s - 0.35 * tuck + 0.15 * stalk - 0.9 * strike + bobWalk * 0.6;
-  const a1 = 1.05 * s + 0.9 * tuck - 0.1 * stalk - 0.35 * strike - bobWalk;
-  const a2 = -0.95 * s - 1.6 * tuck + 0.18 * stalk - 0.2 * strike + bobWalk * 0.8;
-  const n0 = mul(body, about(REST.neck[0], euler(0, look * 0.4, a0)));
-  const n1 = mul(n0, about(REST.neck[1], euler(0, look * 0.6, a1)));
-  const n2 = mul(n1, about(REST.neck[2], euler(0, look * 0.6, a2)));
-  const head = mul(
-    n2,
-    about(REST.head, euler(0, look * 0.5, 0.35 * s + 0.4 * tuck + 1.3 * strike - 0.05)),
-  );
-  m[J.neck[0]] = n0;
-  m[J.neck[1]] = n1;
-  m[J.neck[2]] = n2;
+  // the way each part of the neck points (radians above the horizontal, forward is 0): a stalk leans a little forward; the S
+  // goes forward and up from the chest, leans back in the middle and comes forward again to the head; folded in flight the S
+  // is deeper; a strike shoots it forward and down
+  const stalkP = [1.25, 1.3, 1.35, 1.35, 1.3, 1.2];
+  const sP = [0.75, 1.3, 1.85, 1.75, 1.0, 0.1];
+  const tuckP = [0.2, 1.0, 2.3, 2.4, 1.4, 0.3];
+  const strikeP = [0.5, 0, -0.4, -0.7, -0.85, -0.9];
+  const aim = stalkP.map((v, i) => {
+    const hunched = v + (sP[i] - v) * hunch;
+    const folded = hunched + (tuckP[i] - hunched) * tuck;
+    return folded + (strikeP[i] - folded) * strike + bobWalk * 0.5;
+  });
+  const headAim = -0.2 * hunch * (1 - tuck) * (1 - strike) - 0.15 * tuck - 1.0 * strike;
+  const rest = Math.atan2(39.5, 8);
+  let chainM = body;
+  let before = rest;
+  J.neck.forEach((joint, i) => {
+    chainM = mul(chainM, about(REST.neck[i], euler(0, look * 0.12, aim[i] - before)));
+    before = aim[i];
+    m[joint] = chainM;
+  });
+  const head = mul(chainM, about(REST.head, euler(0, look * 0.2, headAim - (before - rest))));
   m[J.head] = head;
 
   // the wings

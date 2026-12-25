@@ -2,7 +2,7 @@
 // walks (a four-beat walk, each foot put down where it was and lifted in turn), looks up and drinks. Units are centimetres, +x
 // is forward, y up (the ground is y = 0), z towards the viewer. A doe is about 150 cm long and 90 cm at the shoulder.
 import { clamp01, smooth } from '../../../shared/math.js';
-import { createShape, lit, mixc, speckle, through } from './build3.js';
+import { between, createShape, lit, mixc, speckle, through } from './build3.js';
 import {
   about,
   apply,
@@ -50,9 +50,9 @@ export const REST = {
   tail: [-44, 84, 0],
   leg: LEGS.map((l) =>
     l.fore
-      ? { hip: [31, 63, 8 * l.side], joint: [34, 33, 7.6 * l.side], end: [32, 0.5, 7.6 * l.side] }
+      ? { hip: [31, 63, 7 * l.side], joint: [34, 33, 7.6 * l.side], end: [32, 0.5, 7.6 * l.side] }
       : {
-          hip: [-31, 70, 9 * l.side],
+          hip: [-31, 70, 7.4 * l.side],
           joint: [-37.5, 36, 7.6 * l.side],
           end: [-34, 0.5, 7.6 * l.side],
         },
@@ -245,18 +245,27 @@ function buildDeer(winter, buck) {
           { p: r.joint, a: 3.1, b: 2.8 },
         ]
       : [
-          { p: r.hip, a: 9, b: 7 },
-          { p: [-29, 56, r.hip[2]], a: 7, b: 5.2 },
+          { p: r.hip, a: 9, b: 6 },
+          { p: [-29, 56, r.hip[2]], a: 7, b: 4.8 },
           { p: [-33.5, 46, r.hip[2]], a: 4.4, b: 3.8 },
           { p: r.joint, a: 3, b: 2.7 },
         ];
+    upperRings.unshift({
+      p: [r.hip[0], r.hip[1] + 6, r.hip[2]],
+      a: upperRings[0].a * 0.9,
+      b: upperRings[0].b * 0.9,
+    });
     const upperColour = (t, p) => fur(p, mixc(C.coat, C.lower, smooth(clamp01((t - 0.35) * 1.4))));
     shape.tube(upperRings, {
-      skin: [J.upper[i], J.upper[i], 0],
-      count: 10,
+      // the top of the leg is the body's own (the muscle of the shoulder or the haunch) and passes to the bone below it
+      skin: (t) =>
+        t < 0.6
+          ? between(J.body, J.upper[i], 0.1, 0.5)(t)
+          : [J.upper[i], J.lower[i], 0.5 * smooth(clamp01((t - 0.75) / 0.25))],
+      count: 12,
       segments: 10,
       up: [1, 0, 0],
-      caps: [false, false],
+      caps: [true, false],
       colour: upperColour,
     });
     const hoofTop = 7;
@@ -270,7 +279,7 @@ function buildDeer(winter, buck) {
         { p: [r.end[0] + 1.6, 0.6, r.end[2]], a: 2.3, b: 1.9 },
       ],
       {
-        skin: [J.lower[i], J.lower[i], 0],
+        skin: (t) => [J.upper[i], J.lower[i], 0.5 + 0.5 * smooth(clamp01(t / 0.2))],
         count: 12,
         segments: 8,
         up: [1, 0, 0],
