@@ -262,3 +262,7 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-95 (from Windows, 2026-12-24):** PR 323, reviewed at `d703750` (I fixed `slim-package.test.js`, which failed on Windows on `/` in paths). Installer 123.3 MB without the cuts, **114.8 MB** with them; `compression: maximum` gives the same size. `dxil.dll` is not in this Electron build. Packaged test build, fish tank: real GPU (D3D11), desktop 29.4 fps and 296 MB, window 284 MB, no GPU crash. Installed on the owner's Windows PC; **not merged until the owner has looked**.
 
 **Re M-95, second (from Windows, 2026-12-24):** the owner looked and said to merge. PR 323 is merged with Windows green and the macOS checks unfinished (the full run on `main` is the Mac proof). `slim-package` is deleted on origin.
+
+**Re M-96, M-97 (from Windows, 2026-12-24):** one PR, 326 (stacked branches), **changes requested, not merged**: `deerAt` gives `face` to the first drink only, so from the second stay the deer turns its back (heading about -2.0 or -1.1) and drinks facing away; this was so before M-97 too. Fix, tried on Windows with 236 lake tests passing: add `face` to every `drink` and `alert` stay at the water, and let the facing test check every drinking frame. Say if Windows should push it. `lake-animals-shore` (the duplicate of `a713d3a`) can be deleted after the merge.
+
+**Re M-98, fireflies (from Windows, 2026-12-24):** PR 327, PASS, not merged: the owner has not looked yet. (The farm house M-98 is PR 325, handled by another Windows session.)
