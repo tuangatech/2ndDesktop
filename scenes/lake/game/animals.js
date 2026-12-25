@@ -10,8 +10,8 @@ import { createRoute } from './route.js';
 
 /**
  * The windows of the animals (seconds): ten minutes each, a heron or a deer in about one in six, ducks in about one in four, and
- * every visit fits inside its window; the dragonflies come in windows of three minutes, about one in three (0.3, so that they are
- * rarer than a flock). They are rarer than a fish or a flock, so where one of them comes, no fish jumps and no flock crosses (the
+ * every visit fits inside its window; the dragonflies and the butterflies come in windows of three minutes, about one in three
+ * (0.3, so that they are rarer than a flock). They are rarer than a fish or a flock, so where one of them comes, no fish jumps and no flock crosses (the
  * one-visitor rule of `shared/events.js`).
  */
 export const ANIMAL_VISITORS = Object.freeze([
@@ -19,6 +19,7 @@ export const ANIMAL_VISITORS = Object.freeze([
   { name: 'deer', period: 600, chance: 1 / 6, span: 136, salt: 74 },
   { name: 'ducks', period: 600, chance: 1 / 4, span: 220, salt: 75 },
   { name: 'dragonflies', period: 180, chance: 0.3, span: 90, salt: 76 },
+  { name: 'butterflies', period: 180, chance: 0.3, span: 100, salt: 77 },
 ]);
 
 /** How many days, counting from the 1st of January (shifted for the hemisphere, `daysOf`), a thing of the year is there. */
@@ -32,13 +33,18 @@ export const DUCKLINGS = Object.freeze([135, 210]);
 export const DRAGONFLY_SEASON = Object.freeze([150, 250]);
 /** The wind (0 to 1) above which no dragonfly flies. */
 export const DRAGONFLY_WIND = 0.5;
+/** The weeks of the butterflies: from the end of March to the middle of August. */
+export const BUTTERFLY_SEASON = Object.freeze([85, 230]);
+/** The wind (0 to 1) above which no butterfly flies. */
+export const BUTTERFLY_WIND = 0.6;
 
 /**
  * How much a window of an animal is wanted by the world it starts in (a weight for the chance).
  * - the heron: mornings and evenings from spring to autumn, never in rain, at night or with snow on the ground;
  * - the deer: dawn and dusk, all year, never in rain or at night;
  * - the ducks: by day from spring to autumn, never in rain or with ice on the shore;
- * - the dragonflies: by day in the summer weeks, never in rain, in a strong wind or at night, a little less at dawn and dusk.
+ * - the dragonflies: by day in the summer weeks, never in rain, in a strong wind or at night, a little less at dawn and dusk;
+ * - the butterflies: by day from spring to the middle of summer, the sunnier the more, never in rain, in a strong wind or at night.
  * @param {string} name
  * @param {{weather: object, snowCover: number}} snapshot
  * @param {{night: number, golden: number}} tod
@@ -59,6 +65,12 @@ export function animalWeight(name, snapshot, tod, days) {
     const calm = (weather.wind ?? 0) < DRAGONFLY_WIND;
     return dry && calm && inYear(days, DRAGONFLY_SEASON[0], DRAGONFLY_SEASON[1])
       ? day * (1 - 0.5 * tod.golden)
+      : 0;
+  }
+  if (name === 'butterflies') {
+    const calm = (weather.wind ?? 0) < BUTTERFLY_WIND;
+    return dry && calm && inYear(days, BUTTERFLY_SEASON[0], BUTTERFLY_SEASON[1])
+      ? day * (1 - 0.6 * (weather.cloud ?? 0)) * (1 - 0.4 * tod.golden)
       : 0;
   }
   return 0;
@@ -87,6 +99,7 @@ export const SIZE = Object.freeze({
   drake: 1.35,
   duckling: 1.7,
   dragonfly: 4,
+  butterfly: 4,
 });
 /** How much of a distance along the ground, towards the viewer, shows as a distance down the screen. */
 export const DEPTH = 0.3;
@@ -696,5 +709,190 @@ function dragonflyAt(legs, s, salt) {
     bank: perched ? 0 : quiet * 0.08 * wave(0.6, 5),
     blur: 1 - settle,
     settle,
+  };
+}
+
+// ---- The butterflies --------------------------------------------------------------------------------------------------------
+
+/**
+ * The butterflies' visit (design units, seconds): one to three, a monarch or a sulphur, flutter over the flowers of a bank,
+ * wandering from spot to spot, and now and then land on an open flower to sip with the wings half open, or on the top of a tall
+ * grass to rest with the wings shut or to bask with them spread, then flutter off over the water. `speed` is slow, a stroll of a
+ * flutter; `beat` the beats of the wings a second (each is drawn, as it is slow enough for 15 pictures a second).
+ */
+export const BUTTERFLIES = Object.freeze({
+  span: 100,
+  fade: 2.5,
+  speed: 34,
+  beat: 4.2,
+  turn: 0.9,
+  exit: 5,
+  land: 1.1,
+});
+
+/** What the thorax is above the feet of a butterfly standing on a spot, in cm of the monarch (the legs reach 0.5 cm down). */
+const LEGS = 0.5;
+
+/**
+ * The butterflies of one visit. Each flies its own path, found from the event: a list of spots (a place to land: the top of an
+ * open flower or of a tall grass; or a place in the air above the bank) and flights between them; at second `s` it is somewhere
+ * on that path. A flight eases out and in, flutters up and down a little with each beat and weaves from side to side; the head
+ * turns smoothly to the way it goes; on a flower the wings open and close slowly while the proboscis is down.
+ * @param {{u: (k: number) => number, seconds: number}} event
+ * @param {number} width  the screen's width in design units
+ * @param {{side: 'left'|'right', x: number, y: number, flower: boolean}[]} spots  the tops of the flowers and tall grass
+ * @returns {object[]}  one frame for each: `species` is `monarch` or `sulphur`; none where there is nothing to land on
+ */
+export function butterfliesAt(event, width, spots = []) {
+  const s = event.seconds;
+  if (s < 0 || s >= BUTTERFLIES.span) return [];
+  const left = sideOf(event) === 'left';
+  const mine = spots.filter((p) => p.side === (left ? 'left' : 'right'));
+  if (!mine.length) return [];
+  const count = 1 + Math.floor(event.u(1) * 3);
+  const scale = CM * bankScale(width) * SIZE.butterfly;
+  const alpha = visible(s, BUTTERFLIES.span, BUTTERFLIES.fade, BUTTERFLIES.fade);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const u = (k) => event.u(200 + i * 70 + k);
+    const species = u(0) < 0.55 ? 'monarch' : 'sulphur';
+    const k = species === 'monarch' ? 1 : 0.62;
+    const path = butterflyPath(u, { left, mine, feet: scale * k * LEGS });
+    out.push({
+      kind: 'butterfly',
+      species,
+      alpha,
+      scale,
+      salt: u(1) * 6,
+      ...butterflyAt(path, s, u(1) * 6 + i * 2.3),
+    });
+  }
+  return out;
+}
+
+/** The stops and flights of one butterfly: `[{kind: 'fly'|'stay', t0, t1, ...}]` from second 0 to the span. */
+function butterflyPath(u, { left, mine, feet }) {
+  const { span, speed, exit } = BUTTERFLIES;
+  const xs = mine.map((p) => p.x);
+  const high = Math.min(...mine.map((p) => p.y));
+  const air = (k) => {
+    // a place in the air above the flowers: over one of them, up to a hand's breadth above its top
+    const p = mine[Math.floor(u(k) * mine.length) % mine.length];
+    return { x: p.x + (u(k + 1) - 0.5) * 70, y: p.y - 8 - u(k + 2) * 40, spot: null };
+  };
+  const away = (k) => ({
+    // far out over the water, where it came from and goes
+    x: left ? Math.max(...xs) + 160 + u(k) * 80 : Math.min(...xs) - 160 - u(k) * 80,
+    y: high - 20 - u(k + 1) * 60,
+    spot: null,
+  });
+  const fly = (t0, from, to) => {
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    return {
+      kind: 'fly',
+      t0,
+      t1: t0 + Math.min(9, Math.max(1.6, dist / speed)),
+      from,
+      to,
+      heading: dist < 1 ? 0 : Math.atan2(0.35 * (to.y - from.y), to.x - from.x),
+    };
+  };
+  const legs = [];
+  let at = away(2);
+  let t = 0;
+  for (let k = 0; k < 24; k++) {
+    const base = 10 + k * 6;
+    const lands = u(base) < 0.45;
+    let next;
+    if (lands) {
+      const p = mine[Math.floor(u(base + 1) * mine.length) % mine.length];
+      next = { x: p.x, y: p.y - feet, spot: p };
+    } else next = air(base + 2);
+    const go = fly(t, at, next);
+    const stay = lands ? (next.spot.flower ? 7 + u(base + 5) * 8 : 5 + u(base + 5) * 7) : 0;
+    if (go.t1 + stay > span - exit - 2) break;
+    legs.push(go);
+    if (lands) {
+      const side = u(base + 3);
+      legs.push({
+        kind: 'stay',
+        t0: go.t1,
+        t1: go.t1 + stay,
+        at: next,
+        mode: next.spot.flower ? 'sip' : u(base + 4) < 0.5 ? 'rest' : 'bask',
+        face: side < 0.5 ? 0.5 + side * 1.2 : Math.PI - 0.5 - (side - 0.5) * 1.2,
+      });
+    }
+    t = go.t1 + stay;
+    at = next;
+  }
+  legs.push({ ...fly(t, at, away(7)), t1: span });
+  return legs;
+}
+
+/** Where a butterfly is at second `s` of its path, and how it holds its wings. */
+function butterflyAt(legs, s, salt) {
+  const { beat, turn, land } = BUTTERFLIES;
+  const i = Math.max(
+    0,
+    legs.findIndex((l) => s >= l.t0 && s < l.t1),
+  );
+  const leg = legs[i];
+  const before = legs[i - 1];
+  const local = s - leg.t0;
+  const length = leg.t1 - leg.t0;
+  const turnTo = (from, to, k) => from + wrapPi(to - from) * smooth(clamp01(k));
+  const wave = (rate, phase) => Math.sin(s * rate + salt + phase);
+  const phase = s * beat + salt;
+  // how hard it beats: nearly always, with a glide now and then
+  const stroke = 0.15 + 0.85 * smooth(clamp01(0.5 + 1.3 * wave(0.45, 2)));
+  const common = { seconds: s, beat: phase, look: 0.5 * wave(0.6, 1), curl: 0.1, lift: 0 };
+  if (leg.kind === 'fly') {
+    // after a stay it leaves the way it was facing; after a flight it turns from that one's heading
+    const came = before?.kind === 'fly' ? before.heading : leg.heading;
+    const p = smooth(clamp01(local / length));
+    const toSpot = leg.to.spot !== null;
+    // the wings come out of rest in the first moments of a flight from a spot, and slow as it lands
+    const open = leg.from.spot !== null ? smooth(clamp01(local / land)) : 1;
+    const shut = toSpot ? smooth(clamp01((length - local) / land)) : 1;
+    const flutter = clamp01(Math.min(local / 0.6, (length - local) / 0.6));
+    return {
+      ...common,
+      mean: 0.3,
+      x: lerp(leg.from.x, leg.to.x, p) + flutter * 5 * wave(1.9, 0),
+      y:
+        lerp(leg.from.y, leg.to.y, p) +
+        flutter * (-4 * Math.sin(phase + 0.9) + 7 * wave(1.3, 3) + 4 * wave(2.9, 1)),
+      heading: turnTo(came, leg.heading, local / turn),
+      pitch: 0.22 * Math.cos(phase) * flutter * shut,
+      bank: 0.16 * wave(1.1, 0) * flutter,
+      stroke: stroke * open * shut,
+      fold: 0,
+      feed: 0,
+    };
+  }
+  const { at, mode } = leg;
+  const ease = Math.min(smooth(clamp01(local / land)), smooth(clamp01((length - local) / land)));
+  // facing: from the way it came to its own way over the first moments, to the way it leaves over the last
+  const heading = turnTo(
+    turnTo(before.heading, leg.face, local / turn),
+    legs[i + 1].heading,
+    (local - (length - turn)) / turn,
+  );
+  const sip = mode === 'sip';
+  return {
+    ...common,
+    mean: mode === 'bask' ? lerp(0.3, 0.38, ease) : 0.3,
+    x: at.x,
+    y: at.y,
+    heading,
+    pitch: 0,
+    bank: 0,
+    stroke: 0, // the wings are still: in a V, shut, or opening and closing slowly
+    // sipping: the wings open and close slowly while it drinks, the proboscis down
+    fold: mode === 'rest' ? ease : sip ? ease * (0.5 + 0.38 * wave(0.55, 0)) : 0,
+    feed: sip
+      ? smooth(clamp01((local - 0.6) / 0.8)) * smooth(clamp01((length - local - 0.6) / 0.8))
+      : 0,
   };
 }

@@ -5,6 +5,7 @@
 import { Container } from 'pixi.js';
 import { createAnimal3D } from './animal3d/Animal3D.js';
 import { deerPose, deerShape } from './animal3d/deer.js';
+import { butterflyPose, butterflyShape } from './animal3d/butterfly.js';
 import { dragonflyParts } from './animal3d/dragonfly.js';
 import { duckPose, duckShape } from './animal3d/duck.js';
 import { heronPose, heronShape } from './animal3d/heron.js';
@@ -78,6 +79,7 @@ export function createAnimalView({ layer }) {
   };
   const pools = { hen: [], drake: [], duckling: [] };
   const flies = { blue: [], red: [] };
+  const flutterers = { monarch: [], sulphur: [] };
   let shown = 0;
   let flying = 0;
   let lastFly = null;
@@ -90,9 +92,10 @@ export function createAnimalView({ layer }) {
      * @param {object|null} frame.deer  `deerAt`
      * @param {object[]} frame.ducks  `ducksAt`
      * @param {object[]} [frame.flies]  `dragonfliesAt`
+     * @param {object[]} [frame.butterflies]  `butterfliesAt`
      * @param {{dir: number[], sun: number[], fill: number[]}} frame.light  `animalLight`
      */
-    update({ heron: h, deer: d, ducks, flies: insects = [], light }) {
+    update({ heron: h, deer: d, ducks, flies: insects = [], butterflies = [], light }) {
       if (h) heron.show('h', h, light);
       else heron.hide();
       if (d) deer.show(`${Math.round(d.winter * 2) / 2}:${d.buck ? 'b' : 'd'}`, d, light);
@@ -124,8 +127,30 @@ export function createAnimalView({ layer }) {
       for (const species of Object.keys(flies)) {
         for (let i = usedFlies[species]; i < flies[species].length; i++) flies[species][i].hide();
       }
-      flying = insects.length;
-      lastFly = insects[0] ?? null;
+      const usedWings = { monarch: 0, sulphur: 0 };
+      for (const b of butterflies) {
+        const pool = flutterers[b.species];
+        if (usedWings[b.species] >= pool.length) {
+          pool.push(
+            slot(() =>
+              createAnimal3D({
+                shape: butterflyShape(b.species),
+                pose: butterflyPose,
+                parent: box,
+                soft: 0.8,
+              }),
+            ),
+          );
+        }
+        pool[usedWings[b.species]++].show(b.species, b, light);
+      }
+      for (const species of Object.keys(flutterers)) {
+        for (let i = usedWings[species]; i < flutterers[species].length; i++) {
+          flutterers[species][i].hide();
+        }
+      }
+      flying = insects.length + butterflies.length;
+      lastFly = insects[0] ?? butterflies[0] ?? null;
       last = { heron: h, deer: d, first: ducks[0] ?? null };
     },
     debug: () => {
@@ -143,7 +168,11 @@ export function createAnimalView({ layer }) {
     dispose() {
       heron.destroy();
       deer.destroy();
-      for (const pool of [...Object.values(pools), ...Object.values(flies)]) {
+      for (const pool of [
+        ...Object.values(pools),
+        ...Object.values(flies),
+        ...Object.values(flutterers),
+      ]) {
         for (const p of pool) p.destroy();
       }
       box.destroy({ children: true });
