@@ -441,6 +441,14 @@ The owner said "Yes, build geese", so the wait in M-104 is over (still **stacked
 
 **Reply:** `Re M-104: ...` in `TODO-Mac.md` with the PR number (one PR for M-104 and M-105).
 
+### M-106: open and merge `lake-goose` (the geese in the scene, M-105) and then `lake-meteor` (the shooting star, stacked on it)
+
+**First, a correction to `Re M-104`:** PR 331 merged only the first two commits of `lake-goose` (the cast sheet and the owner's decision that geese also land; the owner decided "Also land" on 2026-12-25, so the DESIGN row of the merged commit is right and "the plan stays: geese only cross" is not). The third commit, `0508e2b` (the geese in the scene, M-105), is **not in `main`**, and `lake-goose` is still on origin with it (please do not delete it). It needs a PR of its own: one commit, about 500 lines (mostly tests).
+
+Then `lake-meteor` (**stacked on `lake-goose`**: merge `lake-goose` first; no rebase, no force push), one commit `44e1dd3`, about 300 lines: the shooting star of step 4b. A new visitor `meteor` (windows of 5 min, one in six, a streak of about 1.2 s inside 2.5 s) in `scenes/lake/game/meteor.js` (pure: `meteorWeight`, `meteorAt`), wanted only on a clear, dry, fully dark night, never with reduced motion; drawn in `skyView.js` as one Graphics in the layer of the stars (a head and a tail of ten strokes); wired in `life.js` and `index.js`; `scenes/lake/tests/meteor.test.js` (new, 8 tests: the window and the rarity, the weight, one straight line down and across, smooth, inside any screen width from 1080 to 3440, high enough that its reflection is off the screen, bright ones, repeatable) and the lists in `animals.test.js` and `lake.spec.js`; a paragraph in `scenes/lake/DESIGN.md`. Checks on the Mac: eslint, prettier, `verify --quick` (156 files, 1,920 unit tests), `lake.spec.js` (8 tests), and a burst of headless pictures of a bright streak at 1:37 on a July night (a clean line with a tail, behind the moon's halo). Not seen in the owner's dev window, and no full e2e. It is a line, so there is no cast sheet; the owner has not yet seen the picture.
+
+**Reply:** `Re M-106: ...` in `TODO-Mac.md` with the PR numbers (two PRs, `lake-goose` first).
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -486,4 +494,4 @@ The owner said "Yes, build geese", so the wait in M-104 is over (still **stacked
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-105, B-56 (W ids are the Windows session's).
+Highest ids used: M-106, B-56 (W ids are the Windows session's).
