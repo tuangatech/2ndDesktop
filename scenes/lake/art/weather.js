@@ -118,3 +118,29 @@ export function birdPicture(pose) {
 /** A firefly: a small warm glow with a bright point. */
 export const fireflyPicture = () =>
   centred(6.5, 6.5, 4, [glow(0, 0, 3, 3, '#d8f080', 0.7), oval(0, 0, 0.45, 0.45, '#f8fbc4')]);
+
+/**
+ * The tail of a shooting star: a wedge standing on its head (at the foot of the picture), 100 units long and 3.4 wide there, that
+ * grows fainter and thinner toward its end. The scene turns it along the path and stretches it to the length of the tail.
+ */
+export const meteorTailPicture = () =>
+  makePicture({ x: -3, y: 0, width: 6, height: 100, resolution: 2 }, [
+    {
+      t: 'path',
+      d: 'M -0.25 0 L 0.25 0 L 1.7 100 L -1.7 100 Z',
+      fill: {
+        y0: 0,
+        y1: 100,
+        stops: [
+          [0, '#b9cff5', 0],
+          [0.55, '#c9daf8', 0.35],
+          [0.9, '#eef4ff', 0.85],
+          [1, '#ffffff', 1],
+        ],
+      },
+    },
+  ]);
+
+/** The head of a shooting star: a point of white light in a faint blue glow. */
+export const meteorHeadPicture = () =>
+  centred(16, 16, 3, [glow(0, 0, 8, 8, '#cfe0ff', 0.3), glow(0, 0, 2.6, 2.6, '#ffffff', 1)]);

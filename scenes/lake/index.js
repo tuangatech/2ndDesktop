@@ -192,6 +192,7 @@ export default async function create(host) {
     layer: layers.water,
     colours: C,
     low: () => bankLife.low(),
+    apart: () => skyView.apart(),
   });
 
   // The weather and what lives on the lake (step 3): clouds, fog and the flock (`skyView.js`), rain, snow, petals, leaves and
