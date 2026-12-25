@@ -8,6 +8,7 @@ import {
   GLINT_CAP,
   JUMP,
   RING_CAP,
+  RISE,
   SEED,
   VISITORS,
   cloudsAt,
@@ -98,8 +99,22 @@ describe('the visitors of the lake', () => {
 
 describe('the fish that jumps', () => {
   const width = DESIGN.width;
-  it('is in the air for the jump and then only its rings are left', () => {
-    const e = eventOf('fish');
+  /** The first events of a kind: `rises` picks the quiet rise to a fly, otherwise the leap. */
+  const events = (rises, kind = null) => {
+    const out = [];
+    for (let w = 0; w < 400 && out.length < 8; w++) {
+      const e = windowEvent(SEED, VISITORS[0], w);
+      if (!e) continue;
+      const f =
+        fishAt({ ...e, seconds: 0.3 }, width).fish ?? fishAt({ ...e, seconds: 0.1 }, width).fish;
+      const isRise = e.u(3) < 0.33;
+      if (isRise === rises && (!kind || f?.kind === kind)) out.push(e);
+    }
+    return out;
+  };
+
+  it('is in the air for the leap and then only its rings are left', () => {
+    const e = events(false)[0];
     expect(fishAt({ ...e, seconds: JUMP * 0.5 }, width).fish).not.toBeNull();
     const after = fishAt({ ...e, seconds: JUMP + 1 }, width);
     expect(after.fish).toBeNull();
@@ -107,13 +122,50 @@ describe('the fish that jumps', () => {
     expect(fishAt({ ...e, seconds: 4.5 }, width).rings.length).toBeLessThan(after.rings.length + 1);
   });
 
-  it('rises from the water and comes back to it at the other side', () => {
-    const e = eventOf('fish', 7);
-    const at = (s) => fishAt({ ...e, seconds: s }, width).fish;
-    const water = at(0.001).y;
-    expect(at(JUMP * 0.5).y).toBeLessThan(water - 15);
-    expect(at(JUMP - 0.001).y).toBeCloseTo(water, 0);
-    expect(Math.abs(at(JUMP - 0.001).x - at(0.001).x)).toBeGreaterThan(15);
+  it('is a bass or a trout, a 3D fish that stands at the water line and is drawn at the size of its place', () => {
+    const kinds = new Set();
+    for (const e of [...events(false), ...events(true)]) {
+      const f = fishAt({ ...e, seconds: 0.5 }, width).fish;
+      kinds.add(f.kind);
+      expect(f.water).toBe(0);
+      expect(f.mirror).toBe(1);
+      expect(f.scale).toBeGreaterThan(0.4);
+      expect(f.scale).toBeLessThan(2.4);
+      expect(Math.abs((Math.abs(f.heading) % (2 * Math.PI)) - Math.PI / 2)).toBeGreaterThan(1);
+    }
+    expect(kinds).toEqual(new Set(['bass', 'trout']));
+    // a fish farther up the lake is smaller
+    const sizes = events(false).map((e) => fishAt({ ...e, seconds: 0.5 }, width).fish);
+    const near = sizes.reduce((a, b) => (b.y > a.y ? b : a));
+    const far = sizes.reduce((a, b) => (b.y < a.y ? b : a));
+    expect(near.scale).toBeGreaterThan(far.scale);
+  });
+
+  it('leaps out of the water and comes back to it at the other side', () => {
+    for (const e of events(false)) {
+      const at = (sec) => fishAt({ ...e, seconds: sec }, width).fish;
+      const start = at(0.001);
+      expect(start.lift).toBeLessThan(0);
+      expect(at(JUMP * 0.5).lift).toBeGreaterThan(25);
+      expect(at(JUMP - 0.001).lift).toBeLessThan(0);
+      expect(Math.abs(at(JUMP - 0.001).x - start.x)).toBeGreaterThan(15);
+      expect(at(JUMP * 0.5).y).toBe(start.y);
+    }
+  });
+
+  it('rises to a fly now and then, and stays under the water but for its snout, back and fin', () => {
+    const list = events(true);
+    expect(list.length).toBeGreaterThan(3);
+    for (const e of list) {
+      let ring = 0;
+      for (let sec = 0; sec < RISE; sec += 0.2) {
+        const f = fishAt({ ...e, seconds: sec }, width).fish;
+        expect(f.lift).toBeLessThan(0);
+        ring = Math.max(ring, fishAt({ ...e, seconds: sec }, width).rings.length);
+      }
+      expect(fishAt({ ...e, seconds: RISE + 0.2 }, width).fish).toBeNull();
+      expect(ring).toBeGreaterThan(0);
+    }
   });
 
   it('jumps on the water, between the banks, with rings that spread and fade', () => {

@@ -1,5 +1,5 @@
 // The animals of the shore on the screen (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron, the deer, the ducks, the dragonflies,
-// the butterflies and the geese are 3D
+// the butterflies, the geese and the fish are 3D
 // bodies (`animal3d/`) that `game/animals.js` tells where to stand and how to move; this file keeps one body for each animal on
 // the screen, poses them every frame, and gives each a reflection hanging under it. They lie over the banks and the water (the
 // `litter` layer), which the lake's own mirror does not reflect. Nothing here reads the clock.
@@ -9,6 +9,7 @@ import { deerPose, deerShape } from './animal3d/deer.js';
 import { butterflyPose, butterflyShape } from './animal3d/butterfly.js';
 import { dragonflyParts } from './animal3d/dragonfly.js';
 import { duckPose, duckShape } from './animal3d/duck.js';
+import { fishPose, fishShape } from './animal3d/fish.js';
 import { goosePose, gooseShape } from './animal3d/goose.js';
 import { heronPose, heronShape } from './animal3d/heron.js';
 
@@ -83,6 +84,11 @@ export function createAnimalView({ layer }) {
   const flies = { blue: [], red: [] };
   const flutterers = { monarch: [], sulphur: [] };
   const flock = []; // the geese: one body each, made when first needed
+  const fishes = {
+    bass: slot(() => createAnimal3D({ shape: fishShape('bass'), pose: fishPose, parent: box })),
+    trout: slot(() => createAnimal3D({ shape: fishShape('trout'), pose: fishPose, parent: box })),
+  };
+  let swimming = null;
   let shown = 0;
   let flying = 0;
   let lastFly = null;
@@ -91,6 +97,7 @@ export function createAnimalView({ layer }) {
   return {
     /**
      * @param {object} frame
+     * @param {object|null} [frame.fish]  `fishAt().fish`: a bass or a trout leaping or rising
      * @param {object|null} frame.heron  `heronAt`
      * @param {object|null} frame.deer  `deerAt`
      * @param {object[]} frame.ducks  `ducksAt`
@@ -99,7 +106,21 @@ export function createAnimalView({ layer }) {
      * @param {object[]} [frame.geese]  `geeseAt`
      * @param {{dir: number[], sun: number[], fill: number[]}} frame.light  `animalLight`
      */
-    update({ heron: h, deer: d, ducks, flies: insects = [], butterflies = [], geese = [], light }) {
+    update({
+      fish = null,
+      heron: h,
+      deer: d,
+      ducks,
+      flies: insects = [],
+      butterflies = [],
+      geese = [],
+      light,
+    }) {
+      for (const [kind, body] of Object.entries(fishes)) {
+        if (fish?.kind === kind) body.show(kind, fish, light);
+        else body.hide();
+      }
+      swimming = fish?.kind ?? null;
       if (h) heron.show('h', h, light);
       else heron.hide();
       if (d) deer.show(`${Math.round(d.winter * 2) / 2}:${d.buck ? 'b' : 'd'}`, d, light);
@@ -175,12 +196,14 @@ export function createAnimalView({ layer }) {
         ducks: shown,
         first: at(last.first),
         flies: flying,
+        fish: swimming,
         fly: at(lastFly),
       };
     },
     dispose() {
       heron.destroy();
       deer.destroy();
+      for (const f of Object.values(fishes)) f.destroy();
       for (const pool of [
         ...Object.values(pools),
         ...Object.values(flies),

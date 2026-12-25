@@ -8,8 +8,9 @@ import { clamp01, lerp, smooth, unit } from '../../../shared/math.js';
 import { KIND, fallAt } from '../../../shared/falling.js';
 import { blend, cloudStrengths, fallingAt, fogAt } from '../../../shared/sky.js';
 import { visitorsAt } from '../../../shared/events.js';
-import { DESIGN, FAR_SHORE, bankPlace, place } from '../layout.js';
-import { ANIMAL_VISITORS, animalWeight } from './animals.js';
+import { DESIGN, FAR_SHORE, bankPlace, bankScale, place } from '../layout.js';
+import { leapAt, riseAt } from '../animal3d/fish.js';
+import { ANIMAL_VISITORS, CM, SIZE, animalWeight } from './animals.js';
 import { METEOR_VISITOR, meteorWeight } from './meteor.js';
 
 /** The seed of everything here (the hashes of the pieces are told apart by their kinds and salts). */
@@ -62,44 +63,60 @@ export const depthOf = (y) => clamp01((y - FAR_SHORE) / (DESIGN.height - FAR_SHO
 /** A ring on the water: its centre, how far it has spread (`age` 0 to 1) and the size of the ring in its place. */
 const ringAt = (x, y, age, k = 1) => ({ x, y, age, size: (0.35 + 0.65 * depthOf(y)) * k });
 
-/** How long the fish is in the air, in seconds. */
-export const JUMP = 0.9;
+/** How long the fish is in the air, in seconds, and how long a fish that rises to a fly takes to come up and go down. */
+export const JUMP = 1.2;
+export const RISE = 2.4;
 
 /**
- * The fish that jumps and the rings it leaves. It rises in an arc over `JUMP` seconds and comes down at the place it left from
- * (a little to one side), with a small ring where it went up and three rings, one after another, where it falls.
+ * The fish that jumps (or, one time in three, only rises to a fly) and the rings it leaves. A 3D fish (`animal3d/fish.js`,
+ * the cast sheet J1 and J2): a bass or a trout, by the window's hash. A leap takes `JUMP` seconds along an arc that ends a little
+ * to one side of where it began, with a small ring where it went up and three rings where it falls; a rise stays about where it
+ * was, leaves a ring where the snout broke the surface and a smaller one after it. The fish stands at the water line of its place
+ * (the scene draws only the part above the water and its reflection); its size follows the depth of the place.
  * @param {{u: (k: number) => number, seconds: number}} event
  * @param {number} width  the screen's width in design units
- * @returns {{fish: {x: number, y: number, angle: number, size: number, flip: boolean}|null, rings: object[]}}
+ * @returns {{fish: object|null, rings: object[]}}  `fish` is the frame of `fishPose` and its place (`kind`, `x`, `y`, `scale`, ...)
  */
 export function fishAt(event, width) {
   const x = place('centre', 560 + event.u(0) * 800, width);
   const y = FAR_SHORE + 50 + event.u(1) * 230;
-  const size = 0.55 + depthOf(y) * 0.95;
   const flip = event.u(2) < 0.5;
   const dir = flip ? -1 : 1;
+  const rises = event.u(3) < 0.33;
+  const kind = event.u(4) < 0.5 ? 'bass' : 'trout';
+  const scale = CM * bankScale(width) * SIZE.fish * (0.55 + depthOf(y) * 0.95);
   const s = event.seconds;
-  const reach = 46 * size;
+  const reach = (rises ? 14 : 40) * scale; // how far along the water it goes, in design units
+  const length = rises ? RISE : JUMP;
   let fish = null;
-  if (s >= 0 && s < JUMP) {
-    const p = s / JUMP;
-    const high = 40 * size;
-    // the arc, and the way the fish points along it (up as it leaves, down as it falls)
+  if (s >= 0 && s < length) {
+    const p = s / length;
+    const a = rises ? riseAt(p) : leapAt(p, kind, 40, 38);
     fish = {
-      x: x + dir * (p - 0.5) * reach,
-      y: y - 4 * p * (1 - p) * high,
-      angle: dir * Math.atan2(-4 * (1 - 2 * p) * high, reach * 1.0) * 0.9,
-      size,
-      flip,
+      kind,
+      x: x + dir * (rises ? a.dx - 7 : a.dx) * scale,
+      y,
+      scale,
+      heading: flip ? Math.PI : 0,
+      tilt: 0.2,
+      lift: a.lift,
+      ...a.frame,
+      water: 0,
+      mirror: 1,
     };
   }
   const rings = [];
-  const spread = (from, length, k, at) => {
-    const age = (s - from) / length;
+  const spread = (from, span, k, at) => {
+    const age = (s - from) / span;
     if (age > 0 && age < 1) rings.push(ringAt(at, y, age, k));
   };
-  spread(0, 1.4, 0.45, x - dir * reach * 0.5);
-  for (let i = 0; i < 3; i++) spread(JUMP + i * 0.3, 2.3, 1, x + dir * reach * 0.5);
+  if (rises) {
+    spread(RISE * 0.22, 2.3, 0.5, x + dir * (riseAt(0.3).dx - 7) * scale);
+    spread(RISE * 0.5, 2, 0.32, x + dir * (riseAt(0.5).dx - 7) * scale);
+  } else {
+    spread(0, 1.4, 0.45, x - dir * reach * 0.5);
+    for (let i = 0; i < 3; i++) spread(JUMP + i * 0.3, 2.3, 1, x + dir * reach * 0.5);
+  }
   return { fish, rings };
 }
 

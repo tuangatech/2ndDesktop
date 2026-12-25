@@ -196,7 +196,7 @@ export default async function create(host) {
   });
 
   // The weather and what lives on the lake (step 3): clouds, fog and the flock (`skyView.js`), rain, snow, petals, leaves and
-  // fireflies (`fallView.js`), the rings, the glints and the jumping fish (`waterLife.js`); the wind moves the water, the trees
+  // fireflies (`fallView.js`), the rings and the glints (`waterLife.js`); the wind moves the water, the trees
   // and the grass in `update`. What the world says is read every `LIGHT_EVERY` seconds (`slow`); the clock moves every frame.
   const skyView = createSkyView({ renderer: host.app.renderer, layers, over: layers.water });
   const waterLife = createWaterLife({ renderer: host.app.renderer, layer: layers.water });
@@ -406,7 +406,6 @@ export default async function create(host) {
         t,
         rings:
           slow.rings || jump ? [...rainRings(t, slow.rings, width), ...(jump?.rings ?? [])] : NONE,
-        fish: jump?.fish ?? null,
         tint: hexNumber(light.grade),
         glint: {
           x: place('centre', body.x, width),
@@ -418,6 +417,7 @@ export default async function create(host) {
         reduced,
       });
       animalView.update({
+        fish: jump?.fish ?? null,
         heron: visitors.heron ? heronAt(visitors.heron, width) : null,
         deer: visitors.deer ? deerAt(visitors.deer, width, groundOf, slow.winter) : null,
         ducks: visitors.ducks ? ducksAt(visitors.ducks, width, slow.days.day) : NONE,
