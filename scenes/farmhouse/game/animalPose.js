@@ -34,6 +34,8 @@ const PIVOT = 18;
  * @property {number[]} [tailBend]  the turn of each lower piece of a tail with joints against the one above it
  * @property {number[]} [tailSide]  the swing of each piece of such a tail out to the side (radians)
  * @property {number} lie      how far it has lain down, 0 to 1 (a sheep, DEC-142)
+ * @property {number} phase    where it is in the walk, 0 to 1 (the spine sways with it, game/spine.js)
+ * @property {number} swing    how much it walks, 0 (stands) to 1
  * @property {ReturnType<typeof poseAt>['legs']} legs  the hip, knee and foot and the two angles of each leg
  */
 
@@ -120,6 +122,8 @@ export function createAnimalPose({ kind, phase, seed = 0, index = 0, model = kin
         tailBend: extra.tailBend,
         tailSide: extra.tailSide,
         lie: state.lie,
+        phase: state.phase,
+        swing: state.swing,
         legs: pose.legs,
       };
     },
