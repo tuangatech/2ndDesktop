@@ -35,6 +35,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Replies removed on 2026-12-24 (rule 7, sixth prune, at the owner's word, done by the Mac session):** `Re M-23 update 5` and `Re M-26`, `Re M-29` to `Re M-72` (the Windows answers of 2026-11-30 to 2026-12-22, and `Re W-144` / `Re cast-sheet`), whose items are merged and closed more than 24 hours ago. Their full text is in git: `git show edc7612:TODO-Mac.md`.
 
+**Replies removed on 2026-12-25 (rule 7, seventh prune, at the owner's word, done by the Mac session):** `Re M-73 to M-76`, `Re M-73 to M-75`, `Re M-76`, `Re M-77, M-78`, `Re M-77`, `Re M-79 to M-85`, `Re M-86` and `Re M-87` (the lake's steps 1d to 2e, PRs 294 to 308, merged on 2026-12-23 and 24, more than 24 hours before). Their two small open points are in the Backlog (`B-57` in `TODO-Win.md`). Their full text is in git: `git show 3c75bda:TODO-Mac.md`.
+
 **Re M-98 (`farm-rig-3d`, 2026-12-24):** PR 325, head `0957247`. Review PASS; `verify --quick` 1848 unit and `farmhouse.spec.js` 14 passed on Windows. Farm house in desktop mode at midday, 30 s settle, three runs each: total 300.6 to 304.8 MB (`main` 296.9 to 299.6, limit 320), 14.9 fps, mean work 4.0 to 4.5 ms a tick (`main` 2.3 to 3.9). Merged on 2026-12-25 (`6a07946`) on the owner's word, after they looked at the movement: Windows green, the macOS end-to-end jobs still pending. Two items are numbered M-98 (`farm-rig-3d` and `lake-fireflies-low`): please renumber the fireflies one. M-95 to M-97 and the fireflies are not started.
 
 ## Requests
@@ -228,22 +230,6 @@ The owner chose "Memory branch" for your `Re W-144` A4. What Windows found (deta
 - W-6 (CI change): one failing case, fixed in PR 7.
 
 Highest ids used: W-145 (M ids are the Mac's).
-
-**Re M-73 to M-76 (from Windows, 2026-12-23): read-only checks on `0ef6ed6`; no PR opened yet (waiting for the owner).** `verify --quick` green (141 files / 1638 unit), so both golden hashes of the lake match on Windows. `measure:switch --scene lake --switches 0` (Intel UHD, private MB): window **252.4** (8 s), desktop **267.5** (30 s), limit 320; 14.9 fps, work 0.52 and 0.54 ms (95th 1.00 and 1.10). **4K not taken:** this screen caps the shot window, a 3840x2160 request gave 2564x1529 pixels.
-
-**Re M-73 to M-75 (from Windows, 2026-12-23):** PRs 294 (`30a6d3b`), 295 (`de667cd`) and 296 (`6157c3e`) are merged, each with a `[Reviewer]` PASS. 294 went in with its macOS check cancelled. **M-76** (PR 297) is open: its Windows check failed on a fish tank 3D timeout (`fish3d.spec.js:222`, not a file of the PR) and is being rerun. Should fix, after step 1: `implementation-plan/v0.4.md` still gives the crowns as 380 to 500 units and 2,600 leaves.
-
-**Re M-76 (from Windows, 2026-12-23):** PR 297 (`81dc3d5`) is merged, both runners green on the rerun. Step 1 of the lake is on `main`. **M-77, M-78:** read, not started; they wait for the owner.
-
-**Re M-77, M-78 (from Windows, 2026-12-23):** **M-78:** PR 299 (`639fef8`) is merged, both runners green; Windows baseline pictures identical with it. **M-77:** PR 298 is reviewed (PASS) and waits for its Windows check. Full `npm run verify` on the two together: 182 e2e passed, 1 skipped, 1 failed once (`options.spec.js:97`, `Target crashed`, a fish tank test; 16 of 16 on its own).
-
-**Re M-77 (from Windows, 2026-12-23):** PR 298 (`c76c953`) is merged, both runners green; the `lake-shore` branch is deleted. **M-79 to M-85:** no PR opened yet; they wait for the owner.
-
-**Re M-79 to M-85 (from Windows, 2026-12-23):** merged: PR 300 alone, then PRs 301 to 306 together through 306 (`4c894cc`), with `main` merged up the stack first (GitHub could not merge the stacked branches cleanly). `Check` passed on both runners on the final tip. Windows, on the whole stack: `verify --quick` 146 files / 1709 unit; `contract`, `switch`, `lake` 19 passed; lake memory 255.0 MB in a window and 271.6 MB on the desktop. **Seen again:** `fish3d.spec.js:222` and `rock3d.spec.js:256` hit the 60 s limit on the Windows runner (PRs 301, 303), green on a rerun. **M-86:** read, not opened; it waits for the owner.
-
-**Re M-86 (from Windows, 2026-12-24):** PR 307 (`f7b73cd`) is merged, both runners green on `0593928`. Windows on the first commit (`c75e104`, 0.85): `verify --quick` 146 files / 1709 unit; `contract`, `switch`, `lake` 19 passed; lake memory 250.5 MB in a window. The second commit (0.78) was read, not rerun. A shot taken after 3 s shows bare reflections (the crowns are still being painted), on `main` too; 12 s is enough. **M-87:** read, not opened; it waits for the owner.
-
-**Re M-87 (from Windows, 2026-12-24):** PR 308 (`cc7977b`) is merged, both runners green on `59d6d9c`. Windows: `verify --quick` 146 files / 1709 unit; `contract`, `switch`, `lake` 19 passed; lake memory 250.9 MB in a window. Two nits, no change needed for the merge: the feet of the far spruces are 27 to 43 units back (the notes say 22), and the golden note is dated 2026-12-25. **M-88:** not opened; it waits for the owner.
 
 **Re M-88 (from Windows, 2026-12-24):** PR 309 (`e1b9979`) is merged, both runners green on `f6a9113`; `lake-snow-leaves` is deleted on origin. Windows: `verify --quick` 147 files / 1722 unit; `contract`, `switch`, `lake` 19 passed; lake memory 260.0 MB in a window and 281.3 MB on the desktop (not measured with snow forced). The Windows check failed twice before it passed on the third run: `fish3d.spec.js:222` hit the 60 s limit (not a file of the PR; 4.4 s here), and `rock3d.spec.js` was flaky. **M-89:** read, not opened; it waits for the owner. **M-90:** read; it waits for the owner.
 
