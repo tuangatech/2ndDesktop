@@ -417,6 +417,12 @@ The owner looked at the cast sheet, said "Looks good" and asked for the dragonfl
 
 **Reply:** `Re M-100: ...` in `TODO-Mac.md` with the PR number (one PR for M-100 and M-101).
 
+### M-102: open, review and merge `lake-butterfly` (one commit, **stacked on `lake-dragonfly`**: merge M-100/M-101 first, then this one; do not rebase it)
+
+The owner asked for the butterflies in a cast sheet first (no view from above): the picture is `docs/scenes/lake-cast-butterfly.jpg`, described in `docs/scenes/lake-cast.md` (new rows B1 monarch and B2 sulphur, a section "The butterfly", a moves row). **Only the animal, not its rules and not on the screen yet**: `scenes/lake/animal3d/butterfly.js` (one skinned mesh of 4,200 vertices: body, antennae, proboscis, four painted wings, `butterflyShape`, `butterflyPose`), one option `soft` in `animal3d/Animal3D.js` with one line in `animal3d/shader.js` (the light wraps round a thin wing; 0 by default, so every other animal is drawn as before), and 8 new tests in `animal3d.test.js`. Nothing in `index.js`, `animalView.js` or `game/` changed, so no picture of the lake moves. `verify --quick` is green on the Mac (155 files, 1882 tests). **The owner has not yet looked at the picture: wait for the owner's word before the merge.** After that the next branch is the butterflies' windows, paths over the flowers and their place in the view.
+
+**Reply:** `Re M-102: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -462,4 +468,4 @@ The owner looked at the cast sheet, said "Looks good" and asked for the dragonfl
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-101, B-56 (W ids are the Windows session's).
+Highest ids used: M-102, B-56 (W ids are the Windows session's).
