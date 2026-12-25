@@ -5,6 +5,7 @@ import { deerPose, deerShape, J as DJ, REST as DREST, GAIT } from '../animal3d/d
 import { heronPose, heronShape, J as HJ, REST as HREST, STEP } from '../animal3d/heron.js';
 import { duckPose, duckShape, J as UJ } from '../animal3d/duck.js';
 import { BEAT as BB, J as BJ, butterflyPose, butterflyShape } from '../animal3d/butterfly.js';
+import { J as GJ, REST as GREST, goosePose, gooseShape } from '../animal3d/goose.js';
 import {
   BEAT,
   COPIES,
@@ -49,6 +50,7 @@ describe.each([
   ['the wings of a red skimmer', () => dragonflyWingShape('red'), WJ],
   ['a monarch', () => butterflyShape('monarch'), BJ],
   ['a sulphur', () => butterflyShape('sulphur'), BJ],
+  ['a goose', () => gooseShape(), GJ],
 ])('the mesh of %s', (_name, make) => {
   const { mesh } = make();
 
@@ -72,6 +74,7 @@ describe('the posed meshes', () => {
       [dragonflyWingShape('red'), dragonflyWingPose],
       [butterflyShape('monarch'), butterflyPose],
       [butterflyShape('sulphur'), butterflyPose],
+      [gooseShape(), goosePose],
     ];
     for (const [shape, pose] of cases) {
       const { mesh } = shape;
@@ -370,5 +373,75 @@ describe('the butterfly', () => {
     const curled = butterflyPose(monarch, { curl: 1 });
     const end = (p) => apply(p[BJ.abd[1]], [-2.1, -0.15, 0]);
     expect(end(curled)[1]).toBeLessThan(end(flat)[1] - 0.3);
+  });
+});
+
+describe('the goose', () => {
+  const shape = gooseShape();
+  const wing = (m, side) => apply(m[GJ.hand[side]], [-16, 43.2, side ? 82 : -82]);
+  const head = (m) => apply(m[GJ.head], GREST.head);
+
+  it('is a few thousand vertices, 100 cm long with its neck and about 170 cm across the wings', () => {
+    expect(shape.mesh.count).toBeLessThan(4000);
+    const at = (axis) => {
+      let low = Infinity;
+      let high = -Infinity;
+      for (let i = axis; i < shape.mesh.position.length; i += 3) {
+        low = Math.min(low, shape.mesh.position[i]);
+        high = Math.max(high, shape.mesh.position[i]);
+      }
+      return high - low;
+    };
+    expect(at(0)).toBeGreaterThan(90);
+    expect(at(0)).toBeLessThan(110);
+    expect(at(2)).toBeGreaterThan(160);
+    expect(at(2)).toBeLessThan(180);
+  });
+
+  it('beats its wings up and down, the two as mirror images', () => {
+    const up = goosePose(shape, { open: 1, beat: 0.25, stroke: 1 });
+    const down = goosePose(shape, { open: 1, beat: 0.75, stroke: 1 });
+    for (const side of [0, 1]) expect(wing(up, side)[1]).toBeGreaterThan(wing(down, side)[1] + 30);
+    expect(wing(up, 0)[1]).toBeCloseTo(wing(up, 1)[1], 3);
+    expect(wing(up, 0)[2]).toBeCloseTo(-wing(up, 1)[2], 3);
+  });
+
+  it('holds the wings out in a glide whatever the beat, a little above level', () => {
+    const a = goosePose(shape, { open: 1, beat: 0.1, stroke: 0 });
+    const b = goosePose(shape, { open: 1, beat: 0.6, stroke: 0 });
+    expect(wing(a, 1)[1]).toBeCloseTo(wing(b, 1)[1], 6);
+    expect(wing(a, 1)[2]).toBeGreaterThan(70);
+  });
+
+  it('folds the wings away on the flanks when it floats, and shows no folded wing in the air', () => {
+    const afloat = goosePose(shape, { open: 0 });
+    const flying = goosePose(shape, { open: 1 });
+    const flat = (m) => [0, 1, 2, 4, 5, 6, 8, 9, 10].every((i) => m[i] === 0);
+    expect(flat(afloat[GJ.arm[0]])).toBe(true);
+    expect(flat(afloat[GJ.hand[1]])).toBe(true);
+    expect(flat(afloat[GJ.stowed])).toBe(false);
+    expect(flat(flying[GJ.stowed])).toBe(true);
+    expect(flat(flying[GJ.hand[1]])).toBe(false);
+  });
+
+  it('stretches its neck out forward in flight, and holds it up when it is alert', () => {
+    const afloat = head(goosePose(shape, { open: 0, neck: 0 }));
+    const flying = head(goosePose(shape, { open: 1, neck: 1 }));
+    const alert = head(goosePose(shape, { open: 0, neck: 0, alert: 1 }));
+    expect(flying[0]).toBeGreaterThan(afloat[0] + 8);
+    expect(flying[1]).toBeLessThan(afloat[1] - 8);
+    expect(alert[1]).toBeGreaterThan(afloat[1] + 1);
+    expect(
+      length(sub(flying, apply(goosePose(shape, { open: 1, neck: 1 })[GJ.body], [24, 41, 0]))),
+    ).toBeLessThan(60);
+  });
+
+  it('tucks its feet back under the tail in flight, and hangs them forward to land', () => {
+    const foot = (m) => apply(m[GJ.shin[1]], GREST.leg[1].end);
+    const tucked = foot(goosePose(shape, { open: 1, lift: 100 }));
+    const hung = foot(goosePose(shape, { open: 1, lift: 100, dangle: 1 }));
+    expect(tucked[0]).toBeLessThan(GREST.leg[1].hip[0] - 15);
+    expect(hung[0]).toBeGreaterThan(GREST.leg[1].hip[0] + 5);
+    expect(hung[1]).toBeLessThan(tucked[1] - 8);
   });
 });
