@@ -111,6 +111,7 @@ export const SIZE = Object.freeze({
   dragonfly: 4,
   butterfly: 4,
   goose: 1.3,
+  fish: 2.6,
 });
 /** How much of a distance along the ground, towards the viewer, shows as a distance down the screen. */
 export const DEPTH = 0.3;

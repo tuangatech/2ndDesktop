@@ -93,18 +93,6 @@ export const ringPicture = () =>
 export const glintPicture = () =>
   centred(40, 8, 2, [glow(0, 0, 19, 3.6, '#fff1c8', 0.9), oval(0, 0, 8, 0.9, '#fffaee')]);
 
-/** The fish in the air, seen from the side, nose to the right, in the dark of the water. */
-export const fishPicture = () =>
-  centred(44, 20, 2, [
-    {
-      t: 'path',
-      d: 'M -10 0 Q -2 -5 8 -2.6 Q 12 -1 13 0 Q 12 1 8 2.6 Q -2 5 -10 0 Z M -9 0 L -17 -5.5 L -15 0 L -17 5.5 Z',
-      fill: '#4c6670',
-    },
-    oval(1, 1.6, 8, 1.7, '#cdd9d6', 0.8),
-    oval(8, -0.8, 0.9, 0.9, '#1d2a30'),
-  ]);
-
 /** A bird seen from far, in three poses of its wings: raised (0), level (1) and lowered (2). */
 export function birdPicture(pose) {
   const d = [

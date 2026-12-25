@@ -5,6 +5,7 @@ import { deerPose, deerShape, J as DJ, REST as DREST, GAIT } from '../animal3d/d
 import { heronPose, heronShape, J as HJ, REST as HREST, STEP } from '../animal3d/heron.js';
 import { duckPose, duckShape, J as UJ } from '../animal3d/duck.js';
 import { BEAT as BB, J as BJ, butterflyPose, butterflyShape } from '../animal3d/butterfly.js';
+import { J as FIJ, fishPose, fishShape, leapAt, riseAt } from '../animal3d/fish.js';
 import { J as GJ, REST as GREST, goosePose, gooseShape } from '../animal3d/goose.js';
 import {
   BEAT,
@@ -51,6 +52,8 @@ describe.each([
   ['a monarch', () => butterflyShape('monarch'), BJ],
   ['a sulphur', () => butterflyShape('sulphur'), BJ],
   ['a goose', () => gooseShape(), GJ],
+  ['a bass', () => fishShape('bass'), FIJ],
+  ['a trout', () => fishShape('trout'), FIJ],
 ])('the mesh of %s', (_name, make) => {
   const { mesh } = make();
 
@@ -75,6 +78,8 @@ describe('the posed meshes', () => {
       [butterflyShape('monarch'), butterflyPose],
       [butterflyShape('sulphur'), butterflyPose],
       [gooseShape(), goosePose],
+      [fishShape('bass'), fishPose],
+      [fishShape('trout'), fishPose],
     ];
     for (const [shape, pose] of cases) {
       const { mesh } = shape;
@@ -443,5 +448,98 @@ describe('the goose', () => {
     expect(tucked[0]).toBeLessThan(GREST.leg[1].hip[0] - 15);
     expect(hung[0]).toBeGreaterThan(GREST.leg[1].hip[0] + 5);
     expect(hung[1]).toBeLessThan(tucked[1] - 8);
+  });
+});
+
+describe('the fish', () => {
+  const bounds = (shape, frame) => {
+    const { mesh } = shape;
+    const position = new Float32Array(mesh.count * 3);
+    const normal = new Float32Array(mesh.count * 3);
+    skin(mesh, fishPose(shape, frame), position, normal);
+    let low = Infinity;
+    let high = -Infinity;
+    for (let i = 1; i < position.length; i += 3) {
+      low = Math.min(low, position[i]);
+      high = Math.max(high, position[i]);
+    }
+    return { low, high, position };
+  };
+
+  it('is about as long as a real one, nose to tail', () => {
+    for (const [kind, cm] of [
+      ['bass', 38],
+      ['trout', 42],
+    ]) {
+      const { mesh } = fishShape(kind);
+      let min = Infinity;
+      let max = -Infinity;
+      for (let i = 0; i < mesh.count; i++) {
+        min = Math.min(min, mesh.position[i * 3]);
+        max = Math.max(max, mesh.position[i * 3]);
+      }
+      expect(max - min).toBeGreaterThan(cm);
+      expect(max - min).toBeLessThan(cm * 1.3);
+    }
+  });
+
+  it('bends when it curls and its tail swings when it beats, with its length kept about the same', () => {
+    const shape = fishShape('bass');
+    const straight = bounds(shape, {});
+    const curled = bounds(shape, { curl: 1 });
+    const beating = bounds(shape, { beat: 0.25, stroke: 1 });
+    const moved = (a, b) => a.position.some((v, i) => Math.abs(v - b.position[i]) > 1);
+    expect(moved(straight, curled)).toBe(true);
+    expect(moved(straight, beating)).toBe(true);
+    // a curl brings the tail round: the fish is shorter nose to tail than a straight one
+    const span = (r) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = 0; i < r.position.length; i += 3) {
+        lo = Math.min(lo, r.position[i]);
+        hi = Math.max(hi, r.position[i]);
+      }
+      return hi - lo;
+    };
+    expect(span(curled)).toBeLessThan(span(straight) - 5);
+  });
+
+  it('opens its mouth by dropping the lower jaw', () => {
+    const shape = fishShape('trout');
+    const shut = fishPose(shape, { gape: 0 })[FIJ.jaw];
+    const open = fishPose(shape, { gape: 1 })[FIJ.jaw];
+    const tip = [shape.kind.jaw.pivot[0] + shape.kind.jaw.length, 0, 0];
+    expect(apply(open, tip)[1]).toBeLessThan(apply(shut, tip)[1] - 1.5);
+  });
+
+  it.each(['bass', 'trout'])('a %s leaps out of the water and falls back into it', (kind) => {
+    const shape = fishShape(kind);
+    let top = -Infinity;
+    const edge = (p) => {
+      const a = leapAt(p, kind, 40, 38);
+      return bounds(shape, { ...a.frame, lift: a.lift }).high;
+    };
+    for (let p = 0; p <= 1.0001; p += 0.05) {
+      const a = leapAt(p, kind, 40, 38);
+      expect(finite([a.dx, a.lift, ...Object.values(a.frame)])).toBe(true);
+      top = Math.max(top, a.lift);
+    }
+    expect(top).toBeGreaterThan(30);
+    // it leaves with its nose out and its tail under, and comes back the same way round in
+    expect(edge(0)).toBeGreaterThan(0);
+    expect(leapAt(0, kind).lift).toBeLessThan(0);
+    expect(leapAt(1, kind).lift).toBeLessThan(0);
+    expect(leapAt(0.1, kind).frame.pitch).toBeGreaterThan(0.5);
+    expect(leapAt(0.9, kind).frame.pitch).toBeLessThan(-0.5);
+  });
+
+  it('rises to a fly with most of its body under the water the whole time', () => {
+    const shape = fishShape('trout');
+    for (let p = 0; p <= 1.0001; p += 0.1) {
+      const a = riseAt(p);
+      expect(a.lift).toBeLessThan(0);
+      expect(bounds(shape, { ...a.frame, lift: a.lift }).high).toBeLessThan(14);
+    }
+    expect(bounds(shape, { ...riseAt(0.4).frame, lift: riseAt(0.4).lift }).high).toBeGreaterThan(0);
   });
 });
