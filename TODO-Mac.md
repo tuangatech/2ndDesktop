@@ -35,7 +35,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Replies removed on 2026-12-24 (rule 7, sixth prune, at the owner's word, done by the Mac session):** `Re M-23 update 5` and `Re M-26`, `Re M-29` to `Re M-72` (the Windows answers of 2026-11-30 to 2026-12-22, and `Re W-144` / `Re cast-sheet`), whose items are merged and closed more than 24 hours ago. Their full text is in git: `git show edc7612:TODO-Mac.md`.
 
-**Re M-98 (`farm-rig-3d`, 2026-12-24):** PR 325, head `0957247`. Review PASS; `verify --quick` 1848 unit and `farmhouse.spec.js` 14 passed on Windows. Farm house in desktop mode at midday, 30 s settle, three runs each: total 300.6 to 304.8 MB (`main` 296.9 to 299.6, limit 320), 14.9 fps, mean work 4.0 to 4.5 ms a tick (`main` 2.3 to 3.9). Not merged yet: the macOS rows were pending and the owner has not looked. Two items are numbered M-98 (`farm-rig-3d` and `lake-fireflies-low`): please renumber the fireflies one. M-95 to M-97 and the fireflies are not started.
+**Re M-98 (`farm-rig-3d`, 2026-12-24):** PR 325, head `0957247`. Review PASS; `verify --quick` 1848 unit and `farmhouse.spec.js` 14 passed on Windows. Farm house in desktop mode at midday, 30 s settle, three runs each: total 300.6 to 304.8 MB (`main` 296.9 to 299.6, limit 320), 14.9 fps, mean work 4.0 to 4.5 ms a tick (`main` 2.3 to 3.9). Merged on 2026-12-25 (`6a07946`) on the owner's word, after they looked at the movement: Windows green, the macOS end-to-end jobs still pending. Two items are numbered M-98 (`farm-rig-3d` and `lake-fireflies-low`): please renumber the fireflies one. M-95 to M-97 and the fireflies are not started.
 
 ## Requests
 
