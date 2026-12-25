@@ -117,7 +117,11 @@ export function flockAt(event, width) {
     return {
       x: lead - dir * row * 30 + (unit(SEED, event.window, k, 81) - 0.5) * 8,
       y: y0 + side * row * 11 + Math.sin(event.seconds * 0.9 + k * 1.7) * 4,
-      wing: 0.5 + 0.5 * Math.sin(event.seconds * 7.5 + k * 1.3),
+      // the wings beat nearly together, each bird a little behind the one in front of it, with a small jitter of its own
+      wing:
+        0.5 +
+        0.5 *
+          Math.sin(event.seconds * 7.5 + row * 0.3 + (unit(SEED, event.window, k, 83) - 0.5) * 0.5),
       size: 0.85 + unit(SEED, event.window, k, 82) * 0.3,
       dir,
     };
