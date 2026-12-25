@@ -74,6 +74,12 @@ function loadApi() {
       'uint32_t __stdcall GetWindowThreadProcessId(uintptr_t hwnd, _Out_ uint32_t *pid)',
     ),
     GetForegroundWindow: user32.func('uintptr_t __stdcall GetForegroundWindow()'),
+    GetCursorPos: user32.func('int __stdcall GetCursorPos(_Out_ POINT *pt)'),
+    WindowFromPoint: user32.func('uintptr_t __stdcall WindowFromPoint(POINT pt)'),
+    GetAncestor: user32.func('uintptr_t __stdcall GetAncestor(uintptr_t hwnd, uint32_t flags)'),
+    GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int key)'),
+    GetSystemMetrics: user32.func('int __stdcall GetSystemMetrics(int index)'),
+    GetDoubleClickTime: user32.func('uint32_t __stdcall GetDoubleClickTime()'),
     GetWindowLongPtrW: user32.func(
       'intptr_t __stdcall GetWindowLongPtrW(uintptr_t hwnd, int index)',
     ),
@@ -362,4 +368,39 @@ export function isStillAttached(attachment) {
   } catch {
     return false;
   }
+}
+
+/**
+ * What a double click on the bare desktop needs (DEC-188, app/main/double-click.js): the main mouse button, and what is
+ * under the pointer. Read only; no hook is set.
+ */
+export function createMouseReader() {
+  const api = loadApi();
+  const key = api.GetSystemMetrics(23) ? 2 : 1; // the buttons swapped: the right one is the main one
+  const under = () => {
+    const point = {};
+    api.GetCursorPos(point);
+    return api.WindowFromPoint(point);
+  };
+  return {
+    doubleClickMs: api.GetDoubleClickTime(),
+    button() {
+      const state = api.GetAsyncKeyState(key);
+      return { down: state < 0, tapped: (state & 1) === 1 };
+    },
+    /** True when the pointer is on the desktop (its icons, its wallpaper), not on a window or the taskbar. */
+    overDesktop() {
+      const hwnd = under();
+      if (!hwnd) return false;
+      return ['Progman', 'WorkerW'].includes(className(api, api.GetAncestor(hwnd, 2)));
+    },
+    /** True when a desktop icon is selected: after a click on empty wallpaper none is. */
+    iconSelected() {
+      const hwnd = under();
+      if (!hwnd || className(api, hwnd) !== 'SysListView32') return false;
+      const count = [0];
+      const answered = api.SendMessageTimeoutW(hwnd, 0x1032, 0, 0, 2, 100, count); // LVM_GETSELECTEDCOUNT
+      return Boolean(answered) && Number(count[0]) > 0;
+    },
+  };
 }

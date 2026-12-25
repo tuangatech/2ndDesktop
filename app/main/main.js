@@ -46,6 +46,8 @@ import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from 
 import { createLogFile } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
 import { createSoundGate } from './sound-gate.js';
+import { createDoubleClick } from './double-click.js';
+import { createMouseReader } from './desktop-win.js';
 import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
 import { createFrameWatch } from './frame-watch.js';
@@ -335,6 +337,7 @@ let pointerTimer = null;
 let lastPointer;
 function syncPointerPolling() {
   const wanted = controller && controller.getMode() === 'desktop' && !controller.isPaused();
+  syncClickPolling(wanted);
   if (!wanted) {
     clearInterval(pointerTimer);
     pointerTimer = null;
@@ -364,6 +367,43 @@ function syncPointerPolling() {
     lastPointer = point;
     win.webContents.send('pointer:pos', point);
   }, 100);
+}
+
+// A double click on the bare desktop drops food or hay where it was made (DEC-188, Windows only). The button is read
+// about 50 times a second while the scene is drawn in desktop mode; the desktop gets the click as always.
+let clickTimer = null;
+function syncClickPolling(wanted) {
+  if (!wanted || process.platform !== 'win32') {
+    clearInterval(clickTimer);
+    clickTimer = null;
+    return;
+  }
+  if (clickTimer) return;
+  const mouse = createMouseReader();
+  const clicks = createDoubleClick({ maxMs: mouse.doubleClickMs });
+  clickTimer = setInterval(() => {
+    const cursor = screen.getCursorScreenPoint();
+    const bounds = controller.getDesktopBounds();
+    const point = { x: cursor.x - bounds.x, y: cursor.y - bounds.y };
+    const inside =
+      point.x >= 0 && point.x < bounds.width && point.y >= 0 && point.y < bounds.height;
+    const twice = clicks.read({
+      ...mouse.button(),
+      x: cursor.x,
+      y: cursor.y,
+      at: Date.now(),
+      bare: () => inside && mouse.overDesktop(),
+    });
+    if (!twice) return;
+    // A moment for Explorer to take the click: an icon that was double clicked is then selected.
+    setTimeout(() => {
+      const win = controller?.getWindow();
+      if (!win || win.isDestroyed() || mouse.iconSelected()) return;
+      usage.activity(); // a player action, like a tray item
+      soundGate.opened('double click');
+      win.webContents.send('pointer:drop', point);
+    }, 200);
+  }, 20);
 }
 
 // Launch at login: the real state comes from the operating system, never from a stored copy, and only an

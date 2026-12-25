@@ -80,12 +80,13 @@ All of it lives behind `host` in the scene page (document 1, section 8). Each ca
 | `net.request(name, params)` | only a name declared in the manifest, only its declared host, document section 6 | `net` |
 | `ui.prompt(text)` | a host dialog; the answer is one line of text | `ui` |
 | `sound.play(name)` | only a sound from the scene's assets, only after a player action the host saw (enforced by the main process, section 7) | `sound` |
-| Inbound events | pause, resume, resize, pointer, menu id, data, option | none |
+| Inbound events | pause, resume, resize, pointer, a double click on the bare desktop (a point; DEC-188), menu id, data, option | none |
 
 Nothing in the bridge reaches the operating system, a file outside the scene's folder, or a token.
 
-**As built (work package 8.5, checked against the code).** The table is the API a scene sees (`host`); the page of the host reaches the main process through `window.desktop2` (`app/main/preload.cjs`), 21 functions that `tests/host/bridge.test.js` pins by name, so a new one needs a deliberate edit of that list. What is true today:
+**As built (work package 8.5, checked against the code).** The table is the API a scene sees (`host`); the page of the host reaches the main process through `window.desktop2` (`app/main/preload.cjs`), 22 functions that `tests/host/bridge.test.js` pins by name, so a new one needs a deliberate edit of that list. What is true today:
 
+- **The mouse button (DEC-188, Windows):** while a scene is drawn in desktop mode, the main process reads the main mouse button, wherever the pointer is, about 50 times a second (no hook is set). It keeps only the time and place of the last press on the bare desktop, sends nothing off the computer, and gives the page only the point of a double click there.
 - **No call names a scene.** Records, `app:info` and the scene's lines are answered for the scene the main process assigned to the page (`scene-binding.js`); a page cannot read or write another scene's record. `getSettings` gives only the sound switch.
 - **Records:** JSON only, at most 2 MB (the table said 1 MB; the code says 2 MB), one write a second through the debounced writer, and a copy of a record that had to be repaired is kept next to it by the main process, at most 5.
 - **Menu:** `sanitizeSceneMenu` cuts labels to 60 characters, 12 items, ids checked; only an id of the last menu is forwarded back (`allowedIds`).

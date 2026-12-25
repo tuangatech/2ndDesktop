@@ -49,6 +49,10 @@ contextBridge.exposeInMainWorld('desktop2', {
   onPointer: (callback) => {
     ipcRenderer.on('pointer:pos', (_event, point) => callback(point));
   },
+  // Desktop mode: a double click on the bare desktop, in tank coordinates (DEC-188).
+  onDrop: (callback) => {
+    ipcRenderer.on('pointer:drop', (_event, point) => callback(point));
+  },
   onAction: (callback) => {
     ipcRenderer.on('scene:action', (_event, id) => callback(String(id)));
   },

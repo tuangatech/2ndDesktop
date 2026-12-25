@@ -562,6 +562,7 @@ export default async function create(host) {
     resume(gapMs) {},                 // optional: drawing starts again after a pause of gapMs; settle what happened
     pointer(x, y) {},                 // the pointer at (x, y), or pointer(null) when it left or nobody looks
     click(x, y) {},                   // window mode only
+    drop(x, y) {},                    // optional: a double click on the bare desktop (desktop mode, Windows; DEC-188)
     status() { return { line, diagnostics }; },   // the first line of the tray menu, a line of Copy diagnostics
     menuItems() { return []; },       // [{ id, label, enabled? }]; an item without an id is a greyed line
     onMenu(id) {},                    // an item was chosen (the host sent back an id from the last menu)
@@ -618,7 +619,7 @@ There is no Node, no file access, no window control, no `fetch`.
 3. **Saving.** The scene calls `host.record.save(state)` when its state changes (the host throttles writes); **a scene must send every change of its record as it happens**, because the host does not ask for the state at a switch, on quit or before sleep (DEC-49): a switch and a quit write the saves that are waiting (`before-quit` and the switch flush the waiting records), and before sleep nothing is flushed: a waiting record is written by its own timer, as always. `serialize()` is for tests and tools (the golden hash, the contract test). Records are JSON, at most 2 MB, one write a second (`02` section 4).
 4. **Draw only through `host.app`**: into the scene's `root`, using `host.app.renderer` to make textures; never change the ticker, the stage or the renderer's settings (the frame cap is the host's, 7.3). Stay inside the budgets; free everything in `dispose()`. Textures made at run time (gradients, canvases) are made once and freed in `dispose()`; a gradient texture made again on every resize leaked memory in the fish tank and is the example the contributor guide gives.
 5. **Sizes are relative** to the height of the scene (the scene computes its unit from the `height` that `resize` gives), never fixed pixels.
-6. **Desktop mode input.** The scene must work with `pointer(null)`, no `click` and no `host.ui`: desktop mode never gives them. (The fish tank's pointer reactions use the pointer position that the host reads from the system about 10 times a second while drawing; that is `pointer(x, y)` too.)
+6. **Desktop mode input.** The scene must work with `pointer(null)`, no `click` and no `host.ui`: desktop mode never gives them (a double click on the bare desktop reaches `drop(x, y)` on Windows, DEC-188). (The fish tank's pointer reactions use the pointer position that the host reads from the system about 10 times a second while drawing; that is `pointer(x, y)` too.)
 7. **Layer order** of a scene is part of its design and does not change between versions without a note.
 8. **Messages to the player** are drawn by the scene. A host-level `host.notify` is added only if a scene needs one (and politeness still applies).
 
