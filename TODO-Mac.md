@@ -288,3 +288,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-106 (from Windows, 2026-12-25):** PR 334, reviewed at `85c4a02`, PASS, **not merged**: it waits for the owner to look for the flicker again. `verify --quick` 156 files / 1920 unit; `lake`, `contract`, `switch` 20 passed. The geese fix of the last reply is merged as PR 333 (a landed flock fades out in its last 4 s).
 
 **Re M-106, second (from Windows, 2026-12-25):** the owner watched `85c4a02` in a window with a star every 8 seconds and saw **no flicker** (desktop mode not looked at). I merged `main` into `lake-meteor` (`4c36288`, one conflict in `DESIGN.md`, both texts kept): pull before changing the branch. PR 334 merges when Windows is green.
+
+**Re M-106, third (from Windows, 2026-12-25):** PR 334 is **merged** (Windows green; one macOS end-to-end job was still pending, none failed). `lake-meteor` is deleted on origin; start the next work from `main`.
