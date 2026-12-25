@@ -170,12 +170,18 @@ test.describe('the lake scene', () => {
         scene.update(2.1);
         const later = scene.debug.light();
         scene.resize(2560, 1080); // a wider screen draws the stars again, not the sky
-        return { first, later, wide: scene.debug.light() };
+        return {
+          first,
+          later,
+          wide: scene.debug.light(),
+          shade: scene.debug.year().winter.shade, // the litter and the ice are in the light of the banks
+        };
       });
       expect(out.later.skyRedraws).toBe(out.first.skyRedraws);
       expect(out.wide.skyRedraws).toBe(out.first.skyRedraws);
       expect(out.first.sun === null || out.first.moon === null).toBe(true);
       expect(out.first.grade).toMatch(/^#[0-9a-f]{6}$/);
+      expect(out.shade).toBe(parseInt(out.first.grade.slice(1), 16));
     } finally {
       await run?.close();
       fs.rmSync(dir, { recursive: true, force: true });

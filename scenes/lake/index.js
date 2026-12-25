@@ -257,6 +257,7 @@ export default async function create(host) {
     lightView.apply(light);
     for (const [name, colour] of Object.entries(light.tints)) layers[name].tint = hexNumber(colour);
     water.tint(light.grade);
+    winter.grade(hexNumber(light.tints.banks)); // the litter and the ice stand in the light of the banks
     sinceLight = 0;
   }
 

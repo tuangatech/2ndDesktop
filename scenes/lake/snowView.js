@@ -14,6 +14,14 @@ import { driftAt } from './game/life.js';
 import { LITTER_COLOURS, SNOW } from './art/palette.js';
 import { DESIGN, WATERLINE, bankPlace, bankScale } from './layout.js';
 
+/** The product of two colours (numbers), channel by channel: a multiply blend. */
+const times = (a, b) =>
+  [16, 8, 0].reduce(
+    (out, shift) =>
+      out | (Math.round((((a >> shift) & 255) * ((b >> shift) & 255)) / 255) << shift),
+    0,
+  );
+
 /** How often, in seconds, the floes and the floating leaves are drawn again. */
 const DRIFT_EVERY = 0.25;
 
@@ -43,6 +51,7 @@ export function createWinter({ layer, land }) {
   }));
   let width = DESIGN.width;
   let state = { snow: 0, ice: 0, litter: 0, tint: 0xffffff };
+  let shade = 0xffffff; // the light's grade over the banks (the night), which the layer of the animals does not give
   let wander = { t: 0, wind: 0, reduced: false }; // the clock, the wind and the setting `drift` was last given
   /** Where a bank's own distance from its edge is on the screen. */
   const placeAt = (side, x) => bankPlace(side, side === 'left' ? x : DESIGN.width - x, width);
@@ -86,7 +95,7 @@ export function createWinter({ layer, land }) {
       }
     }
     ground.alpha = 1 - state.snow * 0.97;
-    ground.tint = state.tint;
+    ground.tint = times(state.tint, shade);
     drawMoving();
   }
 
@@ -144,7 +153,7 @@ export function createWinter({ layer, land }) {
       }
     }
     afloat.alpha = (1 - state.ice) * 0.95;
-    afloat.tint = state.tint;
+    afloat.tint = times(state.tint, shade);
   }
 
   return {
@@ -161,12 +170,18 @@ export function createWinter({ layer, land }) {
       wander = { t, wind, reduced };
       if (state.ice > 0.02 || (state.litter > 0 && state.ice < 0.98)) drawMoving();
     },
+    /** The grade of the light (a number): the leaves, the ice and the floes are in the light of the banks, dark at night. */
+    grade(next) {
+      shade = next;
+      ground.tint = afloat.tint = times(state.tint, shade);
+      ice.tint = floating.tint = shade;
+    },
     /** The snow, the ice, the amount of litter (0 to 1) and the tint of the leaves (a number). */
     look(next) {
       state = { ...state, ...next };
       draw();
     },
-    debug: () => ({ ...state, leaves: shores.reduce((a, s) => a + s.leaves.length, 0) }),
+    debug: () => ({ ...state, shade, leaves: shores.reduce((a, s) => a + s.leaves.length, 0) }),
     dispose() {
       ice.destroy();
       ground.destroy();
