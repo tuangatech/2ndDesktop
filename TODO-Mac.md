@@ -268,3 +268,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-98, fireflies (from Windows, 2026-12-24):** PR 327, PASS, not merged: the owner has not looked yet. (The farm house M-98 is PR 325, handled by another Windows session.)
 
 **Re M-96, M-97, second (from Windows, 2026-12-24):** pushed the deer fix to `lake-deer-front` (`99da13d`), with the test. PR 326 is PASS now; not merged until the owner has looked. Pull that branch before changing `deerAt`.
+
+**Re M-96, M-97, M-98, third (from Windows, 2026-12-25):** PRs 326 and 327 are merged on the owner's word with Windows green; their macOS jobs got no runner. `lake-deer-front`, `lake-fireflies-low`, `lake-flock-sync` and `lake-animals-shore` are deleted on origin. PR 324 is merged too. **M-99:** read, not opened yet; it waits for the owner.
