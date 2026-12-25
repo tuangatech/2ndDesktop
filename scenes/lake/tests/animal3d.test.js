@@ -4,6 +4,7 @@ import { skin } from '../animal3d/skin3.js';
 import { deerPose, deerShape, J as DJ, REST as DREST, GAIT } from '../animal3d/deer.js';
 import { heronPose, heronShape, J as HJ, REST as HREST, STEP } from '../animal3d/heron.js';
 import { duckPose, duckShape, J as UJ } from '../animal3d/duck.js';
+import { BEAT as BB, J as BJ, butterflyPose, butterflyShape } from '../animal3d/butterfly.js';
 import {
   BEAT,
   COPIES,
@@ -46,6 +47,8 @@ describe.each([
   ['the body of a red skimmer', () => dragonflyShape('red'), FJ],
   ['the wings of a blue darner', () => dragonflyWingShape('blue'), WJ],
   ['the wings of a red skimmer', () => dragonflyWingShape('red'), WJ],
+  ['a monarch', () => butterflyShape('monarch'), BJ],
+  ['a sulphur', () => butterflyShape('sulphur'), BJ],
 ])('the mesh of %s', (_name, make) => {
   const { mesh } = make();
 
@@ -67,6 +70,8 @@ describe('the posed meshes', () => {
       [heronShape(), heronPose],
       [dragonflyShape('blue'), dragonflyPose],
       [dragonflyWingShape('red'), dragonflyWingPose],
+      [butterflyShape('monarch'), butterflyPose],
+      [butterflyShape('sulphur'), butterflyPose],
     ];
     for (const [shape, pose] of cases) {
       const { mesh } = shape;
@@ -295,5 +300,75 @@ describe('the dragonfly', () => {
     const curled = dragonflyPose(body, { curl: 1 });
     const end = (m) => apply(m[FJ.tail[2]], [-7.6, -0.3, 0]);
     expect(end(curled)[1]).toBeLessThan(end(flat)[1] - 1.5);
+  });
+});
+
+describe('the butterfly', () => {
+  const monarch = butterflyShape('monarch');
+  const sulphur = butterflyShape('sulphur');
+  // the tip of a wing, at rest: out along z from its root (fore wings 4.2 cm long, hind wings 3.1)
+  const tipOf = (m, wing) =>
+    apply(m[BJ.wing(wing)], [0.5, 0.17, (wing % 2 ? 1 : -1) * (wing > 1 ? 3 : 4.2)]);
+
+  it('is one skinned mesh of a few thousand vertices, the sulphur smaller than the monarch', () => {
+    expect(monarch.mesh.count).toBeLessThan(6500);
+    const span = (shape) => {
+      let most = 0;
+      for (let i = 2; i < shape.mesh.position.length; i += 3)
+        most = Math.max(most, shape.mesh.position[i]);
+      return 2 * most;
+    };
+    expect(span(monarch)).toBeGreaterThan(8);
+    expect(span(monarch)).toBeLessThan(10);
+    expect(span(sulphur)).toBeCloseTo(span(monarch) * 0.62, 1);
+  });
+
+  it('beats its wings up and down, left and right as mirror images, the hind ones a little late', () => {
+    const up = butterflyPose(monarch, { beat: 0.25 });
+    const down = butterflyPose(monarch, { beat: 0.75 });
+    for (const wing of [0, 1, 2, 3])
+      expect(tipOf(up, wing)[1]).toBeGreaterThan(tipOf(down, wing)[1] + 1);
+    expect(tipOf(up, 0)[1]).toBeCloseTo(tipOf(up, 1)[1], 5);
+    expect(tipOf(up, 0)[2]).toBeCloseTo(-tipOf(up, 1)[2], 5);
+    expect(BB.lag).toBeGreaterThan(0);
+  });
+
+  it('glides with the wings still in a V when the stroke is 0', () => {
+    const a = butterflyPose(monarch, { beat: 0.1, stroke: 0 });
+    const b = butterflyPose(monarch, { beat: 0.6, stroke: 0 });
+    expect(tipOf(a, 1)).toEqual(tipOf(b, 1));
+    expect(tipOf(a, 1)[1]).toBeGreaterThan(0.17 + 0.8); // raised above the body
+  });
+
+  it('shuts the wings up over the back when it rests, and spreads them flat to bask', () => {
+    const shut = butterflyPose(monarch, { fold: 1, beat: 0.3 });
+    for (const wing of [0, 1, 2, 3]) {
+      const tip = tipOf(shut, wing);
+      expect(tip[1]).toBeGreaterThan(2.4);
+      expect(Math.abs(tip[2])).toBeLessThan(1.2);
+    }
+    const flat = butterflyPose(monarch, { stroke: 0, mean: 0 });
+    for (const wing of [0, 1, 2, 3])
+      expect(Math.abs(tipOf(flat, wing)[1] - 0.17)).toBeLessThan(0.3);
+  });
+
+  it('puts out its proboscis only when it feeds', () => {
+    const away = butterflyPose(monarch, { feed: 0 });
+    const out = butterflyPose(monarch, { feed: 1 });
+    expect(Math.abs(away[BJ.probe][0])).toBeLessThan(0.01); // shrunk to nothing
+    expect(out[BJ.probe][0]).toBeGreaterThan(0.9);
+    const tip = (m) => apply(m[BJ.probe], [1.55, -0.62, 0]);
+    expect(tip(out)[1]).toBeLessThan(0);
+  });
+
+  it('hangs at its height, faces its heading, and bends the abdomen down', () => {
+    const m = butterflyPose(monarch, { lift: 20, heading: Math.PI / 2 });
+    const nose = apply(m[BJ.root], [1, 0, 0]);
+    expect(nose[1]).toBeCloseTo(20, 5);
+    expect(nose[2]).toBeGreaterThan(0.9);
+    const flat = butterflyPose(monarch, { curl: 0 });
+    const curled = butterflyPose(monarch, { curl: 1 });
+    const end = (p) => apply(p[BJ.abd[1]], [-2.1, -0.15, 0]);
+    expect(end(curled)[1]).toBeLessThan(end(flat)[1] - 0.3);
   });
 });
