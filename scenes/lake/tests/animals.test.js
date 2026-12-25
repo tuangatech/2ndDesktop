@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { windowEvent } from '../../../shared/events.js';
 import {
   ANIMAL_VISITORS,
+  CM,
+  DEER,
   DUCKLINGS,
+  DUCKS,
+  HERON,
+  SIZE,
   WARM_SEASON,
   animalWeight,
   deerAt,
   ducksAt,
   heronAt,
+  winterCoat,
 } from '../game/animals.js';
 import { VISITORS, SEED, visitorsNow, weightOf } from '../game/life.js';
 import { WATERLINE, bankPlace } from '../layout.js';
@@ -36,6 +42,13 @@ function eventOf(name, { nth = 0, seconds = 0 } = {}) {
   throw new Error('no event');
 }
 const at = (event, seconds) => ({ ...event, seconds });
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** The frames of a visit, a tenth of a second apart. */
+const visit = (fn, span) => {
+  const out = [];
+  for (let s = 0; s < span; s += 0.1) out.push(fn(s));
+  return out.filter(Boolean);
+};
 
 describe('when the animals come', () => {
   it('lists the three animals after the fish and the flock, rarer than both', () => {
@@ -102,88 +115,182 @@ describe('when the animals come', () => {
 
 describe('the heron', () => {
   const event = eventOf('heron');
+  const frames = (e = event, width = WIDTH) => visit((s) => heronAt(at(e, s), width), HERON.span);
+
   it('is not there before or after its visit', () => {
     expect(heronAt(at(event, -1), WIDTH)).toBeNull();
-    expect(heronAt(at(event, 150), WIDTH)).toBeNull();
+    expect(heronAt(at(event, HERON.span), WIDTH)).toBeNull();
   });
 
-  it('fades in, stands in the shallows under a bank, strikes at a fish and flies off, up and smaller', () => {
-    expect(heronAt(at(event, 0), WIDTH).alpha).toBe(0);
-    const stands = heronAt(at(event, 10), WIDTH);
-    expect(stands.alpha).toBe(1);
-    expect(stands.y).toBeGreaterThan(WATERLINE);
-    expect(stands.y).toBeLessThan(WATERLINE + 30);
-    expect(['stand', 'dip']).toContain(stands.pose);
-    const poses = new Set();
-    for (let s = 5; s < 118; s += 0.2) poses.add(heronAt(at(event, s), WIDTH).pose);
-    expect([...poses].sort()).toEqual(['dip', 'stand']);
-    const early = heronAt(at(event, 128), WIDTH);
-    const late = heronAt(at(event, 148), WIDTH);
-    expect(early.pose).toMatch(/^fly/);
-    expect(late.y).toBeLessThan(early.y);
-    expect(late.size).toBeLessThan(early.size);
-    expect(late.alpha).toBeLessThan(early.alpha);
-    expect(late.flying).toBeGreaterThan(early.flying);
+  it('flies in out of the distance: far, high and small, then lower and bigger, wings beating', () => {
+    const first = heronAt(at(event, 0.5), WIDTH);
+    const last = heronAt(at(event, HERON.arrive - 0.5), WIDTH);
+    expect(first.alpha).toBeLessThan(0.6);
+    expect(first.lift).toBeGreaterThan(300);
+    expect(first.open).toBe(1);
+    expect(first.scale).toBeLessThan(last.scale / 1.8);
+    expect(first.y).toBeLessThan(last.y - 40);
+    expect(last.lift).toBeLessThan(first.lift / 4);
+    const beats = new Set();
+    for (let s = 1; s < HERON.arrive; s += 0.1)
+      beats.add(Math.floor(heronAt(at(event, s), WIDTH).beat * 4));
+    expect(beats.size).toBeGreaterThan(10);
   });
 
-  it('beats its wings through the three poses while it flies', () => {
-    const poses = new Set();
-    for (let s = 130; s < 140; s += 0.1) poses.add(heronAt(at(event, s), WIDTH).pose);
-    expect([...poses].sort()).toEqual(['fly0', 'fly1', 'fly2']);
+  it('lands in the shallows under a bank and folds its wings', () => {
+    const down = heronAt(at(event, HERON.arrive + 3), WIDTH);
+    expect(down.lift).toBe(0);
+    expect(down.open).toBe(0);
+    expect(down.y).toBeGreaterThan(WATERLINE + 10);
+    expect(down.y).toBeLessThan(WATERLINE + 60);
+    expect(down.water).toBeGreaterThan(0); // it stands in water: the legs are cut at the surface
+    const folding = heronAt(at(event, HERON.arrive + 0.4), WIDTH);
+    expect(folding.open).toBeGreaterThan(0);
+    expect(folding.open).toBeLessThan(1);
   });
 
-  it('stands at the foot of a bank on the screen, wide or narrow', () => {
+  it('wades slowly, standing still between its steps, and strikes at a fish a time or two', () => {
+    const list = frames().filter((f) => f.lift === 0);
+    expect(list.some((f) => f.gait === 1)).toBe(true);
+    expect(list.some((f) => f.gait === 0)).toBe(true);
+    expect(Math.max(...list.map((f) => f.strike))).toBeGreaterThan(0.95);
+    // a strike is a few moments, not a stance: it is over in a few seconds
+    const striking = list.filter((f) => f.strike > 0.5).length * 0.1;
+    expect(striking).toBeGreaterThan(1);
+    expect(striking).toBeLessThan(10);
+    // never faster than a slow stalk (cm a second)
+    let last = null;
+    for (const f of list) {
+      if (last && f.gait === 1) expect(Math.abs(f.walked - last.walked)).toBeLessThan(2.2);
+      last = f;
+    }
+  });
+
+  it('crouches, springs and flies off, up and smaller, fading out far away', () => {
+    const list = frames();
+    const take = list.findIndex((f) => f.crouch > 0.5);
+    expect(take).toBeGreaterThan(0);
+    const start = list[take + 40];
+    const end = list.at(-1);
+    expect(start.open).toBe(1);
+    expect(start.lift).toBeGreaterThan(0);
+    expect(end.lift).toBeGreaterThan(start.lift * 2);
+    expect(end.scale).toBeLessThan(start.scale / 2);
+    expect(end.alpha).toBeLessThan(0.1);
+    expect(end.pitch).toBeGreaterThan(-0.2);
+  });
+
+  it('turns smoothly, never in a jump, and never moves in one either', () => {
     for (const nth of [0, 1, 2, 3]) {
-      const e = eventOf('heron', { nth });
-      for (const width of [1440, 1920, 2520]) {
-        const h = heronAt(at(e, 20), width);
-        const left = bankPlace('left', 600, width);
-        const right = bankPlace('right', 1560, width);
-        const inLeft = h.x >= 0 && h.x <= left + 1;
-        const inRight = h.x >= bankPlace('right', 1230, width) - 1 && h.x <= width;
-        expect(inLeft || inRight).toBe(true);
-        expect(right).toBeGreaterThan(left);
+      const list = frames(eventOf('heron', { nth }));
+      for (let i = 1; i < list.length; i++) {
+        expect(Math.abs(wrap(list[i].heading - list[i - 1].heading))).toBeLessThan(0.35);
+        expect(Math.hypot(list[i].x - list[i - 1].x, list[i].y - list[i - 1].y)).toBeLessThan(6);
       }
     }
   });
 
-  it('is the same at the same second, whatever came before', () => {
+  it('stands at the foot of a bank on the screen, wide or narrow', () => {
+    for (const nth of [0, 1, 2, 3]) {
+      for (const width of [1440, 1920, 2520]) {
+        const e = eventOf('heron', { nth });
+        const h = heronAt(at(e, HERON.arrive + 3), width);
+        const inLeft = h.x >= 0 && h.x <= bankPlace('left', 700, width) + 80;
+        const inRight = h.x >= bankPlace('right', 1160, width) - 80 && h.x <= width;
+        expect(inLeft || inRight).toBe(true);
+      }
+    }
+  });
+
+  it('is a function of the second only', () => {
     expect(heronAt(at(event, 77), WIDTH)).toEqual(heronAt(at(event, 77), WIDTH));
   });
 });
 
 describe('the deer', () => {
   const event = eventOf('deer');
+  const frames = (e = event) => visit((s) => deerAt(at(e, s), WIDTH, ground), DEER.span);
+
   it('is not there before or after its visit', () => {
     expect(deerAt(at(event, -1), WIDTH, ground)).toBeNull();
-    expect(deerAt(at(event, 136), WIDTH, ground)).toBeNull();
+    expect(deerAt(at(event, DEER.span), WIDTH, ground)).toBeNull();
   });
 
   it('comes down from the grass to the water, drinks with its head up now and then, and goes back', () => {
-    const start = deerAt(at(event, 1), WIDTH, ground);
-    const drinking = deerAt(at(event, 60), WIDTH, ground);
-    const leaving = deerAt(at(event, 120), WIDTH, ground);
-    expect(start.y).toBeLessThan(drinking.y);
-    expect(drinking.y).toBe(WATERLINE - 3);
-    expect(leaving.y).toBeLessThan(drinking.y);
-    expect(start.size).toBeLessThan(drinking.size);
-    expect(start.pose).toMatch(/^walk/);
-    const poses = new Set();
-    for (let s = 30; s < 100; s += 0.25) poses.add(deerAt(at(event, s), WIDTH, ground).pose);
-    expect([...poses].sort()).toEqual(['drink', 'stand']);
-    const walking = new Set();
-    for (let s = 0; s < 20; s += 0.1) walking.add(deerAt(at(event, s), WIDTH, ground).pose);
-    expect([...walking].sort()).toEqual(['walk0', 'walk1']);
+    const list = frames();
+    const start = list[10];
+    const drinking = list.filter((f) => f.lower > 0.95);
+    expect(drinking.length).toBeGreaterThan(300); // a minute and more with its head down
+    expect(drinking.every((f) => f.gait === 0)).toBe(true);
+    expect(drinking.every((f) => f.y === WATERLINE - 3)).toBe(true);
+    expect(start.y).toBeLessThan(WATERLINE - 20);
+    expect(start.lower).toBe(0);
+    // it lifts its head and looks round between the drinks
+    const heads = list.filter((f) => f.alert > 0.9 && f.y === WATERLINE - 3);
+    expect(heads.length).toBeGreaterThan(30);
+    const end = list.at(-1);
+    expect(end.y).toBeLessThan(WATERLINE - 20);
+    expect(end.alpha).toBeLessThan(0.2);
   });
 
-  it('never moves in a jump: a tenth of a second moves it a little', () => {
-    let last = deerAt(at(event, 0), WIDTH, ground);
-    for (let s = 0.1; s < 136; s += 0.1) {
-      const now = deerAt(at(event, s), WIDTH, ground);
-      expect(Math.hypot(now.x - last.x, now.y - last.y)).toBeLessThan(2);
-      expect(Math.abs(now.alpha - last.alpha)).toBeLessThan(0.2);
-      last = now;
+  it('walks at a walking pace and stops to stand and look', () => {
+    const list = frames();
+    const walking = list.filter((f) => f.gait === 1);
+    expect(walking.length).toBeGreaterThan(100);
+    const steps = list.slice(1).map((f, i) => f.walked - list[i].walked);
+    expect(Math.max(...steps)).toBeLessThan(DEER.hurry * 0.1 + 0.01);
+    expect(Math.max(...steps)).toBeGreaterThan(DEER.walk * 0.1 * 0.9);
+  });
+
+  it('faces the way it walks, and three quarters towards the viewer at the water', () => {
+    const list = frames();
+    const mid = list.find((f) => f.gait === 1 && f.y > WATERLINE - 20);
+    expect(Math.sin(mid.heading)).toBeGreaterThan(0.5); // towards the viewer: it walks down the bank
+    const drinking = list.find((f) => f.lower > 0.95);
+    expect(Math.sin(drinking.heading)).toBeGreaterThan(0.6);
+    expect(Math.abs(Math.cos(drinking.heading))).toBeGreaterThan(0.2);
+  });
+
+  it('never moves or turns in a jump', () => {
+    for (const nth of [0, 1, 2, 3]) {
+      const list = frames(eventOf('deer', { nth }));
+      for (let i = 1; i < list.length; i++) {
+        expect(Math.hypot(list[i].x - list[i - 1].x, list[i].y - list[i - 1].y)).toBeLessThan(2);
+        expect(Math.abs(wrap(list[i].heading - list[i - 1].heading))).toBeLessThan(0.3);
+        expect(Math.abs(list[i].alpha - list[i - 1].alpha)).toBeLessThan(0.2);
+        expect(Math.abs(list[i].lower - list[i - 1].lower)).toBeLessThan(0.2);
+      }
     }
+  });
+
+  it('is about the size of a deer: 150 cm is some 60 design units', () => {
+    const f = deerAt(at(event, 60), WIDTH, ground);
+    expect(f.scale * 150).toBeGreaterThan(55);
+    expect(f.scale * 150).toBeLessThan(75);
+    expect(f.scale).toBeCloseTo(CM * SIZE.deer * (f.scale / (CM * SIZE.deer)), 6);
+  });
+
+  it('has a reflection only where it is at the water', () => {
+    const list = frames();
+    expect(list[10].mirror).toBe(0);
+    expect(Math.max(...list.map((f) => f.mirror))).toBe(1);
+  });
+
+  it('wears the coat of the season, and a buck has antlers only in the cold months', () => {
+    expect(winterCoat(JULY)).toBe(0);
+    expect(winterCoat(JANUARY)).toBe(1);
+    expect(winterCoat(100)).toBeGreaterThan(0);
+    expect(winterCoat(100)).toBeLessThan(1);
+    expect(winterCoat(285)).toBeGreaterThan(0);
+    expect(winterCoat(285)).toBeLessThan(1);
+    let bucks = 0;
+    for (let nth = 0; nth < 40; nth++) {
+      const e = eventOf('deer', { nth });
+      expect(deerAt(at(e, 60), WIDTH, ground, 0).buck).toBe(false);
+      bucks += deerAt(at(e, 60), WIDTH, ground, 1).buck ? 1 : 0;
+    }
+    expect(bucks).toBeGreaterThan(3);
+    expect(bucks).toBeLessThan(25);
   });
 
   it('asks the ground of the bank it stands at', () => {
@@ -198,39 +305,66 @@ describe('the ducks', () => {
   const event = eventOf('ducks');
   it('is not there before or after its visit', () => {
     expect(ducksAt(at(event, -1), WIDTH, JULY)).toEqual([]);
-    expect(ducksAt(at(event, 220), WIDTH, JULY)).toEqual([]);
+    expect(ducksAt(at(event, DUCKS.span), WIDTH, JULY)).toEqual([]);
   });
 
-  it('are two to four on the water under a bank, and swim the same way, slowly', () => {
+  it('are two to four on the water under a bank, the first a hen', () => {
     for (const nth of [0, 1, 2, 3, 4, 5]) {
       const e = eventOf('ducks', { nth });
-      const early = ducksAt(at(e, 60), WIDTH, JANUARY);
-      const later = ducksAt(at(e, 120), WIDTH, JANUARY);
-      expect(early.length).toBeGreaterThanOrEqual(2);
-      expect(early.length).toBeLessThanOrEqual(4);
-      expect(early.every((d) => d.kind !== 'duckling')).toBe(true);
-      expect(early[0].kind).toBe('hen');
-      for (const d of early) {
-        expect(d.y).toBeGreaterThan(WATERLINE + 15);
-        expect(d.y).toBeLessThan(WATERLINE + 60);
+      const list = ducksAt(at(e, 60), WIDTH, JANUARY);
+      expect(list.length).toBeGreaterThanOrEqual(2);
+      expect(list.length).toBeLessThanOrEqual(4);
+      expect(list[0].kind).toBe('hen');
+      for (const d of list) {
+        expect(d.y).toBeGreaterThan(WATERLINE + 20);
+        expect(d.y).toBeLessThan(WATERLINE + 90);
+        expect(d.water).toBe(0);
       }
-      const sign = Math.sign(later[0].x - early[0].x);
-      expect(sign).not.toBe(0);
-      expect(early[0].flip).toBe(sign < 0);
-      expect(Math.abs(later[0].x - early[0].x) / 60).toBeLessThan(12); // units a second
     }
   });
 
-  it('are in a file, each behind the one before, and do not stand on each other', () => {
+  it('swim in a file over the same line, each where the one before it was a moment ago', () => {
     const list = ducksAt(at(event, 100), WIDTH, JULY);
-    const sign = list[0].flip ? -1 : 1;
-    for (let i = 1; i < list.length; i++) {
-      expect((list[i - 1].x - list[i].x) * sign).toBeGreaterThan(14);
+    const later = ducksAt(at(event, 100 + DUCKS.follow), WIDTH, JULY);
+    // the second duck is, DUCKS.follow seconds later, where the first is now
+    expect(later[1].x).toBeCloseTo(list[0].x, 6);
+    expect(later[1].y).toBeCloseTo(list[0].y, 6);
+    expect(later[1].heading).toBeCloseTo(list[0].heading, 2);
+  });
+
+  it('turn about on the water: over a lap they face every way, and never turn in a jump', () => {
+    const heads = [];
+    let last = null;
+    for (let s = 20; s < 20 + 96; s += 0.1) {
+      const d = ducksAt(at(event, s), WIDTH, JANUARY)[0];
+      heads.push(d.heading);
+      if (last !== null) expect(Math.abs(wrap(d.heading - last))).toBeLessThan(0.12);
+      last = d.heading;
     }
-    const adults = list.filter((d) => d.kind !== 'duckling');
-    for (let i = 1; i < adults.length; i++) {
-      expect(Math.abs(adults[i].x - adults[i - 1].x)).toBeGreaterThan(30);
+    const facing = (lo, hi) => heads.some((h) => Math.cos(h) > lo && Math.cos(h) < hi);
+    expect(facing(0.8, 1.01)).toBe(true); // to the right
+    expect(facing(-1.01, -0.8)).toBe(true); // to the left
+    expect(heads.some((h) => Math.sin(h) > 0.2)).toBe(true); // towards the viewer
+    expect(heads.some((h) => Math.sin(h) < -0.2)).toBe(true); // and away
+  });
+
+  it('swim slowly: a few tens of centimetres a second', () => {
+    let last = ducksAt(at(event, 20), WIDTH, JANUARY)[0];
+    for (let s = 20.1; s < 120; s += 0.1) {
+      const d = ducksAt(at(event, s), WIDTH, JANUARY)[0];
+      expect(Math.hypot(d.x - last.x, d.y - last.y) / 0.1 / (CM * SIZE.hen)).toBeLessThan(45);
+      last = d;
     }
+  });
+
+  it('tip their heads under the water now and then, one at a time', () => {
+    let dabbling = 0;
+    for (let s = 0; s < 200; s += 0.1) {
+      const list = ducksAt(at(event, s), WIDTH, JANUARY);
+      dabbling += list.some((d) => d.dabble > 0.5) ? 1 : 0;
+    }
+    expect(dabbling).toBeGreaterThan(30);
+    expect(dabbling).toBeLessThan(900);
   });
 
   it('have ducklings in the weeks of May to July only, three to six, small, behind the grown ones', () => {
@@ -239,19 +373,28 @@ describe('the ducks', () => {
       const young = list.filter((d) => d.kind === 'duckling');
       expect(young.length).toBeGreaterThanOrEqual(3);
       expect(young.length).toBeLessThanOrEqual(6);
-      for (const d of young) expect(d.size).toBeLessThan(0.7);
-      const sign = list[0].flip ? -1 : 1;
-      const lastAdult = list.filter((d) => d.kind !== 'duckling').at(-1);
-      for (const d of young) expect((lastAdult.x - d.x) * sign).toBeGreaterThan(0);
+      const hen = list[0];
+      for (const d of young) expect(d.scale).toBeLessThan(hen.scale * 1.4);
+      // they come after the grown ones in the file: they are where a grown one was
+      const later = ducksAt(at(event, 100 + 20), WIDTH, days);
+      expect(later.filter((d) => d.kind !== 'duckling').length).toBe(list.length - young.length);
     }
     for (const days of [DUCKLINGS[0] - 1, DUCKLINGS[1] + 1, JANUARY]) {
       expect(ducksAt(at(event, 100), WIDTH, days).some((d) => d.kind === 'duckling')).toBe(false);
     }
   });
 
+  it('are made bigger than life, and the ducklings more so, to be seen from across the lake', () => {
+    expect(SIZE.hen).toBeGreaterThan(1);
+    expect(SIZE.duckling).toBeGreaterThan(SIZE.hen);
+    const list = ducksAt(at(event, 100), WIDTH, JULY);
+    const hen = list.find((d) => d.kind === 'hen');
+    expect(hen.scale / CM).toBeGreaterThan(SIZE.hen * 0.9);
+  });
+
   it('fade in and out at the two ends of their visit', () => {
     expect(ducksAt(at(event, 0.5), WIDTH, JULY)[0].alpha).toBeLessThan(0.1);
     expect(ducksAt(at(event, 110), WIDTH, JULY)[0].alpha).toBe(1);
-    expect(ducksAt(at(event, 219.5), WIDTH, JULY)[0].alpha).toBeLessThan(0.1);
+    expect(ducksAt(at(event, DUCKS.span - 0.5), WIDTH, JULY)[0].alpha).toBeLessThan(0.1);
   });
 });

@@ -8,13 +8,14 @@
 // The sky is one small gradient texture stretched over the width; the rest are flat polygons, drawn again when the width the
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
 import { Container, Graphics } from 'pixi.js';
-import { hexNumber } from '../../shared/colour.js';
+import { hexNumber, rgb01 } from '../../shared/colour.js';
 import { landscape, farTree, farSpruce, BANK_LIP, bankTopAt } from './art/landscape.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
 import { TREES, sizeOf } from './art/trees.js';
 import { lightAt } from './game/light.js';
-import { deerAt, ducksAt, heronAt } from './game/animals.js';
+import { deerAt, ducksAt, heronAt, winterCoat } from './game/animals.js';
+import { animalLight } from './animal3d/light.js';
 import {
   VISITORS,
   fallingOf,
@@ -189,7 +190,7 @@ export default async function create(host) {
   const skyView = createSkyView({ renderer: host.app.renderer, layers, over: layers.water });
   const waterLife = createWaterLife({ renderer: host.app.renderer, layer: layers.water });
   // The animals of the shore (step 4a): the heron, the deer and the ducks stand over the banks and the water (`animalView.js`).
-  const animalView = createAnimalView({ renderer: host.app.renderer, layer: layers.litter });
+  const animalView = createAnimalView({ layer: layers.litter });
   const groundOf = (side, x) => bankTopAt(land[side], x);
   const fallView = createFallView({ renderer: host.app.renderer, layer: layers.falling });
   let reduced = host.settings?.reducedMotion === true;
@@ -216,6 +217,8 @@ export default async function create(host) {
       tint: hexNumber(hazeTint(light.tod, snapshot.weather)),
       lightTint: hexNumber(lightTint(light.tod)),
       dim: 1 - 0.25 * light.tod.night,
+      winter: winterCoat(days.day),
+      animalLight: animalLight(light.tod, rgb01(lightTint(light.tod)), 1 - 0.25 * light.tod.night),
       flies: firefliesAt(snapshot, days, light.tod),
       rings: rainRingsFor(snapshot.weather),
     };
@@ -404,10 +407,9 @@ export default async function create(host) {
       });
       animalView.update({
         heron: visitors.heron ? heronAt(visitors.heron, width) : null,
-        deer: visitors.deer ? deerAt(visitors.deer, width, groundOf) : null,
+        deer: visitors.deer ? deerAt(visitors.deer, width, groundOf, slow.winter) : null,
         ducks: visitors.ducks ? ducksAt(visitors.ducks, width, slow.days.day) : NONE,
-        tint: slow.lightTint,
-        dim: slow.dim,
+        light: slow.animalLight,
       });
       fallView.update({
         t,
