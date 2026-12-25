@@ -182,6 +182,7 @@ export default async function create(host) {
     near: ['banks-back', 'trees-back', 'trees-front', 'banks'].map((n) => layers[n]),
     layer: layers.water,
     colours: C,
+    low: () => bankLife.low(),
   });
 
   // The weather and what lives on the lake (step 3): clouds, fog and the flock (`skyView.js`), rain, snow, petals, leaves and

@@ -13,6 +13,8 @@ import { DESIGN, WATERLINE, bankPlace, bankScale } from './layout.js';
 const RESOLUTION = 1.5;
 /** How much more each kind of tuft leans in the wind than a tree does (a shear: the thin, tall ones lean most). */
 const SWAY = { sprig: 1.6, grass: 2, tall: 2.6, reed: 3, flower: 1.6 };
+/** The kinds of tuft that stand low (not mirrored in the water). */
+const LOW = new Set(['sprig', 'grass', 'flower']);
 /** The grass and flowers stand a little smaller beside the smaller trees. */
 const TUFT_SIZE = 0.85;
 /** Where each bank's reeds begin, from its edge, and how far the bank reaches. */
@@ -113,6 +115,8 @@ export function createBankLife({ renderer, layer, land }) {
         item.sprite.skew.x = swayAt(t, i, wind, reduced) * SWAY[item.kind];
       });
     },
+    /** The tufts that stand too low to be seen in the water: the small grass and the flowers (the tall grass and reeds are not). */
+    low: () => items.filter((item) => LOW.has(item.kind)).map((item) => item.sprite),
     count: () => items.length,
     textures: () => textures.size,
     dispose() {
