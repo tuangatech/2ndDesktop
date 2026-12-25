@@ -9,6 +9,9 @@ import {
   chain,
   euler,
   legPose,
+  norm,
+  sub,
+  turnBetween,
   mul,
   rotX,
   rotY,
@@ -453,22 +456,43 @@ export function heronPose(shape, f) {
     let foot;
     if (flying) {
       // in the air the legs trail straight back under the tail, and hang down to land
-      const trail = apply(body, [r.hip[0] - 50, r.hip[1] - 4, r.hip[2] * 0.8]);
-      const hang = apply(body, [r.hip[0] + 6, r.hip[1] - 50, r.hip[2]]);
       const k = clamp01(f.dangle ?? 0);
-      foot = [lerp(trail[0], hang[0], k), lerp(trail[1], hang[1], k), lerp(trail[2], hang[2], k)];
+      const trail = [-50, -4, r.hip[2] * -0.2];
+      const hang = [6, -50, 0];
+      const way = norm([
+        lerp(trail[0], hang[0], k),
+        lerp(trail[1], hang[1], k),
+        lerp(trail[2], hang[2], k),
+      ]);
+      foot = apply(body, [r.hip[0] + way[0] * 60, r.hip[1] + way[1] * 60, r.hip[2] + way[2] * 60]);
     } else {
       foot = apply(ground, [feet[side].x, feet[side].y, feet[side].z]);
     }
     const pose = legPose(r, hipWorld, foot, turnVec(ground, flying ? [0, -1, 0] : [-1, 0, 0]));
     m[J.thigh[side]] = pose.upper;
     m[J.shin[side]] = pose.lower;
-    // the foot lies flat when it is down, and the toes curl as the foot comes up
-    const toes = feet[side].up > 0.5 ? 0.5 : 0;
-    const flat = flying ? rotZ(0.9 * (1 - clamp01(f.dangle ?? 0) * 0.8)) : rotZ(toes);
+    // the foot lies flat when it is down, and the toes curl as the foot comes up; in the air it goes on in the line of the leg,
+    // and reaches forward and down as the bird comes in to land
+    let turn;
+    if (flying) {
+      const along = norm(sub(pose.end, pose.joint));
+      const reach = norm(turnVec(rotY(heading), [0.85, -0.5, 0]));
+      const k = clamp01(f.dangle ?? 0);
+      const aim = norm([
+        lerp(along[0], reach[0], k),
+        lerp(along[1], reach[1], k),
+        lerp(along[2], reach[2], k),
+      ]);
+      turn = turnBetween(turnVec(rotY(heading), [1, 0, 0]), aim);
+    } else {
+      turn = rotZ(feet[side].up > 0.5 ? 0.5 : 0);
+    }
     m[J.foot[side]] = mul(
       translate(pose.end[0], pose.end[1], pose.end[2]),
-      mul(rotY(heading), mul(flat, translate(-r.end[0], -r.end[1], -r.end[2]))),
+      mul(
+        flying ? mul(turn, rotY(heading)) : mul(rotY(heading), turn),
+        translate(-r.end[0], -r.end[1], -r.end[2]),
+      ),
     );
   });
   return m;

@@ -151,3 +151,65 @@ describe('the heron on foot', () => {
     expect(top).toBeGreaterThan(STEP.lift * 0.6);
   });
 });
+
+describe('the deer drinking', () => {
+  const shape = deerShape(0, false);
+  const muzzle = (lower) =>
+    apply(deerPose(shape, { seconds: 1, heading: 0, gait: 0, lower })[DJ.head], [84, 109, 0]);
+
+  it('puts its muzzle to the ground, and the head comes down by degrees', () => {
+    expect(muzzle(1)[1]).toBeLessThan(8);
+    expect(muzzle(0.5)[1]).toBeLessThan(muzzle(0)[1]);
+    expect(muzzle(1)[1]).toBeLessThan(muzzle(0.5)[1]);
+  });
+
+  it('keeps all four feet on the ground while it does', () => {
+    const m = deerPose(shape, { seconds: 1, heading: 0, gait: 0, lower: 1 });
+    for (let i = 0; i < 4; i++) {
+      const foot = footOf(m, DJ.lower[i], DREST.leg[i].end);
+      expect(Math.abs(foot[1])).toBeLessThan(2);
+    }
+  });
+});
+
+describe('the heron in the air', () => {
+  const shape = heronShape();
+  const pose = (extra) =>
+    heronPose(shape, {
+      seconds: 1,
+      heading: 0,
+      open: 1,
+      beat: 0.3,
+      stroke: 1,
+      tuck: 1,
+      lift: 60,
+      ...extra,
+    });
+  const unit = (v) => v.map((n) => n / length(v));
+  const cosine = (a, b) => unit(a).reduce((sum, n, i) => sum + n * unit(b)[i], 0);
+
+  it('trails its legs straight back, the feet going on in the line of the shin', () => {
+    const m = pose({});
+    for (let i = 0; i < 2; i++) {
+      const r = HREST.leg[i];
+      const hip = apply(m[HJ.thigh[i]], r.hip);
+      const knee = apply(m[HJ.thigh[i]], r.joint);
+      const ankle = apply(m[HJ.shin[i]], r.end);
+      const toe = apply(m[HJ.foot[i]], [r.end[0] + 10, r.end[1], r.end[2]]);
+      expect(cosine(sub(knee, hip), sub(ankle, knee))).toBeGreaterThan(0.98);
+      expect(cosine(sub(ankle, knee), sub(toe, ankle))).toBeGreaterThan(0.95);
+      expect(ankle[0]).toBeLessThan(hip[0] - 30);
+    }
+  });
+
+  it('lets them hang and reach forward and down to land', () => {
+    const m = pose({ dangle: 1 });
+    const r = HREST.leg[0];
+    const knee = apply(m[HJ.thigh[0]], r.joint);
+    const ankle = apply(m[HJ.shin[0]], r.end);
+    const toe = apply(m[HJ.foot[0]], [r.end[0] + 10, r.end[1], r.end[2]]);
+    expect(ankle[1]).toBeLessThan(knee[1]);
+    expect(toe[0]).toBeGreaterThan(ankle[0]);
+    expect(toe[1]).toBeLessThan(ankle[1]);
+  });
+});

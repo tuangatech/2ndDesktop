@@ -20,13 +20,13 @@ import {
 export const J = {
   root: 0,
   body: 1,
-  neck: [2, 3, 4],
-  head: 5,
-  ear: [6, 7],
-  tail: 8,
-  upper: [9, 11, 13, 15], // far hind, near hind... see LEGS
-  lower: [10, 12, 14, 16],
-  count: 17,
+  neck: [2, 3, 4, 5, 6],
+  head: 7,
+  ear: [8, 9],
+  tail: 10,
+  upper: [11, 13, 15, 17], // far hind, near hind... see LEGS
+  lower: [12, 14, 16, 18],
+  count: 19,
 };
 
 /** The four legs: the side (-1 is the far one, as seen from the right), fore or hind, and where it is in the walk (lateral sequence). */
@@ -37,15 +37,14 @@ export const LEGS = [
   { name: 'fore near', side: 1, fore: true, offset: 0.25 },
 ];
 
+/** The rings of the neck at rest, from the shoulders to the head, in six parts; a joint turns about each of the first five. */
+const NECK = Array.from({ length: 7 }, (_, k) => [35 + (23.5 * k) / 6, 88.5 + (29.5 * k) / 6, 0]);
+
 /** The rest pose of the mesh: where each joint turns. */
 export const REST = {
   body: [0, 75, 0],
-  neck: [
-    [39, 91, 0],
-    [46, 100, 0],
-    [54, 111, 0],
-  ],
-  head: [58.5, 118, 0],
+  neck: NECK.slice(0, 5),
+  head: NECK[6],
   ear: [-1, 1].map((s) => [58, 123, 4 * s]),
   tail: [-44, 84, 0],
   leg: LEGS.map((l) =>
@@ -113,23 +112,29 @@ function buildDeer(winter, buck) {
   );
 
   // ---- the neck, through three joints, and the head
-  const neckRings = [
-    ring(35, 88.5, 12, 10.5),
-    ring(46, 100, 8.8, 7.4),
-    ring(54, 111, 6.8, 5.8),
-    ring(58.5, 118.5, 5.8, 5.2),
+  const NECK_R = [
+    [12, 10.5],
+    [10.6, 9.2],
+    [9.2, 8],
+    [8, 6.9],
+    [7, 6],
+    [6.3, 5.5],
+    [5.8, 5.2],
   ];
-  shape.tube(neckRings, {
-    skin: through([J.body, J.neck[0], J.neck[1], J.neck[2]]),
-    up: [1, 0, 0],
-    count: 14,
-    segments: 12,
-    caps: [false, false],
-    colour: (t, p) => {
-      const under = smooth(clamp01((78 - p[1]) / 6));
-      return fur(p, mixc(mixc(C.coat, C.back, 0.4 * t), C.belly, Math.max(0, under * 0.8)));
+  shape.tube(
+    NECK.map((p, k) => ring(p[0], p[1], NECK_R[k][0], NECK_R[k][1])),
+    {
+      skin: through([J.body, ...J.neck, J.head]),
+      up: [1, 0, 0],
+      count: 20,
+      segments: 12,
+      caps: [false, false],
+      colour: (t, p) => {
+        const under = smooth(clamp01((78 - p[1]) / 6));
+        return fur(p, mixc(mixc(C.coat, C.back, 0.4 * t), C.belly, Math.max(0, under * 0.8)));
+      },
     },
-  });
+  );
   // the skull and the long face
   shape.ellipsoid([62.5, 118.3, 0], [8.8, 7.2, 5.9], {
     skin: [J.head, J.head, 0],
@@ -320,6 +325,7 @@ export function deerPose(shape, f) {
   // where each foot is, in the frame of the body (x forward): in a stance it is put down and goes back at the speed of the
   // body, in a swing it lifts and comes forward again; standing, it is where it was at rest
   const reach = GAIT.stride * GAIT.duty * 0.5 * gait;
+  const drinkStance = smooth(clamp01(lower));
   const feet = LEGS.map((leg, i) => {
     const rest = REST.leg[i];
     const u = (((cycle + leg.offset) % 1) + 1) % 1;
@@ -332,7 +338,7 @@ export function deerPose(shape, f) {
       lift = Math.sin(Math.PI * sw) ** 0.8 * GAIT.lift * gait;
     }
     return {
-      x: rest.end[0] + dx,
+      x: rest.end[0] + dx + (leg.fore ? (i === 2 ? 34 : -24) : -4) * drinkStance,
       y: rest.end[1] - 0.5 + lift,
       z: rest.end[2],
       stance: u < GAIT.duty,
@@ -364,10 +370,10 @@ export function deerPose(shape, f) {
   const pitchWalk = Math.sin(cycle * Math.PI * 4 + 0.3) * 0.018 * gait;
   const breathe = Math.sin(t * 1.5 + salt) * 0.004;
   // to drink: the chest goes down on bent fore legs, and the whole body leans forward about the hind legs
-  const pitch = -0.1 * drink + pitchWalk + breathe - turn * 0.0;
+  const pitch = -0.27 * drink + pitchWalk + breathe - turn * 0.0;
   const bank = rock + Math.max(-0.07, Math.min(0.07, turn * 0.09)) * gait;
   const ground = rotY(heading);
-  const root = chain(translate(0, sink - 3.5 * drink, 0), ground);
+  const root = chain(translate(0, sink, 0), ground);
   const hindPivot = [-31, 70, 0];
   const body = chain(root, about(hindPivot, mul(rotZ(pitch), rotX(bank))));
   m[J.root] = root;
@@ -376,28 +382,30 @@ export function deerPose(shape, f) {
   // the neck and the head: the neck makes a smooth arc, bending more as the head goes down to the water
   const nodWalk = Math.sin(cycle * Math.PI * 2 + 1.1) * 0.05 * gait;
   const glance = (f.look ?? 0) * 0.5;
-  const neckBend = [
-    -0.42 * drink + 0.12 * alert + nodWalk * 0.4,
-    -0.58 * drink + 0.08 * alert + nodWalk * 0.5,
-    -0.5 * drink - 0.06 * alert + nodWalk * 0.4,
-  ];
-  const n0 = mul(body, about(REST.neck[0], euler(0, glance * 0.3, neckBend[0])));
-  const n1 = mul(n0, about(REST.neck[1], euler(0, glance * 0.4, neckBend[1])));
-  const n2 = mul(n1, about(REST.neck[2], euler(0, glance * 0.4, neckBend[2])));
-  const head = mul(
-    n2,
-    about(
-      REST.head,
-      euler(
-        0,
-        glance * 0.5,
-        -0.12 * drink - 0.1 + 0.2 * alert * 0 + Math.sin(t * 0.7 + salt) * 0.02 * (1 - drink),
-      ),
-    ),
-  );
-  m[J.neck[0]] = n0;
-  m[J.neck[1]] = n1;
-  m[J.neck[2]] = n2;
+  // the way each part of the neck points (radians above the horizontal; forward is 0): at rest it leans forward and up, alert it is
+  // held higher; drinking it reaches forward and down in an arc, and the head goes on down to the water
+  const restP = [0.84, 0.92, 0.98, 0.94, 0.88];
+  const alertP = [0.95, 1.08, 1.2, 1.28, 1.25];
+  const drinkP = [0.4, -0.05, -0.5, -0.85, -1.1];
+  const aim = restP.map((v, i) => {
+    const raised = v + (alertP[i] - v) * alert;
+    return raised + (drinkP[i] - raised) * drink + nodWalk * (0.3 + 0.1 * i);
+  });
+  const headAim = -0.1 + 0.1 * alert - 1.2 * drink + (1 - drink) * Math.sin(t * 0.7 + salt) * 0.02;
+  // lowering the head to the water the neck stretches a little further than at rest (it is a few centimetres a joint)
+  const rest = Math.atan2(29.5, 23.5);
+  const reachBy = [Math.cos(rest) * 4.3 * drink, Math.sin(rest) * 4.3 * drink, 0];
+  let chainM = body;
+  let before = rest;
+  J.neck.forEach((joint, i) => {
+    chainM = mul(
+      chainM,
+      mul(translate(...reachBy), about(REST.neck[i], euler(0, glance * 0.2, aim[i] - before))),
+    );
+    before = aim[i];
+    m[joint] = chainM;
+  });
+  const head = mul(chainM, about(REST.head, euler(0, glance * 0.5, headAim - (before - rest))));
   m[J.head] = head;
   // the ears turn to a sound, and flick
   [0, 1].forEach((i) => {

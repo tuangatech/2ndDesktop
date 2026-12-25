@@ -23,8 +23,8 @@ Every animal turns to any heading (the picture shows side, three quarters, front
 
 | Id | Moves |
 | --- | --- |
-| H1 | stands (hunch low to high); wades with a high lifting step (legs of three bones, the feet planted); strikes (the S-neck shoots forward); flies with a wing beat in any direction, legs trailing straight back, banking and pitching; lands with the wings spread and the legs reaching, then folds them |
-| E1, E2 | walks in the lateral sequence (hind far, fore far, hind near, fore near), each foot planted on the ground while the body goes by (two-bone legs with a foot placed in the world); stops and lifts the head, ears turning, tail up; lowers the head to the water; the body sinks, rocks and nods as it walks |
+| H1 | stands (hunch low to high); wades with a high lifting step (legs of three bones, the feet planted); strikes (the S-neck shoots forward); flies with a wing beat in any direction, legs trailing straight back with the feet going on in the line of the leg, banking and pitching; lands with the wings spread and the legs reaching forward and down, the feet spread, then folds them |
+| E1, E2 | walks in the lateral sequence (hind far, fore far, hind near, fore near), each foot planted on the ground while the body goes by (two-bone legs with a foot placed in the world); stops and lifts the head, ears turning, tail up; lowers the head to the water (the fore legs splay, one forward and one back, the neck bends in an arc and stretches a few centimetres, so the muzzle touches the water); the body sinks, rocks and nods as it walks |
 | D1, D2 | swims, the feet working under the water; turns about with a bank; tips head under the water with the tail up; walks on land (a waddle); flies (wings beat, feet tucked back) |
 | D3 | swims and dabbles like the adults, in a smaller body with a short neck |
 
