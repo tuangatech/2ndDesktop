@@ -70,5 +70,5 @@ export const walked = (progress) => smooth(clamp01(progress / WALK_SHARE));
 export const visibility = (progress) =>
   1 - smooth(clamp01((progress - WALK_SHARE) / (1 - WALK_SHARE)));
 
-/** Whether the tray's Scatter hay can be used: only by day (R12), when no animal is on its way to the barn. */
-export const hayAllowed = (shelter) => shelter < 0.02;
+/** Whether hay can be scattered (R12): by day, and at dusk or in a gathering storm until the cows start heading in. */
+export const hayAllowed = (shelter) => shelter < ORDER['cow-1'];

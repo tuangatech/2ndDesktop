@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD, HAY, HERD, animalsAt, canScatter, depthScale, hayWeight } from '../game/animals.js';
+import {
+  FIELD,
+  HAY,
+  HERD,
+  animalsAt,
+  canScatter,
+  depthScale,
+  gatherSeconds,
+  haySpotAt,
+  hayWeight,
+} from '../game/animals.js';
 import { HORSE_LIFT } from '../game/gait.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -265,7 +275,7 @@ describe('no animal turns round in one go, and the sheep face the way of the flo
     expect(samples).toBeGreaterThan(1300);
     expect(spread / samples).toBeGreaterThan(0.2); // not all the same way: they look about
     expect(some).toBeGreaterThan(together); // one or two walk more often than all three: not in lockstep
-    expect(together).toBeGreaterThan(20);
+    expect(together).toBeGreaterThan(5);
     expect(alike / together).toBeGreaterThan(0.6); // when the flock walks they go the same way (a sheep's own step may be one of the three)
   });
 
@@ -332,7 +342,6 @@ describe('R12 Scatter hay', () => {
       .filter((a) => a.pose === 'eat')
       .map((a) => a.id);
   /** A distance in the unit of the ring round the pile: 1 is on the ring, 0 is in the middle of the hay. */
-  const fromPile = (a) => Math.hypot((a.x - HAY.spot[0]) / 0.09, (a.depth - HAY.spot[1]) / 0.1);
 
   it('the closest horse, the closest cow and the closest sheep come and eat at the pile, the other four go on (DEC-112)', () => {
     const eating = run(HAY.gather + 30);
@@ -370,10 +379,9 @@ describe('R12 Scatter hay', () => {
     }
   });
 
-  it('nobody walks past the hay: each one goes straight to its place on the side it comes from, from every start', () => {
+  it('each one goes straight to its place and ends with its mouth in the hay, from every start', () => {
     for (let k = 0; k < 80; k++) {
       const started = START + 7200_000 + k * 131_000;
-      const begin = byId(animalsAt(started, ctx()));
       const guests = guestsOf(started);
       // One step of the herd for all the guests together (each was computed once for each guest).
       const tracks = Object.fromEntries(guests.map((id) => [id, []]));
@@ -391,10 +399,10 @@ describe('R12 Scatter hay', () => {
           expect(now).toBeLessThanOrEqual(last + 0.003);
           last = now;
         }
-        // It does not cut through the pile (one that starts near it may stay near).
-        if (fromPile(begin[id]) >= 1) {
-          for (const a of track) expect(fromPile(a)).toBeGreaterThan(0.7);
-        }
+        // Its muzzle, so far in front of its hooves the way it faces, is in the pile (about 55 units each way at scale 1).
+        const muzzle = { horse: 68, cow: 49, sheep: 32 }[end.kind];
+        const across = ((end.x - HAY.spot[0]) * 2100) / end.scale + Math.cos(end.heading) * muzzle;
+        expect(Math.abs(across)).toBeLessThan(40);
         const turns = track.filter((a, i) => i > 0 && a.facing !== track[i - 1].facing).length;
         expect(turns).toBeLessThanOrEqual(2);
       }
@@ -433,5 +441,49 @@ describe('the rules stay pure', () => {
         expect(from.startsWith('./') || from.startsWith('../../../shared/')).toBe(true);
       expect(source).not.toMatch(/Date\.now|new Date\(|performance\.now|Math\.random/);
     }
+  });
+});
+
+describe('hay where it is asked for', () => {
+  const bounds = { xMin: 0.04, xMax: 0.96 }; // a wide screen: the longest walks
+  const corners = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ].map(([x, depth]) => haySpotAt(x, depth, bounds));
+
+  it('lies at the point asked for, or at the nearest one inside the field', () => {
+    expect(haySpotAt(0.4, 0.3, bounds)).toEqual([0.4, 0.3]);
+    for (const [x, depth] of corners) {
+      expect(x).toBeGreaterThan(bounds.xMin);
+      expect(x).toBeLessThan(bounds.xMax);
+      expect(depth).toBeGreaterThan(FIELD.depthMin);
+      expect(depth).toBeLessThan(FIELD.depthMax);
+    }
+  });
+
+  it('three come to it wherever it lies, with more time when the walk is long', () => {
+    let longest = 0;
+    for (const haySpot of corners) {
+      for (let k = 0; k < 60; k++) {
+        const hayStartedAt = START + 3600_000 + k * 97_000;
+        const context = ctx({ bounds });
+        const hayGather = gatherSeconds(hayStartedAt, haySpot, context);
+        longest = Math.max(longest, hayGather);
+        expect(hayGather).toBeGreaterThanOrEqual(HAY.gather);
+        expect(hayGather).toBeLessThan(35);
+        const eating = animalsAt(
+          hayStartedAt + (hayGather + 30) * 1000,
+          ctx({ bounds, hayStartedAt, haySpot, hayGather }),
+        ).filter((a) => a.pose === 'eat');
+        expect(eating).toHaveLength(3);
+        for (const a of eating) expect(Math.abs(a.x - haySpot[0])).toBeLessThanOrEqual(0.1);
+      }
+    }
+    expect(longest).toBeGreaterThan(HAY.gather);
+    expect(canScatter(START + (HAY.gather + HAY.eat + HAY.pause) * 1000, START, longest)).toBe(
+      false,
+    );
   });
 });

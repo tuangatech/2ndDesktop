@@ -374,7 +374,7 @@ test.describe('the farm house scene', () => {
       expect(night.alphas.every((a) => a === 0)).toBe(true);
       expect(night.hay).toEqual({
         id: 'hay',
-        label: 'Scatter hay (the animals are in the barn)',
+        label: 'Scatter hay (it is barn time)',
         enabled: false,
       });
       expect(night.barn.glow).toBeGreaterThan(0.5); // the door lamp is lit all night

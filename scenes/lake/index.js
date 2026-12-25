@@ -9,11 +9,12 @@
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
 import { Container, Graphics } from 'pixi.js';
 import { hexNumber } from '../../shared/colour.js';
-import { landscape, farTree, farSpruce, BANK_LIP } from './art/landscape.js';
+import { landscape, farTree, farSpruce, BANK_LIP, bankTopAt } from './art/landscape.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
 import { TREES, sizeOf } from './art/trees.js';
 import { lightAt } from './game/light.js';
+import { deerAt, ducksAt, heronAt } from './game/animals.js';
 import {
   VISITORS,
   fallingOf,
@@ -44,6 +45,7 @@ import { createFallView } from './fallView.js';
 import { createLightView } from './lightView.js';
 import { createSkyView } from './skyView.js';
 import { createWaterLife } from './waterLife.js';
+import { createAnimalView } from './animalView.js';
 import { createBankLife } from './bankView.js';
 import { snowCaps } from './art/snow.js';
 import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
@@ -72,6 +74,9 @@ export const LAYERS = [
 ];
 
 const NONE = Object.freeze([]);
+
+/** Every kind of visitor with none going on. */
+const noVisitors = () => Object.fromEntries(VISITORS.map((v) => [v.name, null]));
 
 /** How often, in seconds, the scene reads the world again (the sun moves a unit in half a minute, the sky changes in steps). */
 const LIGHT_EVERY = 2;
@@ -183,16 +188,19 @@ export default async function create(host) {
   // and the grass in `update`. What the world says is read every `LIGHT_EVERY` seconds (`slow`); the clock moves every frame.
   const skyView = createSkyView({ renderer: host.app.renderer, layers, over: layers.water });
   const waterLife = createWaterLife({ renderer: host.app.renderer, layer: layers.water });
+  // The animals of the shore (step 4a): the heron, the deer and the ducks stand over the banks and the water (`animalView.js`).
+  const animalView = createAnimalView({ renderer: host.app.renderer, layer: layers.litter });
+  const groundOf = (side, x) => bankTopAt(land[side], x);
   const fallView = createFallView({ renderer: host.app.renderer, layer: layers.falling });
   let reduced = host.settings?.reducedMotion === true;
   let slow = null;
-  let visitors = { fish: null, flock: null };
+  let visitors = noVisitors();
   const weights = new Map(); // the weight a window of a visitor had when it was first seen: a weather change does not remove it
   const weightFor = (name, window) => {
     const key = `${name}:${window}`;
     if (!weights.has(key)) {
       if (weights.size > 64) weights.delete(weights.keys().next().value);
-      weights.set(key, weightOf(name, slow.snapshot, light.tod));
+      weights.set(key, weightOf(name, slow.snapshot, light.tod, false, slow.days.day));
     }
     return weights.get(key);
   };
@@ -202,6 +210,7 @@ export default async function create(host) {
     const year = landLookAt(days);
     return {
       snapshot,
+      days,
       counts: fallingOf(snapshot, year, lookAt('dogwood', days).bloom),
       mist: mistAt(snapshot, year.grow),
       tint: hexNumber(hazeTint(light.tod, snapshot.weather)),
@@ -365,7 +374,7 @@ export default async function create(host) {
       winter.drift(t, weather.wind, reduced); // the floes and the floating leaves
 
       // The visitors of the clock: one at a time, none with reduced motion (`shared/events.js`).
-      visitors = reduced ? { fish: null, flock: null } : visitorsNow(ms, weightFor);
+      visitors = reduced ? noVisitors() : visitorsNow(ms, weightFor);
       const jump = visitors.fish ? fishAt(visitors.fish, width) : null;
       skyView.update({
         t,
@@ -392,6 +401,13 @@ export default async function create(host) {
             (1 - weather.precipitation),
         },
         reduced,
+      });
+      animalView.update({
+        heron: visitors.heron ? heronAt(visitors.heron, width) : null,
+        deer: visitors.deer ? deerAt(visitors.deer, width, groundOf) : null,
+        ducks: visitors.ducks ? ducksAt(visitors.ducks, width, slow.days.day) : NONE,
+        tint: slow.lightTint,
+        dim: slow.dim,
       });
       fallView.update({
         t,
@@ -435,6 +451,7 @@ export default async function create(host) {
       winter.dispose();
       skyView.dispose();
       waterLife.dispose();
+      animalView.dispose();
       fallView.dispose();
     },
     debug: {
@@ -463,7 +480,8 @@ export default async function create(host) {
         surface: waterLife.debug(),
         counts: slow.counts,
         mist: slow.mist,
-        visitors: { fish: visitors.fish !== null, flock: visitors.flock !== null },
+        animals: animalView.debug(),
+        visitors: Object.fromEntries(Object.entries(visitors).map(([k, v]) => [k, v !== null])),
         kinds: VISITORS.map((v) => v.name),
         reduced,
       }),

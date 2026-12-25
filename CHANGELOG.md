@@ -4,6 +4,11 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**Farm House**
+
+- The animals walk more briskly, and eat with their mouths in the hay.
+- Hay can be scattered into the dusk, until the cows start heading to the barn.
+
 **Double-click the desktop (Windows)**
 
 - Double-click an empty spot to feed: hay appears there in the farm house, a flake drops in the fish tank.

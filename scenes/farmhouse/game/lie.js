@@ -15,7 +15,7 @@ export const LIE = Object.freeze({
   length: 45,
   down: 3.5,
   catchUp: 25,
-  pace: 30,
+  pace: 45,
 });
 
 const SALT = 61;
