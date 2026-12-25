@@ -20,6 +20,10 @@ files:
   - '!**/*.map'
 # koffi 3 ships its native code in per-platform packages (@koromix/koffi-*). Native files cannot be
 # loaded from inside the asar archive, so they are unpacked.
+# DEC-189: afterPack leaves out the parts of Electron that this app never uses (software Vulkan, WebGPU's shader
+# compiler; scripts/slim-package.mjs). The Mac disk image is packed again with LZMA after electron-builder, by
+# scripts/dist.mjs (`npm run dist`), because electron-builder's list of image formats stops at bzip2.
+afterPack: scripts/after-pack.mjs
 asarUnpack:
   - node_modules/koffi/**
   - node_modules/@koromix/**
