@@ -80,7 +80,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Ducks swim along a bank, with ducklings in late spring | daytime, spring to autumn | windows of 10 min, about 1 in 4 |
 | Butterflies over the flowers | warm days without rain, spring and summer | windows of 3 min, about 1 in 3 |
 | Dragonflies over the reeds | summer days without rain or strong wind | windows of 3 min, about 1 in 3 |
-| Geese cross high in a V | daytime, spring and autumn | windows of 30 min, about 1 in 6 |
+| Geese cross high in a V, and some flocks land on the lake, float and fly off (the owner, 2026-12-25) | daytime, spring and autumn | windows of 30 min, about 1 in 6 |
 | A shooting star | clear nights | windows of 5 min, about 1 in 6 |
 
 An event is found from the hash of its time window, so there is no timer and no state: after a gap or a jump of the clock the scene is right at once, and a test can pin any moment. An event reads the world at the start of its window, so a weather change does not remove a flock halfway across.
