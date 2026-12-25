@@ -20,8 +20,9 @@ export const TILT = 0.2;
  * @param {{mesh: object}} options.shape  the rest shape of its kind
  * @param {(shape: object, frame: object) => number[][]} options.pose  the transforms of the joints for a frame
  * @param {Container} options.parent
+ * @param {boolean} [options.glass]  see-through (the wings of an insect): it does not hide what is drawn behind it
  */
-export function createAnimal3D({ shape, pose, parent }) {
+export function createAnimal3D({ shape, pose, parent, glass = false }) {
   const { mesh: rest } = shape;
   const box = new Container();
   const position = new Float32Array(rest.position);
@@ -52,7 +53,7 @@ export function createAnimal3D({ shape, pose, parent }) {
     });
     const mesh = new Mesh({ geometry, shader });
     mesh.state.depthTest = true;
-    mesh.state.depthMask = true;
+    mesh.state.depthMask = !glass;
     mesh.eventMode = 'none';
     return { mesh, uniforms: shader.resources.animal.uniforms };
   };
