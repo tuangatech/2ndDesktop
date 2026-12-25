@@ -4,6 +4,17 @@ import { skin } from '../animal3d/skin3.js';
 import { deerPose, deerShape, J as DJ, REST as DREST, GAIT } from '../animal3d/deer.js';
 import { heronPose, heronShape, J as HJ, REST as HREST, STEP } from '../animal3d/heron.js';
 import { duckPose, duckShape, J as UJ } from '../animal3d/duck.js';
+import {
+  BEAT,
+  COPIES,
+  J as FJ,
+  WJ,
+  dragonflyParts,
+  dragonflyPose,
+  dragonflyShape,
+  dragonflyWingPose,
+  dragonflyWingShape,
+} from '../animal3d/dragonfly.js';
 
 const finite = (list) => list.every((n) => Number.isFinite(n));
 
@@ -31,6 +42,10 @@ describe.each([
   ['a doe', () => deerShape(0, false), DJ],
   ['a buck in winter', () => deerShape(1, true), DJ],
   ['a heron', () => heronShape(), HJ],
+  ['the body of a blue darner', () => dragonflyShape('blue'), FJ],
+  ['the body of a red skimmer', () => dragonflyShape('red'), FJ],
+  ['the wings of a blue darner', () => dragonflyWingShape('blue'), WJ],
+  ['the wings of a red skimmer', () => dragonflyWingShape('red'), WJ],
 ])('the mesh of %s', (_name, make) => {
   const { mesh } = make();
 
@@ -50,6 +65,8 @@ describe('the posed meshes', () => {
       [duckShape('drake'), duckPose],
       [deerShape(0, true), deerPose],
       [heronShape(), heronPose],
+      [dragonflyShape('blue'), dragonflyPose],
+      [dragonflyWingShape('red'), dragonflyWingPose],
     ];
     for (const [shape, pose] of cases) {
       const { mesh } = shape;
@@ -211,5 +228,72 @@ describe('the heron in the air', () => {
     expect(ankle[1]).toBeLessThan(knee[1]);
     expect(toe[0]).toBeGreaterThan(ankle[0]);
     expect(toe[1]).toBeLessThan(ankle[1]);
+  });
+});
+
+describe('the dragonfly', () => {
+  const wings = dragonflyWingShape('blue');
+  const body = dragonflyShape('blue');
+  // the tip of the right fore wing (joint 1), at rest: out along +z from its root
+  const tipOf = (m, wing = 1, copy = 1) =>
+    apply(m[WJ.of(wing, copy)], [0.6, 0.6, wing % 2 ? 5 : -5]);
+
+  it('is made of a solid body and see-through wings, in the order they are drawn', () => {
+    const parts = dragonflyParts('blue');
+    expect(parts.map((p) => p.glass)).toEqual([false, true]);
+    expect(parts[0].alpha).toBe(1);
+    expect(parts[1].alpha).toBeLessThan(0.8);
+  });
+
+  it('lifts the wings together in the upstroke and lowers them in the downstroke, left and right alike', () => {
+    for (const wing of [0, 1, 2, 3]) {
+      // the hind wings are a little behind the fore wings, so their upstroke is that much later
+      const late = wing > 1 ? BEAT.lag : 0;
+      const up = dragonflyWingPose(wings, { beat: 0.25 - late });
+      const down = dragonflyWingPose(wings, { beat: 0.75 - late });
+      expect(tipOf(up, wing)[1]).toBeGreaterThan(tipOf(down, wing)[1] + 1);
+    }
+    const up = dragonflyWingPose(wings, { beat: 0.25 });
+    // the two sides are mirror images
+    expect(tipOf(up, 0)[1]).toBeCloseTo(tipOf(up, 1)[1], 5);
+    expect(tipOf(up, 0)[2]).toBeCloseTo(-tipOf(up, 1)[2], 5);
+  });
+
+  it('beats the hind wings a little after the fore wings', () => {
+    const m = dragonflyWingPose(wings, { beat: 0.25 });
+    expect(Math.abs(tipOf(m, 1)[1] - tipOf(m, 3)[1])).toBeGreaterThan(0.5);
+  });
+
+  it('shows one copy of each wing, or a fan of three when it flies fast', () => {
+    const still = dragonflyWingPose(wings, { beat: 0.2, blur: 0 });
+    const fan = dragonflyWingPose(wings, { beat: 0.2, blur: 1 });
+    for (const wing of [0, 1, 2, 3]) {
+      // a hidden copy has shrunk to a point
+      expect(still[WJ.of(wing, 0)][0]).toBe(0);
+      expect(fan[WJ.of(wing, 0)][0]).not.toBe(0);
+      const spread = [0, 1, 2].map((c) => tipOf(fan, wing, c)[1]);
+      expect(Math.max(...spread) - Math.min(...spread)).toBeGreaterThan(0.8);
+    }
+    expect(COPIES).toBe(3);
+  });
+
+  it('rests with the wings flat out to the sides', () => {
+    const m = dragonflyWingPose(wings, { beat: 0.3, settle: 1 });
+    for (const wing of [0, 1, 2, 3]) {
+      const tip = tipOf(m, wing);
+      expect(Math.abs(tip[1] - 0.6)).toBeLessThan(0.7);
+      expect(Math.abs(tip[2])).toBeGreaterThan(4.5);
+    }
+  });
+
+  it('hangs the body at its height, turns it to its heading, and curls the tail down', () => {
+    const m = dragonflyPose(body, { lift: 30, heading: Math.PI / 2, curl: 0 });
+    const nose = apply(m[FJ.root], [2, 0, 0]);
+    expect(nose[1]).toBeCloseTo(30, 5);
+    expect(nose[2]).toBeGreaterThan(1.9); // heading pi/2 faces the viewer
+    const flat = dragonflyPose(body, { curl: 0 });
+    const curled = dragonflyPose(body, { curl: 1 });
+    const end = (m) => apply(m[FJ.tail[2]], [-7.6, -0.3, 0]);
+    expect(end(curled)[1]).toBeLessThan(end(flat)[1] - 1.5);
   });
 });

@@ -1,5 +1,6 @@
 // The animals that visit the shore (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron that flies in, wades and strikes at fish and
-// flies off, the deer that comes down to the water to drink, the ducks that swim in a file. Pure, like `life.js`: an event of the
+// flies off, the deer that comes down to the water to drink, the ducks that swim in a file, the dragonflies that hover and dart
+// over the reeds. Pure, like `life.js`: an event of the
 // clock (`shared/events.js`) and the width of the screen go in, plain numbers come out (where each is, which way it faces, how it
 // moves, in the centimetres of `animal3d/`), and `animalView.js` only poses a 3D body from them. Nothing is added up from frame
 // to frame, so a pause or a jump of the clock makes no difference, and a test can pin any second of a visit.
@@ -9,13 +10,15 @@ import { createRoute } from './route.js';
 
 /**
  * The windows of the animals (seconds): ten minutes each, a heron or a deer in about one in six, ducks in about one in four, and
- * every visit fits inside its window. They are rarer than a fish or a flock, so where one of them comes, no fish jumps and no
- * flock crosses (the one-visitor rule of `shared/events.js`).
+ * every visit fits inside its window; the dragonflies come in windows of three minutes, about one in three (0.3, so that they are
+ * rarer than a flock). They are rarer than a fish or a flock, so where one of them comes, no fish jumps and no flock crosses (the
+ * one-visitor rule of `shared/events.js`).
  */
 export const ANIMAL_VISITORS = Object.freeze([
   { name: 'heron', period: 600, chance: 1 / 6, span: 150, salt: 73 },
   { name: 'deer', period: 600, chance: 1 / 6, span: 136, salt: 74 },
   { name: 'ducks', period: 600, chance: 1 / 4, span: 220, salt: 75 },
+  { name: 'dragonflies', period: 180, chance: 0.3, span: 90, salt: 76 },
 ]);
 
 /** How many days, counting from the 1st of January (shifted for the hemisphere, `daysOf`), a thing of the year is there. */
@@ -25,12 +28,17 @@ const inYear = (days, from, to) => days >= from && days <= to;
 export const WARM_SEASON = Object.freeze([75, 305]);
 /** The weeks of the ducklings, from the middle of May to the end of July. */
 export const DUCKLINGS = Object.freeze([135, 210]);
+/** The weeks of the dragonflies: from the end of May to the beginning of September. */
+export const DRAGONFLY_SEASON = Object.freeze([150, 250]);
+/** The wind (0 to 1) above which no dragonfly flies. */
+export const DRAGONFLY_WIND = 0.5;
 
 /**
  * How much a window of an animal is wanted by the world it starts in (a weight for the chance).
  * - the heron: mornings and evenings from spring to autumn, never in rain, at night or with snow on the ground;
  * - the deer: dawn and dusk, all year, never in rain or at night;
- * - the ducks: by day from spring to autumn, never in rain or with ice on the shore.
+ * - the ducks: by day from spring to autumn, never in rain or with ice on the shore;
+ * - the dragonflies: by day in the summer weeks, never in rain, in a strong wind or at night, a little less at dawn and dusk.
  * @param {string} name
  * @param {{weather: object, snowCover: number}} snapshot
  * @param {{night: number, golden: number}} tod
@@ -47,6 +55,12 @@ export function animalWeight(name, snapshot, tod, days) {
   }
   if (name === 'deer') return dry ? clamp01(1 - tod.night * 1.5) * (0.1 + 1.8 * tod.golden) : 0;
   if (name === 'ducks') return dry && warm && snapshot.snowCover < 0.1 ? day : 0;
+  if (name === 'dragonflies') {
+    const calm = (weather.wind ?? 0) < DRAGONFLY_WIND;
+    return dry && calm && inYear(days, DRAGONFLY_SEASON[0], DRAGONFLY_SEASON[1])
+      ? day * (1 - 0.5 * tod.golden)
+      : 0;
+  }
   return 0;
 }
 
@@ -66,7 +80,14 @@ export const winterCoat = (days) =>
 export const CM = 0.44;
 
 /** How much bigger than life each is drawn: the small ones are made a little larger so that they can be seen from across the lake. */
-export const SIZE = Object.freeze({ heron: 1.08, deer: 1, hen: 1.35, drake: 1.35, duckling: 1.7 });
+export const SIZE = Object.freeze({
+  heron: 1.08,
+  deer: 1,
+  hen: 1.35,
+  drake: 1.35,
+  duckling: 1.7,
+  dragonfly: 4,
+});
 /** How much of a distance along the ground, towards the viewer, shows as a distance down the screen. */
 export const DEPTH = 0.3;
 /** How far away the far things are drawn: at this many centimetres back an animal is half as big. */
@@ -474,4 +495,206 @@ export function ducksAt(event, width, days) {
     place(adults + k, 'duckling', adults * DUCKS.follow + 0.4 + k * DUCKS.young);
   }
   return out;
+}
+
+// ---- The dragonflies --------------------------------------------------------------------------------------------------------
+
+/**
+ * The dragonflies' visit (design units, seconds): one to three of them, a blue darner or a red skimmer, come in over the water
+ * by a bank's reeds, hover and dart from spot to spot, now and then dip a tail in the water, and now and then perch on the top
+ * of a reed with the wings spread flat, then fly off. `speed` is the speed of a dart (a real one is many times faster, and could
+ * not be followed at 15 pictures a second), `beat` the beats of the wings a second (they are drawn as a fan, not one by one).
+ */
+export const DRAGONFLIES = Object.freeze({
+  span: 90,
+  fade: 2.5,
+  speed: 120,
+  beat: 4.6,
+  reach: 110,
+  turn: 0.9,
+  exit: 4,
+});
+
+/** The body of a dragonfly in each of its stances (radians, and how far the tail is bent down, 0 to 1). */
+const STANCE = Object.freeze({
+  hover: { pitch: 0.4, curl: 0.2 },
+  dip: { pitch: 0.6, curl: 0.55 },
+  perch: { pitch: -0.05, curl: 0.05 },
+  dart: { pitch: -0.25, curl: 0 },
+});
+
+/**
+ * The dragonflies of one visit. Each flies its own path: a list of stops (a spot in the air, a dip over the water, a reed to
+ * perch on) found from the event, and darts between them; at second `s` it is somewhere on that path. A dart eases out and in
+ * (smooth), the nose comes down in the middle of it, and the head turns to the next spot before it goes; a perched one lets its
+ * wings come to rest flat, and wakes them before it leaves. Every number is a function of the second.
+ * @param {{u: (k: number) => number, seconds: number}} event
+ * @param {number} width  the screen's width in design units
+ * @param {{side: 'left'|'right', x: number, y: number}[]} perches  the tops of the reeds on this screen, in design units
+ * @returns {object[]}  one frame for each: `species` is `blue` or `red`
+ */
+export function dragonfliesAt(event, width, perches = []) {
+  const s = event.seconds;
+  if (s < 0 || s >= DRAGONFLIES.span) return [];
+  const left = sideOf(event) === 'left';
+  const mine = perches.filter((p) => p.side === (left ? 'left' : 'right'));
+  const xs = mine.length
+    ? mine.map((p) => p.x)
+    : [bankPlace(left ? 'left' : 'right', left ? 640 : 1280, width)];
+  const a = Math.min(...xs) - (left ? 10 : DRAGONFLIES.reach);
+  const b = Math.max(...xs) + (left ? DRAGONFLIES.reach : 10);
+  const scale = CM * bankScale(width) * SIZE.dragonfly;
+  const count = 1 + Math.floor(event.u(1) * 3);
+  const alpha = visible(s, DRAGONFLIES.span, DRAGONFLIES.fade, DRAGONFLIES.fade);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const u = (k) => event.u(100 + i * 60 + k);
+    const species = u(0) < 0.6 ? 'blue' : 'red';
+    const path = dragonflyPath(u, { left, a, b, mine, scale });
+    const frame = dragonflyAt(path, s, u(1) * 6 + i * 1.7);
+    out.push({
+      kind: 'dragonfly',
+      species,
+      alpha,
+      scale,
+      salt: u(1) * 6,
+      ...frame,
+      lift: frame.h / scale,
+    });
+  }
+  return out;
+}
+
+/** The stops and darts of one dragonfly's visit: `[{kind: 'dart'|'hover'|'perch', t0, t1, ...}]`, from second 0 to the span. */
+function dragonflyPath(u, { left, a, b, mine, scale }) {
+  const { span, speed, exit } = DRAGONFLIES;
+  const water = (k, low) => ({
+    x: lerp(a, b, u(k)),
+    y: WATERLINE + 6 + u(k + 1) * 30,
+    h: low ? 6 * scale : 14 + u(k + 2) * 52,
+    ...(low ? STANCE.dip : STANCE.hover),
+  });
+  const far = (k) => ({
+    x: left ? b + 190 + u(k) * 60 : a - 190 - u(k) * 60,
+    y: WATERLINE + 10 + u(k + 1) * 30,
+    h: 25 + u(k + 2) * 30,
+    ...STANCE.hover,
+  });
+  const dart = (t0, from, to) => {
+    const dist = Math.hypot(to.x - from.x, to.y - from.y, to.h - from.h);
+    return {
+      kind: 'dart',
+      t0,
+      t1: t0 + Math.min(3.5, Math.max(0.5, dist / speed)),
+      from,
+      to,
+      heading: Math.atan2((to.y - from.y) / DEPTH, to.x - from.x),
+    };
+  };
+  const legs = [];
+  let at = far(2);
+  let t = 0;
+  let k = 0;
+  const first = at;
+  for (; k < 30; k++) {
+    const base = 10 + k * 7;
+    const perch = mine.length > 0 && at.kind !== 'perch' && u(base) < 0.3;
+    const dip = !perch && u(base + 1) < 0.18;
+    let next;
+    if (perch) {
+      const reed = mine[Math.floor(u(base + 2) * mine.length) % mine.length];
+      next = { x: reed.x, y: WATERLINE, h: WATERLINE - reed.y + 0.4 * scale, ...STANCE.perch };
+    } else next = water(base + 3, dip);
+    if (!perch && Math.hypot(next.x - at.x, next.y - at.y) < 30) {
+      next = { ...next, x: next.x + (next.x < (a + b) / 2 ? 60 : -60) }; // a dart is never a hop
+    }
+    const go = dart(t, at, { ...next, kind: perch ? 'perch' : 'spot' });
+    const stay = perch
+      ? 6 + u(base + 6) * 8
+      : dip
+        ? 2.5 + u(base + 6) * 1.5
+        : 1.2 + u(base + 6) * 3.2;
+    if (go.t1 + stay > span - exit - 1) break;
+    legs.push(go, {
+      kind: perch ? 'perch' : 'hover',
+      t0: go.t1,
+      t1: go.t1 + stay,
+      at: go.to,
+    });
+    t = go.t1 + stay;
+    at = go.to;
+  }
+  // the last stop lasts to the start of the flight away; the flight away takes the rest
+  const leave = dart(span - exit, at, far(5));
+  if (legs.length) legs[legs.length - 1].t1 = span - exit;
+  else legs.push({ kind: 'hover', t0: 0, t1: span - exit, at: first });
+  legs.push({ ...leave, t1: span });
+  // the way each stop faces: the dart it came by, then the dart it goes by (a perched one faces a little to the viewer)
+  legs.forEach((leg, i) => {
+    if (leg.kind === 'dart') return;
+    const before = legs[i - 1]?.heading ?? (left ? Math.PI : 0);
+    const after = legs[i + 1].heading;
+    const face = u(i + 40) < 0.5 ? 0.6 + u(i + 41) * 0.5 : Math.PI - 0.6 - u(i + 41) * 0.5;
+    leg.before = before;
+    leg.face = leg.kind === 'perch' ? face : before;
+    leg.after = after;
+  });
+  return legs;
+}
+
+/** Where a dragonfly is at second `s` of its path, and how it holds its body and wings. */
+function dragonflyAt(legs, s, salt) {
+  const { beat, turn } = DRAGONFLIES;
+  const leg = legs.find((l) => s >= l.t0 && s < l.t1) ?? legs[legs.length - 1];
+  const local = s - leg.t0;
+  const length = leg.t1 - leg.t0;
+  const wave = (rate, phase) => Math.sin(s * rate + salt + phase);
+  const common = {
+    seconds: s,
+    water: 0,
+    mirror: 1,
+    beat: s * beat + salt,
+    stroke: 1,
+    look: 0.5 * wave(0.7, 1),
+  };
+  if (leg.kind === 'dart') {
+    const p = smooth(clamp01(local / length));
+    const mid = 4 * p * (1 - p);
+    const { from, to } = leg;
+    return {
+      ...common,
+      x: lerp(from.x, to.x, p),
+      y: lerp(from.y, to.y, p),
+      h: lerp(from.h, to.h, p),
+      heading: leg.heading,
+      pitch: lerp(lerp(from.pitch, to.pitch, p), STANCE.dart.pitch, mid),
+      curl: lerp(lerp(from.curl, to.curl, p), STANCE.dart.curl, mid),
+      bank: 0,
+      blur: 1,
+      settle: 0,
+    };
+  }
+  const { at } = leg;
+  const quiet = smooth(clamp01(local / 0.5)) * smooth(clamp01((length - local) / 0.5));
+  const perched = leg.kind === 'perch';
+  // a stop: turns to its own way over the first moments, and to the next dart's over the last
+  const into = smooth(clamp01(local / turn));
+  const out = smooth(clamp01((local - (length - turn)) / turn));
+  const heading =
+    leg.before + wrapPi(leg.face - leg.before) * into + wrapPi(leg.after - leg.face) * out;
+  const settle = perched
+    ? smooth(clamp01((local - 0.3) / 0.7)) * smooth(clamp01((length - local) / 0.7))
+    : 0;
+  return {
+    ...common,
+    x: at.x + (perched ? 0 : quiet * (3 * wave(0.8, 0) + 1.5 * wave(1.9, 2))),
+    y: at.y,
+    h: at.h + (perched ? 0 : quiet * 2 * wave(1.3, 4)),
+    heading,
+    pitch: at.pitch + (perched ? 0 : quiet * 0.05 * wave(1.1, 3)),
+    curl: at.curl,
+    bank: perched ? 0 : quiet * 0.08 * wave(0.6, 5),
+    blur: 1 - settle,
+    settle,
+  };
 }

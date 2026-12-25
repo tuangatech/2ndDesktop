@@ -49,6 +49,7 @@ export function createBankLife({ renderer, layer, land }) {
   };
 
   const items = [];
+  let perches = [];
   let k = 1; // how much the banks are shrunk on this screen (`bankScale`)
   /** A tuft's size: its own, times the banks' (flowers also rise with the bloom). */
   const apply = ({ sprite, scale, flip, rise }) =>
@@ -91,7 +92,17 @@ export function createBankLife({ renderer, layer, land }) {
         item.sprite.position.x = bankPlace(item.side, item.x, width);
         apply(item);
       }
+      // where a dragonfly can perch: just under the top of each reed
+      perches = items
+        .filter((item) => item.kind === 'reed')
+        .map(({ sprite, side }) => ({
+          side,
+          x: sprite.position.x,
+          y: sprite.position.y - sprite.height * 0.92,
+        }));
     },
+    /** The tops of the reeds on the screen (design units), for the dragonflies to perch on. */
+    perches: () => perches,
     /** The season: the grass tints, the flowers' bloom (0 to 1). */
     look({ grow, turn, bloom, snow = 0 }) {
       for (const kind of Object.keys(KINDS)) {

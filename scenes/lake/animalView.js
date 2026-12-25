@@ -1,10 +1,11 @@
-// The animals of the shore on the screen (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron, the deer and the ducks are 3D
+// The animals of the shore on the screen (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron, the deer, the ducks and the dragonflies are 3D
 // bodies (`animal3d/`) that `game/animals.js` tells where to stand and how to move; this file keeps one body for each animal on
 // the screen, poses them every frame, and gives each a reflection hanging under it. They lie over the banks and the water (the
 // `litter` layer), which the lake's own mirror does not reflect. Nothing here reads the clock.
 import { Container } from 'pixi.js';
 import { createAnimal3D } from './animal3d/Animal3D.js';
 import { deerPose, deerShape } from './animal3d/deer.js';
+import { dragonflyParts } from './animal3d/dragonfly.js';
 import { duckPose, duckShape } from './animal3d/duck.js';
 import { heronPose, heronShape } from './animal3d/heron.js';
 
@@ -49,8 +50,37 @@ export function createAnimalView({ layer }) {
       parent: box,
     });
   });
+  /** A dragonfly: its solid body and its see-through wings, posed together. */
+  const shapes = {}; // the rest shapes, made once for each species
+  const dragonfly = (species) => {
+    const [body, wings] = (shapes[species] ??= dragonflyParts(species));
+    const parts = [
+      createAnimal3D({ shape: body.shape, pose: body.pose, parent: box }),
+      createAnimal3D({ shape: wings.shape, pose: wings.pose, parent: box, glass: wings.glass }),
+    ];
+    return {
+      box: {
+        get visible() {
+          return parts[0].box.visible;
+        },
+        set visible(v) {
+          for (const part of parts) part.box.visible = v;
+        },
+      },
+      update(frame, light) {
+        parts[0].update(frame, light);
+        parts[1].update({ ...frame, alpha: (frame.alpha ?? 1) * wings.alpha }, light);
+      },
+      destroy() {
+        for (const part of parts) part.destroy();
+      },
+    };
+  };
   const pools = { hen: [], drake: [], duckling: [] };
+  const flies = { blue: [], red: [] };
   let shown = 0;
+  let flying = 0;
+  let lastFly = null;
   let last = { heron: null, deer: null, first: null };
 
   return {
@@ -59,9 +89,10 @@ export function createAnimalView({ layer }) {
      * @param {object|null} frame.heron  `heronAt`
      * @param {object|null} frame.deer  `deerAt`
      * @param {object[]} frame.ducks  `ducksAt`
+     * @param {object[]} [frame.flies]  `dragonfliesAt`
      * @param {{dir: number[], sun: number[], fill: number[]}} frame.light  `animalLight`
      */
-    update({ heron: h, deer: d, ducks, light }) {
+    update({ heron: h, deer: d, ducks, flies: insects = [], light }) {
       if (h) heron.show('h', h, light);
       else heron.hide();
       if (d) deer.show(`${Math.round(d.winter * 2) / 2}:${d.buck ? 'b' : 'd'}`, d, light);
@@ -82,17 +113,39 @@ export function createAnimalView({ layer }) {
         for (let i = used[kind]; i < pools[kind].length; i++) pools[kind][i].hide();
       }
       shown = ducks.length;
+      const usedFlies = { blue: 0, red: 0 };
+      for (const fly of insects) {
+        const pool = flies[fly.species];
+        if (usedFlies[fly.species] >= pool.length) {
+          pool.push(slot(() => dragonfly(fly.species)));
+        }
+        pool[usedFlies[fly.species]++].show(fly.species, fly, light);
+      }
+      for (const species of Object.keys(flies)) {
+        for (let i = usedFlies[species]; i < flies[species].length; i++) flies[species][i].hide();
+      }
+      flying = insects.length;
+      lastFly = insects[0] ?? null;
       last = { heron: h, deer: d, first: ducks[0] ?? null };
     },
     debug: () => {
       const at = (f) =>
         f ? { x: f.x, y: f.y, alpha: f.alpha, heading: f.heading, scale: f.scale } : null;
-      return { heron: at(last.heron), deer: at(last.deer), ducks: shown, first: at(last.first) };
+      return {
+        heron: at(last.heron),
+        deer: at(last.deer),
+        ducks: shown,
+        first: at(last.first),
+        flies: flying,
+        fly: at(lastFly),
+      };
     },
     dispose() {
       heron.destroy();
       deer.destroy();
-      for (const pool of Object.values(pools)) for (const p of pool) p.destroy();
+      for (const pool of [...Object.values(pools), ...Object.values(flies)]) {
+        for (const p of pool) p.destroy();
+      }
       box.destroy({ children: true });
     },
   };
