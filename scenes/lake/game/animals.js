@@ -349,8 +349,8 @@ export function deerAt(event, width, ground, winter = 0) {
   const start = [along, -back];
   const mid = [along * 0.45 + dir * 40, -back * 0.45];
   const near = [along * 0.15, -back * 0.1];
-  // the way it faces at the water: three quarters towards the viewer, to one side
-  const face = Math.PI / 2 - dir * (0.55 + event.u(4) * 0.4);
+  // the way it faces at the water: nearly straight at the viewer (the water is in front of the bank), a little to one side
+  const face = Math.PI / 2 - dir * (0.1 + event.u(4) * 0.3);
   const first = [
     { stay: 3, mode: 'alert' },
     { walk: mid, speed: DEER.walk, mode: 'walk' },
@@ -374,10 +374,7 @@ export function deerAt(event, width, ground, winter = 0) {
     const down = DEER.drink[0] + event.u(10 + k) * (DEER.drink[1] - DEER.drink[0]);
     const up = DEER.look[0] + event.u(30 + k) * (DEER.look[1] - DEER.look[0]);
     if (lead + t + down + up + tail > DEER.span - 6) break;
-    drinking.push(
-      { stay: down, mode: 'drink', face: k === 0 ? face : undefined },
-      { stay: up, mode: 'alert' },
-    );
+    drinking.push({ stay: down, mode: 'drink', face }, { stay: up, mode: 'alert', face });
     t += down + up;
   }
   const route = createRoute(start, heading, [...first, ...drinking, ...last]);

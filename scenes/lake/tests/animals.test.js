@@ -242,13 +242,15 @@ describe('the deer', () => {
     expect(Math.max(...steps)).toBeGreaterThan(DEER.walk * 0.1 * 0.9);
   });
 
-  it('faces the way it walks, and three quarters towards the viewer at the water', () => {
+  it('faces the way it walks, and nearly towards the viewer at the water', () => {
     const list = frames();
     const mid = list.find((f) => f.gait === 1 && f.y > WATERLINE - 20);
     expect(Math.sin(mid.heading)).toBeGreaterThan(0.5); // towards the viewer: it walks down the bank
-    const drinking = list.find((f) => f.lower > 0.95);
-    expect(Math.sin(drinking.heading)).toBeGreaterThan(0.6);
-    expect(Math.abs(Math.cos(drinking.heading))).toBeGreaterThan(0.2);
+    // from the first drink to the last, head down or up: it does not turn its back between them
+    const down = (f) => f.lower > 0.95;
+    const atWater = list.slice(list.findIndex(down), list.findLastIndex(down) + 1);
+    expect(atWater.every((f) => Math.sin(f.heading) > 0.9)).toBe(true);
+    expect(Math.abs(Math.cos(atWater[0].heading))).toBeGreaterThan(0.05);
   });
 
   it('never moves or turns in a jump', () => {
