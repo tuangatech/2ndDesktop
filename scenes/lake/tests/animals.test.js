@@ -12,6 +12,8 @@ import {
   DRAGONFLY_WIND,
   DUCKLINGS,
   DUCKS,
+  GEESE,
+  GEESE_SEASONS,
   HERON,
   SIZE,
   WARM_SEASON,
@@ -20,6 +22,7 @@ import {
   deerAt,
   dragonfliesAt,
   ducksAt,
+  geeseAt,
   heronAt,
   winterCoat,
 } from '../game/animals.js';
@@ -68,6 +71,7 @@ describe('when the animals come', () => {
       'ducks',
       'dragonflies',
       'butterflies',
+      'geese',
     ]);
     const rate = (v) => v.chance / v.period;
     for (const animal of ANIMAL_VISITORS) {
@@ -138,6 +142,19 @@ describe('when the animals come', () => {
     expect(animalWeight('butterflies', snap(DRY), NOON, JULY)).toBe(1); // a world with no cloud or wind in it
   });
 
+  it('wants the geese by day in spring and autumn, never in rain, at night or in the summer and winter', () => {
+    const [spring, autumn] = GEESE_SEASONS;
+    expect(animalWeight('geese', snap(DRY), NOON, spring[0] + 10)).toBe(1);
+    expect(animalWeight('geese', snap(DRY), NOON, autumn[0] + 10)).toBe(1);
+    expect(animalWeight('geese', snap(DRY), DAWN, autumn[0] + 10)).toBe(1);
+    expect(animalWeight('geese', snap(DRY), NOON, JULY)).toBe(0);
+    expect(animalWeight('geese', snap(DRY), NOON, JANUARY)).toBe(0);
+    expect(animalWeight('geese', snap(DRY), NOON, spring[0] - 1)).toBe(0);
+    expect(animalWeight('geese', snap(DRY), NOON, autumn[1] + 1)).toBe(0);
+    expect(animalWeight('geese', snap(RAIN), NOON, spring[0] + 10)).toBe(0);
+    expect(animalWeight('geese', snap(DRY), NIGHT, spring[0] + 10)).toBe(0);
+  });
+
   it('is reached through `weightOf`, which also gives nothing with reduced motion', () => {
     expect(weightOf('heron', snap(DRY), DAWN, false, JULY)).toBe(
       animalWeight('heron', snap(DRY), DAWN, JULY),
@@ -162,6 +179,7 @@ describe('when the animals come', () => {
       'ducks',
       'fish',
       'flock',
+      'geese',
       'heron',
     ]);
   });
@@ -707,5 +725,213 @@ describe('the butterflies', () => {
     expect(flutter(event, 50)[0].alpha).toBe(1);
     expect(flutter(event, BUTTERFLIES.span - 0.3)[0].alpha).toBeLessThan(0.1);
     expect(flutter(event, 33.3)).toEqual(flutter(event, 33.3));
+  });
+});
+
+describe('the geese', () => {
+  /** The first event of the geese that crosses (`lands` false) or that lands. */
+  const geese = (lands, nth = 0) => {
+    let found = 0;
+    for (let k = 0; k < 400; k++) {
+      const e = eventOf('geese', { nth: k });
+      if (e.u(2) < GEESE.lands !== lands) continue;
+      if (found++ === nth) return e;
+    }
+    throw new Error('none');
+  };
+  const flock = (e, s, width = WIDTH) => geeseAt(at(e, s), width);
+  const end = (e) => {
+    let last = 0;
+    for (let s = 0; s < GEESE.span; s += 0.5) if (flock(e, s).length) last = s;
+    return last;
+  };
+
+  it('is not there before or after its visit', () => {
+    for (const lands of [false, true]) {
+      const e = geese(lands);
+      expect(flock(e, -1)).toEqual([]);
+      expect(flock(e, GEESE.span)).toEqual([]);
+      expect(flock(e, 1).length).toBeGreaterThan(2);
+    }
+  });
+
+  it('is one flock in three that comes down, the others cross', () => {
+    let lands = 0;
+    const all = 90;
+    for (let k = 0; k < all; k++) if (eventOf('geese', { nth: k }).u(2) < GEESE.lands) lands++;
+    expect(lands).toBeGreaterThan(all * 0.2);
+    expect(lands).toBeLessThan(all * 0.48);
+  });
+
+  it('crosses the sky in a V of five to nine, high up, from beyond one edge to beyond the other', () => {
+    const sizes = new Set();
+    for (let nth = 0; nth < 30; nth++) {
+      const e = geese(false, nth);
+      const first = flock(e, 0.5);
+      sizes.add(first.length);
+      expect(first.length).toBeGreaterThanOrEqual(5);
+      expect(first.length).toBeLessThanOrEqual(9);
+      const dir = Math.cos(first[0].heading) > 0 ? 1 : -1;
+      const early = flock(e, 0);
+      expect(early.every((g) => (dir > 0 ? g.x < -50 : g.x > WIDTH + 50))).toBe(true);
+      const mid = flock(e, end(e) / 2);
+      for (const g of mid) {
+        expect(g.y).toBeLessThan(WATERLINE - 300); // up in the sky
+        expect(g.y).toBeGreaterThan(20);
+        expect(g.water).toBeUndefined(); // nowhere near the water: no cut, no reflection
+        expect(g.open).toBe(1);
+        expect(g.lift).toBeUndefined();
+      }
+      // the leader is the front of the V, each pair behind it, one on either side
+      const [leader, ...rest] = mid;
+      for (const g of rest) expect(dir * (g.x - leader.x)).toBeLessThan(0);
+      expect(Math.min(...rest.map((g) => g.y)) < leader.y).toBe(true);
+      expect(Math.max(...rest.map((g) => g.y)) > leader.y).toBe(true);
+      const last = flock(e, end(e));
+      expect(last.length).toBeGreaterThan(0);
+      expect(last.every((g) => (dir > 0 ? g.x > WIDTH - 200 : g.x < 200))).toBe(true);
+    }
+    expect(sizes.size).toBeGreaterThan(2);
+  });
+
+  it('is on the screen for as long as it takes to cross, and leaves it before the visit ends', () => {
+    for (let nth = 0; nth < 10; nth++) {
+      const e = geese(false, nth);
+      expect(end(e)).toBeGreaterThan(30);
+      expect(end(e)).toBeLessThan(GEESE.span);
+      const gone = flock(e, end(e) + 0.5);
+      expect(gone).toEqual([]);
+    }
+  });
+
+  it('beats the wings of each goose a little behind the one before it, and keeps no still frame', () => {
+    const e = geese(false);
+    const a = flock(e, 10);
+    const b = flock(e, 10.1);
+    expect(a[0].beat).not.toBe(a[a.length - 1].beat);
+    for (let i = 0; i < a.length; i++) {
+      expect(b[i].beat).toBeGreaterThan(a[i].beat);
+      expect(a[i].stroke).toBe(1);
+    }
+    expect(a[1].beat).toBeLessThan(a[0].beat);
+    expect(a[3].beat).toBeLessThan(a[1].beat);
+  });
+
+  it('moves smoothly: no jump of a goose from one tenth of a second to the next', () => {
+    for (const lands of [false, true]) {
+      for (let nth = 0; nth < 6; nth++) {
+        const e = geese(lands, nth);
+        let before = flock(e, 0);
+        for (let s = 0.1; s < GEESE.span; s += 0.1) {
+          const now = flock(e, s);
+          if (now.length && before.length === now.length) {
+            for (let i = 0; i < now.length; i++) {
+              expect(Math.hypot(now[i].x - before[i].x, now[i].y - before[i].y)).toBeLessThan(14);
+              expect(Math.abs(now[i].scale - before[i].scale)).toBeLessThan(0.02);
+              expect(Math.abs(wrap(now[i].heading - before[i].heading))).toBeLessThan(0.35);
+            }
+          }
+          before = now;
+        }
+      }
+    }
+  });
+
+  it('comes down on the water: three to five, a glide in with the wings cupped and the feet forward, then afloat', () => {
+    for (let nth = 0; nth < 20; nth++) {
+      const e = geese(true, nth);
+      const start = flock(e, 1);
+      expect(start.length).toBeGreaterThanOrEqual(3);
+      expect(start.length).toBeLessThanOrEqual(5);
+      const sky = flock(e, 1);
+      for (const g of sky) expect(g.lift).toBeGreaterThan(1200);
+      // the last moments before the touch-down: low, the wings cupped, the feet hanging, the nose up
+      const flare = flock(e, GEESE.come - 0.8)[0];
+      expect(flare.lift).toBeLessThan(40);
+      expect(flare.cup).toBeGreaterThan(0.8);
+      expect(flare.dangle).toBeGreaterThan(0.8);
+      expect(flare.pitch).toBeGreaterThan(0.25);
+      // afloat: the wings in, down in the water, a neck that is not stretched out
+      const afloat = flock(e, 70);
+      expect(afloat.length).toBe(start.length);
+      for (const g of afloat) {
+        expect(g.lift).toBe(0);
+        expect(g.float).toBeCloseTo(30, 3);
+        expect(g.open).toBe(0);
+        expect(g.water).toBe(0);
+        expect(g.mirror).toBe(1);
+        expect(g.y).toBeGreaterThan(WATERLINE + 60);
+        expect(g.y).toBeLessThan(WATERLINE + 260);
+        expect(g.x).toBeGreaterThan(300);
+        expect(g.x).toBeLessThan(WIDTH - 300);
+      }
+    }
+  });
+
+  it('is bigger on the water, near, than in the sky, far, and a goose is bigger than a hen', () => {
+    const e = geese(true);
+    const sky = flock(e, 1)[0].scale;
+    const water = flock(e, 70)[0].scale;
+    expect(water).toBeGreaterThan(sky * 1.4);
+    expect(water * 100).toBeGreaterThan(SIZE.hen * CM * 55 * 1.5); // 100 cm of a goose, 55 of a hen
+    expect(sky).toBeCloseTo(GEESE.sky, 2);
+  });
+
+  it('floats for a good while, turning and looking up now and then, and not standing still', () => {
+    const e = geese(true);
+    const at50 = flock(e, 50)[0];
+    const at100 = flock(e, 100)[0];
+    expect(Math.hypot(at100.x - at50.x, at100.y - at50.y)).toBeGreaterThan(8);
+    let up = 0;
+    let headings = 0;
+    for (let s = 30; s < 140; s += 0.5) {
+      const g = flock(e, s)[0];
+      if (g.alert > 0.5) up++;
+      headings = Math.max(headings, Math.abs(wrap(g.heading - flock(e, 30)[0].heading)));
+    }
+    expect(up).toBeGreaterThan(2);
+    expect(headings).toBeGreaterThan(0.5);
+  });
+
+  it('runs along the water one after another, climbs away, and is gone from the screen by the end', () => {
+    for (let nth = 0; nth < 20; nth++) {
+      const e = geese(true, nth);
+      const n = flock(e, 1).length;
+      const before = flock(e, GEESE.off - 3);
+      const mid = flock(e, GEESE.off + 14);
+      // the leader goes first: a moment in, it is up in the air and the last goose is still on the water or just starting
+      expect(mid[0].lift).toBeGreaterThan(mid[n - 1].lift);
+      expect(before.every((g) => g.lift === 0)).toBe(true);
+      const late = flock(e, GEESE.span - 0.1);
+      expect(late.length).toBe(n);
+      expect(late.every((g) => g.x < -40 || g.x > WIDTH + 40)).toBe(true);
+      // the run: wings out and beating hard, the neck stretched
+      const run = flock(e, GEESE.off + 12 + 0.5 * n)[0];
+      expect(run.open).toBe(1);
+      expect(run.stroke).toBe(1);
+    }
+  });
+
+  it('rises smaller and higher as it leaves, and its reflection fades as it goes up', () => {
+    const e = geese(true);
+    const run = flock(e, GEESE.off + 4)[0];
+    const gone = flock(e, GEESE.off + 30)[0];
+    expect(run.mirror).toBeGreaterThan(0.5);
+    expect(gone.mirror).toBe(0);
+    expect(gone.scale).toBeLessThan(run.scale);
+    expect(gone.lift).toBeGreaterThan(1000);
+  });
+
+  it('reads a narrow and a wide screen alike: it starts and ends beyond the edges', () => {
+    for (const width of [1440, 2520]) {
+      const e = geese(false);
+      const dir = Math.cos(flock(e, 0.5, width)[0].heading) > 0 ? 1 : -1;
+      for (const g of flock(e, 0, width)) expect(dir > 0 ? g.x < -50 : g.x > width + 50).toBe(true);
+      for (let s = 0; s < GEESE.span; s += 0.5) {
+        for (const g of flock(e, s, width)) {
+          expect(Number.isFinite(g.x + g.y + g.scale + g.beat + g.heading)).toBe(true);
+        }
+      }
+    }
   });
 });
