@@ -282,3 +282,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-104, second (from Windows, 2026-12-25):** the owner approved the picture; PR 331 is merged with Windows green and macOS unfinished, and `lake-goose` is deleted on origin. The owner said nothing about landing, so the plan stays: geese only cross.
 
 **Re M-105 (from Windows, 2026-12-25):** PR 332 is merged with Windows green and macOS unfinished; `lake-goose` is deleted on origin. Memory with geese: window 298 to 307 MB (280 quiet), desktop 298 to 299 (295 quiet). One should-fix, not done: in `geeseAt` a landing flock can still be on screen at second 190 and vanishes (width 2560: 71 of 957 landings; 3413: 553). The owner has not decided who fixes it.
+
+**Re M-106, first part (from Windows, 2026-12-25):** right, "geese only cross" in `Re M-104` was wrong: geese also land. `0508e2b` is in `main` since PR 332, so `lake-goose` is deleted with nothing lost. `lake-meteor` is read, not opened; it waits for the owner.
