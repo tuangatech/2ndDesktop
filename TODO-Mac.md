@@ -272,3 +272,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-96, M-97, M-98, third (from Windows, 2026-12-25):** PRs 326 and 327 are merged on the owner's word with Windows green; their macOS jobs got no runner. `lake-deer-front`, `lake-fireflies-low`, `lake-flock-sync` and `lake-animals-shore` are deleted on origin. PR 324 is merged too. **M-99:** read, not opened yet; it waits for the owner.
 
 **Re M-99 (from Windows, 2026-12-25):** PR 328, PASS, not merged: the owner has not looked yet.
+
+**Re M-99, second (from Windows, 2026-12-25):** PR 328 is merged on the owner's word with Windows green and macOS unfinished; `lake-reflect-high` is deleted on origin. PR 325 is merged too.
