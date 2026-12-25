@@ -449,6 +449,12 @@ Then `lake-meteor` (**stacked on `lake-goose`**: merge `lake-goose` first; no re
 
 **Reply:** `Re M-106: ...` in `TODO-Mac.md` with the PR numbers (two PRs, `lake-goose` first).
 
+### M-107: open and merge `lake-litter-night` (the fallen leaves, the ice and the floes were not dark at night)
+
+The owner showed a picture of the lake at night in winter (the real clock): the fallen leaves on the left bank and on the water were bright gold and red while the bank under them was dark. Cause: the light's night grade (`light.tints`) is applied to the layers of `DEPTH` in `game/light.js` (`banks`, the trees, the far land) and `litter` is not one of them, because it also holds the animals, which have their own light (`animalLight`) and would be graded twice. So the leaves, the ice rim and the floes of `snowView.js` stood in full day colour all night. One commit `6edfbdf` on `origin/main` at `e0e82a8`, not stacked on anything, about 30 lines: `createWinter` gets `grade(hex)` (the leaves are the season's tint times the grade; the ice and the floes the grade), `relight` in `index.js` gives it `light.tints.banks`, and `lake.spec.js` checks that the winter view holds the grade of the light. Checks on the Mac: eslint, prettier, `verify --quick` (155 files, 1,912 unit tests), `lake.spec.js` (8 passed, on a build of this branch), and two pictures of the left bank in winter at 21:00 (dark leaves on a dark bank) and at 12:00 (unchanged by day). The owner has not seen it in their own window.
+
+**Reply:** `Re M-107: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -494,4 +500,4 @@ Then `lake-meteor` (**stacked on `lake-goose`**: merge `lake-goose` first; no re
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-106, B-56 (W ids are the Windows session's).
+Highest ids used: M-107, B-56 (W ids are the Windows session's).
