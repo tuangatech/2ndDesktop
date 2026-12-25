@@ -239,6 +239,7 @@ test.describe('the lake scene', () => {
         'ducks',
         'dragonflies',
         'butterflies',
+        'geese',
       ]);
       expect(moving.weather.reduced).toBe(false);
       for (const n of Object.values(moving.weather.counts)) expect(n).toBeGreaterThanOrEqual(0);
@@ -255,6 +256,7 @@ test.describe('the lake scene', () => {
         ducks: false,
         dragonflies: false,
         butterflies: false,
+        geese: false,
       });
     } finally {
       await run?.close();

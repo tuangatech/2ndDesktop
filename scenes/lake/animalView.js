@@ -1,4 +1,5 @@
-// The animals of the shore on the screen (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron, the deer, the ducks and the dragonflies are 3D
+// The animals of the shore on the screen (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron, the deer, the ducks, the dragonflies,
+// the butterflies and the geese are 3D
 // bodies (`animal3d/`) that `game/animals.js` tells where to stand and how to move; this file keeps one body for each animal on
 // the screen, poses them every frame, and gives each a reflection hanging under it. They lie over the banks and the water (the
 // `litter` layer), which the lake's own mirror does not reflect. Nothing here reads the clock.
@@ -8,6 +9,7 @@ import { deerPose, deerShape } from './animal3d/deer.js';
 import { butterflyPose, butterflyShape } from './animal3d/butterfly.js';
 import { dragonflyParts } from './animal3d/dragonfly.js';
 import { duckPose, duckShape } from './animal3d/duck.js';
+import { goosePose, gooseShape } from './animal3d/goose.js';
 import { heronPose, heronShape } from './animal3d/heron.js';
 
 /**
@@ -80,6 +82,7 @@ export function createAnimalView({ layer }) {
   const pools = { hen: [], drake: [], duckling: [] };
   const flies = { blue: [], red: [] };
   const flutterers = { monarch: [], sulphur: [] };
+  const flock = []; // the geese: one body each, made when first needed
   let shown = 0;
   let flying = 0;
   let lastFly = null;
@@ -93,9 +96,10 @@ export function createAnimalView({ layer }) {
      * @param {object[]} frame.ducks  `ducksAt`
      * @param {object[]} [frame.flies]  `dragonfliesAt`
      * @param {object[]} [frame.butterflies]  `butterfliesAt`
+     * @param {object[]} [frame.geese]  `geeseAt`
      * @param {{dir: number[], sun: number[], fill: number[]}} frame.light  `animalLight`
      */
-    update({ heron: h, deer: d, ducks, flies: insects = [], butterflies = [], light }) {
+    update({ heron: h, deer: d, ducks, flies: insects = [], butterflies = [], geese = [], light }) {
       if (h) heron.show('h', h, light);
       else heron.hide();
       if (d) deer.show(`${Math.round(d.winter * 2) / 2}:${d.buck ? 'b' : 'd'}`, d, light);
@@ -149,8 +153,17 @@ export function createAnimalView({ layer }) {
           flutterers[species][i].hide();
         }
       }
-      flying = insects.length + butterflies.length;
-      lastFly = insects[0] ?? butterflies[0] ?? null;
+      geese.forEach((g, i) => {
+        if (i >= flock.length) {
+          flock.push(
+            slot(() => createAnimal3D({ shape: gooseShape(), pose: goosePose, parent: box })),
+          );
+        }
+        flock[i].show('goose', g, light);
+      });
+      for (let i = geese.length; i < flock.length; i++) flock[i].hide();
+      flying = insects.length + butterflies.length + geese.length;
+      lastFly = insects[0] ?? butterflies[0] ?? geese[0] ?? null;
       last = { heron: h, deer: d, first: ducks[0] ?? null };
     },
     debug: () => {
@@ -172,6 +185,7 @@ export function createAnimalView({ layer }) {
         ...Object.values(pools),
         ...Object.values(flies),
         ...Object.values(flutterers),
+        flock,
       ]) {
         for (const p of pool) p.destroy();
       }

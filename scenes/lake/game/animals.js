@@ -1,6 +1,6 @@
 // The animals that visit the shore (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron that flies in, wades and strikes at fish and
 // flies off, the deer that comes down to the water to drink, the ducks that swim in a file, the dragonflies that hover and dart
-// over the reeds. Pure, like `life.js`: an event of the
+// over the reeds, the butterflies over the flowers, the geese that cross the sky in a V or come down on the water. Pure, like `life.js`: an event of the
 // clock (`shared/events.js`) and the width of the screen go in, plain numbers come out (where each is, which way it faces, how it
 // moves, in the centimetres of `animal3d/`), and `animalView.js` only poses a 3D body from them. Nothing is added up from frame
 // to frame, so a pause or a jump of the clock makes no difference, and a test can pin any second of a visit.
@@ -20,6 +20,7 @@ export const ANIMAL_VISITORS = Object.freeze([
   { name: 'ducks', period: 600, chance: 1 / 4, span: 220, salt: 75 },
   { name: 'dragonflies', period: 180, chance: 0.3, span: 90, salt: 76 },
   { name: 'butterflies', period: 180, chance: 0.3, span: 100, salt: 77 },
+  { name: 'geese', period: 1800, chance: 1 / 6, span: 190, salt: 78 },
 ]);
 
 /** How many days, counting from the 1st of January (shifted for the hemisphere, `daysOf`), a thing of the year is there. */
@@ -37,6 +38,11 @@ export const DRAGONFLY_WIND = 0.5;
 export const BUTTERFLY_SEASON = Object.freeze([85, 230]);
 /** The wind (0 to 1) above which no butterfly flies. */
 export const BUTTERFLY_WIND = 0.6;
+/** The weeks of the geese: spring, from the start of March to the middle of May, and autumn, from the middle of September to the end of November. */
+export const GEESE_SEASONS = Object.freeze([
+  [60, 135],
+  [255, 330],
+]);
 
 /**
  * How much a window of an animal is wanted by the world it starts in (a weight for the chance).
@@ -44,7 +50,8 @@ export const BUTTERFLY_WIND = 0.6;
  * - the deer: dawn and dusk, all year, never in rain or at night;
  * - the ducks: by day from spring to autumn, never in rain or with ice on the shore;
  * - the dragonflies: by day in the summer weeks, never in rain, in a strong wind or at night, a little less at dawn and dusk;
- * - the butterflies: by day from spring to the middle of summer, the sunnier the more, never in rain, in a strong wind or at night.
+ * - the butterflies: by day from spring to the middle of summer, the sunnier the more, never in rain, in a strong wind or at night;
+ * - the geese: by day in spring and autumn, never in rain.
  * @param {string} name
  * @param {{weather: object, snowCover: number}} snapshot
  * @param {{night: number, golden: number}} tod
@@ -73,6 +80,9 @@ export function animalWeight(name, snapshot, tod, days) {
       ? day * (1 - 0.6 * (weather.cloud ?? 0)) * (1 - 0.4 * tod.golden)
       : 0;
   }
+  if (name === 'geese') {
+    return dry && GEESE_SEASONS.some(([from, to]) => inYear(days, from, to)) ? day : 0;
+  }
   return 0;
 }
 
@@ -100,6 +110,7 @@ export const SIZE = Object.freeze({
   duckling: 1.7,
   dragonfly: 4,
   butterfly: 4,
+  goose: 1.3,
 });
 /** How much of a distance along the ground, towards the viewer, shows as a distance down the screen. */
 export const DEPTH = 0.3;
@@ -895,4 +906,236 @@ function butterflyAt(legs, s, salt) {
       ? smooth(clamp01((local - 0.6) / 0.8)) * smooth(clamp01((length - local - 0.6) / 0.8))
       : 0,
   };
+}
+
+// ---- The geese ----------------------------------------------------------------------------------------------------------------
+
+/**
+ * The geese's visit (seconds, design units, centimetres): a flock in a V crosses the sky high and far, or (one flock in three)
+ * comes down on the water, floats there looking round, and flies off. They are drawn a good deal slower than real geese fly
+ * (`speed` units a second) so that the beat of the wings can be followed.
+ */
+export const GEESE = Object.freeze({
+  span: 190,
+  lands: 1 / 3,
+  speed: 52,
+  wing: 1.9,
+  sky: 0.34, // units a centimetre of a goose high in the sky: a wingspan of 58 units, a body of 34
+  high: 2100, // cm above the water when it starts to come down
+  gap: 230, // cm between the pairs of the V, along the way it flies
+  fan: 85, // and across it (on the screen)
+  come: 20, // seconds from the start of the glide to the touch-down of the leader
+  off: 148, // when the leader starts to run for the take-off
+  run: 3.2,
+  rise: 16,
+  tilt: -0.3,
+});
+
+/** `sides` of the V: 0 is the leader, then one goose in the left arm and one in the right, pair by pair. */
+const veeOf = (k) => ({ pair: Math.ceil(k / 2), side: k % 2 ? -1 : 1 });
+
+/**
+ * The geese: five to nine cross the sky in a V, or three to five come down on the water, glide in with the wings cupped and the
+ * feet forward, splash into a skid, float in a loose group (turning, looking up now and then), and one after another run along the
+ * water and climb away. Each goose beats a little behind the one in front of it.
+ * @param {{u: (k: number) => number, seconds: number}} event
+ * @param {number} width  the screen's width in design units
+ * @returns {object[]}  one frame for each goose (`kind: 'goose'`, `goosePose`'s numbers, and its place)
+ */
+export function geeseAt(event, width) {
+  const s = event.seconds;
+  if (s < 0 || s >= GEESE.span) return [];
+  const lands = event.u(2) < GEESE.lands;
+  const dir = event.u(1) < 0.5 ? -1 : 1; // which way it goes: -1 to the left
+  const face = dir > 0 ? 0 : Math.PI;
+  const bs = bankScale(width);
+  const sky = GEESE.sky * bs;
+  const n = lands ? 3 + Math.floor(event.u(3) * 3) : 5 + Math.floor(event.u(3) * 5);
+  const back = veeOf(n - 1).pair * GEESE.gap * sky; // how far the last of the V is behind the leader
+  const x0 = dir > 0 ? -back - 220 : width + back + 220;
+  const out = [];
+
+  if (!lands) {
+    const reach = width + back + 440;
+    if (s >= reach / GEESE.speed) return [];
+    const y0 = 150 + event.u(5) * 150;
+    const drift = (event.u(6) - 0.5) * 70;
+    const leader = x0 + dir * GEESE.speed * s;
+    for (let k = 0; k < n; k++) {
+      const { pair, side } = veeOf(k);
+      const wave = Math.sin(s * 0.45 + k * 1.3 + event.u(7) * 6);
+      out.push({
+        kind: 'goose',
+        seconds: s,
+        salt: k * 1.9 + event.u(7) * 4,
+        x: leader - dir * pair * GEESE.gap * sky,
+        y:
+          y0 +
+          36 * sky +
+          side * pair * GEESE.fan * sky +
+          drift * (s / (reach / GEESE.speed)) +
+          2.5 * wave,
+        scale: sky,
+        alpha: 1,
+        heading: face + 0.06 * wave,
+        tilt: GEESE.tilt,
+        open: 1,
+        neck: 1,
+        beat: s * GEESE.wing - 0.07 * pair + k * 0.013,
+        stroke: 1,
+        pitch: 0.05 * wave,
+        bank: 0.05 * wave,
+      });
+    }
+    return out;
+  }
+
+  // ---- the flock that lands
+  const cx = width / 2 + (event.u(5) - 0.5) * 520;
+  const cy = WATERLINE + 95 + event.u(6) * 50;
+  const to = groundOf(cx, cy, width, SIZE.goose);
+  const away = event.u(4) < 0.5 ? -1 : 1;
+  const faceAway = away > 0 ? 0 : Math.PI;
+  const offBase = GEESE.off + event.u(8) * 10;
+  const lap = 120 + event.u(9) * 40;
+  const w = TAU / lap;
+  for (let k = 0; k < n; k++) {
+    const { pair, side } = veeOf(k);
+    const salt = k * 1.9 + event.u(7) * 4;
+    const spot = to(
+      (k - (n - 1) / 2) * 135 + (event.u(20 + k) - 0.5) * 50,
+      ((k % 2) * 2 - 1) * 45 + (event.u(30 + k) - 0.5) * 30,
+    );
+    const lag = 0.55 * k; // the leader first
+    const touch = GEESE.come + lag;
+    const since = s - touch;
+    const off = offBase + 1.1 * k;
+    const phase = event.u(40 + k) * TAU;
+    const Q = (t) => ({
+      x: (140 + 30 * Math.sin(phase)) * Math.sin(w * t + phase),
+      z: (40 + 12 * Math.cos(phase)) * Math.sin(2 * w * t + 1.1 + phase),
+    });
+    const stop = touch + 2.6;
+    const q0 = Q(stop);
+    const frame = (over) => ({
+      kind: 'goose',
+      seconds: s,
+      salt,
+      alpha: smooth(clamp01(s / 1.2)),
+      tilt: 0.2,
+      heading: face,
+      water: 0,
+      mirror: 1,
+      open: 0,
+      neck: 0.3,
+      float: 0,
+      lift: 0,
+      stroke: 1,
+      paddle: 1,
+      ...over,
+    });
+
+    if (since < 0) {
+      // the glide in: down out of the distance in a V, slowing, wings cupped and feet forward at the end
+      const u = clamp01((s - lag) / GEESE.come);
+      const e = 1 - (1 - u) ** 1.6;
+      const start = {
+        x: x0 - dir * pair * GEESE.gap * sky,
+        y: cy + side * pair * GEESE.fan * sky * 0.6,
+      };
+      const scale = lerp(sky, spot.scale, smooth(u));
+      const h = GEESE.high * (1 - u) ** 1.9;
+      const flare = smooth(clamp01((u - 0.78) / 0.22));
+      const wave = Math.sin(s * 0.45 + k * 1.3);
+      out.push(
+        frame({
+          x: lerp(start.x, spot.x, e),
+          y: lerp(start.y, spot.y, e),
+          scale,
+          alpha: 1,
+          tilt: lerp(0.2, GEESE.tilt, clamp01(h / 900)),
+          heading: face + 0.05 * wave * (1 - flare),
+          open: 1,
+          neck: lerp(1, 0.55, flare),
+          beat: s * GEESE.wing - 0.07 * pair + k * 0.013,
+          stroke: lerp(1, 0.45, flare),
+          cup: flare,
+          dangle: smooth(clamp01((u - 0.72) / 0.22)),
+          pitch: lerp(-0.1, 0.42, flare),
+          bank: 0.05 * wave * (1 - flare),
+          lift: h,
+          mirror: clamp01(1 - h / 500),
+        }),
+      );
+      continue;
+    }
+
+    // after the touch-down: a skid, then a slow wander of its own, then the run and the climb
+    const sf = Math.min(s, off); // where it is on the water is fixed from the take-off on
+    const skid = 140 * (1 - (1 - clamp01(since / 2.6)) ** 2);
+    const b = smooth(clamp01((sf - stop) / 3));
+    const q = Q(sf);
+    const p = Q(sf + 0.15);
+    const r = Q(sf - 0.15);
+    const swim = Math.atan2(p.z - r.z, p.x - r.x);
+    let heading = face + wrapPi(swim - face) * b;
+    const unitsPerCm = spot.scale;
+    let x = spot.x + dir * skid * unitsPerCm + (q.x - q0.x) * b * unitsPerCm;
+    const y = spot.y + (q.z - q0.z) * b * unitsPerCm * DEPTH;
+    const into = sf - (off - 1.8);
+    heading += wrapPi(faceAway - heading) * smooth(clamp01(into / 2.3));
+    const alert =
+      s > off - 4
+        ? smooth(clamp01((s - (off - 4)) / 1.5))
+        : smooth(clamp01((Math.sin(0.21 * s + 3 * k) - 0.78) * 5)) * 0.9;
+    const base = {
+      x,
+      y,
+      scale: spot.scale,
+      heading,
+      look: Math.sin(s * 0.37 + k * 2.3) * 0.5,
+      neck: 0.25 + 0.15 * Math.sin(s * 0.17 + k),
+      alert,
+      float: 30 * smooth(clamp01(since / 0.7)),
+      open: 1 - smooth(clamp01((since - 0.6) / 1.4)),
+      beat: s * GEESE.wing,
+      stroke: 0.5,
+      cup: 1 - smooth(clamp01(since / 0.8)),
+      dangle: 1 - smooth(clamp01(since / 0.9)),
+      pitch: 0.3 * (1 - smooth(clamp01(since / 0.9))),
+    };
+    if (s < off) {
+      out.push(frame(base));
+      continue;
+    }
+    // the run along the water, wings beating, then the climb out across the lake, up and smaller
+    const t = s - off;
+    const run = GEESE.run;
+    const ran = Math.min(t, run);
+    x += (away * 0.5 * GEESE.speed * (ran * ran)) / run;
+    const climb = clamp01((t - run) / GEESE.rise);
+    if (t > run) x += away * GEESE.speed * (t - run);
+    const h = 1700 * smooth(climb) ** 1.3;
+    out.push(
+      frame({
+        ...base,
+        x,
+        scale: lerp(spot.scale, sky * 1.05, smooth(climb)),
+        tilt: lerp(0.2, GEESE.tilt, clamp01(h / 900)),
+        alpha: 1,
+        open: smooth(clamp01(t / 0.5)),
+        beat: s * GEESE.wing * 1.15,
+        stroke: 1,
+        cup: 0,
+        dangle: 1 - smooth(clamp01(t / 1.4)),
+        float: 30 * (1 - smooth(clamp01(t / 1.4))),
+        neck: lerp(base.neck, 1, smooth(clamp01(t / run))),
+        alert: alert * (1 - smooth(clamp01(t / 0.8))),
+        pitch: 0.3 * smooth(clamp01(t / run)) * (1 - smooth(climb)),
+        lift: h,
+        mirror: clamp01(1 - h / 500),
+      }),
+    );
+  }
+  return out;
 }
