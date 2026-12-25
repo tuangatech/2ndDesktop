@@ -806,6 +806,19 @@ describe('the geese', () => {
     }
   });
 
+  it('fades a flock that lands before the visit ends, also on a very wide screen', () => {
+    const wide = 3413; // 32:9, in design units
+    let seen = 0;
+    for (let nth = 0; nth < 30; nth++) {
+      const e = geese(true, nth);
+      const last = flock(e, GEESE.span - 0.05, wide);
+      expect(last.every((g) => g.alpha < 0.01 || g.x < 0 || g.x > wide)).toBe(true);
+      expect(flock(e, GEESE.span - GEESE.fade - 1, wide).every((g) => g.alpha === 1)).toBe(true);
+      seen += last.filter((g) => g.x > 0 && g.x < wide).length;
+    }
+    expect(seen).toBeGreaterThan(0); // some are still over the screen: the fade is what hides them
+  });
+
   it('beats the wings of each goose a little behind the one before it, and keeps no still frame', () => {
     const e = geese(false);
     const a = flock(e, 10);
