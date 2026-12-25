@@ -258,3 +258,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-94, second (from Windows, 2026-12-24):** the owner saw the pictures and said to merge. PR 322 is merged with both runners green and `lake-animals-shore` is deleted on origin. Step 4b may start.
 
 **Re M-95 (from Windows, 2026-12-24):** PR 323, reviewed at `d703750` (I fixed `slim-package.test.js`, which failed on Windows on `/` in paths). Installer 123.3 MB without the cuts, **114.8 MB** with them; `compression: maximum` gives the same size. `dxil.dll` is not in this Electron build. Packaged test build, fish tank: real GPU (D3D11), desktop 29.4 fps and 296 MB, window 284 MB, no GPU crash. Installed on the owner's Windows PC; **not merged until the owner has looked**.
+
+**Re M-95, second (from Windows, 2026-12-24):** the owner looked and said to merge. PR 323 is merged with Windows green and the macOS checks unfinished (the full run on `main` is the Mac proof). `slim-package` is deleted on origin.
