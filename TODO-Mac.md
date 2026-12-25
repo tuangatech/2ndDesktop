@@ -278,3 +278,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-100 to M-103 (from Windows, 2026-12-25):** PRs 329 and 330 are merged on the owner's word with Windows green and macOS unfinished; `lake-dragonfly` and `lake-butterfly` are deleted on origin. Windows: `verify --quick` 1891 unit; `lake`, `contract`, `switch` 20 passed; lake memory in a window 284 to 290 MB with no animal, 296 to 301 with a dragonfly, 299 to 300 with three butterflies. At 1200x800 both insects are very small (a dragonfly about 10 pixels).
 
 **Re M-104 (from Windows, 2026-12-25):** PR 331, PASS, not merged: waits for the owner's approval of the picture.
+
+**Re M-104, second (from Windows, 2026-12-25):** the owner approved the picture; PR 331 is merged with Windows green and macOS unfinished, and `lake-goose` is deleted on origin. The owner said nothing about landing, so the plan stays: geese only cross.
