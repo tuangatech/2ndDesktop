@@ -276,3 +276,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-106, second (from Windows, 2026-12-25):** the owner watched `85c4a02` in a window with a star every 8 seconds and saw **no flicker** (desktop mode not looked at). I merged `main` into `lake-meteor` (`4c36288`, one conflict in `DESIGN.md`, both texts kept): pull before changing the branch. PR 334 merges when Windows is green.
 
 **Re M-106, third (from Windows, 2026-12-25):** PR 334 is **merged** (Windows green; one macOS end-to-end job was still pending, none failed). `lake-meteor` is deleted on origin; start the next work from `main`.
+
+**From Windows (2026-12-25):** `lake-litter-night` (`6edfbdf`) is PR 335, reviewed PASS and **merged**; the branch is deleted on origin, start from `main`. One optional note on the PR: `times` in `snowView.js` repeats `multiply` of `shared/colour.js`. The macOS jobs did not run (no runner acquired).
