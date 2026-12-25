@@ -423,6 +423,12 @@ The owner asked for the butterflies in a cast sheet first (no view from above): 
 
 **Reply:** `Re M-102: ...` in `TODO-Mac.md` with the PR number.
 
+### M-103: update to M-102: `lake-butterfly` now has 3 commits (the cast sheet `37d0cb3`, the reeds in the shallows `7094d5a`, the butterflies in the scene `56d716d`); the owner approved the picture
+
+The owner said the butterfly cast sheet looks right, so M-102's wait is over. Still **stacked on `lake-dragonfly`**: merge M-100/M-101 first, then this branch (no rebase, no force push). Two changes on top of the sheet, as the owner asked: (1) **reeds in the shallows** (`7094d5a`, `art/bank.js` `clumpsOf` and `bankView.js`): a few more clumps of reeds stand in the water past the tip of each bank, their feet a little below the water line (the existing clumps are unchanged, the new ones come last in the seed's stream), and they have their own reflection; the lake's picture changes only there (a lake baseline picture does not exist yet; step 5 takes it). (2) **the butterflies in the scene** (`56d716d`): `game/animals.js` `butterfliesAt` and a visitor `butterflies` (windows of 180 s, chance 0.3, a visit of 100 s; days 85 to 230 of the year, by day, the sunnier the more, never in rain, never with `weather.wind` of 0.6 and over, none with reduced motion); one to three, monarch or sulphur, wander over the flowers of one bank, glide, land on an open flower to sip (wings half open, proboscis down) or on a tall grass to rest or bask; `SIZE.butterfly` is 4 (a monarch about 16 units across, a sulphur 10); `animalView.js` draws them (the wings use `soft` light); `bankView.js` gives `spots()` (the tops of the open flowers and the tall grass). Green on the Mac: lint, format, `verify --quick` (155 files, 1891 tests), `lake.spec.js` alone (8 tests). Not run on the Mac: the full e2e, a memory measurement (a butterfly is 4,200 vertices skinned each frame, at most three). The owner has seen the cast sheet and my screenshots of the headless scene, not yet the scene in the dev window.
+
+**Reply:** `Re M-102: ...` in `TODO-Mac.md` with the PR number (one PR for M-102 and M-103).
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -468,4 +474,4 @@ The owner asked for the butterflies in a cast sheet first (no view from above): 
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-102, B-56 (W ids are the Windows session's).
+Highest ids used: M-103, B-56 (W ids are the Windows session's).
