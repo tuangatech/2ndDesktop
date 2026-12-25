@@ -5,6 +5,7 @@ import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
 import { wrapAngle as wrap } from '../../../shared/math.js';
 import { f32, vec3 } from '../../../shared/three-d/uniforms.js';
 import { createAnimalPose } from '../game/animalPose.js';
+import { spineOf } from '../game/spine.js';
 import { COATS, rgb } from './coats.js';
 import { JOINTS as COW_JOINTS, buildCow } from './cowShape.js';
 import { JOINTS as HORSE_JOINTS, buildHorse } from './horseShape.js';
@@ -57,6 +58,12 @@ const HEAD_REACH = { horse: 0.75, cow: 0.8, sheep: 0.95 };
 const GLANCE_REACH = { horse: 1.05, cow: 1.1, sheep: 1.3 };
 /** How fast the head swings (radians a second). */
 const HEAD_SPEED = 3.2;
+/** How far the spine curves into a turn (DEC-190): the angle of the fore end against the middle, for each radian a second the
+ * body turns at and for each radian it has still to turn, the most, and how fast it follows (a second to the power -1). */
+const BEND_RATE = 0.3;
+const BEND_GAP = 0.25;
+const BEND_MOST = 0.25;
+const BEND_EASE = 6;
 
 /** The way an animal faces: its heading, or left and right if the scene gives only `facing`. */
 const headingOf = (animal) => animal.heading ?? (animal.facing === 'left' ? Math.PI : 0);
@@ -156,6 +163,7 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
   let headYaw = 0; // how far the head is turned off the body (radians)
   let shake = 0; // the shake of the head of the last frame (radians, the horse)
   let glance = 0; // the glance of the last frame, -1 to 1 (game/secondary.js): the head looks aside at a noise
+  let bend = 0; // how far the spine is curved into a turn now (radians, positive towards the viewer's side)
   let skinned = 0; // how many times the body was skinned (for tests: a hidden animal is not)
   let shadowLook = { shift: 0, stretch: 1, strength: 1 };
   const showShadow = () => {
@@ -194,9 +202,15 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       const frame = pose.update(animal, x, y, dt, seconds, turned);
       glance = frame.glance;
       shake = frame.shake;
+      // The spine curves into a turn: the fore end leads, the hind end follows (the head already looks the way it is going).
+      const turning = was === null || dt <= 0 ? 0 : wrap(heading - was) / dt;
+      const curve = Math.max(-BEND_MOST, Math.min(BEND_MOST, turning * BEND_RATE + gap * BEND_GAP));
+      bend += (curve - bend) * Math.min(1, dt * BEND_EASE);
+      const spine = spineOf(rig, { phase: frame.phase, swing: frame.swing, lie: frame.lie, bend });
+      frame.splay = spine.splay;
       const matrices = jointMatrices(rig, joints, frame);
       const at = apply(matrices[JOINT.head], joints.head[0], -joints.head[1]);
-      skinLooking(rest, matrices, position, normal, { yaw: headYaw + shake, at });
+      skinLooking(rest, matrices, position, normal, { yaw: headYaw + shake, at }, spine);
       skinned++;
       geometry.getBuffer('aPosition').update();
       geometry.getBuffer('aNormal').update();
@@ -218,12 +232,13 @@ export function createAnimal3D({ spec, parent, phase, seed = 0, index = 0 }) {
       headYaw = 0;
       glance = 0;
       shake = 0;
+      bend = 0;
       uniforms.uYaw = heading;
       showShadow();
     },
     /** The way the body faces now (it comes round to the animal's heading in a little time), or null before the first frame. */
     facing: () => heading,
-    debug: () => ({ ...pose.debug(), heading, headYaw, shake, skinned }),
+    debug: () => ({ ...pose.debug(), heading, headYaw, shake, bend, skinned }),
     destroy() {
       box.destroy({ children: true });
       geometry.destroy();

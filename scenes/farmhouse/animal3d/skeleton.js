@@ -13,6 +13,7 @@
 //
 // The gait works with y down (a hip is at a negative y); a shape is built with y up. `skin` (shared/three-d/skin.js) turns
 // one into the other.
+import { FROM, STATIONS, TO } from '../game/spine.js';
 import {
   about,
   chain,
@@ -102,9 +103,13 @@ export function jointMatrices(rig, joints, frame) {
     matrices[JOINT.shin + i] = shin;
     // The hoof turns about the fetlock, on the lower leg (`hoof`, against the lower leg: the gait of a rig with a fetlock).
     const fold = posed.hoof ?? 0;
-    matrices[JOINT.hoof + i] = fold
-      ? mul(shin, about(fold, leg.x, -fetlockHeight(rig, leg)))
-      : shin;
+    const hoof = fold ? mul(shin, about(fold, leg.x, -fetlockHeight(rig, leg))) : shin;
+    matrices[JOINT.hoof + i] = hoof;
+    // The foot set out to the side (game/spine.js): the whole leg below the hip is sheared in z, as the tail's pieces are.
+    const splay = frame.splay?.[i];
+    if (splay) {
+      for (const m of new Set([thigh, shin, hoof])) m.push(splay, hip, 0);
+    }
   });
   return matrices;
 }
@@ -133,10 +138,59 @@ export const fetlockHeight = (rig, leg) => legOf(rig, leg).sole + (rig.fetlock?.
  * @param {Float32Array} position  out
  * @param {Float32Array} normal  out
  * @param {{yaw: number, at: number[]} | null} [look]
+ * @param {import('../game/spine.js').Spine | null} [spine]  the back's movements out of the plane (DEC-190)
  */
-export function skinLooking(mesh, matrices, position, normal, look = null) {
+export function skinLooking(mesh, matrices, position, normal, look = null, spine = null) {
   skin(mesh, matrices, position, normal);
   if (look && Math.abs(look.yaw) > 1e-4) turnHead(mesh, position, normal, look);
+  if (spine?.active) bendSpine(mesh.count, position, normal, spine);
+}
+
+/**
+ * The movements of the back that leave the plane of the picture (game/spine.js), after the pose and the turn of the head:
+ * each vertex is moved out to the side by its place along the body, turned about the vertical axis by the way the spine
+ * points there (a curve into a turn, a sway), and tilted by the roll. A leg goes with it down to the hip and is set back to
+ * its foot by the leg's own shear (`splay`), so the feet stay where they stood.
+ * @param {number} count
+ * @param {Float32Array} position  in and out
+ * @param {Float32Array} normal  in and out
+ * @param {import('../game/spine.js').Spine} spine
+ */
+export function bendSpine(count, position, normal, spine) {
+  const {
+    from,
+    span,
+    height,
+    z: stationZ,
+    sin: stationSin,
+    cos: stationCos,
+    roll: stationRoll,
+  } = spine;
+  const last = STATIONS - 1;
+  const scale = last / ((TO - FROM) * span);
+  for (let i = 0; i < count; i++) {
+    const k = i * 3;
+    // The place along the spine, between two stations.
+    let s = (position[k] - from - FROM * span) * scale;
+    s = s < 0 ? 0 : s > last ? last : s;
+    const a = s | 0;
+    const b = a < last ? a + 1 : a;
+    const r = s - a;
+    const zc = stationZ[a] + (stationZ[b] - stationZ[a]) * r;
+    const sn = stationSin[a] + (stationSin[b] - stationSin[a]) * r;
+    const cs = stationCos[a] + (stationCos[b] - stationCos[a]) * r;
+    const roll = stationRoll[a] + (stationRoll[b] - stationRoll[a]) * r;
+    const x = position[k];
+    const y = position[k + 1];
+    const z = position[k + 2];
+    position[k] = x - z * sn;
+    position[k + 1] = y + z * roll;
+    position[k + 2] = zc + z * cs - (y - height) * roll;
+    const nx = normal[k];
+    const nz = normal[k + 2];
+    normal[k] = nx * cs - nz * sn;
+    normal[k + 2] = nx * sn + nz * cs;
+  }
 }
 
 /** The head (and its ear) turned to one side, each vertex by its weight on the head: a turn about the vertical axis. */
