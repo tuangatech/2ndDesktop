@@ -72,6 +72,7 @@ describe('when the animals come', () => {
       'dragonflies',
       'butterflies',
       'geese',
+      'meteor',
     ]);
     const rate = (v) => v.chance / v.period;
     for (const animal of ANIMAL_VISITORS) {
@@ -181,6 +182,7 @@ describe('when the animals come', () => {
       'flock',
       'geese',
       'heron',
+      'meteor',
     ]);
   });
 });

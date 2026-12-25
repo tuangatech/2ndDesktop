@@ -2,7 +2,8 @@
 // that crosses. The numbers come from the pure rules (`game/life.js`); this file only puts sprites where they say. A cloud,
 // a bank of fog and a bird are a few pictures drawn once and used for many sprites. Nothing here reads the clock: `update`
 // is given the seconds.
-import { Sprite } from 'pixi.js';
+import { Graphics, Sprite } from 'pixi.js';
+import { lerp } from '../../shared/math.js';
 import { rasterize } from '../../shared/picture/raster.js';
 import { birdPicture, cloudPicture, fogPicture } from './art/weather.js';
 import { CLOUD_KINDS, cloudsAt } from './game/life.js';
@@ -15,10 +16,13 @@ const FOGS = [
   { y: 728, scale: 0.8, k: 0.9, phase: 4.2 }, // low on the water, in front of the far shore
 ];
 
+/** The shooting star: the tail is this many short strokes, fainter and thinner toward its end; the head is a point of light. */
+const METEOR_STROKES = 10;
+
 /**
  * @param {object} args
  * @param {import('pixi.js').Renderer} args.renderer
- * @param {Record<string, import('pixi.js').Container>} args.layers  `clouds` and `mist`
+ * @param {Record<string, import('pixi.js').Container>} args.layers  `clouds`, `mist` and `stars` (the shooting star)
  * @param {import('pixi.js').Container} args.over  a container over the water, where the low fog lies
  */
 export function createSkyView({ renderer, layers, over }) {
@@ -45,6 +49,29 @@ export function createSkyView({ renderer, layers, over }) {
   const birdTextures = [0, 1, 2].map((p) => texture(birdPicture(p)));
   const flock = createPool(layers.clouds, (i) => new Sprite(birdTextures[1 + (i % 2)]));
 
+  // The shooting star: one Graphics in the layer of the stars, drawn again while a streak is going on.
+  const meteor = new Graphics();
+  meteor.visible = false;
+  layers.stars.addChild(meteor);
+  function drawMeteor(m) {
+    meteor.clear();
+    for (let i = 0; i < METEOR_STROKES; i++) {
+      const a = i / METEOR_STROKES; // 0 at the end of the tail, up to 1 at the head
+      const b = (i + 1) / METEOR_STROKES;
+      meteor
+        .moveTo(lerp(m.tx, m.x, a), lerp(m.ty, m.y, a))
+        .lineTo(lerp(m.tx, m.x, b), lerp(m.ty, m.y, b))
+        .stroke({
+          width: (0.5 + 2.2 * b) * m.size,
+          color: i < METEOR_STROKES - 3 ? 0xb9cff5 : 0xeef4ff,
+          alpha: m.alpha * b * b,
+          cap: 'round',
+        });
+    }
+    meteor.circle(m.x, m.y, 4.5 * m.size).fill({ color: 0xcfe0ff, alpha: 0.22 * m.alpha });
+    meteor.circle(m.x, m.y, 1.9 * m.size).fill({ color: 0xffffff, alpha: m.alpha });
+  }
+
   // The fog: one long picture shared by the banks.
   const fogPic = fogPicture();
   const fogTexture = texture(fogPic);
@@ -70,8 +97,9 @@ export function createSkyView({ renderer, layers, over }) {
      * @param {number} frame.dim  how much of the day's light the clouds keep, 0 to 1 (a cloud is dimmer at night)
      * @param {boolean} frame.reduced
      * @param {ReturnType<typeof import('./game/life.js').flockAt>|null} frame.birds
+     * @param {ReturnType<typeof import('./game/meteor.js').meteorAt>|null} frame.meteor  the shooting star going on, or null
      */
-    update({ t, width, weather, mist, tint, dim, reduced, birds }) {
+    update({ t, width, weather, mist, tint, dim, reduced, birds, meteor: streak = null }) {
       layers.clouds.tint = tint;
       layers.mist.tint = tint;
       const now = cloudsAt(weather, t, width, reduced);
@@ -92,6 +120,8 @@ export function createSkyView({ renderer, layers, over }) {
         f.sprite.tint = tint;
         f.sprite.x = width / 2 + (reduced ? 0 : Math.sin(t / 55 + f.phase) * 150);
       });
+      meteor.visible = streak !== null && streak.alpha > 0.01;
+      if (meteor.visible) drawMeteor(streak);
       flock.show(birds ? birds.length : 0, (sprite, i) => {
         const bird = birds[i];
         sprite.texture = birdTextures[bird.wing < 0.33 ? 0 : bird.wing < 0.66 ? 1 : 2];
@@ -103,8 +133,10 @@ export function createSkyView({ renderer, layers, over }) {
       clouds: clouds.filter((c) => c.sprite.visible).length,
       fog: fogs.map((f) => (f.sprite.visible ? +f.sprite.alpha.toFixed(2) : 0)),
       birds: flock.shown(),
+      meteor: meteor.visible,
     }),
     dispose() {
+      meteor.destroy();
       for (const t of textures) t.destroy(true);
     },
   };

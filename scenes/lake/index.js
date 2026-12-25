@@ -40,6 +40,7 @@ import {
   visitorsNow,
   weightOf,
 } from './game/life.js';
+import { meteorAt } from './game/meteor.js';
 import {
   COLOUR_STEPS,
   LEAF_STEPS,
@@ -397,6 +398,7 @@ export default async function create(host) {
         dim: slow.dim,
         reduced,
         birds: visitors.flock ? flockAt(visitors.flock, width) : null,
+        meteor: visitors.meteor ? meteorAt(visitors.meteor, width, light.stars) : null,
       });
       const body = light.sun.alpha >= light.moon.alpha ? light.sun : light.moon;
       waterLife.update({
