@@ -374,10 +374,7 @@ export function deerAt(event, width, ground, winter = 0) {
     const down = DEER.drink[0] + event.u(10 + k) * (DEER.drink[1] - DEER.drink[0]);
     const up = DEER.look[0] + event.u(30 + k) * (DEER.look[1] - DEER.look[0]);
     if (lead + t + down + up + tail > DEER.span - 6) break;
-    drinking.push(
-      { stay: down, mode: 'drink', face: k === 0 ? face : undefined },
-      { stay: up, mode: 'alert' },
-    );
+    drinking.push({ stay: down, mode: 'drink', face }, { stay: up, mode: 'alert', face });
     t += down + up;
   }
   const route = createRoute(start, heading, [...first, ...drinking, ...last]);
