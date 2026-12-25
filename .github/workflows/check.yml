@@ -1,9 +1,10 @@
 name: Check one system
 
 # What `ci.yml` runs for one system (called once for macOS and once for Windows). `quick` is lint, format and the unit
-# tests; `e2e` is the end-to-end tests in three shards, each on a runner of its own at the same time, because the tests of one
-# system add up to 10 to 14 minutes and nothing in them depends on another test. A shard is a share of the test files
-# (Playwright), not of the checks: together the shards run exactly what one runner ran before.
+# tests; `e2e` is the end-to-end tests: on Windows in three shards, each on a runner of its own at the same time, because
+# the tests of one system add up to 10 to 14 minutes and nothing in them depends on another test; on macOS in one job,
+# because macOS runners are scarce and each job waits for its own (DEC-191). A shard is a share of the test files
+# (Playwright), not of the checks: together the shards run exactly what one runner runs.
 on:
   workflow_call:
     inputs:
@@ -48,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(startsWith(inputs.os, 'macos') && '[1]' || '[1, 2, 3]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
