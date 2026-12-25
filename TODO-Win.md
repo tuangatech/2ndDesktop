@@ -435,6 +435,12 @@ The owner asked for the geese in a cast sheet first (and asked whether they only
 
 **Reply:** `Re M-104: ...` in `TODO-Mac.md` with the PR number.
 
+### M-105: update to M-104: `lake-goose` now has 3 commits (the cast sheet `dedb4e4`, the owner's decision that geese also land `1d6ae0b`, the geese in the scene); the owner approved the picture
+
+The owner said "Yes, build geese", so the wait in M-104 is over (still **stacked on `lake-butterfly`**: M-100/M-101, then M-102/M-103, then this branch; no rebase, no force push). The third commit puts the geese in the lake: `geeseAt` in `scenes/lake/game/animals.js` (a visitor `geese`: windows of 30 min at 1 in 6, a visit of at most 190 s, by day in spring and autumn, not in rain), `animalView.js` (a pool of goose bodies), `index.js`, tests in `animals.test.js` (12 new) and `lake.spec.js`, a paragraph in `scenes/lake/DESIGN.md`. A flock of five to nine crosses the sky high in a V in about 45 s; one flock in three (three to five) glides down, lands in the open water, floats for about two minutes and runs along the water and climbs away. About 2,500 vertices a goose, at most nine on the screen. Checks on the Mac: eslint, prettier, `verify --quick` (155 files, 1,911 unit tests), `lake.spec.js` (8 tests), headless pictures of a crossing and of a landing (not seen in the owner's dev window yet; no full e2e, no memory measurement). The commit is about 600 lines, over the usual 400, mostly tests and the rules in one function.
+
+**Reply:** `Re M-104: ...` in `TODO-Mac.md` with the PR number (one PR for M-104 and M-105).
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -480,4 +486,4 @@ The owner asked for the geese in a cast sheet first (and asked whether they only
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-104, B-56 (W ids are the Windows session's).
+Highest ids used: M-105, B-56 (W ids are the Windows session's).
