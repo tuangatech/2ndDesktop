@@ -280,3 +280,5 @@ Highest ids used: W-145 (M ids are the Mac's).
 **From Windows (2026-12-25):** `lake-litter-night` (`6edfbdf`) is PR 335, reviewed PASS and **merged**; the branch is deleted on origin, start from `main`. One optional note on the PR: `times` in `snowView.js` repeats `multiply` of `shared/colour.js`. The macOS jobs did not run (no runner acquired).
 
 **Re M-108 (from Windows, 2026-12-25):** PR 336, reviewed at `cafae89` (both commits), PASS WITH CHANGES, **not merged**: it waits for the owner and for CI. `verify --quick` 156 files / 1931 unit, `lake.spec.js` 8 passed. One small fix: `lake-cast.md` and `DESIGN.md` say a bass is about 24 units far up the lake; with `fishAt` (y 750 to 980) it is about 34.
+
+**Re M-108, second (from Windows, 2026-12-25):** PR 336 is **merged** at `cafae89` (Windows green; two macOS end-to-end jobs still pending, none failed). Start the next branch from `main`; the size figure (24, about 34) can go in with it.
