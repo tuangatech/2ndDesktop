@@ -40,6 +40,7 @@ import {
   visitorsNow,
   weightOf,
 } from './game/life.js';
+import { meteorAt } from './game/meteor.js';
 import {
   COLOUR_STEPS,
   LEAF_STEPS,
@@ -191,6 +192,7 @@ export default async function create(host) {
     layer: layers.water,
     colours: C,
     low: () => bankLife.low(),
+    apart: () => skyView.apart(),
   });
 
   // The weather and what lives on the lake (step 3): clouds, fog and the flock (`skyView.js`), rain, snow, petals, leaves and
@@ -397,6 +399,7 @@ export default async function create(host) {
         dim: slow.dim,
         reduced,
         birds: visitors.flock ? flockAt(visitors.flock, width) : null,
+        meteor: visitors.meteor ? meteorAt(visitors.meteor, width, light.stars) : null,
       });
       const body = light.sun.alpha >= light.moon.alpha ? light.sun : light.moon;
       waterLife.update({

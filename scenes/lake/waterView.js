@@ -20,10 +20,19 @@ const REFLECTION = 0.9;
  *   layers in neither list (the water itself, the falling things) are left out
  * @param {Container} args.layer  where the water goes
  * @param {{waterFar: string, waterDeep: string}} args.colours
+ * @param {() => import('pixi.js').Container[]} [args.apart]  what stands over the sky and is not mirrored (the shooting star)
  * @param {() => import('pixi.js').Container[]} [args.low]  the low things of the near layers (grass, flowers) that stand
  *   too low to show in the water: they are left out of the reflection (only what rises high is mirrored)
  */
-export function createWater({ renderer, far, near, layer, colours, low = () => [] }) {
+export function createWater({
+  renderer,
+  far,
+  near,
+  layer,
+  colours,
+  low = () => [],
+  apart = () => [],
+}) {
   const base = new Graphics();
   const strips = new Container();
   strips.alpha = REFLECTION;
@@ -104,11 +113,14 @@ export function createWater({ renderer, far, near, layer, colours, low = () => [
     if (!built) return;
     since = 0;
     reflections++;
+    const left = apart().filter((item) => item.visible);
+    for (const item of left) item.visible = false;
     pass(far, FAR_SHORE, true);
     const hidden = low().filter((item) => item.visible);
     for (const item of hidden) item.visible = false;
     pass(near, WATERLINE, false);
     for (const item of hidden) item.visible = true;
+    for (const item of left) item.visible = true;
   }
 
   return {
