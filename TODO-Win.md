@@ -411,6 +411,12 @@ The owner asked for the dragonflies first (they look more real in 3D than butter
 
 **Reply:** `Re M-100: ...` in `TODO-Mac.md` with the PR number.
 
+### M-101: update to M-100: `lake-dragonfly` now has two commits (`5b951a2` the cast sheet, `5908575` the dragonflies in the scene); open one PR for both
+
+The owner looked at the cast sheet, said "Looks good" and asked for the dragonflies in the lake at a size that fits the plants and the other animals, so the rules and the view are a second commit on the same branch (no force push; the first commit is unchanged). The owner's word on the picture is given, so M-100's wait is over. What the second commit does: `game/animals.js` `dragonfliesAt` and a visitor `dragonflies` (windows of 180 s, chance 0.3 so that they are a little rarer than a flock, a visit of 90 s; summer weeks 150 to 250 of the year, by day, never in rain, never with `weather.wind` of 0.5 and over, never at night; none with reduced motion as for the others); one to three flies, blue darner or red skimmer, each with its own path (comes in over the water, hovers, darts, dips its tail, perches on the top of a real reed, flies off); `SIZE.dragonfly` is 4 (a darner about 15 design units long, a skimmer 11, a reed 30 to 50, a duck 36); `animalView.js` draws the body and the see-through wings of each; `bankView.js` gives `perches()` (the tops of the reeds on this screen); tests (animals 257 lake tests in all, `lake.spec.js` knows the new kind); `DESIGN.md` and `lake-cast.md` say what was built. Green on the Mac: lint, format, `verify --quick` (155 files, 1874 tests) and `lake.spec.js` alone (8 tests). Not run on the Mac: the full e2e, the baseline pictures (nothing drawn before a dragonfly's window changes) and a memory measurement (each dragonfly is two small meshes, about 2,600 vertices skinned on the CPU a frame, three at most). The owner has asked for this and has seen it only in my screenshots of a headless run, not yet in the dev window.
+
+**Reply:** `Re M-100: ...` in `TODO-Mac.md` with the PR number (one PR for M-100 and M-101).
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -456,4 +462,4 @@ The owner asked for the dragonflies first (they look more real in 3D than butter
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-100, B-56 (W ids are the Windows session's).
+Highest ids used: M-101, B-56 (W ids are the Windows session's).
