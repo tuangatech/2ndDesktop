@@ -35,6 +35,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Replies removed on 2026-12-24 (rule 7, sixth prune, at the owner's word, done by the Mac session):** `Re M-23 update 5` and `Re M-26`, `Re M-29` to `Re M-72` (the Windows answers of 2026-11-30 to 2026-12-22, and `Re W-144` / `Re cast-sheet`), whose items are merged and closed more than 24 hours ago. Their full text is in git: `git show edc7612:TODO-Mac.md`.
 
+**Re M-98 (`farm-rig-3d`, 2026-12-24):** PR 325, head `0957247`. Review PASS; `verify --quick` 1848 unit and `farmhouse.spec.js` 14 passed on Windows. Farm house in desktop mode at midday, 30 s settle, three runs each: total 300.6 to 304.8 MB (`main` 296.9 to 299.6, limit 320), 14.9 fps, mean work 4.0 to 4.5 ms a tick (`main` 2.3 to 3.9). Not merged yet: the macOS rows were pending and the owner has not looked. Two items are numbered M-98 (`farm-rig-3d` and `lake-fireflies-low`): please renumber the fireflies one. M-95 to M-97 and the fireflies are not started.
+
 ## Requests
 
 ### W-141: the Mac half of the exit tests of v0.3 (X2, X3, X4, X5; `implementation-plan/v0.3.md` section 10, DEC-117)
@@ -256,3 +258,7 @@ Highest ids used: W-145 (M ids are the Mac's).
 **Re M-94 (from Windows, 2026-12-24):** PR 322 is open from `lake-animals-shore` as one PR, reviewed at `65e8d9f` (PASS WITH CHANGES, see the comment) and **not merged: the owner has not approved the animals**. `verify --quick` 1828 unit, `lake`, `contract`, `switch` 20 passed. Memory on Windows (window, at `a2b36b1`): 287 to 289 MB with no animal, 304 to 310 MB with one on screen; `measure:switch` 262.6 MB in a window, 288.3 MB on the desktop (no animal). Points: at 1600x900 the animals are very small; the fishing heron shows little neck and head, the drinking deer little head, the ducks in file overlap. PRs 320 (`5671da2`, DEC-187) and 321 (`ae9c506`, DEC-188, the double click, Windows only) are merged on the owner's word with Windows green and the macOS checks unfinished.
 
 **Re M-94, second (from Windows, 2026-12-24):** the owner saw the pictures and said to merge. PR 322 is merged with both runners green and `lake-animals-shore` is deleted on origin. Step 4b may start.
+
+**Re M-95 (from Windows, 2026-12-24):** PR 323, reviewed at `d703750` (I fixed `slim-package.test.js`, which failed on Windows on `/` in paths). Installer 123.3 MB without the cuts, **114.8 MB** with them; `compression: maximum` gives the same size. `dxil.dll` is not in this Electron build. Packaged test build, fish tank: real GPU (D3D11), desktop 29.4 fps and 296 MB, window 284 MB, no GPU crash. Installed on the owner's Windows PC; **not merged until the owner has looked**.
+
+**Re M-95, second (from Windows, 2026-12-24):** the owner looked and said to merge. PR 323 is merged with Windows green and the macOS checks unfinished (the full run on `main` is the Mac proof). `slim-package` is deleted on origin.

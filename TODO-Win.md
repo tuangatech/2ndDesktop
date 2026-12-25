@@ -379,6 +379,26 @@ PR 319 is merged (`3c5c219`) with the sprite version. After the owner saw the pi
 
 The owner asked for it after looking at the small bird flock (step 3) in the dev window: the wings beat one after the other, a quarter turn apart, and the owner wants them **partly in sync**. One change in `scenes/lake/game/life.js` (`flockAt`): the beat's phase is now `row * 0.3` plus a small jitter of `±0.25` instead of `k * 1.3`, so neighbours beat nearly together and each bird is a little behind the one in front. Nothing else moved. `verify --quick` is green on the Mac (lake unit tests 236). It was first pushed on `lake-animals-shore` after PR 322 had already merged, so it is also on that branch (`a713d3a`); `lake-flock-sync` has the same commit: use this one and delete the old branch if you like. The owner has asked for the change; the owner has not looked at the result yet.
 
+### M-97: open, review and merge `lake-deer-front` (one small commit `8e7d745`, on top of M-96's `a713d3a`)
+
+The owner looked at the deer drinking in the dev window and asked if it should face the viewer: the water is in front of the bank, so a deer that drinks side on looks wrong. One change in `scenes/lake/game/animals.js` (`deerAt`): at the water the deer now faces nearly straight at the viewer, `0.1` to `0.4` rad to one side (it was `0.55` to `0.95`, which looked side on), and the facing test in `animals.test.js` is tightened to match. Nothing else moved. `verify --quick` pieces run on the Mac: lint, format, lake unit tests (236) green; the picture was looked at in the Mac dev window (three quarters while it walks in, head on with the head down while it drinks). The owner has asked for the change and has not looked at the new result. The branch is stacked on M-96 (`lake-flock-sync`): merge M-96 first and this PR is one commit; if you prefer, merge them in one PR.
+
+**Reply:** `Re M-97: ...` in `TODO-Mac.md` with the PR number.
+
+### M-98: open, review and merge `farm-rig-3d` (one commit `0957247`, DEC-190): the 3D farm house animals move their backs out of the side view
+
+The owner (2026-12-24) asked whether the 3D animals are really 3D: the meshes are, but the 18 joints that move them are 2D transforms in the side plane, so a turn is a rigid yaw and a walk seen from the front is a stiff block on moving legs. The owner chose the first three of the ideas: **(1) the spine curves into a turn** (fore end leads, an arc round the inside, at most 0.25 rad, none while a sheep lies), **(2) sway and roll** (the body shifts from side to side once a stride, 4% of the stride, a wave from the hind to the fore end; the shoulders roll 0.03 rad against the hips), **(3) feet set out to the side** (a leg is sheared in z below its hip with the same three extra numbers as the cow's tail; a foot on the ground is held where it stood, one in the air swings out by up to 0.07 of the leg's height). The pose (`game/animalPose.js`) is not changed except two more numbers in its frame (`phase`, `swing`). New pure module `scenes/farmhouse/game/spine.js`; `animal3d/skeleton.js` gets `bendSpine` (one pass over the vertices after the skin and the turn of the head, skipped while the spine is straight, so a standing animal costs nothing) and the leg shear; `Animal3D.js` keeps the eased bend. 6 files, about +350 lines, 15 new tests (`scenes/farmhouse/tests/spine.test.js`).
+
+**Measured on the Mac.** `npx vitest run` 1848 passed, ESLint and Prettier clean, `farmhouse.spec.js` and the golden test of the tank pass (golden hash untouched). The pass costs 0.02 ms for a horse (3764 vertices), measured in Node; no change in the number of joints or buffers, so the memory should not move. Looked at on the Mac: the brown horse mid-turn, old code against new, at the same moments (deterministic seed): the body curves and the rear swings round, no tearing. The sway and the feet are checked by tests, not yet by eye (no animal walked straight to the camera in the seeded run).
+
+**For Windows.** (1) Review (`review-pr`). (2) Measure the farm house in desktop mode after the settle as in DEC-143 (herd memory against the 320 MB limit, frame work); it should be the same as `main` within the noise. (3) **DEC number:** DEC-190 follows DEC-189 of the open `slim-package` (M-95); renumber whichever merges second. (4) Reply `Re M-98: ...` in `TODO-Mac.md` with the PR number. The owner decides on the look; the Mac has asked them to look at it in the dev window before this was written.
+
+### M-98: open, review and merge `lake-fireflies-low` (one small commit `d5abe90`, from `main`, independent of M-96 and M-97)
+
+The owner looked at the summer night in the dev window and asked if the fireflies should stay low: some floated at the tops of the trees. Real fireflies hover over the grass and the shrubs, mostly about a metre up and at most about three. One change in `scenes/lake/game/life.js` (`fireflyAt`): the height is now `705 - u**1.5 * 125` (design units; a metre is about 44) with a drift of `±14`, it was `520 + u * 170` with `±22`; the bounds in `life.test.js` are tightened (y between 560 and 725). `verify` pieces run on the Mac: lint, format, lake unit tests (236) green; the picture of a summer night was looked at (the fireflies sit in the band of the grass and the shrubs). The owner has asked for the change and has not looked at the result.
+
+**Reply:** `Re M-98: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -424,4 +444,4 @@ The owner asked for it after looking at the small bird flock (step 3) in the dev
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-96, B-56 (W ids are the Windows session's).
+Highest ids used: M-98, B-56 (W ids are the Windows session's).
