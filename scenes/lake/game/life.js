@@ -389,7 +389,7 @@ export function firefliesAt(snapshot, days, tod) {
 }
 
 /**
- * One firefly: it drifts over the bank it keeps to (even numbers left, odd right), a little higher or lower, and glows on and
+ * One firefly: it drifts over the bank it keeps to (even numbers left, odd right), low over the grass and a little higher or lower, and glows on and
  * off about every three seconds.
  * @param {number} i
  * @param {number} t
@@ -403,7 +403,8 @@ export function fireflyAt(i, t, width, still = false) {
   const x =
     (left ? bankPlace('left', home, width) : bankPlace('right', DESIGN.width - home, width)) +
     drift * 38 * Math.sin(t * 0.23 + i * 2.1);
-  const y = 520 + unit(SEED, i, 112) * 170 + drift * 22 * Math.sin(t * 0.31 + i * 1.3);
+  // low over the grass and the shrubs, most of them about a metre up and a few at three (a metre is about 44 design units)
+  const y = 705 - unit(SEED, i, 112) ** 1.5 * 125 + drift * 14 * Math.sin(t * 0.31 + i * 1.3);
   const glow = still
     ? 0.4
     : smooth(0.5 + 0.9 * Math.sin(t * (0.45 + unit(SEED, i, 113) * 0.5) + i * 3.1)) ** 2;

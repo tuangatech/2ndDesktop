@@ -362,8 +362,8 @@ describe('the fireflies', () => {
       const lows = [];
       for (const t of [0, 5, 10, 100, 1_800_000_000]) {
         const f = fireflyAt(i, t, 1920);
-        expect(f.y).toBeGreaterThan(480);
-        expect(f.y).toBeLessThan(740);
+        expect(f.y).toBeGreaterThan(560); // never above about three metres
+        expect(f.y).toBeLessThan(725);
         expect(f.alpha).toBeGreaterThanOrEqual(0);
         expect(f.alpha).toBeLessThanOrEqual(1);
         if (i % 2 === 0) expect(f.x).toBeLessThan(960);
