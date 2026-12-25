@@ -11,6 +11,8 @@ Your saved progress (the farm house; the fish tank saves nothing, and a tank fil
 
 Nothing in it is sent anywhere by the app. To delete everything, quit the app, uninstall it (Windows: Apps in Settings; macOS: drag it to the Trash (Bin)) and delete that folder. Uninstalling alone leaves the folder, on purpose, so that a reinstall finds your settings and your farm house.
 
+On Windows, while a scene is drawn on the desktop, the app reads the pointer's position, the main mouse button, and what is under the pointer, so that a double click on the bare desktop can reach the scene. None of it is saved or sent anywhere.
+
 ## What can leave it
 
 | What                                                         | To whom                                                                                              | When                                                                                                                                                                                                                                                                                                                                                                    |
