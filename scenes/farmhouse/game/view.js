@@ -66,19 +66,30 @@ export function slowAt({ ms, parts, sun, nightness, latitude, seed, world }) {
 }
 
 /** What moves every frame, from the slow view of the same moment. */
-export function motionAt(ms, parts, slow, { seed, hayStartedAt = null, bounds, barn = null } = {}) {
+export function motionAt(ms, parts, slow, options = {}) {
   return {
     smoke: smokeAmount(ms, parts, slow.weather.temperature),
     truck: truckAt(ms, slow.tripAllowed),
-    animals: animalsAt(ms, {
-      seed,
-      dayIndex: slow.when.dayIndex,
-      // The resting places change at noon, when they are out walking, not at midnight when they are standing in them.
-      restDay: slow.when.dayIndex - (parts.minuteOfDay < 720 ? 1 : 0),
-      still: slow.still,
-      hayStartedAt,
-      bounds,
-      barn: barn ? { door: barn.door, shelter: slow.shelter, leaving: slow.morning } : null,
-    }),
+    animals: animalsAt(ms, herdContext(parts, slow, options)),
+  };
+}
+
+/** What the animals are worked out from, at the moment of the slow view. */
+export function herdContext(
+  parts,
+  slow,
+  { seed, hayStartedAt = null, haySpot, hayGather, bounds, barn = null } = {},
+) {
+  return {
+    seed,
+    dayIndex: slow.when.dayIndex,
+    // The resting places change at noon, when they are out walking, not at midnight when they are standing in them.
+    restDay: slow.when.dayIndex - (parts.minuteOfDay < 720 ? 1 : 0),
+    still: slow.still,
+    hayStartedAt,
+    haySpot,
+    hayGather,
+    bounds,
+    barn: barn ? { door: barn.door, shelter: slow.shelter, leaving: slow.morning } : null,
   };
 }

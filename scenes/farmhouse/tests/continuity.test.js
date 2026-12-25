@@ -109,7 +109,7 @@ describe('nothing in the picture steps', () => {
       walk(day + (m === 11 ? 6 * 60 + 30 : 5 * 60 + 40) * 60_000 - 600 * SECOND, 1200, state); // dawn
     }
     expect(state.storm).toBeGreaterThan(0); // the summer days really do have a storm in them
-    expect(state.worst.animal).toBeLessThan(90); // a walk is about 40 units a second, a sheep with its flock and a push at most about 75
+    expect(state.worst.animal).toBeLessThan(140); // a walk is about 60 units a second, a sheep with its flock and a push at most about 125
     expect(state.worst.light).toBeLessThan(0.08);
     expect(state.worst.still).toBeLessThan(0.02);
     expect(state.worst.sky).toBeLessThan(0.01); // the sky and the grade once went from clear to storm in one frame

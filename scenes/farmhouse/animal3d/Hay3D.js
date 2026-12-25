@@ -71,6 +71,10 @@ export function createHay3D({ parent, depth = 0.5, seed = 12 }) {
   };
   return {
     box,
+    /** Moves the heap's place in the sort order with the animals. */
+    setDepth(next) {
+      uniforms.uSlot = 0.8 - 1.6 * next;
+    },
     /** The sun and the sky's light, as for the animals. */
     setLight(light) {
       set(uniforms.uSunDir, light.dir);
