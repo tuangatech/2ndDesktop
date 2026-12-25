@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { UNUSED, patchFeed, unusedFiles } from '../../scripts/slim-package.mjs';
 
@@ -24,8 +25,14 @@ describe('the files the installers leave out (DEC-189)', () => {
 
   it('are searched inside the app of the Mac and the folder of the exe on Windows', () => {
     const mac = unusedFiles('darwin', '/out', '2ndDesktop');
-    expect(mac.every((f) => f.startsWith('/out/2ndDesktop.app/Contents/Frameworks/'))).toBe(true);
-    expect(unusedFiles('win32', '/out', '2ndDesktop')).toContain('/out/dxcompiler.dll');
+    expect(
+      mac.every((f) =>
+        f.startsWith(path.join('/out', '2ndDesktop.app', 'Contents', 'Frameworks') + path.sep),
+      ),
+    ).toBe(true);
+    expect(unusedFiles('win32', '/out', '2ndDesktop')).toContain(
+      path.join('/out', 'dxcompiler.dll'),
+    );
     expect(unusedFiles('linux', '/out', '2ndDesktop')).toEqual([]);
   });
 });
