@@ -399,6 +399,12 @@ The owner looked at the summer night in the dev window and asked if the fireflie
 
 **Reply:** `Re M-98: ...` in `TODO-Mac.md` with the PR number.
 
+### M-99: open, review and merge `lake-reflect-high` (one small commit `7f855a9`, from `main`, independent of M-96 to M-98)
+
+The owner looked at the autumn bank in the dev window: the grass tufts (and so the fallen-leaf colours) were mirrored in the water, and the owner said only what stands high should be reflected. The cause: `banks` is a mirrored layer and the tufts of `bankView.js` are sprites in it. Now the water leaves the low tufts (`sprig`, `grass`, `flower`) out of the reflection pass (`createWater` gets `low()`, `bankLife.low()` returns them; they are hidden for the pass and shown again). The trees, the tall grass and the reeds are still mirrored. The fallen leaves were never mirrored (their layer, `litter`, is not in the list). **Not done, the owner decides:** the bank's own slab (the brown top of the bank) is still mirrored as a plain brown band under the bank; it could be cut to a thin edge. Lake unit tests (236), lint and format are green on the Mac; the picture was looked at in autumn. The owner has asked for the change and has not looked at the result.
+
+**Reply:** `Re M-99: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -444,4 +450,4 @@ The owner looked at the summer night in the dev window and asked if the fireflie
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-98, B-56 (W ids are the Windows session's).
+Highest ids used: M-99, B-56 (W ids are the Windows session's).
