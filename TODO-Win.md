@@ -393,6 +393,12 @@ The owner (2026-12-24) asked whether the 3D animals are really 3D: the meshes ar
 
 **For Windows.** (1) Review (`review-pr`). (2) Measure the farm house in desktop mode after the settle as in DEC-143 (herd memory against the 320 MB limit, frame work); it should be the same as `main` within the noise. (3) **DEC number:** DEC-190 follows DEC-189 of the open `slim-package` (M-95); renumber whichever merges second. (4) Reply `Re M-98: ...` in `TODO-Mac.md` with the PR number. The owner decides on the look; the Mac has asked them to look at it in the dev window before this was written.
 
+### M-98: open, review and merge `lake-fireflies-low` (one small commit `d5abe90`, from `main`, independent of M-96 and M-97)
+
+The owner looked at the summer night in the dev window and asked if the fireflies should stay low: some floated at the tops of the trees. Real fireflies hover over the grass and the shrubs, mostly about a metre up and at most about three. One change in `scenes/lake/game/life.js` (`fireflyAt`): the height is now `705 - u**1.5 * 125` (design units; a metre is about 44) with a drift of `±14`, it was `520 + u * 170` with `±22`; the bounds in `life.test.js` are tightened (y between 560 and 725). `verify` pieces run on the Mac: lint, format, lake unit tests (236) green; the picture of a summer night was looked at (the fireflies sit in the band of the grass and the shrubs). The owner has asked for the change and has not looked at the result.
+
+**Reply:** `Re M-98: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
