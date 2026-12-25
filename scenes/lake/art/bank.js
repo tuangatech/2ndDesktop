@@ -154,5 +154,12 @@ export function clumpsOf(seed, reach, tipFrom) {
       colour: rng.int(0, FLOWERS.length - 1),
     });
   }
+  // the reeds in the shallows: a few clumps standing in the water past the tip of the bank, their feet a little below the water
+  // line (`wet`, and `drop` is how far below it), as a cattail stands at the edge of a lake
+  for (let x = reach - 36; x < reach + 80; x += rng.range(24, 44)) {
+    for (let i = rng.int(1, 3); i > 0; i--) {
+      add(x + rng.range(-8, 8), rng.range(4, 12), 'reed', { wet: true });
+    }
+  }
   return out.sort((a, b) => a.drop - b.drop);
 }

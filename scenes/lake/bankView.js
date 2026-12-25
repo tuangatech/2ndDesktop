@@ -58,9 +58,10 @@ export function createBankLife({ renderer, layer, land }) {
     const bank = side === 'left' ? land.left : land.right;
     for (const c of clumpsOf(seed, reach, tipFrom)) {
       const x = side === 'left' ? c.x : DESIGN.width - c.x; // the bank's own distance from its edge, in the design
-      const top = bankTopAt(bank, x);
-      if (top > WATERLINE - 8) continue; // not in the water
-      const drop = Math.min(c.drop, Math.max(0, (WATERLINE - top) * 0.55)); // on the face, never below the bank
+      const wet = c.wet === true; // a reed in the shallows: its foot is in the water, below the water line
+      const top = wet ? WATERLINE : bankTopAt(bank, x);
+      if (!wet && top > WATERLINE - 8) continue; // not in the water
+      const drop = wet ? c.drop : Math.min(c.drop, Math.max(0, (WATERLINE - top) * 0.55)); // on the face, never below the bank
       const flower = c.kind === 'flower';
       const key = flower ? `flower:${c.colour}:${c.variant}` : `${c.kind}:${c.variant}`;
       const { texture, box } = textureOf(key, () =>
@@ -70,7 +71,7 @@ export function createBankLife({ renderer, layer, land }) {
       sprite.anchor.set(-box.x / box.width, -box.y / box.height);
       const s = c.scale / RESOLUTION; // a flower is drawn small already
       sprite.scale.set(c.flip ? -s : s, s);
-      sprite.position.y = top + 2 + drop;
+      sprite.position.y = wet ? top + drop : top + 2 + drop;
       layer.addChild(sprite);
       items.push({
         sprite,

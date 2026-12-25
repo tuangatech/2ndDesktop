@@ -48,13 +48,13 @@ describe('where the clumps stand', () => {
   const tipFrom = 560;
   const clumps = clumpsOf(4401, reach, tipFrom);
 
-  it('are the same for a seed and do not go past the bank', () => {
+  it('are the same for a seed and do not go far past the tip of the bank', () => {
     expect(clumpsOf(4401, reach, tipFrom)).toEqual(clumps);
     expect(clumpsOf(4402, reach, tipFrom)).not.toEqual(clumps);
     expect(clumps.length).toBeGreaterThan(40);
     for (const c of clumps) {
       expect(c.x).toBeGreaterThan(-30);
-      expect(c.x).toBeLessThan(reach + 30);
+      expect(c.x).toBeLessThan(reach + 80);
     }
   });
 
@@ -63,6 +63,18 @@ describe('where the clumps stand', () => {
     for (const kind of ['grass', 'tall', 'reed', 'flower']) expect(kinds.has(kind)).toBe(true);
     for (const c of clumps.filter((c) => c.kind === 'reed'))
       expect(c.x).toBeGreaterThan(tipFrom - 40);
+  });
+
+  it('stand a few reeds in the shallows past the tip, their feet a little below the water line', () => {
+    const wet = clumps.filter((c) => c.wet);
+    expect(wet.length).toBeGreaterThan(2);
+    for (const c of wet) {
+      expect(c.kind).toBe('reed');
+      expect(c.x).toBeGreaterThan(reach - 50);
+      expect(c.drop).toBeGreaterThanOrEqual(4);
+      expect(c.drop).toBeLessThanOrEqual(12);
+    }
+    expect(clumps.filter((c) => c.kind === 'reed' && !c.wet).length).toBeGreaterThan(3);
   });
 
   it('put a drift of flowers of one colour together, and leave the bank open between drifts', () => {
