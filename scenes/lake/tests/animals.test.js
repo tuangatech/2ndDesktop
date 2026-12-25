@@ -4,6 +4,9 @@ import {
   ANIMAL_VISITORS,
   CM,
   DEER,
+  DRAGONFLIES,
+  DRAGONFLY_SEASON,
+  DRAGONFLY_WIND,
   DUCKLINGS,
   DUCKS,
   HERON,
@@ -11,6 +14,7 @@ import {
   WARM_SEASON,
   animalWeight,
   deerAt,
+  dragonfliesAt,
   ducksAt,
   heronAt,
   winterCoat,
@@ -51,8 +55,15 @@ const visit = (fn, span) => {
 };
 
 describe('when the animals come', () => {
-  it('lists the three animals after the fish and the flock, rarer than both', () => {
-    expect(VISITORS.map((v) => v.name)).toEqual(['fish', 'flock', 'heron', 'deer', 'ducks']);
+  it('lists the animals after the fish and the flock, rarer than both', () => {
+    expect(VISITORS.map((v) => v.name)).toEqual([
+      'fish',
+      'flock',
+      'heron',
+      'deer',
+      'ducks',
+      'dragonflies',
+    ]);
     const rate = (v) => v.chance / v.period;
     for (const animal of ANIMAL_VISITORS) {
       expect(rate(animal)).toBeLessThan(rate(VISITORS[1]));
@@ -92,6 +103,20 @@ describe('when the animals come', () => {
     expect(animalWeight('ducks', snap(DRY), NOON, JANUARY)).toBe(0);
   });
 
+  it('wants the dragonflies by day in the summer weeks, never in rain, a strong wind or at night', () => {
+    const calm = (wind) => snap({ ...DRY, wind });
+    expect(animalWeight('dragonflies', calm(0.2), NOON, JULY)).toBe(1);
+    expect(animalWeight('dragonflies', calm(0.2), DAWN, JULY)).toBeLessThan(1);
+    expect(animalWeight('dragonflies', calm(0.2), DAWN, JULY)).toBeGreaterThan(0);
+    expect(animalWeight('dragonflies', calm(DRAGONFLY_WIND + 0.05), NOON, JULY)).toBe(0);
+    expect(animalWeight('dragonflies', snap({ ...RAIN, wind: 0.1 }), NOON, JULY)).toBe(0);
+    expect(animalWeight('dragonflies', calm(0.2), NIGHT, JULY)).toBe(0);
+    expect(animalWeight('dragonflies', calm(0.2), NOON, JANUARY)).toBe(0);
+    expect(animalWeight('dragonflies', calm(0.2), NOON, DRAGONFLY_SEASON[0] - 1)).toBe(0);
+    expect(animalWeight('dragonflies', calm(0.2), NOON, DRAGONFLY_SEASON[1] + 1)).toBe(0);
+    expect(animalWeight('dragonflies', snap(DRY), NOON, JULY)).toBe(1); // a world with no wind in it
+  });
+
   it('is reached through `weightOf`, which also gives nothing with reduced motion', () => {
     expect(weightOf('heron', snap(DRY), DAWN, false, JULY)).toBe(
       animalWeight('heron', snap(DRY), DAWN, JULY),
@@ -109,7 +134,7 @@ describe('when the animals come', () => {
       expect(going.length).toBeLessThanOrEqual(1);
       for (const [name] of going) seen.add(name);
     }
-    expect([...seen].sort()).toEqual(['deer', 'ducks', 'fish', 'flock', 'heron']);
+    expect([...seen].sort()).toEqual(['deer', 'dragonflies', 'ducks', 'fish', 'flock', 'heron']);
   });
 });
 
@@ -398,5 +423,136 @@ describe('the ducks', () => {
     expect(ducksAt(at(event, 0.5), WIDTH, JULY)[0].alpha).toBeLessThan(0.1);
     expect(ducksAt(at(event, 110), WIDTH, JULY)[0].alpha).toBe(1);
     expect(ducksAt(at(event, DUCKS.span - 0.5), WIDTH, JULY)[0].alpha).toBeLessThan(0.1);
+  });
+});
+
+describe('the dragonflies', () => {
+  const event = eventOf('dragonflies');
+  // the tops of reeds along the tip of the left bank, and of the right one
+  const perches = [
+    ...[0, 1, 2, 3, 4, 5].map((i) => ({ side: 'left', x: 440 + i * 18, y: 664 + (i % 3) * 4 })),
+    ...[0, 1, 2, 3, 4, 5].map((i) => ({ side: 'right', x: 1400 + i * 18, y: 664 + (i % 3) * 4 })),
+  ];
+  const flies = (e, s, list = perches) => dragonfliesAt(at(e, s), WIDTH, list);
+
+  it('is not there before or after its visit', () => {
+    expect(flies(event, -1)).toEqual([]);
+    expect(flies(event, DRAGONFLIES.span)).toEqual([]);
+  });
+
+  it('is one to three, blue darners and red skimmers, over the reeds of one bank', () => {
+    const counts = new Set();
+    const species = new Set();
+    for (let nth = 0; nth < 40; nth++) {
+      const e = eventOf('dragonflies', { nth });
+      const list = flies(e, 40);
+      counts.add(list.length);
+      for (const f of list) species.add(f.species);
+      const left = e.u(0) < 0.5;
+      for (const f of list) {
+        expect(f.x).toBeGreaterThan(left ? 380 : 1300);
+        expect(f.x).toBeLessThan(left ? 660 : 1560);
+      }
+    }
+    expect([...counts].sort()).toEqual([1, 2, 3]);
+    expect([...species].sort()).toEqual(['blue', 'red']);
+  });
+
+  it('hovers and darts over the water just in front of the reeds, never far from the shore', () => {
+    for (const f of visit((s) => flies(event, s)[0], DRAGONFLIES.span)) {
+      expect(f.y).toBeGreaterThanOrEqual(WATERLINE - 1);
+      expect(f.y).toBeLessThan(WATERLINE + 50);
+      expect(f.lift).toBeGreaterThan(0);
+      expect(f.lift * f.scale).toBeLessThan(90); // never high above the reeds
+      expect(f.water).toBe(0);
+    }
+  });
+
+  it('never moves or turns in a jump, and stays within the speed of a dart', () => {
+    for (let nth = 0; nth < 12; nth++) {
+      const e = eventOf('dragonflies', { nth });
+      const step = 1 / 15;
+      for (let k = 0; k < e.u(1) * 3 + 1; k++) {
+        let before = null;
+        for (let s = 0; s < DRAGONFLIES.span; s += step) {
+          const f = flies(e, s)[k];
+          if (!f) continue;
+          if (before) {
+            expect(Math.hypot(f.x - before.x, f.y - before.y)).toBeLessThan(
+              DRAGONFLIES.speed * 1.6 * step + 1,
+            );
+            expect(Math.abs(wrap(f.heading - before.heading))).toBeLessThan(0.6);
+            expect(Math.abs(f.lift - before.lift) * f.scale).toBeLessThan(
+              DRAGONFLIES.speed * 1.6 * step + 1,
+            );
+          }
+          before = f;
+        }
+      }
+    }
+  });
+
+  it('perches on the top of a reed, wings flat and still, and the thorax over that reed', () => {
+    let perched = 0;
+    for (let nth = 0; nth < 12; nth++) {
+      const e = eventOf('dragonflies', { nth });
+      for (let s = 0; s < DRAGONFLIES.span; s += 0.5) {
+        for (const f of flies(e, s)) {
+          if (f.settle < 0.99) continue;
+          perched++;
+          expect(f.blur).toBeLessThan(0.02);
+          const top = f.y - f.lift * f.scale; // where the thorax is on the screen
+          expect(perches.some((p) => Math.abs(p.x - f.x) < 0.5 && Math.abs(p.y - top) < 3)).toBe(
+            true,
+          );
+        }
+      }
+    }
+    expect(perched).toBeGreaterThan(10);
+  });
+
+  it('beats its wings as a fan in the air and keeps them still when it perches', () => {
+    const air = visit((s) => flies(event, s)[0], DRAGONFLIES.span).filter((f) => f.settle === 0);
+    expect(air.length).toBeGreaterThan(100);
+    for (const f of air) expect(f.blur).toBe(1);
+  });
+
+  it('dips its tail in the water now and then: low, nose up, tail bent down', () => {
+    let dips = 0;
+    for (let nth = 0; nth < 12; nth++) {
+      const e = eventOf('dragonflies', { nth });
+      for (let s = 0; s < DRAGONFLIES.span; s += 0.5) {
+        for (const f of flies(e, s)) {
+          if (f.curl > 0.5) {
+            dips++;
+            expect(f.pitch).toBeGreaterThan(0.5);
+            expect(f.lift).toBeLessThan(8);
+          }
+        }
+      }
+    }
+    expect(dips).toBeGreaterThan(0);
+  });
+
+  it('is made bigger than life, but smaller than a reed is tall: a darner is about 15 units long', () => {
+    expect(SIZE.dragonfly).toBeGreaterThan(SIZE.hen);
+    const f = flies(event, 40)[0];
+    expect(f.scale / CM).toBeCloseTo(SIZE.dragonfly);
+    const darner = 8.6 * f.scale;
+    expect(darner).toBeGreaterThan(12);
+    expect(darner).toBeLessThan(18);
+  });
+
+  it('flies in from over the water and out again, fading at both ends', () => {
+    expect(flies(event, 0.3)[0].alpha).toBeLessThan(0.1);
+    expect(flies(event, 40)[0].alpha).toBe(1);
+    expect(flies(event, DRAGONFLIES.span - 0.3)[0].alpha).toBeLessThan(0.1);
+  });
+
+  it('finds a place with no reed to perch on, and is a function of the second only', () => {
+    const bare = flies(event, 40, []);
+    expect(bare.length).toBeGreaterThan(0);
+    for (const f of bare) expect(f.settle).toBe(0);
+    expect(flies(event, 33.3)).toEqual(flies(event, 33.3));
   });
 });

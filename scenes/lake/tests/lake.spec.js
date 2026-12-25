@@ -231,7 +231,14 @@ test.describe('the lake scene', () => {
         return { moving, still };
       });
       const { moving, still } = out;
-      expect(moving.weather.kinds).toEqual(['fish', 'flock', 'heron', 'deer', 'ducks']);
+      expect(moving.weather.kinds).toEqual([
+        'fish',
+        'flock',
+        'heron',
+        'deer',
+        'ducks',
+        'dragonflies',
+      ]);
       expect(moving.weather.reduced).toBe(false);
       for (const n of Object.values(moving.weather.counts)) expect(n).toBeGreaterThanOrEqual(0);
       expect(moving.weather.fall.made).toBeLessThanOrEqual(420 + 360 + 36 + 50 + 26);
@@ -245,6 +252,7 @@ test.describe('the lake scene', () => {
         heron: false,
         deer: false,
         ducks: false,
+        dragonflies: false,
       });
     } finally {
       await run?.close();

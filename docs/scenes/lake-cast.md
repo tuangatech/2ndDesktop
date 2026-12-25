@@ -16,7 +16,7 @@ Paths below are under `scenes/lake/`. The kit does not import the farm house's (
 | D1 | Drake (mallard) | 55 cm | green head, white collar, chestnut breast, grey flanks, blue speculum, yellow bill, orange feet | `animal3d/duck.js` (`duckShape('drake')`, `duckPose`) | `game/animals.js` `ducksAt`: swims a lazy figure of eight, dabbles every half minute |
 | D2 | Hen (mallard) | 50 cm | brown, speckled, orange bill | `duckShape('hen')` | as D1; leads the file |
 | D3 | Duckling | 12 cm | yellow, brown cap | `duckShape('duckling')` | follows the adults in file, mid-May to the end of July |
-| F1 | Blue darner (dragonfly) | 8.6 cm long, wings 10 cm | green thorax with dark stripes, big blue-green eyes that meet, blue tail with dark bands, four clear wings with a dark edge and a dark mark near each tip | `animal3d/dragonfly.js` (`dragonflyShape('blue')` the body, `dragonflyWingShape('blue')` the wings, `dragonflyParts`): thorax, head with two eyes, a tail of three joints, six legs held forward; four wings, each in three copies | not built yet (the rules come after the owner has seen the picture): hovers, darts in a line, stops, turns on the spot; summer days without rain or strong wind, over the reeds (`DESIGN.md`) |
+| F1 | Blue darner (dragonfly) | 8.6 cm long, wings 10 cm | green thorax with dark stripes, big blue-green eyes that meet, blue tail with dark bands, four clear wings with a dark edge and a dark mark near each tip | `animal3d/dragonfly.js` (`dragonflyShape('blue')` the body, `dragonflyWingShape('blue')` the wings, `dragonflyParts`): thorax, head with two eyes, a tail of three joints, six legs held forward; four wings, each in three copies | `dragonfliesAt` (`game/animals.js`): one to three over a bank's reeds; hovers, darts from spot to spot, dips its tail in the water, perches on a reed top with the wings flat, then flies off; summer days without rain or strong wind (`DESIGN.md`) |
 | F2 | Red skimmer (dragonfly) | 6.5 cm long, wings 7.5 cm | red-brown thorax, brown eyes, red tail with dark bands, amber at the root of the wings | `dragonflyShape('red')`, `dragonflyWingShape('red')` | as F1 |
 
 ## Views, and what each can do
@@ -39,7 +39,7 @@ It is made of two meshes that are posed together (`dragonflyParts`): the body, s
 
 ## Sizes
 
-All of them are small in the picture of the lake, as they would be: a design unit of the lake's picture is about 0.44 cm of the animal (`CM` in `game/animals.js`), multiplied by `SIZE` (heron 1.08, deer 1, hen and drake 1.35, duckling 1.7: a little more for the ducks so they can be seen; the dragonflies are meant to get about 4, so that a darner is about 15 units long, which is not built yet) and by the distance of the place, so an animal is smaller the farther up the lake it stands.
+All of them are small in the picture of the lake, as they would be: a design unit of the lake's picture is about 0.44 cm of the animal (`CM` in `game/animals.js`), multiplied by `SIZE` (heron 1.08, deer 1, hen and drake 1.35, duckling 1.7: a little more for the ducks so they can be seen; dragonflies 4, so that a darner is about 15 units long, a skimmer 11, and a reed 30 to 50: a dragonfly is a little less than half as tall as a reed and a third as long as a duck) and by the distance of the place, so an animal is smaller the farther up the lake it stands.
 
 ## Where it is drawn
 
