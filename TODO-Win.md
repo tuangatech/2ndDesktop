@@ -429,6 +429,12 @@ The owner said the butterfly cast sheet looks right, so M-102's wait is over. St
 
 **Reply:** `Re M-102: ...` in `TODO-Mac.md` with the PR number (one PR for M-102 and M-103).
 
+### M-104: open, review and merge `lake-goose` (one commit, **stacked on `lake-butterfly`**: merge M-100/M-101, then M-102/M-103, then this one; do not rebase it)
+
+The owner asked for the geese in a cast sheet first (and asked whether they only cross the sky or also land on the water). Only the sheet and its mesh, nothing in the scene yet: `scenes/lake/animal3d/goose.js` (a Canada goose, about 2,500 vertices, a neck of six joints, wings of three bones with five loose feathers at each tip), six tests in `scenes/lake/tests/animal3d.test.js`, the picture `docs/scenes/lake-cast-goose.jpg`, a row G1 and a section in `docs/scenes/lake-cast.md`, one sentence in `scenes/lake/DESIGN.md`. Shows views, the wing beat, flight and a V of nine; the last row (landing and floating) is there only so the owner can say whether geese should land: the plan so far is that they only cross. The owner has **not** seen or approved this picture yet. Checks on the Mac: eslint, prettier, `vitest run scenes/lake` (281 tests). No full e2e. Hold the merge until the owner has approved the picture (a note from the Mac will say so); the review can start now.
+
+**Reply:** `Re M-104: ...` in `TODO-Mac.md` with the PR number.
+
 ## Closed
 
 - M-67 (write down that the memory limit is the settled figure and a scene switch may read about 500 MB for 6 s): DEC-180, PR 290 merged 2026-12-23 (`Re M-67`).
@@ -474,4 +480,4 @@ The owner said the butterfly cast sheet looks right, so M-102's wait is over. St
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-103, B-56 (W ids are the Windows session's).
+Highest ids used: M-104, B-56 (W ids are the Windows session's).
