@@ -65,6 +65,8 @@ export default async function create(host) {
     setVisible: (visible) => scene.setVisible(visible),
     // The pointer is over the scene at (x, y); `pointer(null)` says it left.
     pointer: (x, y) => (x == null ? scene.clearPointer() : scene.setPointer(x, y)),
+    // Desktop mode (DEC-188): a double click on the bare desktop drops one flake there.
+    drop: (x, y) => scene.dropAt(x, y),
     // Window mode only: a click goes to a fish, then the stingray, then a crab, then the water.
     click: (x, y) => scene.click(x, y),
     // A line for the diagnostics text (nothing personal in it); the tank has no status line in the tray.

@@ -281,6 +281,7 @@ async function boot() {
     addEventListener('blur', () => scene.pointer(null));
   } else {
     api?.onPointer?.((point) => (point ? scene.pointer(point.x, point.y) : scene.pointer(null)));
+    api?.onDrop?.((point) => scene.drop?.(point.x, point.y));
   }
   // The tray menu: the main process asks for the scene's lines and items when the menu opens, and sends
   // back the id of the item that was chosen.

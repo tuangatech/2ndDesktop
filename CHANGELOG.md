@@ -4,6 +4,10 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**Double-click the desktop (Windows)**
+
+- Double-click an empty spot to feed: hay appears there in the farm house, a flake drops in the fish tank.
+
 ## [0.4.0] - 2026-12-22
 
 Livelier fish, calmer farm house animals and a lighter app. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.3.1 it is not signed, so each system warns once when it is first opened.
