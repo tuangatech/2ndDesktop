@@ -928,6 +928,7 @@ export const GEESE = Object.freeze({
   off: 148, // when the leader starts to run for the take-off
   run: 3.2,
   rise: 16,
+  fade: 4,
   tilt: -0.3,
 });
 
@@ -1122,7 +1123,8 @@ export function geeseAt(event, width) {
         x,
         scale: lerp(spot.scale, sky * 1.05, smooth(climb)),
         tilt: lerp(0.2, GEESE.tilt, clamp01(h / 900)),
-        alpha: 1,
+        // gone by the end of the visit: on a wide screen the climb does not reach the edge
+        alpha: smooth(clamp01((GEESE.span - s) / GEESE.fade)),
         open: smooth(clamp01(t / 0.5)),
         beat: s * GEESE.wing * 1.15,
         stroke: 1,
