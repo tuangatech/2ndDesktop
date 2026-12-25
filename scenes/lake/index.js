@@ -14,7 +14,14 @@ import { SUMMER_NOON as C, landColours } from './art/palette.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
 import { TREES, sizeOf } from './art/trees.js';
 import { lightAt } from './game/light.js';
-import { deerAt, dragonfliesAt, ducksAt, heronAt, winterCoat } from './game/animals.js';
+import {
+  butterfliesAt,
+  deerAt,
+  dragonfliesAt,
+  ducksAt,
+  heronAt,
+  winterCoat,
+} from './game/animals.js';
 import { animalLight } from './animal3d/light.js';
 import {
   VISITORS,
@@ -190,7 +197,7 @@ export default async function create(host) {
   // and the grass in `update`. What the world says is read every `LIGHT_EVERY` seconds (`slow`); the clock moves every frame.
   const skyView = createSkyView({ renderer: host.app.renderer, layers, over: layers.water });
   const waterLife = createWaterLife({ renderer: host.app.renderer, layer: layers.water });
-  // The animals of the shore (step 4a): the heron, the deer and the ducks, and the dragonflies (4b) stand over the banks and the water (`animalView.js`).
+  // The animals of the shore (step 4a): the heron, the deer and the ducks, and the dragonflies and the butterflies (4b) stand over the banks and the water (`animalView.js`).
   const animalView = createAnimalView({ layer: layers.litter });
   const groundOf = (side, x) => bankTopAt(land[side], x);
   const fallView = createFallView({ renderer: host.app.renderer, layer: layers.falling });
@@ -412,6 +419,9 @@ export default async function create(host) {
         ducks: visitors.ducks ? ducksAt(visitors.ducks, width, slow.days.day) : NONE,
         flies: visitors.dragonflies
           ? dragonfliesAt(visitors.dragonflies, width, bankLife.perches())
+          : NONE,
+        butterflies: visitors.butterflies
+          ? butterfliesAt(visitors.butterflies, width, bankLife.spots())
           : NONE,
         light: slow.animalLight,
       });

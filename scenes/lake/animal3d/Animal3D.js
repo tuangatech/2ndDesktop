@@ -21,8 +21,10 @@ export const TILT = 0.2;
  * @param {(shape: object, frame: object) => number[][]} options.pose  the transforms of the joints for a frame
  * @param {Container} options.parent
  * @param {boolean} [options.glass]  see-through (the wings of an insect): it does not hide what is drawn behind it
+ * @param {number} [options.soft]  0 to 1: the light wraps round it, so that a face turned from the sun is not dark (thin wings
+ *   that the light shines through)
  */
-export function createAnimal3D({ shape, pose, parent, glass = false }) {
+export function createAnimal3D({ shape, pose, parent, glass = false, soft = 0 }) {
   const { mesh: rest } = shape;
   const box = new Container();
   const position = new Float32Array(rest.position);
@@ -45,6 +47,7 @@ export function createAnimal3D({ shape, pose, parent, glass = false }) {
           uWater: f32(-1000),
           uMirror: f32(mirror ? 1 : 0),
           uCut: f32(0),
+          uSoft: f32(soft),
           uSunDir: vec3(NOON.dir),
           uSunColor: vec3(NOON.sun),
           uFill: vec3(NOON.fill),

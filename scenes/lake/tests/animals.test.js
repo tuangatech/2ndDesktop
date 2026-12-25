@@ -3,6 +3,9 @@ import { windowEvent } from '../../../shared/events.js';
 import {
   ANIMAL_VISITORS,
   CM,
+  BUTTERFLIES,
+  BUTTERFLY_SEASON,
+  BUTTERFLY_WIND,
   DEER,
   DRAGONFLIES,
   DRAGONFLY_SEASON,
@@ -13,6 +16,7 @@ import {
   SIZE,
   WARM_SEASON,
   animalWeight,
+  butterfliesAt,
   deerAt,
   dragonfliesAt,
   ducksAt,
@@ -63,6 +67,7 @@ describe('when the animals come', () => {
       'deer',
       'ducks',
       'dragonflies',
+      'butterflies',
     ]);
     const rate = (v) => v.chance / v.period;
     for (const animal of ANIMAL_VISITORS) {
@@ -117,6 +122,22 @@ describe('when the animals come', () => {
     expect(animalWeight('dragonflies', snap(DRY), NOON, JULY)).toBe(1); // a world with no wind in it
   });
 
+  it('wants the butterflies by day from spring to the middle of summer, the sunnier the more, never in rain or a strong wind', () => {
+    const sky = (cloud, wind = 0.2) => snap({ ...DRY, cloud, wind });
+    const MAY = 135;
+    expect(animalWeight('butterflies', sky(0), NOON, MAY)).toBe(1);
+    expect(animalWeight('butterflies', sky(1), NOON, MAY)).toBeLessThan(0.5);
+    expect(animalWeight('butterflies', sky(1), NOON, MAY)).toBeGreaterThan(0);
+    expect(animalWeight('butterflies', sky(0), DAWN, MAY)).toBeLessThan(1);
+    expect(animalWeight('butterflies', sky(0, BUTTERFLY_WIND + 0.05), NOON, MAY)).toBe(0);
+    expect(animalWeight('butterflies', snap({ ...RAIN, wind: 0.1 }), NOON, MAY)).toBe(0);
+    expect(animalWeight('butterflies', sky(0), NIGHT, MAY)).toBe(0);
+    expect(animalWeight('butterflies', sky(0), NOON, JANUARY)).toBe(0);
+    expect(animalWeight('butterflies', sky(0), NOON, BUTTERFLY_SEASON[0] - 1)).toBe(0);
+    expect(animalWeight('butterflies', sky(0), NOON, BUTTERFLY_SEASON[1] + 1)).toBe(0);
+    expect(animalWeight('butterflies', snap(DRY), NOON, JULY)).toBe(1); // a world with no cloud or wind in it
+  });
+
   it('is reached through `weightOf`, which also gives nothing with reduced motion', () => {
     expect(weightOf('heron', snap(DRY), DAWN, false, JULY)).toBe(
       animalWeight('heron', snap(DRY), DAWN, JULY),
@@ -134,7 +155,15 @@ describe('when the animals come', () => {
       expect(going.length).toBeLessThanOrEqual(1);
       for (const [name] of going) seen.add(name);
     }
-    expect([...seen].sort()).toEqual(['deer', 'dragonflies', 'ducks', 'fish', 'flock', 'heron']);
+    expect([...seen].sort()).toEqual([
+      'butterflies',
+      'deer',
+      'dragonflies',
+      'ducks',
+      'fish',
+      'flock',
+      'heron',
+    ]);
   });
 });
 
@@ -554,5 +583,129 @@ describe('the dragonflies', () => {
     expect(bare.length).toBeGreaterThan(0);
     for (const f of bare) expect(f.settle).toBe(0);
     expect(flies(event, 33.3)).toEqual(flies(event, 33.3));
+  });
+});
+
+describe('the butterflies', () => {
+  const event = eventOf('butterflies');
+  // the tops of flowers and of tall grass along each bank (design units): `flower` where a butterfly can sip
+  const spots = [
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+      side: 'left',
+      x: 60 + i * 55,
+      y: 640 + (i % 3) * 12,
+      flower: i % 3 !== 2,
+    })),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+      side: 'right',
+      x: 1500 + i * 55,
+      y: 640 + (i % 3) * 12,
+      flower: i % 3 !== 2,
+    })),
+  ];
+  const flutter = (e, s, list = spots) => butterfliesAt(at(e, s), WIDTH, list);
+
+  it('is not there before or after its visit, nor where there is nothing to land on', () => {
+    expect(flutter(event, -1)).toEqual([]);
+    expect(flutter(event, BUTTERFLIES.span)).toEqual([]);
+    expect(flutter(event, 40, [])).toEqual([]);
+  });
+
+  it('is one to three, monarchs and sulphurs, over the flowers of one bank', () => {
+    const counts = new Set();
+    const species = new Set();
+    for (let nth = 0; nth < 40; nth++) {
+      const e = eventOf('butterflies', { nth });
+      const list = flutter(e, 50);
+      counts.add(list.length);
+      for (const f of list) species.add(f.species);
+    }
+    expect([...counts].sort()).toEqual([1, 2, 3]);
+    expect([...species].sort()).toEqual(['monarch', 'sulphur']);
+    const left = event.u(0) < 0.5;
+    for (let s = 0; s < BUTTERFLIES.span; s += 0.5) {
+      for (const f of flutter(event, s)) {
+        // over the bank it came to, or out over the water on its way in and out
+        expect(left ? f.x : WIDTH - f.x).toBeGreaterThan(-5);
+      }
+    }
+  });
+
+  it('never moves or turns in a jump, and flies at a slow pace', () => {
+    for (let nth = 0; nth < 12; nth++) {
+      const e = eventOf('butterflies', { nth });
+      const step = 1 / 15;
+      for (let k = 0; k < 3; k++) {
+        let before = null;
+        for (let s = 0; s < BUTTERFLIES.span; s += step) {
+          const f = flutter(e, s)[k];
+          if (!f) continue;
+          if (before) {
+            expect(Math.hypot(f.x - before.x, f.y - before.y)).toBeLessThan(
+              BUTTERFLIES.speed * 4 * step + 3, // it leaves faster than it strolls
+            );
+            expect(Math.abs(wrap(f.heading - before.heading))).toBeLessThan(0.5);
+            expect(Math.abs(f.fold - before.fold)).toBeLessThan(0.2);
+            expect(Math.abs(f.stroke - before.stroke)).toBeLessThan(0.35);
+          }
+          before = f;
+        }
+      }
+    }
+  });
+
+  it('lands on an open flower, wings half open, and sips with the proboscis down', () => {
+    let sips = 0;
+    for (let nth = 0; nth < 12; nth++) {
+      const e = eventOf('butterflies', { nth });
+      for (let s = 0; s < BUTTERFLIES.span; s += 0.5) {
+        for (const f of flutter(e, s)) {
+          if (f.feed < 0.99) continue;
+          sips++;
+          expect(f.stroke).toBe(0);
+          expect(f.fold).toBeGreaterThan(0.1);
+          expect(f.fold).toBeLessThan(0.95);
+          // its feet are on the top of a flower
+          const feet = f.y + 0.5 * f.scale * (f.species === 'monarch' ? 1 : 0.62);
+          expect(
+            spots.some((p) => p.flower && Math.abs(p.x - f.x) < 0.5 && Math.abs(p.y - feet) < 0.8),
+          ).toBe(true);
+        }
+      }
+    }
+    expect(sips).toBeGreaterThan(5);
+  });
+
+  it('rests with the wings shut or basks with them spread on the tall grass, and beats them in the air', () => {
+    const seen = { shut: 0, bask: 0, air: 0 };
+    for (let nth = 0; nth < 16; nth++) {
+      const e = eventOf('butterflies', { nth });
+      for (let s = 0; s < BUTTERFLIES.span; s += 0.5) {
+        for (const f of flutter(e, s)) {
+          if (f.fold > 0.99) seen.shut++;
+          else if (f.stroke === 0 && f.feed === 0 && f.fold === 0) seen.bask++;
+          else if (f.stroke > 0.5) seen.air++;
+          expect(f.feed === 0 || f.fold < 0.95).toBe(true);
+        }
+      }
+    }
+    expect(seen.shut).toBeGreaterThan(5);
+    expect(seen.bask).toBeGreaterThan(5);
+    expect(seen.air).toBeGreaterThan(200);
+  });
+
+  it('is made bigger than life: a monarch is about 16 units across, a sulphur about 10', () => {
+    expect(SIZE.butterfly).toBeGreaterThan(SIZE.hen);
+    const f = flutter(event, 50)[0];
+    expect(f.scale / CM).toBeCloseTo(SIZE.butterfly);
+    expect(9 * f.scale).toBeGreaterThan(13);
+    expect(9 * f.scale).toBeLessThan(19);
+  });
+
+  it('flies in from over the water and out again, fading at both ends, and is a function of the second only', () => {
+    expect(flutter(event, 0.3)[0].alpha).toBeLessThan(0.1);
+    expect(flutter(event, 50)[0].alpha).toBe(1);
+    expect(flutter(event, BUTTERFLIES.span - 0.3)[0].alpha).toBeLessThan(0.1);
+    expect(flutter(event, 33.3)).toEqual(flutter(event, 33.3));
   });
 });

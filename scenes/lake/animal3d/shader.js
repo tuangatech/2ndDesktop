@@ -54,6 +54,7 @@ uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform vec3 uFill;
 uniform float uCut;
+uniform float uSoft;
 
 out vec4 finalColor;
 
@@ -61,6 +62,7 @@ void main() {
   if (vHeight < uCut) discard;
   vec3 n = normalize(vNormal);
   float d = dot(n, normalize(uSunDir)) * 0.5 + 0.5;
+  d = mix(d, max(d, 0.62), uSoft);
   float ramp = smoothstep(0.25, 0.55, d) * 0.55 + smoothstep(0.5, 0.85, d) * 0.45;
   vec3 col = vColor * (uFill * (0.8 + 0.2 * n.y) + uSunColor * (0.16 + 0.84 * ramp) * 0.75);
   col *= mix(1.0, 0.82, clamp(-n.y, 0.0, 1.0));
