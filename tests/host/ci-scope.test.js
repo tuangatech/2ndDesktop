@@ -12,6 +12,15 @@ describe('what CI runs for a change', () => {
     expect(scopeOf(['docs/icon/2nddesktop-app-icon.svg'])).toBe('docs');
   });
 
+  it('takes the mockups and pictures of a scene as documents, and nothing else in its folder', () => {
+    expect(scopeOf(['scenes/lake/mockups/trees.png', 'scenes/lake/pictures/lake-night.jpg'])).toBe(
+      'docs',
+    );
+    expect(scopeOf(['scenes/lake/art/pictures/sky.png'])).toBe('scene');
+    expect(scopeOf(['scenes/lake/pictures.js'])).toBe('scene');
+    expect(scopeOf(['templates/scene/mockups/a.png'])).toBe('full');
+  });
+
   it('runs the unit tests, not end to end, for unit tests and the changelog', () => {
     expect(scopeOf(['tests/host/ci-scope.test.js'])).toBe('unit');
     expect(scopeOf(['scenes/fishtank/tests/tank.test.js', 'README.md'])).toBe('unit');
