@@ -2,7 +2,7 @@
 
 The animals of the lake's step 4a (the shore) and, from the dragonflies on, of step 4b (the air: dragonflies, butterflies), with an id to name each one by ("make H1 smaller", "drop E2's antlers") and the place to change it. Each is a real 3D mesh, a skeleton of joints posed on every frame, so it can face and move in any direction. The picture was rendered on 2026-12-24 from the code (`scenes/lake/animal3d/`), on a plain background, with the sizes of a lake at 1920 x 1080.
 
-![Heron, deer and ducks: five views each, and how they walk, fly and swim](lake-cast.jpg)
+![Heron, deer and ducks: five views each, and how they walk, fly and swim](../../scenes/lake/pictures/lake-cast.jpg)
 
 Paths below are under `scenes/lake/`. The kit does not import the farm house's (`scenes/farmhouse/animal3d/`); it uses only `shared/three-d/` (the tube builder), `shared/math.js` and `shared/colour.js`, and has its own transforms (`animal3d/math3.js`: 3 x 4 matrices, a two-bone leg) and a CPU skin of two joints to a vertex (`animal3d/skin3.js`).
 
@@ -40,19 +40,19 @@ Every animal turns to any heading (the picture shows side, three quarters, front
 
 ## The dragonfly
 
-![The dragonfly: views, a wing beat, flight, perched and over the water](lake-cast-dragonfly.jpg)
+![The dragonfly: views, a wing beat, flight, perched and over the water](../../scenes/lake/pictures/lake-cast-dragonfly.jpg)
 
 It is made of two meshes that are posed together (`dragonflyParts`): the body, solid, and the four wings, drawn with half of their opacity and without hiding what is behind (`glass` in `createAnimal3D`). The wings really beat about thirty times a second, which a picture of 15 a second cannot show (a wing would jump from one place to another), so each wing has three copies a little apart in the beat that show as a fan when the insect flies fast (`blur`: 0 draws each wing once, 1 draws the fan); a slow or resting insect shows one wing. `settle` lays the wings flat for perching, `curl` bends the tail down, `lift` is the height of the thorax above the ground, and `pitch`, `bank` and `heading` turn the whole insect about its middle. One insect costs about the same to pose as a duck (1,500 vertices of wings, 1,100 of body).
 
 ## The butterfly
 
-![The butterflies: views, a wing beat, flight, resting and feeding on a flower](lake-cast-butterfly.jpg)
+![The butterflies: views, a wing beat, flight, resting and feeding on a flower](../../scenes/lake/pictures/lake-cast-butterfly.jpg)
 
 One mesh and one skin (`butterflyShape`, `butterflyPose`): the body and four wings, each wing a flat plate along its length whose outline is a table (a broad fore wing swept forward with a drawn-out tip, a rounder hind wing behind it) and whose colours are painted on its vertices, a pattern for the upper face and another for the lower (a butterfly at rest shows the lower). The wings are solid, not see-through like a dragonfly's, and thin light shines through them: `soft` in `createAnimal3D` wraps the light so that a face turned from the sun is dull and not dark. A butterfly beats about four times a second, slowly enough for 15 pictures a second to show each beat, so there is no fan of copies. `stroke` is how deep the beat is (0 holds the wings still in a V, a glide), `mean` how high the wings are held, `fold` shuts them up over the back, `feed` puts the proboscis out and the head down, `curl` bends the abdomen, `lift` is the height of the thorax above the ground. Each butterfly costs 4,200 vertices skinned on every frame (about as much as a heron); at most three are meant to be on the screen.
 
 ## The goose
 
-![The Canada goose: views, a wing beat, flight, a V of nine and, if they land, how one comes down and floats](lake-cast-goose.jpg)
+![The Canada goose: views, a wing beat, flight, a V of nine and, if they land, how one comes down and floats](../../scenes/lake/pictures/lake-cast-goose.jpg)
 
 One mesh and one skin (`gooseShape`, `goosePose`, about 2,500 vertices), built like the heron and the mallard: the same tube kit, a neck of six joints, a body, two legs of two bones and a webbed foot, and wings of three bones (shoulder, elbow, wrist) with five loose feathers at each tip that spread like fingers. The wings are one plate whose top is brown with dark flight feathers behind and whose underside is pale grey (seen from below, as geese high in the sky are, the pale wings and the dark neck are what show). The frame says: `open` (0 folded on the flanks, 1 spread), `beat` and `stroke` (a deep slow beat, about 2 a second; at 0 the wings are held out in a glide; on the way up the wing folds back at the wrist), `neck` (0 an S as it floats, 1 stretched out straight as it flies), `alert` (the neck up straight), `bank`, `pitch`, `lift`, `dangle` (the feet tucked back under the tail, or hanging forward to land), `cup` (wings raised and curved to brake), `float` (how deep it sits in the water). A flock is meant to fly in a V of five to nine with each bird's beat a little behind the one in front of it.
 
@@ -60,7 +60,7 @@ The last row of the sheet shows a goose coming down on the water and floating; t
 
 ## The fish
 
-![The fish: views, the head with the mouth shut and open, a swimming beat, a leap of each and a rise](lake-cast-fish.jpg)
+![The fish: views, the head with the mouth shut and open, a swimming beat, a leap of each and a rise](../../scenes/lake/pictures/lake-cast-fish.jpg)
 
 One mesh and one skin each (`fishShape(kind)`, `fishPose`, about 2,400 vertices): the body is a single tube whose rings are read from a table of the kind (where, how far up, how deep, how wide), skinned to six spine joints so that a bend runs along it, with the fins as thin plates (the back and belly fins follow the line of the body, the paired fins have their own joints, the tail has two lobes and a web). The frame says: `heading`, `pitch` (nose up), `roll` (about its own length, so that a bend shows from the side), `lift` (the middle of the fish above the water, below 0 it is under), `curl` (-1 to 1, a bend of the whole body), `beat` and `stroke` (the swimming wave and how wide it is), `gape` and `flare` (the mouth and the pectoral fins). `leapAt(p, kind, reach, high)` and `riseAt(p)` give the whole motion of a jump and of a rise over `p` from 0 to 1. The spots of a trout are too small to show at the size of the lake and are not drawn.
 

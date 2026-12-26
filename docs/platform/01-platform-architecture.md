@@ -492,6 +492,9 @@ scenes/<id>/
   scene.json        the manifest (section 8.2)
   index.js          ES module, default export: async function create(host)
   DESIGN.md         the design document of the scene (appendix A)
+  CAST.md           optional: an id for everything seen
+  mockups/          optional: drawn before the scene was built (people only, DEC-196)
+  pictures/         optional: how it looks now (people only)
   assets/           everything the scene loads (section 9)
   tests/            the scene's own unit tests
 ```

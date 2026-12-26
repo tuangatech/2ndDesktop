@@ -1,6 +1,6 @@
 # Scene: Fish tank (`fishtank`)
 
-Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness. Decision DEC-125 (2026-12-14): no growth, no meal limit and no hunger; feeding is for fun. Decision DEC-131 (2026-12-16): the tank is always the same six fish and saves nothing. This document is the master design of the scene; the short overview in `docs/scenes/fishtank.md` points here. Platform documents: `docs/platform/01` to `03`. The contract gaps are in `docs/platform/01` section 13, point 4.
+Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness. Decision DEC-125 (2026-12-14): no growth, no meal limit and no hunger; feeding is for fun. Decision DEC-131 (2026-12-16): the tank is always the same six fish and saves nothing. This document is the master design of the scene. Platform documents: `docs/platform/01` to `03`. The contract gaps are in `docs/platform/01` section 13, point 4.
 
 > This page describes the tank as built (checked against the code on 2026-12-26). The reef (DEC-120), the 3D fish and stingray (DEC-121) and the 3D rock (DEC-123, DEC-150) were planned in `implementation-plan/fishtank-reef.md`, `fishtank-3d.md` and `fishtank-3d-rock.md`. Of section 12 only step 1 is built; steps 2 to 5 are **not built**.
 

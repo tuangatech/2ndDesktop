@@ -1,6 +1,6 @@
 // Where things stand in the shop street's design space (a first concept: the art only, no scene yet). The street is one
 // picture 2400 x 1300, painted from pure modules that return lists of drawing operations (art/draw.js, the same
-// operations as the farm house: docs/scenes/shopstreet/README.md). Facades stand on the ground line, the sidewalk is
+// operations as the farm house: scenes/shopstreet/DESIGN.md). Facades stand on the ground line, the sidewalk is
 // the deep strip below it where the people walk, then the curb and a narrow one-way road of a single lane that runs from
 // left to right. The view is low and close: the floors above the shops are tall and the car is large.
 //

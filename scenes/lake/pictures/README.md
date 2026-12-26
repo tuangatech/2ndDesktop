@@ -1,6 +1,6 @@
 # The lake: pictures of the scene
 
-The main pictures of the lake as it is now (after the 3D fish, `main` of 2026-12-25), 1920 wide, window mode, with the title bar cropped. Replace them when something major changes in the look (a new season palette, a new animal, a new light). Each scene keeps its own pictures in `docs/scenes/<id>/`.
+The main pictures of the lake as it is now (after the 3D fish, `main` of 2026-12-25), 1920 wide, window mode, with the title bar cropped. Replace them when something major changes in the look (a new season palette, a new animal, a new light). Each scene keeps its own pictures in `scenes/<id>/pictures/`.
 
 | File                | Moment (local clock, the default place)                   | What is in it                                                  |
 | ------------------- | --------------------------------------------------------- | -------------------------------------------------------------- |

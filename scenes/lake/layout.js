@@ -1,4 +1,4 @@
-// How the lake's design space meets a screen (docs/scenes/lake DESIGN.md, section 5, "Layout").
+// How the lake's design space meets a screen (scenes/lake/DESIGN.md, section 5, "Layout").
 //
 // The design is 1920 x 1080 units. The picture is scaled from the height, so the lake always shows the whole sky, water and
 // banks from top to bottom; the width the screen shows is then `width` design units: 1920 on a 16:9 screen, 1440 on a 4:3

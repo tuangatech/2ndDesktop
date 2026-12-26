@@ -107,7 +107,7 @@ A scene gets these through `host` and nothing else (no Node, no files, no `fetch
 | **Bundled scenes** | Fish tank, then farm house (simulated weather) | v0.1, v0.2 |
 | **Public preview** | Unsigned Windows installer and Mac build (a pre-release), download page, first-open README with the SmartScreen and Open Anyway steps, an app update check separate from the store (a notice only), the error report, the Settings window | v0.3 |
 | **Live weather and place** | The host asks the free Open-Meteo service (no key, no account) for the hourly values of the next 24 hours (and, once, the last 72 hours for the snow on the ground), about once an hour while the computer is awake and a weather scene is active; the place comes from the time zone, a typed city, or later an IP lookup only with consent; the player can say never; the scene falls back to simulated weather | v0.3 |
-| **Lake** | The third bundled scene (DEC-173), written against `host.world` (`scenes/lake/DESIGN.md`) | v0.4.1 |
+| **Lake** | The third bundled scene (DEC-173), written against `host.world` (`../scenes/lake/DESIGN.md`) | v0.4.1 |
 | **Open contributions** | `CONTRIBUTING.md`, template, dev kit, DCO sign-off, Developer mode ("Load a scene folder", off by default, with a warning) | v0.5 |
 | **Signed release** | Apple Developer ID and a notarized Mac build, Windows signing, automatic update installing; the last step of releasing (DEC-87) | v0.6 |
 | **Contract v1** | A third scene from outside the project (loaded by Developer mode) is written against the contract; `.d.ts` published | v1.0 |
@@ -159,5 +159,5 @@ Only the versions up to v0.3 are the plan. Everything after is design notes, not
 | What can a scene do, sandbox, data, network, secrets, review, error report? | `platform/02-security-data-and-network.md` |
 | Releases, updates, the catalog, licensing, versions and phases? | `platform/03-distribution-and-roadmap.md` |
 | What was measured and checked on the two systems? | `platform/05-measurements-and-checks.md` |
-| Each scene | `../scenes/fishtank/DESIGN.md`, `scenes/farmhouse.md`, `scenes/lake/DESIGN.md`; `scenes/shopstreet/DESIGN.md` (not planned) and `scenes/desk.md` are proposals |
+| Each scene | `../scenes/fishtank/DESIGN.md`, `scenes/farmhouse.md`, `scenes/lake/DESIGN.md`; `../scenes/shopstreet/DESIGN.md` (not planned) and `scenes/desk.md` are proposals |
 | Why a thing is the way it is | `DECISIONS.md` |
