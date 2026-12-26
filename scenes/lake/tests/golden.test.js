@@ -34,9 +34,12 @@ import { TREES, treePictures } from '../art/trees.js';
 // 2026-12-25 (the owner: "still need to change mountain tops. And mountains look symmetrical"): the land hash changed from
 // abba4b1e3e045da3 to 6ed40bd6b2f7d271 on purpose: the two far ranges have new control points (a broad massif on the left, a
 // high saddle, a stepped climb to the main peak), crags on their tops and a point every 10 units. The trees' hash did not move.
+// 2026-12-25 (the owner: "Far shore: 2 or 3 rows going back, varied heights, a dark edge at the water"): the land hash changed
+// from 6ed40bd6b2f7d271 to 8906214223b1b1aa on purpose: the far spruces stand in three rows (20 to 55 units back from the water)
+// with heights in clumps, and the land has a new line, `shore`, the dark edge at the water. The trees' hash did not move.
 const GOLDEN = {
   trees: 'b92b72658d74ee5d',
-  land: '6ed40bd6b2f7d271',
+  land: '8906214223b1b1aa',
 };
 
 const hash = (value) =>

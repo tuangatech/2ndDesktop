@@ -156,36 +156,63 @@ export function bankTopAt(bank, x) {
 }
 
 /**
- * The far forest: small spruces on the far shore in two rows, a few hundred of them, tallest in the middle and thinning out to
- * nothing at either end. The rows stand back from the water on the far meadow (the hazy band between their feet and the water,
- * as in the mock-up): the back row further up and hazier. Each is `{x, base, height, width, tone, row}` (a narrow triangle;
- * `tone` is an index into the palette's list).
+ * The far forest: small spruces on the far shore in three rows going back, a few hundred of them, thinning out at either end.
+ * The rows stand back from the water on the far meadow (the owner's choice of 2026-12-25: the meadow stays between them and
+ * the water), each further back smaller and hazier (the view mixes the back row with the air), and their feet follow a slow
+ * swell of the ground, so no row is a straight line. The heights come in clumps (a slow noise: stands of tall trees, low
+ * stretches, now and then one taller than the rest), not a hedge that rises to the middle (the owner, 2026-12-25: "2 or 3 rows
+ * going back, varied heights"). Each is `{x, base, height, width, tone, row}` (a narrow triangle; `tone` is an index into the
+ * palette's list); row 0 is the back row, 2 the front one.
  */
 function forest(seed) {
   const rng = makeRng(seed);
   const trees = [];
   const from = 340;
   const to = 1480;
-  for (const [row, foot, scale] of [
-    [0, FAR_SHORE - 38, 0.82],
-    [1, FAR_SHORE - 27, 1],
+  for (const [row, foot, scale, gap] of [
+    [0, FAR_SHORE - 46, 0.62, 0.05],
+    [1, FAR_SHORE - 34, 0.82, 0.12],
+    [2, FAR_SHORE - 25, 1, 0.3],
   ]) {
-    for (let x = from + row * 4; x <= to; x += 5 + rng.next() * 6) {
-      const t = (x - from) / (to - from);
-      const envelope = Math.sin(Math.PI * t) ** 0.8; // 0 at the ends, 1 in the middle
-      const height = (24 + rng.next() * 52) * envelope * scale;
+    for (let x = from + row * 3; x <= to; x += 4 + row + rng.next() * (5 + 2 * row)) {
+      const ends = Math.min(1, (x - from) / 160, (to - x) / 160) ** 0.7; // thin out only near the ends
+      const clump =
+        0.35 + 1.25 * (noise(x, 130, seed + row) + 0.5) + 0.4 * noise(x, 37, seed + 7 + row);
+      if (rng.next() < gap * (1.4 - clump)) continue; // the front rows are open in places, so the meadow shows
+      const tall = rng.next() < 0.05 ? 1.35 : 1;
+      const height = (26 + rng.next() * 34) * clump * tall * ends * scale;
       if (height < 6) continue;
+      const ground = 4 * noise(x, 220, seed + 13) + 2 * noise(x, 70, seed + 14 + row);
       trees.push({
         x: Math.round(x * 10) / 10,
-        base: Math.round((foot - rng.next() * 5) * 10) / 10,
-        height: Math.round(height * 10) / 10,
+        base: Math.round((foot + ground - rng.next() * 3) * 10) / 10,
+        height: Math.round(Math.min(78, height) * 10) / 10,
         width: Math.round(height * (0.28 + rng.next() * 0.1) * 10) / 10,
-        tone: row === 0 ? 1 + Math.floor(rng.next() * 2) : Math.floor(rng.next() * 3),
+        tone:
+          row === 0
+            ? 1 + Math.floor(rng.next() * 2)
+            : row === 1
+              ? Math.floor(rng.next() * 3)
+              : rng.pick([0, 2]),
         row,
       });
     }
   }
   return trees;
+}
+
+/**
+ * The dark edge of the far shore where it meets the water: the shade under the bank and its wet foot, a ragged band a few units
+ * high along the whole far shore. `[x, y]` points of its top edge, anchored on the middle; it closes down to `FAR_SHORE`.
+ */
+function shoreEdge(seed) {
+  const out = [];
+  for (let x = 300; x <= 1520; x += 8) {
+    const y =
+      FAR_SHORE - 2.5 - 3 * (noise(x, 90, seed) + 0.5) - 1.5 * (noise(x, 23, seed + 1) + 0.5);
+    out.push([x, Math.round(y * 10) / 10]);
+  }
+  return out;
 }
 
 /**
@@ -348,8 +375,8 @@ function tufts(seed) {
 
 /**
  * All the land, from a seed. `pale`, `range`, `ridge` and `foothills` are `[x, y]` lines to close down to `FAR_SHORE` and anchored
- * on the middle; `forest` is anchored on the middle; `left`, `right` (the front banks) and `leftBack`, `rightBack` (the mounds
- * behind them) are banks anchored on their edges.
+ * on the middle; `forest` and `shore` (the dark edge of the far shore at the water) are anchored on the middle; `left`, `right`
+ * (the front banks) and `leftBack`, `rightBack` (the mounds behind them) are banks anchored on their edges.
  */
 export function landscape(seed = SEED) {
   return {
@@ -358,6 +385,7 @@ export function landscape(seed = SEED) {
     ridge: line(NEAR_RIDGE, { rough: 16, seed: seed + 11 }),
     foothills: line(FOOTHILLS, { rough: 8, seed: seed + 17 }),
     forest: forest(seed + 23),
+    shore: shoreEdge(seed + 53),
     leafy: leafy(seed + 47),
     tufts: tufts(seed + 29),
     left: bank(LEFT_BANK, seed + 31),

@@ -109,30 +109,49 @@ describe('the lake landscape', () => {
     }
   });
 
-  it('has a few hundred small spruces in two rows on the far meadow, tallest in the middle, with open meadow before the water', () => {
-    expect(land.forest.length).toBeGreaterThan(100);
-    expect(land.forest.length).toBeLessThan(500);
-    expect(new Set(land.forest.map((t) => t.row))).toEqual(new Set([0, 1]));
+  it('has a few hundred small spruces in three rows going back on the far meadow, in clumps, with open meadow before the water', () => {
+    expect(land.forest.length).toBeGreaterThan(200);
+    expect(land.forest.length).toBeLessThan(700);
+    expect(new Set(land.forest.map((t) => t.row))).toEqual(new Set([0, 1, 2]));
     for (const tree of land.forest) {
       expect(tree.x).toBeGreaterThanOrEqual(340);
       expect(tree.x).toBeLessThanOrEqual(1480);
-      // the feet stand 22 to 43 units back from the water, the back row further than the front row
-      expect(tree.base).toBeLessThanOrEqual(FAR_SHORE - 22);
-      expect(tree.base).toBeGreaterThan(FAR_SHORE - 44);
+      // the feet stand 20 to 55 units back from the water
+      expect(tree.base).toBeLessThanOrEqual(FAR_SHORE - 20);
+      expect(tree.base).toBeGreaterThan(FAR_SHORE - 55);
       expect(tree.height).toBeGreaterThanOrEqual(6);
       expect(tree.height).toBeLessThanOrEqual(80);
       expect(tree.width).toBeGreaterThan(0);
       expect(tree.width).toBeLessThan(tree.height);
       expect(SUMMER_NOON.farForest[tree.tone]).toBeTypeOf('string');
     }
-    const tallest = land.forest.reduce((a, b) => (b.height > a.height ? b : a));
-    expect(tallest.x).toBeGreaterThan(650);
-    expect(tallest.x).toBeLessThan(1200);
-    const mean = (row) => {
-      const trees = land.forest.filter((t) => t.row === row);
-      return trees.reduce((a, t) => a + t.base, 0) / trees.length;
-    };
-    expect(mean(0)).toBeLessThan(mean(1) - 5);
+    const rowOf = (row) => land.forest.filter((t) => t.row === row);
+    const mean = (trees, key) => trees.reduce((a, t) => a + t[key], 0) / trees.length;
+    // each row further back stands higher up and is smaller
+    expect(mean(rowOf(0), 'base')).toBeLessThan(mean(rowOf(1), 'base') - 5);
+    expect(mean(rowOf(1), 'base')).toBeLessThan(mean(rowOf(2), 'base') - 5);
+    expect(mean(rowOf(0), 'height')).toBeLessThan(mean(rowOf(2), 'height'));
+    // the heights come in clumps, not a hedge rising to the middle: in the front row, stretches of 100 units in the middle
+    // differ a lot in their mean height
+    const stretch = (x) =>
+      mean(
+        rowOf(2).filter((t) => t.x >= x && t.x < x + 100),
+        'height',
+      );
+    const means = [500, 600, 700, 800, 900, 1000, 1100, 1200].map(stretch);
+    expect(Math.max(...means) / Math.min(...means)).toBeGreaterThan(1.5);
+  });
+
+  it('has a dark edge along the far shore at the water, a few ragged units high', () => {
+    expect(land.shore.length).toBeGreaterThan(100);
+    expect(land.shore[0][0]).toBeLessThanOrEqual(340);
+    expect(land.shore.at(-1)[0]).toBeGreaterThanOrEqual(1480);
+    const heights = land.shore.map(([, y]) => FAR_SHORE - y);
+    for (const h of heights) {
+      expect(h).toBeGreaterThan(2);
+      expect(h).toBeLessThan(8);
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(1.5);
   });
 
   it('uses only colours from the palette, as `#rrggbb` text', () => {
