@@ -46,7 +46,7 @@ Kept current at every merge. A new session reads this right after `CLAUDE.md`.
 | `SHOT_SCENE=lake SHOT_AT=2027-10-20T17:45 npm run shot -- lake-autumn-dusk 1920x1080 window 4` (SHA-256) | `67F57FB3D6846700813DC41460C541AA760EE3CB7687899A7CF448E72855DB5D` (M-109, 2026-12-25); **since PRs 339 and 340 (M-110, M-111)** `4493CB00FA82AC9B92CCA90D62CBD481832AF0DAA5264D39E343189998955642` |
 | `SHOT_SCENE=lake SHOT_AT=2027-01-15T21:00 npm run shot -- lake-winter-night 1920x1080 window 4` (SHA-256) | `0D51029F85B8095E5A73BAD4D77B930E5650C451FBD0B4620ADF135E4C85597E` (M-109, 2026-12-25); **since PRs 339 and 340 (M-110, M-111)** `D44D7A5A8B003BCD52D80D52882EF9D3CFDD55FD5735ECFDD6E1324379175744` |
 
-The pictures were taken twice on the Windows machine and the hashes were identical. They are valid for this machine only; the Mac records its own (`shasum -a 256`). Both pictures are written to `docs/screenshots/` (git-ignored).
+The pictures were taken twice on the Windows machine and the hashes were identical. They are valid for this machine only; the Mac records its own (`shasum -a 256`). Both pictures are written to `shots/` (git-ignored).
 
 ## Differences from the source
 

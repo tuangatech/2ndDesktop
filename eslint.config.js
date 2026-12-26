@@ -3,13 +3,14 @@ import globals from 'globals';
 
 export default [
   {
-    // docs/screenshots/ is not in git (.gitignore): pictures and throwaway generator scripts of a single machine.
+    // shots/ (and the old docs/screenshots/) is not in git (.gitignore): pictures and throwaway generator scripts of a single machine.
     ignores: [
       'dist/',
       'release/',
       'node_modules/',
       'assets/spritesheets/',
       'test-results/',
+      'shots/',
       'docs/screenshots/',
     ],
   },
