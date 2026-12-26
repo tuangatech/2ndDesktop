@@ -54,15 +54,19 @@ export const visual = {
     acceleration: 2.2, // how fast the velocity follows the wanted velocity, in 1/second
     chaseAcceleration: 8, // `acceleration` while it chases food
     chaseMargin: 0.65, // it picks a speed that gets to a flake in this share of the fall of the flake
-    hopSeconds: [4, 10], // time between new horizontal targets
+    // Wandering: `share` of the new targets lie in the outer `band` of the width or of the depth.
+    edges: { share: 0.45, band: 0.12 },
+    // A target is kept until the fish arrives; it gives up after `slack` times the swim's time plus `extraSeconds`.
+    hopGiveUp: { slack: 1.6, extraSeconds: 4 },
     verticalSpeedFraction: 0.65, // vertical speed limit, as a fraction of the swim speed
-    wallMargin: 38, // units; the soft margin around the sides, the surface and the sand
+    routeTries: 8, // places it tries for one it can reach without going through the stone at the front
+    wallMargin: 14, // units; the soft margin around the sides, the surface and the sand
     separationRadius: 36, // units
     chaseSeparation: 1.0, // how hard a fish chasing food keeps apart from the others (wandering uses 1.2)
     chaseSeparationFade: 20, // units from its pellet at which that push starts to fade out
     speedScale: 2 / 3, // the share of its species' `baseSpeed` that a fish swims at
     chaseSpeed: 1.4, // times the swim speed while chasing food
-    chaseSpeedMax: 3.2, // never faster than this, even to catch a pellet that is about to land
+    chaseSpeedMax: 4, // never faster than this, even to catch a pellet that is about to land (they swim from farther off)
     eatRadius: 11, // units
     wiggleSeconds: 0.9,
     startArea: 0.6, // new fish start inside the middle part of the tank

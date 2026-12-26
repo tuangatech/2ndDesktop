@@ -8,6 +8,10 @@ What changed in each version, for the people who download it. The text under a v
 
 - Once a day the app now sends a count to the project's server: the scene in use, the app version, Windows or macOS, desktop or window, and a random number that changes each month. The server notes the country and does not keep your IP address. It cannot be turned off; `PRIVACY.md` says more.
 
+**Fish Tank**
+
+- The fish use the whole tank: out to the sides, up to the surface and down to the sand. They dart a little faster for a flake that is far away.
+
 **Farm House**
 
 - The animals walk more briskly, and eat with their mouths in the hay.
