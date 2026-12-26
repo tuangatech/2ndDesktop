@@ -25,10 +25,14 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 5. `platform/05-measurements-and-checks.md`: **what was measured and checked on Windows and the Mac** (most of it first in the old fish-tank project) (the empty host and the tank, what costs memory and what was tried, desktop attach, the covered pause, Edit mode, the scene switch, packaging and the first open, the tests that prove nothing changed), with a level for each fact (measured, passed, expected, open), so 2ndDesktop does not measure them again.
 6. `platform/06-loader-spike.md`: **the P1 loader spike** (`scene://`, the host's PixiJS through an import map, the CSP, WebRTC), with its results and what they mean for documents 01 and 02. Read it with section 8.6 of 01 and section 3 of 02.
 
-## Scenes (design documents, each the future `DESIGN.md` of its folder)
+## Scenes
 
-- `scenes/fishtank/DESIGN.md` (in the scene's own folder): built; the first scene.
-- `scenes/farmhouse.md`: a proposal: a farm house under a forested mountain with the real season and weather.
+A scene keeps its documents and pictures in its own folder (DEC-196): `DESIGN.md`, `mockups/` (drawn before it was built) and `pictures/` (how it looks now). `docs/scenes/` holds only ideas with no folder yet.
+
+- `../scenes/fishtank/DESIGN.md`: built; the first scene.
+- `scenes/farmhouse.md`: built; the farm house under a forested mountain, with the real season and weather.
+- `../scenes/lake/DESIGN.md`: in development (v0.4.1); a still lake between wooded banks.
+- `../scenes/shopstreet/DESIGN.md`: not planned (DEC-173); a concept picture and a design.
 - `scenes/stretch.md`: a proposal: guided 2 to 3 minute desk workouts of 20-second intervals (front view, then side view, a counter, a timer ring and an "up next" banner) in a small always-on-top window with a drawn instructor; the player can also loop one chosen exercise; the first scene that is started by the player instead of living on the desktop (needs "session scenes" from the platform, `platform/01` section 13, item 5).
 - `scenes/desk.md`: a proposal: a cozy desk with a window, a lamp and a laptop that shows tasks.
 

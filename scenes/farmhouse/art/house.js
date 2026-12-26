@@ -1,5 +1,5 @@
 // The stone house with its porch, the drive and the blue and white pick-up truck (docs/scenes/farmhouse.md section 5, items
-// 6 and 8; the concept picture docs/scenes/farmhouse/farmhouse-autumn-preview.png is the look). Pure, like
+// 6 and 8; the concept picture scenes/farmhouse/mockups/farmhouse-autumn-preview.png is the look). Pure, like
 // landscape.js: a seed (and the snow) in, a list of drawing operations out (draw.js). The lit windows, the smoke and the
 // truck's movement are the scene's, drawn over these pictures (`WINDOW_RECTS`, `DOOR_GLASS`, `CHIMNEY_TOP`, `TRUCK`).
 //

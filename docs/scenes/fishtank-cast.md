@@ -2,7 +2,7 @@
 
 Everything that is seen in the tank, with an id to name it by ("make C6 smaller", "drop W3") and the place to change it. The picture is of the tank with the 3D rock (the default) on 2026-12-19, at 1600 x 900. The shape of the rocks and what grows on them are in `view/reef3d/`.
 
-![The tank with an id on everything](fishtank-cast.jpg)
+![The tank with an id on everything](../../scenes/fishtank/pictures/fishtank-cast.jpg)
 
 Paths below are under `scenes/fishtank/`.
 

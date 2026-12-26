@@ -2,7 +2,7 @@
 
 Status: **design draft; only the skeleton is built (step 1a: `scenes/lake/`, a flat sky and water, the layers in order, the fit to the screen).** The look and the first set of moving things were chosen by the owner from mock-ups (2026-12-19). **Version: v0.4** (DEC-173; it takes the place of the shop street). A feature is not built before its version starts: step 1 of section 9 waits for the owner to start v0.4.
 
-This file lives next to the code (`platform/01`, appendix A); it moved from `docs/scenes/lake/` with its pictures when `scenes/lake/` was made (2026-12-22). The plan of the build is `implementation-plan/v0.4.md`.
+This file lives next to the code (`platform/01`, appendix A); its mock-ups are in `mockups/` and pictures of the built scene in `pictures/`. The plan of the build is `implementation-plan/v0.4.md`.
 
 ## 1. Summary and vibe
 
@@ -10,13 +10,13 @@ A still lake between two wooded banks, with layered mountains behind it and a fa
 
 **Tone:** calm and quiet, a place to rest the eyes. Nothing needs the player, nothing can go wrong, nothing flashes. It is the farm house with far fewer things happening: no people, no animals to care for, no record.
 
-![Autumn](lake-autumn.png)
+![Autumn](mockups/lake-autumn.png)
 
-![Spring](lake-spring.png)
+![Spring](mockups/lake-spring.png)
 
-![Night](lake-night.png)
+![Night](mockups/lake-night.png)
 
-![Winter](lake-winter.png)
+![Winter](mockups/lake-winter.png)
 
 The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene draws the same shapes in its own modules; small differences are expected.
 
@@ -120,7 +120,7 @@ A simulated world does not use the city, so its days are the northern ones: a he
 
 **Trees:** real limbs and bark, and crowns of single leaves in each species' shape, in five tones with a darker mass behind. The far forest uses simple shapes. The conifers of the mock-up are plainer than the leafy trees and get the same level of detail when built.
 
-![The five leafy trees in spring, summer and autumn](trees.png)
+![The five leafy trees in spring, summer and autumn](mockups/trees.png)
 
 **Art sources:** all drawn in code, original, from pure shape modules that return lists of operations; no image files (`atlas: null`).
 

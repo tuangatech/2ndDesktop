@@ -1,5 +1,5 @@
-// Draws the shop street concept (scenes/shopstreet/art) to an SVG and a PNG next to the scene's design notes, the way
-// docs/scenes/farmhouse/farmhouse-autumn.svg was made for the farm house.
+// Draws the shop street concept (scenes/shopstreet/art) to an SVG and a PNG in the scene's mockups folder, the way
+// scenes/farmhouse/mockups/farmhouse-autumn.svg was made for the farm house.
 // Usage: node scripts/street-preview.mjs [outDir]   (also `npm run street:preview`)
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { picturesToSvg } from '../scenes/shopstreet/art/toSvg.js';
 import { DESIGN } from '../scenes/shopstreet/layout.js';
 
 const root = path.join(import.meta.dirname, '..');
-const outDir = path.resolve(process.argv[2] ?? path.join(root, 'docs', 'scenes', 'shopstreet'));
+const outDir = path.resolve(process.argv[2] ?? path.join(root, 'scenes', 'shopstreet', 'mockups'));
 fs.mkdirSync(outDir, { recursive: true });
 
 const svg = picturesToSvg(streetLayers(), DESIGN);

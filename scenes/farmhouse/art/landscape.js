@@ -1,5 +1,5 @@
 // The sky and the three mountain layers, as drawing operations (docs/scenes/farmhouse.md section 5, items 1 to 3; the concept picture
-// docs/scenes/farmhouse/farmhouse-autumn-preview.png is the look). Pure: a palette and a seed in, a list of operations out (draw.js); the
+// scenes/farmhouse/mockups/farmhouse-autumn-preview.png is the look). Pure: a palette and a seed in, a list of operations out (draw.js); the
 // scene turns each list into one texture (raster.js). Every tree has its place from the seed and keeps it all year,
 // only its colour moves with the season (palette.js). Random numbers are drawn in a fixed order whatever the palette, so
 // a tree stays where it is when the season changes.

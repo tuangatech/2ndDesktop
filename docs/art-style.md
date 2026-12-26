@@ -1,6 +1,6 @@
 # Fish Tank — Art Style Guide
 
-Status: Draft, waiting for the owner's approval (Phase 1, Step 0). The swatches are in [palette.svg](palette.svg); open it in VS Code or a browser to see the colors.
+Status: Draft, waiting for the owner's approval (Phase 1, Step 0). The swatches are in [palette.svg](../scenes/fishtank/art/palette.svg); open it in VS Code or a browser to see the colors.
 
 All art is drawn by Claude Code as SVG and rendered by `npm run assets`. This guide keeps the pieces consistent. If a drawing and this guide disagree, change the drawing, or change the guide and get it approved again.
 
