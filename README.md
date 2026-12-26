@@ -21,8 +21,8 @@ More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the road
 
 - **Desktop mode** shows the scene behind your icons and takes no clicks. **Window mode** is a small window you can move and resize. Everything you can do also lives in the tray menu.
 - **Polite by default:** it pauses when the desktop is covered or hidden, runs at no more than 30 frames per second on the desktop, and stays within a memory budget.
-- **Private:** no account, no telemetry, no server of our own. Your saved progress stays on your computer. A bug report is shown to you first and only you send it.
-- **Works offline.** The network is used for live weather (off until you turn it on), the city box and its guess of your city, and a daily check for a newer version (you can turn it off). [`PRIVACY.md`](PRIVACY.md) lists each request.
+- **Private:** no account, no ads. A daily count of the scene in use, with a random number that changes each month. Your saved progress stays on your computer. A bug report is shown to you first and only you send it.
+- **Works offline.** The network is used for live weather (off until you turn it on), the city box and its guess of your city, a daily check for a newer version (you can turn it off) and the daily count. [`PRIVACY.md`](PRIVACY.md) lists each request.
 
 ## Install
 
@@ -41,7 +41,7 @@ This is needed once. Right-clicking the app and choosing Open no longer works on
 
 **Checking a download.** An unsigned file cannot prove who made it, so the release carries two checks. `SHA256SUMS.txt` lists the SHA-256 of every file: `shasum -a 256 -c SHA256SUMS.txt` on a Mac, `Get-FileHash <file>` in PowerShell. And GitHub attests that each file was built by this repository's release workflow from the tagged commit: `gh attestation verify <file> --repo tuangatech/2ndDesktop`. That says where the file was built, not that the code was audited. What leaves your computer is on one page: [`PRIVACY.md`](PRIVACY.md).
 
-**Where the saved progress is, and how to remove everything.** The settings, and the farm house's saved progress, are in `%APPDATA%\2ndDesktop` on Windows and `~/Library/Application Support/2ndDesktop` on a Mac. To remove the app, uninstall it from Apps (Windows) or drag it to the Bin (Mac); the folder stays until you delete it yourself. Nothing is sent anywhere: the app has no account and no telemetry.
+**Where the saved progress is, and how to remove everything.** The settings, and the farm house's saved progress, are in `%APPDATA%\2ndDesktop` on Windows and `~/Library/Application Support/2ndDesktop` on a Mac. To remove the app, uninstall it from Apps (Windows) or drag it to the Bin (Mac); the folder stays until you delete it yourself. The saved progress is not sent anywhere. [`PRIVACY.md`](PRIVACY.md) says what the daily count holds.
 
 ## Run it from source
 

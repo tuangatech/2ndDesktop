@@ -1,6 +1,6 @@
 # The daily usage ping
 
-Status: **the server is live; the app has the sender (`app/main/usage-ping.js`) but does not start it yet, so nothing is sent** (DEC-185, 2026-12-24; DEC-192, 2026-12-25). It ships in **v0.4.1**, with the lake. The request, the server and the data are in [`08-usage-ping-api.md`](08-usage-ping-api.md).
+Status: **built: the server is live and the app sends from v0.4.1, the release with the lake** (DEC-185, 2026-12-24; DEC-192, 2026-12-25). The request, the server and the data are in [`08-usage-ping-api.md`](08-usage-ping-api.md).
 
 ## 1. What it answers
 
@@ -24,7 +24,7 @@ The scene, the app version, the system (`win32` or `darwin`), the mode (`desktop
 - **When.** First attempt 5 minutes after the start, then a look once an hour (an app on the desktop runs for days). It sends when the last successful day is not today (the **UTC** day, the same as the server's). Only a 2xx answer marks the day as sent. What happens otherwise is in section 5.
 - **State**: `ping.json` in the data folder: the day and the month last sent, and the id with its month. A new id is made in each new UTC month, or when the file is missing or damaged. It is saved **before** the send, so retries carry the same one; if it cannot be saved, nothing is sent.
 - **Active** means the app is running, also while covered or paused. The scene is the active one at the moment of the ping.
-- **Who sends.** An installed (packaged) app, always to the production address. A run from source sends nothing unless `DESKTOP2_PING_URL` is a local server or the staging address; a test uses a local server only. No test ping goes to production.
+- **Who sends.** An installed release, always to the production address. A run from source, the packaged test build and a `-test` trial build (`release.yml` marks it) send nothing unless `DESKTOP2_PING_URL` is a local server or the staging address; a test uses a local server only. No test ping goes to production.
 - **A scene** can neither send, read nor switch this.
 
 ## 5. When the server is down
@@ -52,10 +52,11 @@ No retention, no sessions, no time spent, nothing per person. A day without netw
 - `README.md`: "Private: no account, no ads. A daily count of the scene in use, with a random number that changes each month. Your saved progress stays on your computer." and the sentence "Nothing is sent anywhere" in the section about the saved progress.
 - `docs/2nddesktop-specs.md` (principle 5, Privacy, "How we will know it works") and `docs/platform/02` section 11 (the table's "Nothing else" row).
 - `CLAUDE.md`, "Commands": `DESKTOP2_PING_URL`.
+- The app's own words: the About window, Settings "Privacy and About", the error report page and the download page.
 - The release notes of v0.4.1 name it.
 
 ## 8. Steps
 
 1. The server, in its own repository, deployed. Done (DEC-192).
 2. `usage-ping.js` with its tests, among them a server that is down, slow, redirecting and answering 400, 429 and 500. Done.
-3. The wiring in `main.js` and the words of section 7, in one PR, before the v0.4.1 release.
+3. The wiring in `main.js` and the words of section 7, in one PR, before the v0.4.1 release. Done.

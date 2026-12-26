@@ -24,7 +24,7 @@ The app is a **platform**: it does everything that is the same for every scene (
 2. A small, solid platform. A contributor can write a scene without touching platform code.
 3. Safe by construction. A scene cannot harm the computer, read files or leak the player's data. The sandbox is the protection; review is the second layer.
 4. Works offline. The network is a service of the host that a scene may ask for, with the player's consent.
-5. Honest and private: no accounts, no telemetry, no server in version 1. All player data stays on the computer.
+5. Honest and private: no accounts, no ads. All player data stays on the computer; the one thing the project is told is a daily count (`platform/07`).
 
 **Non-goals (for now)**: accounts and social features, paid scenes or ads, running unreviewed code from strangers, Linux and mobile, two scenes at once, more than English, one scene per display.
 
@@ -120,14 +120,14 @@ Only the versions up to v0.3 are the plan. Everything after is design notes, not
 
 - **Security.** The main process is the security boundary; scene pages have no power it does not hand out call by call. Scene sandbox on, no Node, strict CSP, a bridge that is harmless when abused (validated, size-capped, rate-limited, scoped to the active scene). A scene is never an executable. Contributors never upload binaries; the project's CI builds what players install.
 - **Network.** Only the host fetches (connectors in the main process): a fixed host list, size and time limits, no redirects off the list. The setting "Network" governs scenes; the update check is governed by "Tell me about updates". The weather provider sees the player's IP address and the coarse place, and the privacy page says so.
-- **Privacy.** No telemetry, no accounts; success is judged from downloads, stars, issues and an optional survey link. Error reports leave the computer only when the player presses a button, after reading them.
+- **Privacy.** No accounts. A daily count of the scene in use goes to the project's server (`platform/07`, DEC-185, DEC-192); success is also judged from downloads, stars, issues and an optional survey link. Error reports leave the computer only when the player presses a button, after reading them.
 - **Resource budgets** are hard and measured on real machines, because CI runners have no real GPU.
 - **Accessibility.** The system "reduce motion" is honoured; nothing flashes; the tray and settings are reachable by keyboard.
 - **Licensing.** Code MIT; art and sound CC BY 4.0 or CC0; fonts OFL; DCO sign-off; each scene declares its license and CI checks it. Weather data is credited to Open-Meteo, with a link (its free service is for non-commercial use).
 
 ## 8. Success measures and main risks
 
-**How we will know it works** (no telemetry): release downloads, stars, issues, requests from people who want to write a scene, and the optional survey link. These numbers exist from v0.3 and decide whether the store (v1.2) is built. The bar is set when v0.3 is out (DEC-36).
+**How we will know it works**: the daily count (active installs, by scene), release downloads, stars, issues, requests from people who want to write a scene, and the optional survey link. These numbers exist from v0.3 and decide whether the store (v1.2) is built. The bar is set when v0.3 is out (DEC-36).
 
 | Risk | Answer so far |
 | --- | --- |

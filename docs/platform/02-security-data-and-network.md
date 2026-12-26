@@ -282,7 +282,8 @@ Scenes get a coarse `place@1`, never the IP address. The host **never uses the o
 | The app update check (the release's `latest.yml` or `latest-mac.yml`, only the version line is read) | the project's GitHub Pages or release host | once a day from the first run, and on "Check for updates"; the setting "Tell me about updates" turns it off |
 | The catalog index and packs | the catalog host (GitHub) | when the player opens the scene store (the store is not scheduled; document 3, section 6.1), and a daily scene-update check if allowed |
 | An error report | GitHub (a pre-filled issue, public), the project's mailbox, or later the project's endpoint | only when the player presses one of the buttons in "Send error report..."; the app itself makes no request in version 1 |
-| Nothing else | | no telemetry, no analytics, no crash upload |
+| The usage ping: scene, app version, system, desktop or window, month's first, a random monthly id (`07`); the server adds the country | the project's server (Cloudflare) | once a day from every installed app; it cannot be turned off |
+| Nothing else | | no analytics of use beyond the ping, no crash upload |
 
 Every one of those servers sees the player's IP address, like any web server; the privacy page says so.
 

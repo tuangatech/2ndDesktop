@@ -86,6 +86,7 @@ import {
   createUpdateState,
   feedUrl,
 } from './update-check.js';
+import { createPingState, createUsagePing, pingUrl, sendPing } from './usage-ping.js';
 import { createUsageLog, usageLines } from './usage-log.js';
 import { startSampler } from './sampler.js';
 import { createRequestFilter, installSessionPolicy, refusingProxy } from './session-policy.js';
@@ -120,13 +121,14 @@ function log(message) {
 
 const root = path.join(import.meta.dirname, '..', '..');
 // The channel ("release" or "test") comes from package.json; only development and test builds read tuning.json.
-const channel = (() => {
+const buildInfo = (() => {
   try {
-    return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).desktop2?.channel;
+    return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).desktop2;
   } catch {
-    return 'release';
+    return { channel: 'release' };
   }
 })();
+const channel = buildInfo?.channel;
 // An installed release ignores every development and test switch (app/main/dev-switches.js).
 if (!devSwitchesAllowed({ packaged: app.isPackaged, channel })) removeDevSwitches(process.env);
 const devUrl = process.env.VITE_DEV_SERVER_URL;
@@ -628,6 +630,38 @@ const updates = createUpdateChecker({
   firstDelayMs: Number(process.env.DESKTOP2_UPDATE_DELAY_MS) || undefined,
 });
 const openDownloadPage = () => void shell.openExternal(DOWNLOAD_PAGE);
+
+// The daily usage ping (app/main/usage-ping.js, docs/platform/07): no setting turns it off (DEC-185). Only an installed
+// release sends to the server; see `pingUrl` for runs from source and the test build. A session of its own, like the
+// update check's, lets this one address through, with a generic user agent and no cookies.
+const pingAddress = pingUrl({
+  isPackaged: app.isPackaged,
+  channel,
+  ping: buildInfo?.ping,
+  env: process.env,
+});
+let pingSession = null;
+function pingFetch(url, init) {
+  if (!pingSession) {
+    pingSession = session.fromPartition('usage-ping');
+    pingSession.setUserAgent(PRODUCT_NAME, 'en-US');
+    pingSession.webRequest.onBeforeRequest((details, callback) =>
+      callback({ cancel: details.url !== pingAddress }),
+    );
+  }
+  return pingSession.fetch(url, init);
+}
+const usagePing = pingAddress
+  ? createUsagePing({
+      send: (body) => sendPing({ fetch: pingFetch, url: pingAddress, body }),
+      state: createPingState({ file: path.join(userData, 'ping.json') }),
+      describe: () => ({ scene: chosenScene(), mode: controller?.getMode() }),
+      version: app.getVersion(),
+      platform: process.platform,
+      log,
+      firstDelayMs: Number(process.env.DESKTOP2_PING_DELAY_MS) || undefined,
+    })
+  : null;
 const OPEN_METEO_PAGE = 'https://open-meteo.com/';
 
 // "Check for updates...": a check now, and the answer in a message box (a newer version offers the download page).
@@ -668,10 +702,11 @@ function showAbout() {
   // For the player: what this is, the licenses, where the save is. How the menus work is in the first-launch hint.
   const paragraphs = [
     'Your desktop, alive, and quiet about it.',
-    '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no telemetry.',
+    '2ndDesktop shows one living scene behind your icons or in a small window, and rests when the desktop is covered. No account, no ads.',
     'Open source (MIT license). The font is Nunito (SIL Open Font License). The art is original, drawn with an AI tool, and the sounds are made for this app.',
     'Weather data by Open-Meteo.com (open-meteo.com, CC BY 4.0), interpolated by 2ndDesktop. Only with live weather on: your place, rounded to about 11 km, is sent to Open-Meteo once an hour, and it sees your IP address. The city search sends what you type to Open-Meteo; its place names are from GeoNames (geonames.org, CC BY 4.0).',
     'Once a day it asks this project’s download page (GitHub Pages) whether a newer version exists. That request shows your IP address and carries the usual headers of a web request (this app’s name and version among them), and nothing else. “Tell me about updates” in Settings turns it off.',
+    'Once a day an installed app also sends a count to this project’s server: the scene in use, the app version, the system, desktop or window, and a random number that changes each month. The server notes the country from your IP address and does not keep the address. It cannot be turned off.',
     `Your saved progress stays on this computer, in: ${displayPath(path.join(userData, 'records'), {
       platform: process.platform,
       home: os.homedir(),
@@ -1592,6 +1627,7 @@ app.whenReady().then(async () => {
 
   // The daily check (`canRun`, above): "Check for updates..." works everywhere.
   updates.start();
+  usagePing?.start();
   armPlaceLabelClock(); // the label that stays shows the minute of its city
 
   // No default menu anywhere (it has Reload and Developer Tools). Windows has no menu bar; macOS gets its own.
@@ -1663,6 +1699,7 @@ app.on('before-quit', () => {
   weather.stop();
   usage.stop();
   usage.flush();
+  usagePing?.stop();
   // A normal quit during the first 10 seconds on the desktop is not a failed attempt.
   const onQuit = rememberMode ? settingsOnQuit(settingsStore.get()) : null;
   if (onQuit) settingsStore.setChoices(onQuit);

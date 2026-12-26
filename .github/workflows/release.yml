@@ -59,7 +59,15 @@ jobs:
       - run: npm ci
       - run: npm test
       # `--publish never`: the feeds (latest.yml) are written, nothing is uploaded; the release job makes the Release.
-      - run: npm run dist -- --publish never
+      # A `-test` trial is the real build except that it sends no usage ping (docs/platform/07), so it is not counted.
+      - name: Build
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          extra=()
+          if [[ "$TAG" == *-test ]]; then extra=(-c.extraMetadata.desktop2.ping=off); fi
+          npm run dist -- --publish never ${extra[@]+"${extra[@]}"}
       # What DEC-46 and the Mac's gate (Re W-90) ask of a built app, on the app that is about to be shipped.
       - name: The fuses are set
         shell: bash

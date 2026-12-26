@@ -4,6 +4,10 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**Privacy**
+
+- Once a day the app now sends a count to the project's server: the scene in use, the app version, Windows or macOS, desktop or window, and a random number that changes each month. The server notes the country and does not keep your IP address. It cannot be turned off; `PRIVACY.md` says more.
+
 **Farm House**
 
 - The animals walk more briskly, and eat with their mouths in the hay.

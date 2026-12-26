@@ -44,10 +44,15 @@ export const LEAVES = Object.freeze([
     to: 'FreeIPAPI, or GeoJS',
     when: 'once, when you open “Time and weather” and no city is chosen yet',
   },
+  {
+    what: 'The scene, app version, system, mode and a monthly random number',
+    to: 'This project’s server (Cloudflare)',
+    when: 'once a day; it cannot be turned off',
+  },
 ]);
 
 export const LEAVES_NOTE =
-  'No account, no telemetry, no analytics. Like any website, these services see your IP address.';
+  'No account, no ads. Like any website, these services see your IP address.';
 
 /** Credits of what is in this build (an entry is added with the version that uses the thing). */
 export const CREDITS = Object.freeze([
