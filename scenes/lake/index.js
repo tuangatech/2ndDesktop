@@ -379,18 +379,34 @@ export default async function create(host) {
       for (const points of farTree({ ...tree, x: tree.x + middle }))
         forest.poly(points).fill(colour);
     };
+    // three rows going back: the back one mixed with the air, the front one a little darker
+    const rowColour = [
+      L.farForest.map((c) => hexNumber(mix(c, L.skyHorizon, 0.32))),
+      L.farForest.map((c) => hexNumber(c)),
+      L.farForest.map((c) => hexNumber(mix(c, '#22342d', 0.2))),
+    ];
     const spruces = (row) => {
       for (const tree of land.forest) {
         if (tree.row !== row) continue;
-        forest
-          .poly(farSpruce({ ...tree, x: tree.x + middle }))
-          .fill(hexNumber(L.farForest[tree.tone]));
+        forest.poly(farSpruce({ ...tree, x: tree.x + middle })).fill(rowColour[row][tree.tone]);
       }
     };
     spruces(0);
     for (const tree of land.leafy) if (!tree.front) leafyTree(tree);
     spruces(1);
     for (const tree of land.leafy) if (tree.front) leafyTree(tree);
+    spruces(2);
+    // the dark edge of the far shore at the water
+    const edge = land.shore.flatMap(([x, y]) => [x + middle, y]);
+    forest
+      .poly([
+        ...edge,
+        land.shore.at(-1)[0] + middle,
+        FAR_SHORE,
+        land.shore[0][0] + middle,
+        FAR_SHORE,
+      ])
+      .fill(hexNumber(mix(L.farForest[2], '#1c2a26', 0.55)));
 
     banks.clear();
     banksBack.clear();
