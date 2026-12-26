@@ -9,7 +9,7 @@ Your saved progress (the farm house; the fish tank saves nothing, and a tank fil
 - Windows: `%APPDATA%\2ndDesktop`
 - macOS: `~/Library/Application Support/2ndDesktop`
 
-Of what is in it, the app sends only the random monthly number of the daily count (kept in `ping.json`); the other files are not sent. To delete everything, quit the app, uninstall it (Windows: Apps in Settings; macOS: drag it to the Trash (Bin)) and delete that folder. Uninstalling alone leaves the folder, on purpose, so that a reinstall finds your settings and your farm house.
+For the daily count the app takes the scene in use from your settings, and the random monthly number and the month last sent from `ping.json`. Nothing else in the folder is sent. To delete everything, quit the app, uninstall it (Windows: Apps in Settings; macOS: drag it to the Trash (Bin)) and delete that folder. Uninstalling alone leaves the folder, on purpose, so that a reinstall finds your settings and your farm house.
 
 On Windows, while a scene is drawn on the desktop, the app reads the pointer's position, the main mouse button, and what is under the pointer, so that a double click on the bare desktop can reach the scene. None of it is saved or sent anywhere.
 

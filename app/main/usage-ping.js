@@ -27,12 +27,13 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 
 /**
- * Where to send, or null for nowhere. An installed release: always the production address. A run from source and the
- * packaged test build (channel "test"): nowhere, unless DESKTOP2_PING_URL names a local server or exactly the staging
- * address.
+ * Where to send, or null for nowhere. An installed release: always the production address. A run from source, the
+ * packaged test build (channel "test") and a `-test` trial build (`ping` "off", set by release.yml): nowhere, unless
+ * DESKTOP2_PING_URL names a local server or exactly the staging address (an installed build has removed it, but for the
+ * test build).
  */
-export function pingUrl({ isPackaged, channel, env = {} }) {
-  if (isPackaged && channel !== 'test') return PING_URL;
+export function pingUrl({ isPackaged, channel, ping, env = {} }) {
+  if (isPackaged && channel !== 'test' && ping !== 'off') return PING_URL;
   const value = env.DESKTOP2_PING_URL;
   if (!value) return null;
   if (value === STAGING_URL) return value;
@@ -112,7 +113,7 @@ export function createPingState({ file }) {
  *          describe: () => {scene: string, mode: string}, version: string, platform: string,
  *          log?: (line: string) => void, now?: () => number, random?: () => number,
  *          randomUUID?: () => string, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout,
-          firstDelayMs?: number}} options
+ *          firstDelayMs?: number}} options
  */
 export function createUsagePing({
   send,

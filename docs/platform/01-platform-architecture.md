@@ -113,13 +113,13 @@ Section 4 shows the processes inside the app. This section shows the app inside 
 Rules that the picture shows:
 
 - **Only the main process talks to the outside.** The scene page has no network (document 2, section 3). A scene gets data only as a data kind, after a connector has fetched, checked and mapped it: today the one kind, `weather@1`, reaches a scene inside `host.world`; `host.data` is planned for the next kind (8.3).
-- **Three outside parties and no more** at the start: the store (static files), the third-party APIs the player chose (or the weather and geocoding built-ins), and the optional error-report route. The project runs **no server** in version 1.
+- **Three outside parties and no more** at the start: the store (static files), the third-party APIs the player chose (or the weather and geocoding built-ins), and the optional error-report route. The project runs **one small server** of its own, which only takes the daily usage ping (document 7).
 - **Exactly one scene is active.** Installed scenes are only files on disk. Switching reloads the scene page (section 4).
 - **Bundled scenes** (fish tank, farm house) are inside the app package, read-only, and use the same pack format as downloaded ones (in 0.2 they are bundled by Vite and the loader is proven by a spike, section 8.6). A downloaded scene with the same id as a bundled one replaces it only if its version is newer and it is signed in the index; "Remove" brings the bundled one back. **The fallback scene (the reload guard, the crash handler) is always the bundled copy from the app package**, whatever version is installed, so a broken update can never be its own fallback (the Mac's E-4).
 
 ### 5.2 Where the player's data lives
 
-Everything about the player stays on the computer, in the app's data folder (`app.getPath('userData')`). The project's servers hold nothing about players.
+Everything about the player stays on the computer, in the app's data folder (`app.getPath('userData')`). The project's one server keeps daily totals of the usage ping, and its random monthly number only until shortly after the day ends (document 7).
 
 | What | Where | Leaves the machine? |
 | --- | --- | --- |

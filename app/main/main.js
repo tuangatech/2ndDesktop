@@ -121,13 +121,14 @@ function log(message) {
 
 const root = path.join(import.meta.dirname, '..', '..');
 // The channel ("release" or "test") comes from package.json; only development and test builds read tuning.json.
-const channel = (() => {
+const buildInfo = (() => {
   try {
-    return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).desktop2?.channel;
+    return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).desktop2;
   } catch {
-    return 'release';
+    return { channel: 'release' };
   }
 })();
+const channel = buildInfo?.channel;
 // An installed release ignores every development and test switch (app/main/dev-switches.js).
 if (!devSwitchesAllowed({ packaged: app.isPackaged, channel })) removeDevSwitches(process.env);
 const devUrl = process.env.VITE_DEV_SERVER_URL;
@@ -633,7 +634,12 @@ const openDownloadPage = () => void shell.openExternal(DOWNLOAD_PAGE);
 // The daily usage ping (app/main/usage-ping.js, docs/platform/07): no setting turns it off (DEC-185). Only an installed
 // release sends to the server; see `pingUrl` for runs from source and the test build. A session of its own, like the
 // update check's, lets this one address through, with a generic user agent and no cookies.
-const pingAddress = pingUrl({ isPackaged: app.isPackaged, channel, env: process.env });
+const pingAddress = pingUrl({
+  isPackaged: app.isPackaged,
+  channel,
+  ping: buildInfo?.ping,
+  env: process.env,
+});
 let pingSession = null;
 function pingFetch(url, init) {
   if (!pingSession) {

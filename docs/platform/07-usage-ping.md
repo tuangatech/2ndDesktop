@@ -1,6 +1,6 @@
 # The daily usage ping
 
-Status: **built: the server is live and the app sends from v0.4.1** (DEC-185, 2026-12-24; DEC-192, 2026-12-25). It ships in **v0.4.1**, with the lake. The request, the server and the data are in [`08-usage-ping-api.md`](08-usage-ping-api.md).
+Status: **built: the server is live and the app sends from v0.4.1, the release with the lake** (DEC-185, 2026-12-24; DEC-192, 2026-12-25). The request, the server and the data are in [`08-usage-ping-api.md`](08-usage-ping-api.md).
 
 ## 1. What it answers
 
@@ -24,7 +24,7 @@ The scene, the app version, the system (`win32` or `darwin`), the mode (`desktop
 - **When.** First attempt 5 minutes after the start, then a look once an hour (an app on the desktop runs for days). It sends when the last successful day is not today (the **UTC** day, the same as the server's). Only a 2xx answer marks the day as sent. What happens otherwise is in section 5.
 - **State**: `ping.json` in the data folder: the day and the month last sent, and the id with its month. A new id is made in each new UTC month, or when the file is missing or damaged. It is saved **before** the send, so retries carry the same one; if it cannot be saved, nothing is sent.
 - **Active** means the app is running, also while covered or paused. The scene is the active one at the moment of the ping.
-- **Who sends.** An installed release, always to the production address. A run from source and the packaged test build send nothing unless `DESKTOP2_PING_URL` is a local server or the staging address; a test uses a local server only. No test ping goes to production.
+- **Who sends.** An installed release, always to the production address. A run from source, the packaged test build and a `-test` trial build (`release.yml` marks it) send nothing unless `DESKTOP2_PING_URL` is a local server or the staging address; a test uses a local server only. No test ping goes to production.
 - **A scene** can neither send, read nor switch this.
 
 ## 5. When the server is down

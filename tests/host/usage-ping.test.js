@@ -38,6 +38,10 @@ describe('the address', () => {
     expect(pingUrl({ ...test, env: { DESKTOP2_PING_URL: STAGING_URL } })).toBe(STAGING_URL);
   });
 
+  it('is nowhere for a `-test` trial build', () => {
+    expect(pingUrl({ isPackaged: true, channel: 'release', ping: 'off', env: {} })).toBeNull();
+  });
+
   it('is nowhere for a run from source, unless a local server or staging is named', () => {
     const from = (value) => pingUrl({ isPackaged: false, env: { DESKTOP2_PING_URL: value } });
     expect(pingUrl({ isPackaged: false, env: {} })).toBeNull();
