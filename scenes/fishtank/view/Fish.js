@@ -18,6 +18,7 @@ import {
   chooseHopY,
   clampToArea,
   depthToY,
+  hopGiveUpSeconds,
   hypot,
   length,
   limit,
@@ -41,7 +42,7 @@ export class Fish {
   constructor({ record, species, bubbles, layout, reef = null }) {
     this.reef = reef;
     /** With a rock the fish use the whole height, down among the stone. */
-    this.depthRange = reef ? [0.08, 0.93] : species.depthRange;
+    this.depthRange = reef ? [0.02, 0.98] : species.depthRange;
     this.id = record.id;
     this.species = species;
     this.seed = record.seed;
@@ -317,14 +318,19 @@ export class Fish {
         desired.y = reacting.y;
         maxSpeed = reacting.maxSpeed;
       } else {
-        // Wander: swim to a random point of the tank that changes every few seconds, so the paths run
-        // sideways and diagonally, up and down.
+        // Wander: swim to a random point of the tank, often near an edge, the surface or the sand, and choose the
+        // next one on arrival, so the paths run sideways and diagonally across the whole tank.
         this.hopTimer -= dt;
         const toHop = hypot(this.hop.x - this.pos.x, this.hop.y - this.pos.y);
         if (this.hopTimer <= 0 || toHop < 10 * u) {
-          this.hopTimer = this.rng.range(...cfg.hopSeconds);
-          this.hop.x = chooseHopX(this.rng, swim, this.pos.x);
-          this.hop.y = chooseHopY(this.rng, swim, this.depthRange, this.pos.y);
+          this.chooseHop(swim);
+          this.hopTimer = hopGiveUpSeconds(
+            this.hop.x - this.pos.x,
+            this.hop.y - this.pos.y,
+            baseSpeed,
+            cfg.verticalSpeedFraction,
+            cfg.hopGiveUp,
+          );
         }
         const dx = this.hop.x - this.pos.x;
         const dy = this.hop.y - this.pos.y;
@@ -397,6 +403,15 @@ export class Fish {
     this.phase += dt * (wave.idleSpeed + wave.speed * speedRatio + wiggle * wave.speed * 0.9);
     this.body.wave(this.phase, wiggle ? 2.3 : 0.6 + 0.4 * Math.min(1, speedRatio), this.time);
     this.applyTransform();
+  }
+
+  /** A new place to wander to, one it can swim to without going through the stone at the front of the tank. */
+  chooseHop(swim) {
+    for (let tries = 0; tries < cfg.routeTries; tries++) {
+      this.hop.x = chooseHopX(this.rng, swim, this.pos.x, cfg.edges);
+      this.hop.y = chooseHopY(this.rng, swim, this.depthRange, this.pos.y, cfg.edges);
+      if (!this.reef?.crossesFrontStone(this.pos, this.hop, this.lengthPx * 0.3)) return;
+    }
   }
 
   /** Moves in depth, away from a fish it overlaps on the screen at about its own depth (DEC-177). */

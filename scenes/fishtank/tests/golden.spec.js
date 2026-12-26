@@ -81,7 +81,10 @@ const GOLDEN = {
   // 2026-12-22 (DEC-179 on top of DEC-177 and DEC-178, recorded again on Windows after `main` was merged into the branch; the owner
   // said yes to re-pinning it for this branch): the graph hash is bb436496fc52bb75, the same three times; the state hash is the
   // one of the line above and did not move with the merge.
-  graph: 'bb436496fc52bb75',
+  // 2026-12-26 (DEC-195, the fish use the whole tank): the graph hash changed from bb436496fc52bb75 to f4ceabe396f6ad48 on
+  // purpose, the same three times on Windows, with the owner's yes: the fish wander to other places, so they are elsewhere at
+  // the end of the script. The state hash did not move.
+  graph: 'f4ceabe396f6ad48',
 };
 
 const snapshot = `(steps) => {

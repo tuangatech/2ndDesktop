@@ -1,6 +1,6 @@
 // How a fish goes round the rock (DEC-123, step 4): the pure part, in front of the stone or behind it.
 import { describe, expect, it } from 'vitest';
-import { clearDepth, stoneExit, stoneForce } from '../view/reef3d/avoid.js';
+import { clearDepth, pathCrossesFrontStone, stoneExit, stoneForce } from '../view/reef3d/avoid.js';
 
 // One ball of stone, 100 pixels across, in the middle of the tank depth.
 const ball = { x: 500, y: 300, r: 50, z: 0, rz: 0.2 };
@@ -127,5 +127,24 @@ describe('stoneForce', () => {
     const many = [ball, { ...ball, x: 510 }, { ...ball, x: 530 }];
     expect(stoneForce(many, at(), out)).toBe(out);
     expect(Math.hypot(out.x, out.y)).toBeLessThanOrEqual(1 + 1e-9);
+  });
+});
+
+describe('pathCrossesFrontStone', () => {
+  const front = { x: 100, y: 100, z: 0.4, r: 30, rz: 0.7 };
+  const back = { x: 100, y: 100, z: -0.4, r: 30, rz: 0.5 };
+  const left = { x: 20, y: 100 };
+  const right = { x: 180, y: 100 };
+
+  it('is true only for a swim through stone that reaches the front', () => {
+    expect(pathCrossesFrontStone([front], left, right, 5)).toBe(true);
+    expect(pathCrossesFrontStone([back], left, right, 5)).toBe(false);
+    expect(pathCrossesFrontStone([front], left, { x: 180, y: 20 }, 5)).toBe(false);
+    // It stops short of the stone.
+    expect(pathCrossesFrontStone([front], left, { x: 50, y: 100 }, 5)).toBe(false);
+  });
+
+  it('lets a fish that is already at the stone leave it', () => {
+    expect(pathCrossesFrontStone([front], { x: 110, y: 100 }, right, 5)).toBe(false);
   });
 });
