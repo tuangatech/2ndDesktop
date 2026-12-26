@@ -150,6 +150,9 @@ test('fish stay in the tank, swim up and down, and are mostly seen from the side
       let frames = 0;
       let turns = 0;
       let maxPitch = 0;
+      // In the outer fifth of the width (left or right), and right up at the surface or down at the sand.
+      let atSides = 0;
+      let nearEnds = 0;
       const facing = fishList.map((f) => f.faceSign);
       const diagonal = { 'up-left': 0, 'up-right': 0, 'down-left': 0, 'down-right': 0 };
       for (let t = 0; t < 180; t += 1 / 30) {
@@ -166,11 +169,15 @@ test('fish stay in the tank, swim up and down, and are mostly seen from the side
           const { x, y } = fish.pos;
           if (x < swim.x - 0.01 || x > swim.x + swim.width + 0.01) outside++;
           if (y < swim.y - 0.01 || y > swim.y + swim.height + 0.01) outside++;
+          if (Math.abs((x - swim.x) / swim.width - 0.5) > 0.3) atSides++;
+          if (Math.abs((y - swim.y) / swim.height - 0.5) > 0.42) nearEnds++;
         });
       }
       return {
         outside,
         sideOn: sideOn / frames,
+        atSides: atSides / frames,
+        nearEnds: nearEnds / frames,
         // Turns per fish and minute.
         turns: turns / fishList.length / 3,
         maxPitch: (maxPitch * 180) / Math.PI,
@@ -178,6 +185,10 @@ test('fish stay in the tank, swim up and down, and are mostly seen from the side
       };
     }, species);
     expect(result.outside).toBe(0);
+    // The fish use the whole tank (DEC-195). At three window sizes: 0.31 to 0.33 at the sides, and 0.19 to 0.21
+    // without the targets near the edges; 0.025 to 0.040 near the ends, and 0.003 to 0.014 with the old wide margin.
+    expect(result.atSides).toBeGreaterThan(0.25);
+    expect(result.nearEnds).toBeGreaterThan(0.018);
     expect(result.maxPitch).toBeLessThanOrEqual(25.01);
     expect(result.sideOn).toBeGreaterThan(0.85);
     expect(result.turns).toBeGreaterThan(2);
