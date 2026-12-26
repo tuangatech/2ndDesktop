@@ -33,7 +33,7 @@ The app must work exactly the same with the server slow, broken, or gone for goo
 
 - **Nothing waits for the ping.** It runs on its own timer, after the start. No window, scene switch, quit or update check depends on it.
 - **Nothing throws.** A refused connection, a DNS failure, a timeout (10 seconds), a redirect, any status, or a damaged `ping.json`: all end inside `usage-ping.js`, and the timer is set again. A request still out at quit is dropped.
-- **Growing waits.** After a failure: 1, 2, 4, then 8 hours at most, each with up to 10 minutes of random delay, so that all installs do not return together when the server does. A new UTC day or a restart starts again at 1.
+- **Growing waits.** After a failure: 1, 2, 4, then 8 hours at most, each with up to 10 minutes of random delay, so that all installs do not return together when the server does. A new UTC day ends the wait; it and a restart start again at 1. The wait is a time on the clock, looked at hourly, not one long timer.
 - **A wrong request** (`4xx` other than `429`) is not tried again that day, unless the app is restarted.
 - **Quiet log.** One line for the first failure of a day, one when a ping succeeds again. No message to the user.
 - **No queue.** A day with no successful ping is not counted and nothing is sent late. The totals dip for an outage; that is accepted.

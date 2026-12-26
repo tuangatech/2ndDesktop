@@ -104,7 +104,8 @@ export function createPingState({ file }) {
 
 /**
  * The daily ping. The first look is 5 minutes after `start`, then hourly; it sends when nothing was sent in this UTC
- * day. After a failure it waits 1, 2, 4, then 8 hours, plus up to 10 minutes; a new day starts again at 1.
+ * day. After a failure it waits 1, 2, 4, then 8 hours, plus up to 10 minutes; a new day ends the wait and starts again
+ * at 1. A wait is a time on the clock, looked at hourly, so it does not depend on one long timer.
  * @param {{send: (body: object) => ReturnType<typeof sendPing>,
  *          state: ReturnType<typeof createPingState>,
  *          describe: () => {scene: string, mode: string}, version: string, platform: string,
@@ -129,6 +130,7 @@ export function createUsagePing({
   let running = false;
   let failures = 0;
   let failureDay = null;
+  let retryAt = 0;
   let refusedDay = null;
   let stored = null;
 
@@ -148,7 +150,9 @@ export function createUsagePing({
     }
     failures += 1;
     const hours = Math.min(2 ** (failures - 1), MAX_WAIT_HOURS);
-    return hours * HOUR_MS + Math.floor(random() * JITTER_MS);
+    const wait = hours * HOUR_MS + Math.floor(random() * JITTER_MS);
+    retryAt = now() + wait;
+    return Math.min(wait, LOOK_MS);
   };
 
   /** One attempt if one is due. Returns how long to wait until the next look. */
@@ -158,6 +162,7 @@ export function createUsagePing({
     // Read once: what was sent stays known in this run even when the file cannot be written.
     stored ??= state.read();
     if (stored.sentDay === today || refusedDay === today) return LOOK_MS;
+    if (failureDay === today && now() < retryAt) return Math.min(retryAt - now(), LOOK_MS);
 
     if (!stored.id || stored.idMonth !== month) {
       const next = { ...stored, id: randomUUID(), idMonth: month };

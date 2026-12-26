@@ -132,10 +132,16 @@ function rig({ answers = [], start = '2026-12-25T10:00:00Z', state, random = () 
     logs,
     delay: () => pending?.delay ?? null,
     set: (iso) => (time = Date.parse(iso)),
+    time: () => time,
     async run() {
       const { fn, delay } = pending;
       time += delay;
       await fn();
+    },
+    /** Looks until the next request goes out. */
+    async next() {
+      const count = sent.length;
+      while (sent.length === count) await this.run();
     },
   };
 }
@@ -182,7 +188,7 @@ describe('the daily ping', () => {
     r.ping.start();
     await r.run();
     expect(createPingState({ file }).read()).toMatchObject({ id: r.sent[0].id, sentDay: null });
-    await r.run();
+    await r.next();
     expect(r.sent[1]).toEqual(r.sent[0]);
   });
 
@@ -213,25 +219,27 @@ describe('the daily ping', () => {
       random: () => 0.5,
     });
     r.ping.start();
+    await r.next();
     const waits = [];
     for (let i = 0; i < 5; i += 1) {
-      await r.run();
-      waits.push((r.delay() - JITTER_MS / 2) / HOUR_MS);
+      const before = r.time();
+      await r.next();
+      waits.push((r.time() - before - JITTER_MS / 2) / HOUR_MS);
+      expect(r.delay()).toBeLessThanOrEqual(LOOK_MS);
     }
     expect(waits).toEqual([1, 2, 4, 8, 8]);
-    r.set('2026-12-25T01:00:00Z');
-    await r.run();
     expect(r.logs).toEqual(['usage ping failed (network)', 'usage ping sent again']);
   });
 
-  it('starts again at 1 hour on a new day', async () => {
-    const r = rig({ answers: [fail, fail, fail] });
+  it('ends a long wait when a new day starts, and starts again at 1 hour', async () => {
+    const r = rig({ answers: [fail, fail, fail, fail, fail], start: '2026-12-25T16:00:00Z' });
     r.ping.start();
-    await r.run();
-    await r.run();
-    r.set('2026-12-26T00:00:00Z');
-    await r.run();
-    expect(r.delay()).toBe(HOUR_MS);
+    for (let i = 0; i < 4; i += 1) await r.next(); // the 4th failure, at 23:05, waits 8 hours
+    await r.next();
+    expect(new Date(r.time()).toISOString()).toBe('2026-12-26T00:05:00.000Z');
+    const before = r.time();
+    await r.next();
+    expect(r.time() - before).toBe(HOUR_MS);
   });
 
   it('does not try a refused request again that day, but does the next', async () => {
