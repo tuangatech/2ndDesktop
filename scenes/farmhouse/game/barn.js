@@ -1,4 +1,4 @@
-// The red barn (docs/scenes/farmhouse.md rule R13, DEC-64). At night and in a storm the animals walk to the barn door and
+// The red barn (scenes/farmhouse/DESIGN.md rule R13, DEC-64). At night and in a storm the animals walk to the barn door and
 // go in; after sunrise, or when the storm is over, they come out again. Pure, and a function of the clock and the weather:
 // nothing is added up from frame to frame, and nothing steps (the walk in is continuous and the fade at the door is a ramp).
 //

@@ -7,7 +7,7 @@
 // time zone, and the wall clock, the date and the sun are the city's. Solar noon then follows the city's longitude however
 // far it is from the zone's meridian. Everything below is the other case, the computer's clock:
 //
-// The place never moves the computer's clock (docs/scenes/farmhouse.md section 4): solar noon comes from its time zone,
+// The place never moves the computer's clock (scenes/farmhouse/DESIGN.md section 4): solar noon comes from its time zone,
 // taken at its STANDARD offset (the smaller of the January and July offsets, so noon is not an hour late all summer in a
 // zone with daylight saving), and only the length of the day comes from the latitude of the place and the date. A player
 // in another zone than the place sees their own noon and a day as long as the place's. The clock the player sees is the

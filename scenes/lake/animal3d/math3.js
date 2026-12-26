@@ -1,4 +1,4 @@
-// The small 3D maths of the lake's animals (docs/scenes/lake-cast.md): a transform is 12 numbers, a 3 x 3 turn and a move,
+// The small 3D maths of the lake's animals (scenes/lake/CAST.md): a transform is 12 numbers, a 3 x 3 turn and a move,
 //   [r00 r01 r02 tx, r10 r11 r12 ty, r20 r21 r22 tz].
 // A shape is built with +x forward (the nose), y up and z towards the viewer. A heading of 0 is to the right on the screen, a
 // quarter turn is towards the viewer. Pure.

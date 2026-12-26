@@ -1,5 +1,5 @@
 // A route on the ground for an animal that walks: a list of steps (walk to a point, stand a while) turned into where it is, which
-// way it faces, how fast it goes and how far it has walked at any second of its visit (docs/scenes/lake-cast.md). Pure: the
+// way it faces, how fast it goes and how far it has walked at any second of its visit (scenes/lake/CAST.md). Pure: the
 // route is built once from numbers, and `at(s)` is a function of the second only, so a pause or a jump of the clock changes
 // nothing. Distances are centimetres on the ground: x to the right, z towards the viewer; a heading of 0 is to the right and a
 // quarter turn is towards the viewer.

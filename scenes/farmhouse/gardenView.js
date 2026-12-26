@@ -1,4 +1,4 @@
-// What the scene draws for the garden of rule R24 (docs/scenes/farmhouse.md, DEC-81): a bed of tulips in front of the
+// What the scene draws for the garden of rule R24 (scenes/farmhouse/DESIGN.md, DEC-81): a bed of tulips in front of the
 // foundation bushes, left of the porch steps, and three holly bushes with red berries in winter. The numbers come from the pure rule
 // (game/garden.js); this file only puts sprites where it says. Everything is a function of the clock (R1).
 import { Container, Sprite } from 'pixi.js';

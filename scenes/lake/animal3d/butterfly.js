@@ -1,4 +1,4 @@
-// The butterflies of the lake (docs/scenes/lake-cast.md, B1 the monarch, B2 the sulphur): the shape of their body and wings, and
+// The butterflies of the lake (scenes/lake/CAST.md, B1 the monarch, B2 the sulphur): the shape of their body and wings, and
 // how they flutter, glide, rest and feed. Units are centimetres, +x is forward, y up, z towards the viewer; the origin is the
 // middle of the thorax, so `lift` is the height of the thorax above the ground and a bank or a pitch turns the insect about its
 // middle. A monarch spans 9 cm with its wings open, a sulphur 5.5 cm.

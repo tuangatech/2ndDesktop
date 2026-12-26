@@ -1,4 +1,4 @@
-// The animals of the shore on the screen (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron, the deer, the ducks, the dragonflies,
+// The animals of the shore on the screen (DESIGN.md 4.3, scenes/lake/CAST.md): the heron, the deer, the ducks, the dragonflies,
 // the butterflies, the geese and the fish are 3D
 // bodies (`animal3d/`) that `game/animals.js` tells where to stand and how to move; this file keeps one body for each animal on
 // the screen, poses them every frame, and gives each a reflection hanging under it. They lie over the banks and the water (the

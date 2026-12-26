@@ -1,4 +1,4 @@
-// The fish of the lake (docs/scenes/lake-cast.md, J1 the largemouth bass, J2 the rainbow trout): the shape of its body and fins,
+// The fish of the lake (scenes/lake/CAST.md, J1 the largemouth bass, J2 the rainbow trout): the shape of its body and fins,
 // and how it moves in the air and at the surface: a leap (it breaks the water, curls, shakes its head and falls back) and a rise
 // (it comes up under a fly, the snout and the back break the surface, and it goes down). Units are centimetres, +x is forward
 // (the nose), y up, z towards the viewer; the origin is the middle of the body and the water is at y = 0 of the box, so `lift` is

@@ -1,4 +1,4 @@
-// How an animal roams the field (docs/scenes/farmhouse.md rule R6, DEC-66): freely across a wide zone of it, left and
+// How an animal roams the field (scenes/farmhouse/DESIGN.md rule R6, DEC-66): freely across a wide zone of it, left and
 // right, near and far and both at once, at a steady walking pace, and standing still for a long time between moves.
 // Pure, and a function of the clock and the seed (R1): nothing is added up from frame to frame, so a pause or a jump of
 // the clock settles at once.

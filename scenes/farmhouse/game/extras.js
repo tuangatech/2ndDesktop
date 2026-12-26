@@ -1,4 +1,4 @@
-// The small things that follow the clock (docs/scenes/farmhouse.md rules R16 to R18, DEC-64): the owl at the barn's loft
+// The small things that follow the clock (scenes/farmhouse/DESIGN.md rules R16 to R18, DEC-64): the owl at the barn's loft
 // window, the weathervane on its roof, and the breath of the horses and cows in the cold. Pure, and a function of the
 // moment, the seed and the weather: no timers, nothing added up from frame to frame, no steps (every amount is a ramp).
 

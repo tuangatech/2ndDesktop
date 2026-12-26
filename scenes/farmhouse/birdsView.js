@@ -1,4 +1,4 @@
-// What the scene draws for the two birds of rule R23 (docs/scenes/farmhouse.md, DEC-80): two robins or two blue jays, each a body
+// What the scene draws for the two birds of rule R23 (scenes/farmhouse/DESIGN.md, DEC-80): two robins or two blue jays, each a body
 // and two wings (the far one darker) that turn about the shoulder. The numbers come from the pure rule (game/birds.js); this
 // file only puts sprites where it says. Everything is a function of the clock (R1).
 import { Container, Sprite } from 'pixi.js';

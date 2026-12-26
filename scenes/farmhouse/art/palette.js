@@ -1,4 +1,4 @@
-// The colours of the forest for a day of the year (docs/scenes/farmhouse.md table 4.2). Pure. `season` is what
+// The colours of the forest for a day of the year (scenes/farmhouse/DESIGN.md table 4.2). Pure. `season` is what
 // the `season` of the view (`slowAt`) gives (leaf, turn, day, winter); the same tree keeps its place all year and only its colour moves:
 // fresh light green in spring, deep green in summer, yellow, orange and red in autumn (the concept picture), brown and
 // then bare grey-brown in winter, with snow on top when it snows.

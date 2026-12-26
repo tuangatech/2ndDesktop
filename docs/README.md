@@ -30,7 +30,7 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 A scene keeps its documents and pictures in its own folder (DEC-196): `DESIGN.md`, `mockups/` (drawn before it was built) and `pictures/` (how it looks now). `docs/scenes/` holds only ideas with no folder yet.
 
 - `../scenes/fishtank/DESIGN.md`: built; the first scene.
-- `scenes/farmhouse.md`: built; the farm house under a forested mountain, with the real season and weather.
+- `../scenes/farmhouse/DESIGN.md`: built; the farm house under a forested mountain, with the real season and weather.
 - `../scenes/lake/DESIGN.md`: in development (v0.4.1); a still lake between wooded banks.
 - `../scenes/shopstreet/DESIGN.md`: not planned (DEC-173); a concept picture and a design.
 - `scenes/stretch.md`: a proposal: guided 2 to 3 minute desk workouts of 20-second intervals (front view, then side view, a counter, a timer ring and an "up next" banner) in a small always-on-top window with a drawn instructor; the player can also loop one chosen exercise; the first scene that is started by the player instead of living on the desktop (needs "session scenes" from the platform, `platform/01` section 13, item 5).

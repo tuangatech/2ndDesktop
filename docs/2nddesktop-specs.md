@@ -159,5 +159,5 @@ Only the versions up to v0.3 are the plan. Everything after is design notes, not
 | What can a scene do, sandbox, data, network, secrets, review, error report? | `platform/02-security-data-and-network.md` |
 | Releases, updates, the catalog, licensing, versions and phases? | `platform/03-distribution-and-roadmap.md` |
 | What was measured and checked on the two systems? | `platform/05-measurements-and-checks.md` |
-| Each scene | `../scenes/fishtank/DESIGN.md`, `scenes/farmhouse.md`, `scenes/lake/DESIGN.md`; `../scenes/shopstreet/DESIGN.md` (not planned) and `scenes/desk.md` are proposals |
+| Each scene | `../scenes/fishtank/DESIGN.md`, `../scenes/farmhouse/DESIGN.md`, `scenes/lake/DESIGN.md`; `../scenes/shopstreet/DESIGN.md` (not planned) and `scenes/desk.md` are proposals |
 | Why a thing is the way it is | `DECISIONS.md` |

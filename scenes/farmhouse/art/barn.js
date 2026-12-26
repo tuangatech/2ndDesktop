@@ -1,4 +1,4 @@
-// The red barn (docs/scenes/farmhouse.md section 5 item 6b, rule R13, DEC-64): a red board barn with cream trim, a gambrel
+// The red barn (scenes/farmhouse/DESIGN.md section 5 item 6b, rule R13, DEC-64): a red board barn with cream trim, a gambrel
 // roof, a hayloft window, a big closed double door with its X braces and a wide open door that the animals go in by.
 // Pure, like house.js: the snow in, a list of drawing operations out (draw.js). Drawn in its own space: x from the barn's
 // left edge, y 0 at the ground and up to minus its height; the scene places it at the left edge of the screen. The glow

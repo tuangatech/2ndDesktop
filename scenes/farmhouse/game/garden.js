@@ -1,4 +1,4 @@
-// The garden in front of the house (docs/scenes/farmhouse.md rule R24, DEC-81): the tulips of spring and the red berries of
+// The garden in front of the house (scenes/farmhouse/DESIGN.md rule R24, DEC-81): the tulips of spring and the red berries of
 // the holly in winter. Pure, like the flowering trees (game/flowering.js), and with the same shift of the dates for a
 // place other than Atlanta (a later spring, an earlier autumn).
 

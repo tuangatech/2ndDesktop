@@ -1,4 +1,4 @@
-// The two birds of the sky (docs/scenes/farmhouse.md rule R23): a robin and a blue jay, each in two pictures: the body (with
+// The two birds of the sky (scenes/farmhouse/DESIGN.md rule R23): a robin and a blue jay, each in two pictures: the body (with
 // the head and the tail) and one wing, which the scene turns about the shoulder to make it beat. Pure, like the other art
 // modules: drawing operations, a texture each when the scene needs them. Drawn in the bird's own space: the origin is the
 // middle of the body, the nose to the right, about 40 units long from beak to tail.

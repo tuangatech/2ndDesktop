@@ -1,4 +1,4 @@
-// The trees beside the house, the field and the fence (docs/scenes/farmhouse.md section 5, items 5, 7 and 9, and section 4
+// The trees beside the house, the field and the fence (scenes/farmhouse/DESIGN.md section 5, items 5, 7 and 9, and section 4
 // for what each tree shows through the year). Pure: the day's season (and for the flowering trees what `floweringAt`
 // gives) in, drawing operations out (draw.js). Every tree has its own picture so that one tree can be drawn again alone
 // when its look has moved: `treeKey` says when.

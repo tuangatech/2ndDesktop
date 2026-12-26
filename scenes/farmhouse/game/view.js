@@ -1,4 +1,4 @@
-// Everything the scene shows at a moment, put together from the rules (docs/scenes/farmhouse.md section 4.1). Pure: the
+// Everything the scene shows at a moment, put together from the rules (scenes/farmhouse/DESIGN.md section 4.1). Pure: the
 // moment, the sun, the place and the seed go in, a plain description comes out, and the scene only draws it. `slowAt`
 // is for what changes by the minute (season, weather, snow, lights, whether the truck goes); `motionAt` is for what
 // moves every frame (smoke, truck, animals) and is cheap.

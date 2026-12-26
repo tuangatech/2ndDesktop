@@ -1,6 +1,6 @@
 // The sky, the light and the weather as a scene shows them: where the sun and the moon are, the colours of the sky and of the
 // grade over the picture, the cloud, the fog and the falling things the weather asks for. Written for the farm house
-// (docs/scenes/farmhouse.md section 5, items 1, 2, 10 and 11) and the same for every scene with a sky (the lake): the rules
+// (scenes/farmhouse/DESIGN.md section 5, items 1, 2, 10 and 11) and the same for every scene with a sky (the lake): the rules
 // are here, the palettes are an argument (`SKY` and `GRADE` are the farm house's, the default). Pure, no Pixi and no clock:
 // the moment, the sun and the weather go in, plain numbers and colours come out, and the scene only draws them. So every
 // look of the sky can be tested without a screen.

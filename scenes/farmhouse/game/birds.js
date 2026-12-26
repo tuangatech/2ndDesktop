@@ -1,4 +1,4 @@
-// The two birds (docs/scenes/farmhouse.md rule R23, DEC-80): two robins or two blue jays (a flight is one kind, never one of each) that cross the sky once in about twenty
+// The two birds (scenes/farmhouse/DESIGN.md rule R23, DEC-80): two robins or two blue jays (a flight is one kind, never one of each) that cross the sky once in about twenty
 // minutes by day, one chasing the other, climbing and dropping as they go. Pure, like the other rules: everything is a
 // function of the moment, the seed and the weather (R1), nothing is added up from frame to frame and nothing steps.
 

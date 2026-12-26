@@ -1,5 +1,5 @@
 // The record of the farm house: what is saved between two starts. Pure data and pure functions (no PixiJS, no host), so
-// it is unit-tested without a window. Small on purpose (docs/scenes/farmhouse.md section 4): the animals have no names and
+// it is unit-tested without a window. Small on purpose (scenes/farmhouse/DESIGN.md section 4): the animals have no names and
 // no record, and everything else is derived from the clock, the seed and the data. A previewed season or weather is
 // never saved (it lasts for the session).
 
