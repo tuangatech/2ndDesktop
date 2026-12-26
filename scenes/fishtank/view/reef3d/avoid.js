@@ -50,6 +50,33 @@ export function clearDepth(balls, { x, y, vx, vy, z, radius, front }) {
 }
 
 /**
+ * True when the straight swim from one point to another crosses stone that reaches the front of the tank: a fish
+ * cannot pass in front of it, so it should pick another way. Stone the fish is already at does not count, or it could
+ * never choose a way out. Pure.
+ * @param {Parameters<typeof clearDepth>[0]} balls
+ * @param {{x:number,y:number}} from  @param {{x:number,y:number}} to  in pixels
+ * @param {number} radius  half the thickness of the fish on screen
+ */
+export function pathCrossesFrontStone(balls, from, to, radius) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const long = dx * dx + dy * dy;
+  for (const ball of balls) {
+    if (ball.z + ball.rz + MARGIN <= 1 + MARGIN * 0.8) continue;
+    const reach = ball.r + radius;
+    const fx = from.x - ball.x;
+    const fy = from.y - ball.y;
+    if (fx * fx + fy * fy < reach * reach) continue;
+    // The point of the swim nearest to the middle of the ball.
+    const t = long > 0 ? Math.max(0, Math.min(1, -(fx * dx + fy * dy) / long)) : 0;
+    const nx = fx + dx * t;
+    const ny = fy + dy * t;
+    if (nx * nx + ny * ny < reach * reach) return true;
+  }
+  return false;
+}
+
+/**
  * The depth a fish that is in the stone has to get to, the nearest way out, or null when it is not in the stone
  * (DEC-177). The stone is a ball, so at the edge of a ball the way out is a short step and at the middle of it a long
  * one: a fish that grazes the rim of a big ball only moves a little in depth. `radius` and the margin make the ball

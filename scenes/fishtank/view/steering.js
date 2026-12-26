@@ -191,23 +191,45 @@ export function chooseDepth(rng, [low, high]) {
 }
 
 /**
+ * A share of the way across (0 to 1). With `edges`, `edges.share` of the draws fall in the outer `edges.band` at one
+ * end or the other: targets spread evenly make paths that cross the middle far more than the edges.
+ * @param {{share:number, band:number}} [edges]
+ */
+export function chooseShare(rng, edges) {
+  if (!edges || rng.next() >= edges.share) return rng.next();
+  const t = rng.range(0, edges.band);
+  return rng.next() < 0.5 ? t : 1 - t;
+}
+
+/**
  * A new vertical target anywhere in the species depth band, far enough
  * from the current height for a visible climb or dive. Together with chooseHopX it makes diagonal swims to
  * every corner of the tank.
  */
-export function chooseHopY(rng, area, range, currentY) {
-  let y = depthToY(chooseDepth(rng, range), area);
-  for (let i = 0; i < 4 && Math.abs(y - currentY) < area.height * 0.2; i++) {
-    y = depthToY(chooseDepth(rng, range), area);
-  }
+export function chooseHopY(rng, area, [low, high], currentY, edges) {
+  const draw = () => depthToY(low + chooseShare(rng, edges) * (high - low), area);
+  let y = draw();
+  for (let i = 0; i < 4 && Math.abs(y - currentY) < area.height * 0.2; i++) y = draw();
   return y;
 }
 
 /** A new horizontal target that is far enough from the current position for a visible swim. */
-export function chooseHopX(rng, area, currentX) {
-  let x = rng.range(area.x, area.x + area.width);
-  for (let i = 0; i < 4 && Math.abs(x - currentX) < area.width * 0.22; i++) {
-    x = rng.range(area.x, area.x + area.width);
-  }
+export function chooseHopX(rng, area, currentX, edges) {
+  const draw = () => area.x + chooseShare(rng, edges) * area.width;
+  let x = draw();
+  for (let i = 0; i < 4 && Math.abs(x - currentX) < area.width * 0.22; i++) x = draw();
   return x;
+}
+
+/**
+ * How long a fish keeps a target it has not reached: the time the swim should take, with room for its turns and
+ * detours, so that a far target is not dropped on the way and a target it cannot reach is not held for ever.
+ * @param {number} dx  @param {number} dy  to the target, in pixels
+ * @param {number} speed  swim speed, pixels per second
+ * @param {number} verticalFraction  the share of it a fish can climb or dive at
+ * @param {{slack:number, extraSeconds:number}} cfg
+ */
+export function hopGiveUpSeconds(dx, dy, speed, verticalFraction, cfg) {
+  const needed = Math.max(Math.abs(dx) / speed, Math.abs(dy) / (speed * verticalFraction));
+  return needed * cfg.slack + cfg.extraSeconds;
 }

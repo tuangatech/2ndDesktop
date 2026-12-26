@@ -4,6 +4,8 @@ import {
   chooseDepth,
   chooseHopX,
   chooseHopY,
+  chooseShare,
+  hopGiveUpSeconds,
   chaseSpeedFor,
   clampToArea,
   depthToY,
@@ -103,7 +105,7 @@ describe('chooseHopY', () => {
     let down = 0;
     for (let i = 0; i < 500; i++) {
       const currentY = rng.range(area.y + 20, area.y + area.height - 20);
-      const y = chooseHopY(rng, area, [0.12, 0.82], false, currentY);
+      const y = chooseHopY(rng, area, [0.12, 0.82], currentY);
       expect(y).toBeGreaterThanOrEqual(area.y + 0.12 * area.height);
       expect(y).toBeLessThan(area.y + 0.82 * area.height);
       if (y < currentY) up++;
@@ -112,6 +114,36 @@ describe('chooseHopY', () => {
     // Targets are above and below the current height, not near one preferred depth.
     expect(up).toBeGreaterThan(100);
     expect(down).toBeGreaterThan(100);
+  });
+});
+
+describe('targets near the edges', () => {
+  const edges = { share: 0.45, band: 0.12 };
+  const outer = (rng, choice) => {
+    let low = 0;
+    let high = 0;
+    for (let i = 0; i < 4000; i++) {
+      const t = chooseShare(rng, choice);
+      expect(t).toBeGreaterThanOrEqual(0);
+      expect(t).toBeLessThanOrEqual(1);
+      if (t <= edges.band) low++;
+      if (t >= 1 - edges.band) high++;
+    }
+    return { low: low / 4000, high: high / 4000 };
+  };
+
+  it('come more often than from an even spread, at both ends', () => {
+    const near = outer(makeRng(3), edges);
+    const even = outer(makeRng(3));
+    expect(near.low).toBeGreaterThan(even.low * 2);
+    expect(near.high).toBeGreaterThan(even.high * 2);
+  });
+
+  it('a target is held long enough to get there, the slower of across and up', () => {
+    const cfg = { slack: 1.5, extraSeconds: 4 };
+    expect(hopGiveUpSeconds(-200, 0, 20, 0.5, cfg)).toBeCloseTo(19, 9);
+    expect(hopGiveUpSeconds(10, -100, 20, 0.5, cfg)).toBeCloseTo(19, 9);
+    expect(hopGiveUpSeconds(0, 0, 20, 0.5, cfg)).toBeCloseTo(4, 9);
   });
 });
 
