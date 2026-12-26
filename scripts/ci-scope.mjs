@@ -1,6 +1,6 @@
 // Which checks CI runs for a change (DEC-172). `.github/workflows/ci.yml` passes the commit to compare with and reads
 // `scope` from the step's output:
-//   docs  only Markdown files and files under docs/: the format check
+//   docs  only Markdown files, files under docs/ and the pictures of a scene (`mockups/`, `pictures/`): the format check
 //   unit  also unit test files and CHANGELOG.md (a unit test reads it): lint, format check, unit tests
 //   scene a change inside the folders of one or more scenes (`scenes/<id>/`), besides documents and unit tests: the
 //         checks of `unit`, the build, and the end-to-end tests of the host (`tests/e2e`) and of the changed scenes only;
@@ -15,9 +15,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// By place or ending, never by the kind of a picture: outside docs/ a .png is an icon or the art of a scene.
+// By place or ending, never by the kind of a picture: elsewhere a .png is an icon or the art of a scene. A scene's
+// `mockups/` (drawn before it was built) and `pictures/` (how it looks now) are read by people only (DEC-196).
+const SCENE_PICTURES = /^scenes\/[a-z0-9][a-z0-9-]*\/(mockups|pictures)\//;
 const isDoc = (file) =>
-  file.startsWith('docs/') || (file.endsWith('.md') && file !== 'CHANGELOG.md');
+  file.startsWith('docs/') ||
+  SCENE_PICTURES.test(file) ||
+  (file.endsWith('.md') && file !== 'CHANGELOG.md');
 
 // What Vitest runs (vitest.config.js). Nothing else imports these files; a helper beside them is not one.
 const isUnitTest = (file) => /^(tests\/host|scenes\/[^/]+\/tests)\/.+\.test\.js$/.test(file);
