@@ -61,11 +61,13 @@ describe('the lake landscape', () => {
     }
   });
 
-  it('shows the pale range above the main one at the sides but not over the saddle', () => {
+  it('shows the pale range above the main one at the sides and through the saddle, lower than the main peak', () => {
     const at = (line, x) =>
       line.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best))[1];
     for (const x of [100, 1700]) expect(at(land.pale, x)).toBeLessThan(at(land.range, x));
-    for (const x of [800, 900]) expect(at(land.pale, x)).toBeGreaterThanOrEqual(at(land.range, x));
+    expect(at(land.pale, 800)).toBeLessThan(at(land.range, 800));
+    const top = (line) => Math.min(...line.filter(([x]) => x >= 0 && x <= 1920).map((p) => p[1]));
+    expect(top(land.pale)).toBeGreaterThan(top(land.range));
   });
 
   it('puts the foothills between the ridge and the far shore, and a back mound behind each bank', () => {

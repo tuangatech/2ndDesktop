@@ -31,9 +31,12 @@ import { TREES, treePictures } from '../art/trees.js';
 // 2026-12-25 (the owner: the far trees in the middle further from the water, with maple, ginkgo, birch and dogwood among them): the
 // land hash changed from 4501ccd6c12678e6 to abba4b1e3e045da3 on purpose: the far spruces stand in two rows on a far meadow 22 to
 // 43 units back from the water, and the leafy trees among them are four species (`farTree`) in eight groups. The trees' hash did not move.
+// 2026-12-25 (the owner: "still need to change mountain tops. And mountains look symmetrical"): the land hash changed from
+// abba4b1e3e045da3 to 6ed40bd6b2f7d271 on purpose: the two far ranges have new control points (a broad massif on the left, a
+// high saddle, a stepped climb to the main peak), crags on their tops and a point every 10 units. The trees' hash did not move.
 const GOLDEN = {
   trees: 'b92b72658d74ee5d',
-  land: 'abba4b1e3e045da3',
+  land: '6ed40bd6b2f7d271',
 };
 
 const hash = (value) =>

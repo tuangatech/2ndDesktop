@@ -7,8 +7,8 @@
 //
 // The sky is one small gradient texture stretched over the width; the rest are flat polygons, drawn again when the width the
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
-import { Container, Graphics } from 'pixi.js';
-import { hexNumber, rgb01 } from '../../shared/colour.js';
+import { Container, FillGradient, Graphics } from 'pixi.js';
+import { hexNumber, mix, rgb01 } from '../../shared/colour.js';
 import { landscape, farTree, farSpruce, BANK_LIP, bankTopAt } from './art/landscape.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
@@ -58,6 +58,7 @@ import { createWaterLife } from './waterLife.js';
 import { createAnimalView } from './animalView.js';
 import { createBankLife } from './bankView.js';
 import { snowCaps } from './art/snow.js';
+import { faces, ridgeForest } from './art/relief.js';
 import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
 import { statusLine } from './game/words.js';
 import { createWinter } from './snowView.js';
@@ -121,8 +122,34 @@ export default async function create(host) {
   const banks = new Graphics();
   const capsPale = new Graphics();
   const capsRange = new Graphics();
-  layers.mountains.addChild(pale, capsPale, range, capsRange);
-  layers.ridge.addChild(ridge, foothills);
+  // The form of the land (`art/relief.js`): shadowed and lit faces and gullies over each range (over its snow too), the haze
+  // that the ranges fade into at their foot, and the small spruces on the near ridge. The shapes come from the top lines alone,
+  // so they are worked out once; the colours follow the season.
+  const reliefPale = new Graphics();
+  const reliefRange = new Graphics();
+  const reliefRidge = new Graphics();
+  const haze = new Graphics();
+  // One gradient, made once ('local': it stretches to the band; a gradient owns a texture that a Graphics does not free).
+  const hazeFill = new FillGradient({
+    type: 'linear',
+    start: { x: 0, y: 0 },
+    end: { x: 0, y: 1 },
+    colorStops: [
+      { offset: 0, color: 'rgba(255,255,255,0)' },
+      { offset: 0.55, color: 'rgba(255,255,255,0.32)' },
+      { offset: 1, color: 'rgba(255,255,255,0.8)' },
+    ],
+    textureSpace: 'local',
+  });
+  const RELIEF_FOOT = FAR_SHORE + 10;
+  const relief = {
+    pale: faces(land.pale, { base: RELIEF_FOOT, seed: 61, rise: 26, gullies: 0.3 }),
+    range: faces(land.range, { base: RELIEF_FOOT, seed: 67, rise: 30, gullies: 0.4 }),
+    ridge: faces(land.ridge, { base: RELIEF_FOOT, seed: 71, rise: 14, gullies: 0 }),
+    trees: ridgeForest(land.ridge, { foot: FAR_SHORE - 20, seed: 73 }),
+  };
+  layers.mountains.addChild(pale, capsPale, reliefPale, range, capsRange, reliefRange, haze);
+  layers.ridge.addChild(ridge, reliefRidge, foothills);
   layers.forest.addChild(forest);
   layers['banks-back'].addChild(banksBack);
   layers.banks.addChild(banks);
@@ -306,6 +333,41 @@ export default async function create(host) {
         g.poly(cap.map((v, i) => (i % 2 ? v : v + middle))).fill(hexNumber(L.snowCap));
     }
 
+    // the faces: shadow on the side away from the sun, a lit edge, gullies; fainter on the pale range, which is further away
+    const SHADE = 0x34495c;
+    const LIGHT = 0xfbf4e2;
+    for (const [g, form, k] of [
+      [reliefPale, relief.pale, 0.6],
+      [reliefRange, relief.range, 1],
+      [reliefRidge, relief.ridge, 0.7],
+    ]) {
+      g.clear();
+      const at = (poly) => poly.map((v, i) => (i % 2 ? v : v + middle));
+      for (const poly of form.shadow) g.poly(at(poly)).fill({ color: SHADE, alpha: 0.3 * k });
+      for (const poly of form.lit) g.poly(at(poly)).fill({ color: LIGHT, alpha: 0.26 * k });
+      for (const poly of form.gullies) g.poly(at(poly)).fill({ color: SHADE, alpha: 0.12 * k });
+    }
+    // the haze at the foot of the ranges, in the colour of the air there
+    haze
+      .clear()
+      .rect(0, 430, width, RELIEF_FOOT - 430)
+      .fill(hazeFill);
+    haze.tint = hexNumber(mix(L.paleRange, L.skyHorizon, 0.45));
+    // the near ridge's wood: the evergreens of the far forest, darker in the shade and lighter where the sun falls on them
+    const wood = [
+      mix(L.farForest[2], '#24372f', 0.35),
+      mix(L.farForest[2], L.nearRidge, 0.25),
+      mix(L.farForest[1], L.nearRidge, 0.35),
+    ];
+    for (const tree of relief.trees) {
+      const x = tree.x + middle;
+      if (x < -40 || x > width + 40) continue;
+      const half = tree.width / 2;
+      reliefRidge
+        .poly([x - half, tree.base, x + half, tree.base, x, tree.base - tree.height])
+        .fill(hexNumber(wood[tree.tone]));
+    }
+
     forest.clear();
     // The tufts stand at the tips of the banks, so each moves with its bank (held to its edge), not with the middle.
     for (const t of land.tufts) {
@@ -465,6 +527,7 @@ export default async function create(host) {
     onMenu() {},
     serialize: () => ({}), // no record, no state
     dispose() {
+      hazeFill.destroy();
       water.dispose();
       root.destroy({ children: true }); // the sprites; the textures are freed below
       lightView.dispose();

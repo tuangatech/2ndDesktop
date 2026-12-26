@@ -42,16 +42,27 @@ function through(controls, x) {
 
 /**
  * A line across the design and `REACH` units beyond it either side: control points, noise of `rough` units at wavelengths 170
- * and 60, then a moving average of `2 * average + 1` points (0: none, so the peaks stay sharp). Returns `[x, y]` points every
- * `STEP` units.
+ * and 60, crags of `crag` units, then a moving average of `2 * average + 1` points (0: none, so the peaks stay sharp). Returns
+ * `[x, y]` points every `step` units.
+ *
+ * The crags are a ridged noise (the absolute value of a noise, at wavelengths 70 and 26): pointed tops and rounded notches
+ * between them, as rock breaks, where a plain noise gives soft round bumps. They grow with the height of the line, so the
+ * summits are broken and the low slopes stay smooth.
  */
-function line(controls, { rough, seed, average = 1, from = -REACH, to = DESIGN.width + REACH }) {
+function line(
+  controls,
+  { rough, seed, average = 1, crag = 0, step = STEP, from = -REACH, to = DESIGN.width + REACH },
+) {
   const raw = [];
-  for (let x = from; x <= to + 1e-9; x += STEP) {
-    raw.push([
-      x,
-      through(controls, x) + rough * (noise(x, 170, seed) + 0.5 * noise(x, 60, seed + 1)),
-    ]);
+  for (let x = from; x <= to + 1e-9; x += step) {
+    const base = through(controls, x);
+    const high = clamp((640 - base) / 260, 0.25, 1);
+    const rock = crag
+      ? crag *
+        high *
+        (2 * Math.abs(noise(x, 70, seed + 5)) + 1.2 * Math.abs(noise(x, 26, seed + 6)) - 0.5)
+      : 0;
+    raw.push([x, base + rough * (noise(x, 170, seed) + 0.5 * noise(x, 60, seed + 1)) + rock]);
   }
   return raw.map(([x], i) => {
     let sum = 0;
@@ -64,20 +75,23 @@ function line(controls, { rough, seed, average = 1, from = -REACH, to = DESIGN.w
   });
 }
 
-// The far pale range, behind the main one: it shows above it at the sides, a second row of peaks.
+// The far pale range, behind the main one: it shows above it at the sides and through the saddle, a second row of peaks. Its
+// summits are lower than the main peak and nowhere opposite it, so the two ranges do not make a V around the middle.
 const PALE_RANGE = [
-  [-1100, 420], [-500, 380], [-120, 330], [60, 300], [200, 330], [360, 392], [520, 440], [700, 545], [900, 565],
-  [1100, 520], [1300, 420], [1500, 372], [1640, 352], [1760, 378], [1900, 400], [2100, 360], [2400, 340],
-  [2800, 380], [3020, 400],
+  [-1100, 430], [-600, 392], [-300, 360], [-80, 326], [30, 348], [130, 338], [240, 372], [380, 410], [520, 450],
+  [640, 462], [720, 446], [790, 432], [850, 450], [920, 490], [1000, 520], [1120, 500], [1260, 440], [1420, 404],
+  [1520, 392], [1610, 386], [1690, 358], [1740, 380], [1830, 396], [1960, 412], [2200, 384], [2500, 370],
+  [2800, 392], [3020, 404],
 ]; // prettier-ignore
-// The far range: a long ridge with a broad, lower shoulder on the left, a saddle left of the middle, one tall sharp peak right of
-// it and a small second summit further right (not the mirror of itself, after the owner's look at step 1g), steep in the middle
-// and cut by crags.
+// The far range: a broad massif on the left with several summits, a shoulder that steps down to a high saddle left of the
+// middle (not a V down to the forest), then a slope that climbs in steps (a tooth, a shoulder) to one tall peak right of the
+// middle, steep on both faces, and a long broken ridge to the right. Crags break every top (`crag` in `landscape`).
 const FAR_RANGE = [
-  [-1100, 470], [-600, 440], [-250, 418], [-40, 402], [80, 396], [160, 404], [230, 388], [300, 380], [380, 398],
-  [470, 440], [560, 462], [640, 468], [700, 486], [760, 520], [820, 532], [900, 520], [980, 470], [1060, 410],
-  [1130, 362], [1190, 330], [1230, 308], [1262, 300], [1300, 322], [1340, 348], [1390, 340], [1450, 356],
-  [1520, 376], [1580, 372], [1640, 388], [1720, 420], [1920, 438], [2300, 470], [2700, 440], [3020, 470],
+  [-1100, 470], [-600, 444], [-300, 420], [-120, 412], [0, 404], [110, 400], [190, 386], [260, 372], [320, 392],
+  [370, 400], [430, 388], [500, 412], [560, 432], [610, 438], [660, 434], [720, 458], [780, 486], [830, 498],
+  [880, 494], [930, 466], [970, 452], [1010, 466], [1060, 430], [1110, 408], [1160, 402], [1200, 360],
+  [1236, 304], [1272, 336], [1310, 380], [1360, 372], [1420, 392], [1490, 384], [1560, 404], [1640, 414],
+  [1760, 438], [1920, 450], [2300, 470], [2700, 440], [3020, 470],
 ]; // prettier-ignore
 // The near ridge: a green hill on each side, low in the middle where the far forest stands.
 const NEAR_RIDGE = [
@@ -339,8 +353,8 @@ function tufts(seed) {
  */
 export function landscape(seed = SEED) {
   return {
-    pale: line(PALE_RANGE, { rough: 20, seed: seed + 3, average: 0 }),
-    range: line(FAR_RANGE, { rough: 24, seed, average: 0 }),
+    pale: line(PALE_RANGE, { rough: 14, seed: seed + 3, average: 0, crag: 12, step: 10 }),
+    range: line(FAR_RANGE, { rough: 16, seed, average: 0, crag: 18, step: 10 }),
     ridge: line(NEAR_RIDGE, { rough: 16, seed: seed + 11 }),
     foothills: line(FOOTHILLS, { rough: 8, seed: seed + 17 }),
     forest: forest(seed + 23),
