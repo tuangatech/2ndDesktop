@@ -24,3 +24,31 @@ export function rowShift(row, rows, t, amp = AMPLITUDE) {
   const depth = rows > 1 ? row / rows : 0;
   return Math.sin(t * 1.3 + row * 0.35) * amp * (0.4 + 0.6 * depth);
 }
+
+/**
+ * The faint wind streaks on the water (the owner, 2026-12-25): long thin lines where a breath of wind breaks the surface and it
+ * shows the sky's light. Seen in perspective: near the far shore they are thin, short and close together, toward the viewer
+ * thicker, longer and further apart. Each is `{y, x, length, thickness, alpha}`, `x` the middle as a share of the screen's
+ * width (0 to 1) and the rest in design units; `top` and `bottom` are the water's. Pure, from a seed.
+ */
+export function streaksOf(seed, top, bottom, count = 14) {
+  const out = [];
+  let s = seed >>> 0 || 1;
+  const next = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  for (let i = 0; i < count; i++) {
+    // more of them far away: the depth is spread toward the far shore
+    const d = (i + 0.5 + (next() - 0.5) * 0.8) / count;
+    const depth = d * d;
+    out.push({
+      y: Math.round((top + 6 + depth * (bottom - top - 30)) * 10) / 10,
+      x: Math.round(next() * 1000) / 1000,
+      length: Math.round((160 + 520 * depth) * (0.6 + 0.8 * next())),
+      thickness: Math.round((0.7 + 2.6 * depth) * 10) / 10,
+      alpha: Math.round((0.05 + 0.07 * next()) * 1000) / 1000,
+    });
+  }
+  return out;
+}

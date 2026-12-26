@@ -6,11 +6,26 @@ import { Container, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Texture 
 import { hexNumber } from '../../shared/colour.js';
 import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
-import { AMPLITUDE, MARGIN, ROW, REFLECT_EVERY, rowCount, rowShift } from './game/water.js';
-import { DESIGN, FAR_SHORE, WATERLINE } from './layout.js';
+import {
+  AMPLITUDE,
+  MARGIN,
+  ROW,
+  REFLECT_EVERY,
+  rowCount,
+  rowShift,
+  streaksOf,
+} from './game/water.js';
+import { DESIGN, FAR_SHORE, WATERLINE, bankPlace } from './layout.js';
 
 /** How strong the reflection is (the rest is the water's own colour). */
 const REFLECTION = 0.9;
+/** A reflection is darker and a little bluer than the land itself (the water takes some of the light): a multiply on it. */
+const REFLECTION_TINT = 0xd0dbe0;
+/** How much smaller than the screen the reflection is drawn: a third, so it is softer than the land it shows. */
+const REFLECTION_SCALE = 3;
+/** Where the near banks end toward the water, in the design (their tips): the dark line under them runs from the edge to here. */
+const LEFT_TIP = 700;
+const RIGHT_TIP = 1160;
 
 /**
  * @param {object} args
@@ -36,8 +51,14 @@ export function createWater({
   const base = new Graphics();
   const strips = new Container();
   strips.alpha = REFLECTION;
+  strips.tint = REFLECTION_TINT;
   const overlay = spriteOf(...overlayOf(colours, renderer));
-  layer.addChild(base, strips, overlay);
+  // The surface over the reflection: faint wind streaks, the bright line where the far shore meets the water and the dark wet
+  // line under the near banks.
+  const streaks = new Graphics();
+  const edges = new Graphics();
+  const lines = streaksOf(20261225, FAR_SHORE, DESIGN.height);
+  layer.addChild(base, strips, overlay, streaks, edges);
 
   let built = null; // what the reflection was built for: { width, k }
   let target = null; // the reflection's render texture
@@ -60,7 +81,7 @@ export function createWater({
    * has them. Returns true when it built them (the caller then draws the reflection).
    */
   function layout({ width, scale }) {
-    const k = (scale * renderer.resolution) / 2; // reflection pixels a unit: half the size of the screen
+    const k = (scale * renderer.resolution) / REFLECTION_SCALE; // reflection pixels a unit: a third of the screen's
     if (built && built.width === width && built.k === k) return false;
     free();
     built = { width, k };
@@ -69,6 +90,23 @@ export function createWater({
       .rect(0, FAR_SHORE, width, DESIGN.height - FAR_SHORE)
       .fill(hexNumber(colours.waterFar));
     overlay.width = width;
+    streaks.clear();
+    for (const s of lines) {
+      const x = s.x * width;
+      streaks
+        .ellipse(x, s.y, s.length / 2, s.thickness / 2)
+        .fill({ color: hexNumber(colours.skyLow), alpha: s.alpha });
+    }
+    const left = bankPlace('left', LEFT_TIP, width);
+    const right = bankPlace('right', RIGHT_TIP, width);
+    edges
+      .clear()
+      .rect(0, FAR_SHORE - 0.4, width, 1.3)
+      .fill({ color: hexNumber(colours.skyHorizon), alpha: 0.55 })
+      .rect(0, WATERLINE, left, 2.5)
+      .fill({ color: 0x1c2a26, alpha: 0.35 })
+      .rect(right, WATERLINE, width - right, 2.5)
+      .fill({ color: 0x1c2a26, alpha: 0.35 });
 
     const deep = DESIGN.height - FAR_SHORE; // the reflection reaches from the far shore to the bottom
     const rowUnits = Math.max(ROW, Math.ceil(1 / k)); // never a row thinner than a pixel of the reflection
@@ -128,11 +166,14 @@ export function createWater({
     reflect,
     /** The grade of the light over the water's own colour (the reflection is graded in the layers it is drawn from). */
     tint(hex) {
-      base.tint = overlay.tint = hexNumber(hex);
+      base.tint = overlay.tint = streaks.tint = edges.tint = hexNumber(hex);
     },
     /** `t`: seconds on the clock; `amp` how far the rows slide and `rate` how fast (the wind's, `rippleOf`). */
     shift(t, amp = AMPLITUDE, rate = 1) {
       for (const row of rows) row.x = -MARGIN + rowShift(row.row, rows.count, t * rate, amp);
+      // the streaks drift slowly with the wind and show more when it blows
+      streaks.x = Math.sin(t * 0.021 * rate) * 24;
+      streaks.alpha = Math.min(1, 0.55 + 0.45 * (amp / AMPLITUDE));
     },
     /** Counts `dt` seconds; true when the reflection is due to be drawn again. */
     due(dt) {
@@ -147,7 +188,9 @@ export function createWater({
     }),
     dispose() {
       free();
-      layer.removeChild(base, strips, overlay);
+      layer.removeChild(base, strips, overlay, streaks, edges);
+      streaks.destroy();
+      edges.destroy();
       base.destroy();
       strips.destroy();
       overlay.destroy({ texture: true, textureSource: true });
@@ -169,9 +212,10 @@ function overlayOf(colours, renderer) {
         y0: FAR_SHORE,
         y1: DESIGN.height,
         stops: [
-          [0, colours.waterDeep, 0],
-          [0.12, colours.waterDeep, 0.22],
-          [1, colours.waterDeep, 0.5],
+          [0, colours.waterDeep, 0.04],
+          [0.1, colours.waterDeep, 0.26],
+          [0.45, colours.waterDeep, 0.46],
+          [1, colours.waterDeep, 0.56],
         ],
       },
     },
