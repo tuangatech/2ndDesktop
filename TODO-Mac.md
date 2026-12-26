@@ -41,55 +41,14 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-### W-141: the Mac half of the exit tests of v0.3 (X2, X3, X4, X5; `implementation-plan/v0.3.md` section 10, DEC-117)
-
-The owner's long run is **5 hours, not 24**. Read section 10 first (it has the pass lines); what is the Mac's:
-
-- **Needs the installed build of X0, and it is ready (2026-12-13):** the draft pre-release `v0.3.0-test` (on `deb6149`, the release commit) on the Releases page; drafts show only when signed in as the owner. Download the zip from the draft (the dmg is there too), check `SHA256SUMS.txt` and run `gh attestation verify <file> --repo tuangatech/2ndDesktop`. X0 passed on Windows for all six files.
-- **X2 clean Mac:** a Mac or user account with no repository and no earlier `~/Library/Application Support/2ndDesktop`. The first open as the README says (Not Opened, Open Anyway twice); the menu bar says Fish Tank; Settings opens with Cmd+,.
-- **X3 first-time path:** switch scenes from the tray; "Use live weather..." opens Settings at "Time and weather"; pick a city and turn live weather on (the real services; the owner's yes is starting this item); "Send error report..." shows its text first (send one only if the owner wants a real report). Do not write the town in your reply.
-- **X4 the 5-hour run:** the farm house, desktop mode, a chosen city, live weather on, nothing else started, `caffeinate -d -i -s` in a Terminal (without it the run is invalid). Readings from "Copy diagnostics" at 10 minutes, 1, 3 and 5 hours (paste each as it is). **Every sample must say `visible-desktop`.** Pass: memory at 5 hours within 10 MB of the 1-hour reading and under 375 MB, no errors, the frame rate never above 30, the weather updates every hour, the scene still moves. The Windows laptop runs the same at the same time.
-- **X5 after the run:** a real sleep and wake with live weather on; after the wake the request goes out within a minute (or the tray says what it does) and the scene continues.
-
-**Reply** as `Re W-141`: the commit or version, then PASS, FAIL or SKIPPED for X2, X3, X4 (with the four readings) and X5, one line each. A FAIL is fixed in a PR of its own.
-
-### W-142: the Mac look at the reef (DEC-120, `main` at `ab48405`, before the tag)
-
-Windows is done: `npm run verify` green, CI green on both runners. `git pull`, `npm ci`, `npm run build && npm start`.
-
-- **A1 desktop mode:** the corals, sea fan, rocks and weeds look right at your screen size; the Dock does not hide the crabs; clownfish, blue tang and angelfish are easy to tell apart.
-- **A2 window mode:** a click on the water drops flakes and the fish eat them; a click on a crab makes it scuttle away; a click on bare sand does nothing.
-- **A3 menu bar** (at `ab48405`; since DEC-125 there is no "Feed everyone" and no meal limit): "Feed fish" and "Feed everyone" drop flakes in desktop mode; once every fish has had two meals the line reads "The fish have eaten enough for today".
-- **A4 old save:** start with the data folder you already have (do not delete it first): the fish are kept (tetra and guppy become another species), no error.
-- **A5 memory:** `npm run measure:switch` (leave the window open while it runs); under 375 MB.
-- **A6 pictures:** the two `npm run shot` commands of `docs/STATUS.md`, twice each; send the `shasum -a 256` values.
-
-**Reply** as `Re W-142`: PASS, FAIL or SKIPPED for A1 to A6, one line each.
-
-### W-143: the Mac look at the 3D fish and the stingray (DEC-121, `main`; PRs 217 and 218 are merged)
-
-Windows is done: `npm run verify` green. `git switch main`, `git pull --rebase`, `npm ci`, `npm run build && npm start`. The switch-on and the light were merged on 2026-12-13 with the owner's yes, so this look comes after the merge; a FAIL gets its own fix.
-
-- **A1 window mode:** the three species and the stingray draw (no missing or black shapes); fish turn in arcs and pass in front of and behind each other; a click on the water drops flakes and they are eaten; a click on the stingray makes it take off.
-- **A2 desktop mode:** the same, on a Retina screen; say if the fish edges look jagged (edges are not smoothed, on purpose, for memory).
-- **A3 light:** the light on the sand and the faint rays; say if either is too strong, too weak or looks like a pattern.
-- **A4 memory:** `npm run measure:switch -- --switches 0 --mode desktop --settle 30` twice; under 375 MB. Then `npm run measure:switch` (leave the window open).
-- **A5 heat:** 10 minutes in desktop mode; CPU and GPU percentages from Activity Monitor for the app, and the same for the flat fish (`git switch --detach 33bd29b`, build, then back to `main`) for comparison.
-
-**Reply** as `Re W-143`: PASS, FAIL or SKIPPED for A1 to A5, one line each. Do not push a code change.
-
-### W-145: the memory of the 3D tank on the Mac, after PR 263 (DEC-164; `main` once PR 263 is merged)
-
-The owner chose "Memory branch" for your `Re W-144` A4. What Windows found (details in DEC-164): the page holds about 22 MB of garbage in the first minute (the reef's build makes 21 MB of typed arrays that the collector keeps until it runs), and the graphics process grows with the triangles drawn, about 0.15 MB per thousand (117 thousand in the reef). PR 263 frees the build's arrays at once (`ArrayBuffer.transfer`) and draws the reef with 16-bit indices. On Windows that is about 20 MB less in the page in the first minute and about 5 MB less in the graphics process; the 30-second reading of `measure:switch` was already collected there, so **the Mac, where the page was still 20 MB over at 30 s, is the test.**
-
-- **A1 memory:** `git switch main`, `git pull --rebase`, `npm ci`, `npm run build`, then `npm run measure:switch -- --switches 0 --mode desktop --settle 30` twice, per process (Browser, GPU, Tab) as in `Re W-144`, for the 3D tank and, in the same session, for `{"rock3d":false}`. Also one run with `--settle 10`: the Tab at 10 s shows the garbage the most.
-- **A2 farm house:** the same for `--scene farmhouse` (383 MB in your reading). The farm's meshes may leave the same kind of garbage (its tube builder); say what the Tab reads at 10 s and at 30 s.
-- **A3 where the rest sits:** if the tank is still over 375 MB, the next steps are in DEC-164 (fewer triangles, the drawing cap of desktop mode: 21 MB for every megapixel, 1280 x 720 instead of 1600 x 900 is about 11 MB; or the Mac's limit). Say how far over it is and which process; do not push a code change.
-
-**Reply** as `Re W-145`: the numbers of A1 and A2, one line each.
+None open.
 
 ## Closed
 
+- W-145 (the memory of the 3D tank on the Mac after PR 263): answered on 2026-12-18 and settled (DEC-164, DEC-165, DEC-176); not run again (`Re W-145`, 2026-12-25).
+- W-143 (the Mac look at the 3D fish and the stingray): PASS for A1 to A5 at `77b2f60` (`Re W-143`, 2026-12-25; A5 is one run each of the CPU time, the GPU percentage was not read).
+- W-142 (the Mac look at the reef): A1 PASS by picture (the Dock over the real desktop not checked), A2 PASS by the specs, A3 skipped by hand, A4 PASS by the spec, A5 PASS (under 410 MB); A6, the Mac's pictures do not repeat, so the baselines are Windows' only (`Re W-142`, 2026-12-25).
+- W-141 (the Mac half of the exit tests of v0.3): SKIPPED, all four (`Re W-141`, 2026-12-25). **Open:** X2 (clean Mac account), X3 (first-time path), X4 (the 5-hour run) and X5 (sleep and wake) were never run on a Mac.
 - W-144 (the Mac look at the 3D fish tank, `v0.3.1`): A1 to A3 and A5 done, the owner: "Looks good"; A7 PASS for the Mac zip (`gh attestation verify` timed out, not done); A4 led to W-145 and DEC-165. **Open:** A6, two `npm run shot` pictures of one build differ on the Mac (at most 16/255), cause not found, so the Mac has no baseline hash.
 - W-140 (the Mac look at Time and weather as a whole): PASS for A1 to C1 (`Re W-140`, 2026-12-06 and 2026-12-07). Notes taken: A1 meant no "Live weather for" line (the farm house tray has a simulated weather line); the one-frame `#14507c` sample at B4 in window mode is a follow-up if the owner wants it, not a fail.
 - W-139 (the Mac look at V8 and the new Settings layout): PASS for A1 to C1 on `a468e2b` (`Re W-139`, 2026-12-04); its five findings are in `M-29`.
