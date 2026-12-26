@@ -43,6 +43,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-111 (2026-12-25, `lake-far-shore`):** merged as PR 340 (`e14ae05`), Windows green, macOS still pending. Review PASS. Memory 283.8 and 285.3 MB, 14.9 fps, work 0.83 and 0.69 ms. New baseline hashes of the lake are in `docs/STATUS.md`. To look at when you like: the dark edge sits right over the pale far-shore line of M-110, so the water line reads as two lines. The pictures in `docs/scenes/lake/` now show the old mountains and far shore.
 
+**TODO-Win.md cleaned up (2026-12-26, the owner's word):** all `M-n` up to M-111 are in its Closed, your replies are removed, and the backlog is shorter (B-58 is the new line for the hand checks, `W-141`'s included). Please `git pull` before you write to it.
+
 ## Requests
 
 None open.
