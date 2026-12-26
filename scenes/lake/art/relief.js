@@ -44,17 +44,27 @@ export function peaksOf(points, { window = 3, rise = 24 } = {}) {
     }
     if (top) found.push(i);
   }
-  // keep a peak only if it rises enough over the valleys to both sides
+  // keep a peak only if it rises enough over the valleys to both sides. A crag next to a summit fails that, and so would the
+  // summit if it were measured against the crag; so the lowest failing peak goes first, and the others are measured again
+  // against the peaks that are left, until every peak stands out
   const lowest = (a, b) => {
     let m = -Infinity;
     for (let k = a; k <= b; k++) m = Math.max(m, points[k][1]);
     return m;
   };
-  return found.filter((i, n) => {
-    const left = n > 0 ? found[n - 1] : 0;
-    const right = n < found.length - 1 ? found[n + 1] : points.length - 1;
-    return lowest(left, i) - points[i][1] >= rise && lowest(i, right) - points[i][1] >= rise;
-  });
+  const kept = found.slice();
+  for (;;) {
+    let worst = -1;
+    kept.forEach((i, n) => {
+      const left = n > 0 ? kept[n - 1] : 0;
+      const right = n < kept.length - 1 ? kept[n + 1] : points.length - 1;
+      const stands =
+        lowest(left, i) - points[i][1] >= rise && lowest(i, right) - points[i][1] >= rise;
+      if (!stands && (worst < 0 || points[i][1] > points[kept[worst]][1])) worst = n;
+    });
+    if (worst < 0) return kept;
+    kept.splice(worst, 1);
+  }
 }
 
 /**
@@ -120,7 +130,8 @@ export function faces(points, { base, seed, rise = 24, gullies = 1.2 }) {
       const gully = [];
       for (let k = 1; k <= gsteps; k++) {
         const t = k / gsteps;
-        const x = vx - width * 0.08 * t + 5 * noise(t * 200, 40, seed + to);
+        // the gully leans back under the flank and wanders, so the shadow does not end on a straight upright edge
+        const x = vx - width * 0.22 * t ** 1.3 + 26 * noise(t * 200, 30, seed + to) * Math.sqrt(t);
         const gx = Math.max(x, sx + drift * t ** 0.85 + 30);
         gully.push([round(gx), round(below(gx, vy + t * (base - vy)))]);
       }

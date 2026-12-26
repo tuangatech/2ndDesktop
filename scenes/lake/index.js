@@ -143,8 +143,8 @@ export default async function create(host) {
   });
   const RELIEF_FOOT = FAR_SHORE + 10;
   const relief = {
-    pale: faces(land.pale, { base: RELIEF_FOOT, seed: 61, rise: 30, gullies: 0.6 }),
-    range: faces(land.range, { base: RELIEF_FOOT, seed: 67, rise: 36, gullies: 0.7 }),
+    pale: faces(land.pale, { base: RELIEF_FOOT, seed: 61, rise: 26, gullies: 0.3 }),
+    range: faces(land.range, { base: RELIEF_FOOT, seed: 67, rise: 30, gullies: 0.4 }),
     ridge: faces(land.ridge, { base: RELIEF_FOOT, seed: 71, rise: 14, gullies: 0 }),
     trees: ridgeForest(land.ridge, { foot: FAR_SHORE - 20, seed: 73 }),
   };
