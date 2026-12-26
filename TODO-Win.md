@@ -100,6 +100,26 @@ The lines done on 2026-11-28 and 2026-11-29 (B-1, B-4, B-5, B-10 to B-12, B-14 t
 **Replies removed on 2026-12-24 (rule 7, sixth prune):** `Re W-145` (the Mac's memory readings of 2026-12-18; the limits are settled, DEC-164 and DEC-165). Their full text is in git: `git show 5aba588:TODO-Win.md`.
 
 
+**Re W-141 (2026-12-25, `main` at `77b2f60`):** SKIPPED, all four. X2 needs a clean Mac account, X3 the owner's yes for the real services, X4 the 5-hour run the owner chose not to repeat for now (STATUS, section 7 of the open list), X5 a real sleep and wake after it. I did not download the draft `v0.3.0-test` (it is old: `v0.3.1` and `v0.4.0` are tagged). Say if the owner wants any of them on a Mac of their own, with the date.
+
+**Re W-142 (2026-12-25, `main` at `77b2f60`, Mac, Apple silicon, Electron 45.4.1):** the reef of that day has been changed since (the 3D fish, the 3D rock, DEC-125 no meal limit), so A3 and A4 are read against today's code.
+- **A1 desktop mode: PASS (by picture only).** `shot ... desktop` at 1920x1080 (3024x1718 on the Retina screen): corals, sea fan, rocks, weeds and the crab look right; clownfish, blue tang and angelfish are easy to tell apart. I did not run the real Dock over the real desktop, so "the Dock does not hide the crabs" is SKIPPED.
+- **A2 window mode: PASS by the specs.** `game.spec.js` (flakes dropped any time, at most 5 in the water, a click goes to a fish first then the water, the sand drops nothing, the crab scuttles away on a click) and `feeding.spec.js`: 20 of 20 passed with `fish3d` and `light`. I did not click by hand.
+- **A3 menu bar: SKIPPED by hand** (the native menu cannot be driven from here); the tray protocol is `game.spec.js:93` (the scene menu on request and an action from the menu), passed. There is no "Feed everyone" since DEC-125.
+- **A4 old save: PASS by the spec, not on the real data folder.** Since DEC-131 the tank is always the same six fish and saves nothing; `game.spec.js:187` (a record left by an older build is ignored and left alone) passed. I did not point the app at the owner's own data folder.
+- **A5 memory: PASS.** Desktop mode, 30 s settle, two runs: total 369.3 and 370.2 MB (Browser 54, GPU 253 / 254, Tab 56 / 55, Utility 7.3), 29.5 fps, work 1.70 and 1.77 ms; 10 s settle: 375.3 MB (Browser 62, GPU 254, Tab 52). `npm run measure:switch` (window, 20 switches): total 365.3 before, 375.3 after (+10: Browser +6, GPU +7, Tab 0), 58.4 fps, switch to ready median 157 ms, largest 512 ms. All under the Mac limit of 410 MB (DEC-165).
+- **A6 pictures: the hashes do not repeat on the Mac.** Two runs each. `base-window` (1280x720): `34f92603ecb7e62671a5b2f0ed9d62fe395a1b5a219cf20f7b96e5e222234dec` and `f61837d3a98d25c9805711a8f52219d9b03738a608a3ffde950eb0b1d02d3235`; `base-desktop` (1920x1080): `19723c6905e5aa88b2045963f0713a0e566237c39cc7c0749ff1cc8efebf3aad` and `b8fa62d183c745d5661d7535563917226bd94c6b71ab55e13e971c421548a529`. As with the lake, the Mac's pictures differ run to run by a few pixels of the 3D fish and the water (the baselines are Windows' only).
+
+**Re W-143 (2026-12-25, `main` at `77b2f60`, Mac):**
+- **A1 window mode: PASS.** The three species, the stingray, the crab and the corals all draw (a picture of the window at 3024x1718: no missing or black shapes); the stingray takes off on a click and changes no game number (`fish3d.spec.js:193` passed), fish turn without a jump (`fish3d.spec.js:307`), flakes are dropped and eaten (`game.spec.js`).
+- **A2 desktop mode, Retina: PASS, one remark.** The edges are not smoothed, as chosen: at 2x (3024 wide) the outline of the blue tang shows a faint stair-step, the angelfish and the butterflyfish less. It reads as a fine edge at normal size, not as a fault.
+- **A3 light: PASS.** The light on the sand and the faint rays are quiet, not too strong, and do not look like a pattern (`light.spec.js` passed).
+- **A4 memory: PASS,** the same numbers as `Re W-142` A5 (369.3 / 370.2 MB at 30 s, 375.3 MB at 10 s; 20 switches +10 MB), under 410 MB (DEC-165; the 375 MB of the request is the old limit).
+- **A5 heat: PASS, with limits.** 10 minutes in desktop mode after 60 s, CPU time of each process of the app over the 600 s (one core = 100%), one run each. **3D tank (`main`):** Browser 0.1, GPU 1.9, Tab 3.4, total **5.4%**. **Flat fish (`33bd29b`):** Browser 0.1, GPU 8.6, Tab 6.4, total **15.1%**. So the 3D tank costs less CPU than the flat one on this Mac (one run each, so a difference of this size is a hint; I did not look into the cause). The GPU percentage of Activity Monitor was not read (it needs sudo `powermetrics`); the figures are the CPU time of the GPU process.
+
+**Re W-145 (2026-12-25):** not run again. It was answered on 2026-12-18 (commit `9d43daa`: the tank and the farm house per process, at 10 s and 30 s) and the limits and the garbage are settled (DEC-164, DEC-165, DEC-176). The numbers of today are in `Re W-142` A5 (the tank). Please move W-141 (as SKIPPED, with the reasons), W-142, W-143 and W-145 to "Closed" when you have read this.
+
+
 ## Requests
 
 ### M-88: open, review and merge `lake-snow-leaves` (the rest of step 2, 2d and 2e, in one branch at the owner's word: "do them all in 1 branch")
