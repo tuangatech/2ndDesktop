@@ -74,11 +74,13 @@ describe('settingsView', () => {
     expect(view).toMatchObject({ placeLabelAlways: true, placeLabelShows: true });
   });
 
-  it('lists in a few words what leaves the computer without the player asking: the rounded place, the guess of the city (DEC-116)', () => {
+  it('lists in a few words what leaves the computer without the player asking: the rounded place, the guess of the city, the daily count (DEC-116)', () => {
     expect(LEAVES.map((row) => row.what)).toEqual([
       'Your place, rounded to about 11 km',
       'A guess of your city from your IP address',
+      'The scene, app version, system, mode and a monthly random number',
     ]);
+    expect(LEAVES[2].when).toMatch(/cannot be turned off/);
     expect(LEAVES[0].when).toMatch(/while “Use live weather” is on/);
     expect(LEAVES[1].to).toMatch(/FreeIPAPI.*GeoJS/);
     expect(JSON.stringify(LEAVES)).not.toMatch(/Allow|Never/);

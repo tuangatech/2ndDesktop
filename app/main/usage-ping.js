@@ -27,11 +27,12 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 
 /**
- * Where to send, or null for nowhere. An installed app: always the production address. A run from source: nowhere,
- * unless DESKTOP2_PING_URL names a local server or exactly the staging address.
+ * Where to send, or null for nowhere. An installed release: always the production address. A run from source and the
+ * packaged test build (channel "test"): nowhere, unless DESKTOP2_PING_URL names a local server or exactly the staging
+ * address.
  */
-export function pingUrl({ isPackaged, env = {} }) {
-  if (isPackaged) return PING_URL;
+export function pingUrl({ isPackaged, channel, env = {} }) {
+  if (isPackaged && channel !== 'test') return PING_URL;
   const value = env.DESKTOP2_PING_URL;
   if (!value) return null;
   if (value === STAGING_URL) return value;
@@ -110,7 +111,8 @@ export function createPingState({ file }) {
  *          state: ReturnType<typeof createPingState>,
  *          describe: () => {scene: string, mode: string}, version: string, platform: string,
  *          log?: (line: string) => void, now?: () => number, random?: () => number,
- *          randomUUID?: () => string, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout}} options
+ *          randomUUID?: () => string, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout,
+          firstDelayMs?: number}} options
  */
 export function createUsagePing({
   send,
@@ -124,6 +126,7 @@ export function createUsagePing({
   randomUUID = newUUID,
   setTimer = setTimeout,
   clearTimer = clearTimeout,
+  firstDelayMs = FIRST_DELAY_MS,
 }) {
   let timer = null;
   let started = false;
@@ -214,7 +217,7 @@ export function createUsagePing({
     start() {
       if (started || !SYSTEMS.has(platform)) return;
       started = true;
-      if (!running) schedule(FIRST_DELAY_MS);
+      if (!running) schedule(firstDelayMs);
     },
     stop() {
       started = false;

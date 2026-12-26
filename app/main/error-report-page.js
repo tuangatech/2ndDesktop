@@ -73,7 +73,7 @@ export function errorReportHtml({ name, supportAddress = '', dark = false }) {
 </head>
 <body>
 <h1>Send error report</h1>
-<p>Below is exactly what will be shared. ${escapeHtml(name)} sends nothing by itself: "Open GitHub issue" opens your browser with a short form, and the report goes there only when you paste it and press the button on GitHub. <strong>An issue on GitHub is visible to everyone</strong>, and the address of the form holds what you wrote in the first box, so your browser keeps it in its history.</p>
+<p>Below is exactly what will be shared. ${escapeHtml(name)} does not send this report by itself: "Open GitHub issue" opens your browser with a short form, and the report goes there only when you paste it and press the button on GitHub. <strong>An issue on GitHub is visible to everyone</strong>, and the address of the form holds what you wrote in the first box, so your browser keeps it in its history.</p>
 <label for="what">What happened? (optional)</label>
 <textarea id="what" maxlength="2000" placeholder="In your own words, as short as you like"></textarea>
 <label for="report">The report</label>

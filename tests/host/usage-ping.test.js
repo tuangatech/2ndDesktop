@@ -32,6 +32,12 @@ describe('the address', () => {
     expect(pingUrl({ isPackaged: true, env })).toBe(PING_URL);
   });
 
+  it('is not production for the packaged test build', () => {
+    const test = { isPackaged: true, channel: 'test' };
+    expect(pingUrl({ ...test, env: {} })).toBeNull();
+    expect(pingUrl({ ...test, env: { DESKTOP2_PING_URL: STAGING_URL } })).toBe(STAGING_URL);
+  });
+
   it('is nowhere for a run from source, unless a local server or staging is named', () => {
     const from = (value) => pingUrl({ isPackaged: false, env: { DESKTOP2_PING_URL: value } });
     expect(pingUrl({ isPackaged: false, env: {} })).toBeNull();
