@@ -47,5 +47,5 @@ Later, only if wanted: a gulp at the surface; a fish that comes to the sand the 
 
 ## To decide
 
-1. **Version.** The lake is v0.4.1 and in development. Recommended: these steps come after it, as v0.4.2. Step 1 is small and could go into v0.4.1.
+1. **Version of steps 2 to 5.** The lake is v0.4.1 and in development. Recommended: they come after it, as v0.4.2. (Step 1 is small and went into v0.4.1.)
 2. **Which steps.** Recommended: 1 to 3 first, then watch for a few days before 4 and 5.

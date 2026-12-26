@@ -1,9 +1,9 @@
 // Steering helpers for the fish. Pure functions, no drawing; every position and speed is in
 // pixels of the tank, already scaled by the unit of computeLayout().
 //
-// They run for every fish in every frame, so the ones that return a vector take an optional `out` object to write
-// it into (the fish keeps one per use), and none of them creates closures or calls Math.hypot, which allocates.
-// Without `out` they return a new object, as before.
+// Most run for every fish in every frame, so the ones that return a vector take an optional `out` object to write
+// it into (the fish keeps one per use; without `out` they return a new object), and none of those creates closures
+// or calls Math.hypot, which allocates. chooseHopX and chooseHopY run only when a fish chooses a new target.
 
 /** The distance from (0, 0) to (x, y), without the allocation of Math.hypot. */
 export const hypot = (x, y) => Math.sqrt(x * x + y * y);
