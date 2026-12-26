@@ -1,4 +1,4 @@
-// The daily usage ping (docs/platform/07-usage-ping.md; the API in 08-usage-ping-api.md; DEC-185, DEC-192): once a
+// The daily usage ping (docs/platform/07-usage-ping.md, the API in its section 9; DEC-185, DEC-192): once a
 // UTC day an installed app tells the project's server which scene it shows. Nothing waits for it, nothing is queued,
 // and nothing here throws: a server that is slow, broken or gone changes nothing else. Plain Node (the fetch, the
 // clock, the timers and the random numbers are passed in), so it is unit-tested.
@@ -6,7 +6,7 @@
 import { randomUUID as newUUID } from 'node:crypto';
 import { readJson, writeJsonAtomic } from './store.js';
 
-// Built into every release, so an installed app sends here for good (08, section 1).
+// Built into every release, so an installed app sends here for good (07, section 9.1).
 export const PING_URL = 'https://usage-ping.desknotes-server.workers.dev/v1/ping';
 // Only a run from source may be pointed here, by DESKTOP2_PING_URL.
 export const STAGING_URL = 'https://usage-ping-staging.desknotes-server.workers.dev/v1/ping';

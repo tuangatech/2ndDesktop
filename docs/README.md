@@ -23,7 +23,8 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 3. `platform/03-distribution-and-roadmap.md`: how players get scenes (the catalog), the pack, signing and updates, the backend pieces, licensing, the roadmap, how to reuse the fish-tank code (new repository or rename), and what else to discuss.
 4. `platform/04` was the plan for importing the fish-tank code into this repository (the leaks of the tank into the host, the three commits, the reuse table). It was carried out and removed (DEC-85); it stays in the git history. The draft icons in `icon/` come from it and were replaced by DEC-47 and DEC-48.
 5. `platform/05-measurements-and-checks.md`: **what was measured and checked on Windows and the Mac** (most of it first in the old fish-tank project) (the empty host and the tank, what costs memory and what was tried, desktop attach, the covered pause, Edit mode, the scene switch, packaging and the first open, the tests that prove nothing changed), with a level for each fact (measured, passed, expected, open), so 2ndDesktop does not measure them again.
-6. `platform/06-loader-spike.md`: **the P1 loader spike** (`scene://`, the host's PixiJS through an import map, the CSP, WebRTC), with its results and what they mean for documents 01 and 02. Read it with section 8.6 of 01 and section 3 of 02.
+6. `platform/06` was the loader spike; it is now section 12 of `platform/05`.
+7. `platform/07-usage-ping.md`: **the daily usage ping**: what is sent, the app’s side, and the API and data of the server (section 9).
 
 ## Scenes
 

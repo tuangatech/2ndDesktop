@@ -7,7 +7,7 @@ A living scene on the desktop of Windows and macOS (Electron + PixiJS v8, plain 
 - `docs/STATUS.md`: where we are and what is next.
 - `docs/2nddesktop-specs.md`: the product in one page. `docs/DECISIONS.md`: why things are as they are (the log wins over prose).
 - `implementation-plan/v<version>.md`: the plan of each version (decisions taken, the steps with their gates, the risks); read the one of the version being worked on. These are working notes: `docs/` and the DEC log win where they differ. The plan of the lake (v0.4.1) is `implementation-plan/v0.4.md` (DEC-182).
-- `docs/platform/01` (architecture and the scene contract v0), `02` (security, data, network), `03` (releases and roadmap), `05` (what was measured and checked), `06` (the loader spike).
+- `docs/platform/01` (architecture and the scene contract v0), `02` (security, data, network), `03` (releases and roadmap), `05` (what was measured and checked, the loader spike included), `07` (the usage ping and its API).
 - `scenes/<id>/DESIGN.md`: a scene's design, with its `mockups/` and `pictures/` beside it (DEC-196); `docs/scenes/<id>.md` holds only an idea with no folder yet. `docs/repo-setup.md`: the GitHub settings and the things that cost time before.
 - The old fish-tank spec, plans and notes are not in the tree (DEC-86); `git log --diff-filter=D -- docs/reference` finds them. The code no longer cites their numbers.
 
