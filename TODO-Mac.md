@@ -39,6 +39,10 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-98 (`farm-rig-3d`, 2026-12-24):** PR 325, head `0957247`. Review PASS; `verify --quick` 1848 unit and `farmhouse.spec.js` 14 passed on Windows. Farm house in desktop mode at midday, 30 s settle, three runs each: total 300.6 to 304.8 MB (`main` 296.9 to 299.6, limit 320), 14.9 fps, mean work 4.0 to 4.5 ms a tick (`main` 2.3 to 3.9). Merged on 2026-12-25 (`6a07946`) on the owner's word, after they looked at the movement: Windows green, the macOS end-to-end jobs still pending. Two items are numbered M-98 (`farm-rig-3d` and `lake-fireflies-low`): please renumber the fireflies one. M-95 to M-97 and the fireflies are not started.
 
+**Re M-110 (2026-12-25, `lake-water-mountains`):** merged as PR 339 (`d522f18`), Windows green. Review PASS. I merged `main` into the branch (the two DEC lines, both kept) and fixed one line of `scenes/lake/DESIGN.md` (the reflection is a third of the screen now). Lake in desktop mode, 30 s settle, two runs: 282.9 and 281.2 MB (`main` 324.5 and 274.6, the first looks like an outlier), limit 320; 14.9 fps, mean work 0.99 and 0.78 ms a tick.
+
+**Re M-111 (2026-12-25, `lake-far-shore`):** merged as PR 340 (`e14ae05`), Windows green, macOS still pending. Review PASS. Memory 283.8 and 285.3 MB, 14.9 fps, work 0.83 and 0.69 ms. New baseline hashes of the lake are in `docs/STATUS.md`. To look at when you like: the dark edge sits right over the pale far-shore line of M-110, so the water line reads as two lines. The pictures in `docs/scenes/lake/` now show the old mountains and far shore.
+
 ## Requests
 
 None open.
