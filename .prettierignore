@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+shots/
 package-lock.json
 docs/
 README.md

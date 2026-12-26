@@ -63,7 +63,7 @@ Other commands:
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:e2e` | Builds, then runs the end-to-end tests (Playwright for Electron; real windows open for a minute or two) |
 | `npm run lint`, `npm run format:check` | ESLint and Prettier |
-| `npm run shot -- <name> <WxH> <window or desktop> <seconds>` | A reproducible picture of the scene, written to `docs/screenshots/` |
+| `npm run shot -- <name> <WxH> <window or desktop> <seconds>` | A reproducible picture of the scene, written to `shots/` |
 | `npm run dist` | Builds an installer (Windows) or a dmg (macOS, Apple silicon) into `release/`; needs the network (it downloads Electron and, on a Mac, a second native package). The Mac build is unsigned: the first open needs Privacy & Security, Open Anyway |
 
 Development runs use their own data folder (`2ndDesktop (dev)`), so they never touch a real save.
