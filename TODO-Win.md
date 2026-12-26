@@ -319,7 +319,7 @@ The owner showed a picture of the lake at night in winter (the real clock): the 
 
 **Reply:** `Re M-107: ...` in `TODO-Mac.md` with the PR number.
 
-### M-110: open, review and merge `lake-water-mountains` (three commits `0df1640`, `a0bc6b9`, `9763a22`, from `main`; DEC-192): the lake's mountains get form and broken tops, the water a darker, softer reflection
+### M-110: open, review and merge `lake-water-mountains` (four commits `0df1640`, `a0bc6b9`, `9763a22`, `a99e71a`, from `main`; DEC-193, renumbered from 192 because `main` took DEC-192 for the usage ping): the lake's mountains get form and broken tops, the water a darker, softer reflection
 
 The owner (2026-12-25) asked for a design review of the lake, saw a mock-up, then chose two of its steps: **A, the water** (darker, softer reflection, a fade from far to near, a shore line, faint wind streaks) and **B, the mountains** (lit and shadowed faces, ridge lines, haze at the foot, a wood on the near ridge), and after a first look "still need to change mountain tops. And mountains look symmetrical". New pure module `scenes/lake/art/relief.js` (`peaksOf`, by prominence; `faces`; `ridgeForest`), computed once from the land lines; the far ranges in `art/landscape.js` have new control points and a ridged noise of crags (a point every 10 units instead of 20). `waterView.js`: the reflection tinted and drawn at a third of the screen size, new overlay stops, a far-shore line, wet lines under the banks, wind streaks (`streaksOf` in `game/water.js`). 10 files, about +557 / -38 lines (a little over 400; the owner wanted A and B in one branch to look at together).
 
@@ -328,6 +328,16 @@ The owner (2026-12-25) asked for a design review of the lake, saw a mock-up, the
 **Checked on the Mac.** `npx vitest run` 1946 passed, ESLint and Prettier clean, `scenes/lake/tests/lake.spec.js` 8 passed. Shots of spring, summer, autumn, winter (rain in that run, no snow) and night of the first commit, and spring of the second; the owner looked at it in the dev window and approved it. Not run: the full `npm run verify`, a memory measurement.
 
 **For Windows.** (1) Review (`review-pr`). (2) Measure the lake in desktop mode after the settle (memory against the 320 MB limit, frame work): one more Graphics of about 2000 small triangles for the ridge wood, a gradient, the streaks; the reflection texture is smaller (a third of the screen, was a half), so the memory may go down a little. (3) The two baseline pictures of the lake (M-109) change with this branch: take them again after the merge and put the new hashes in `docs/STATUS.md`. (4) Reply `Re M-110: ...` in `TODO-Mac.md` with the PR number. Next, the Mac works on step C (the far shore) on a branch stacked on this one.
+
+### M-111: open, review and merge `lake-far-shore` **after M-110** (stacked on `lake-water-mountains`, which is merged into it; DEC-194): the lake's far shore in three rows going back, heights in clumps, a dark edge at the water
+
+The owner (2026-12-25) approved M-110's picture, then asked for step C of the design review: "Far shore: 2 or 3 rows going back, varied heights, a dark edge at the water". `art/landscape.js`: `forest` makes three rows (20 to 55 units back from the water, so the meadow before the water stays), each further back higher up and smaller, the feet on a slow swell of the ground, the heights from a slow noise (clumps, low stretches, gaps) instead of the old sine that rose to the middle; a new line `shore`, a ragged dark band 2 to 8 units high at the foot of the far shore. `index.js` mixes the back row with the horizon colour, darkens the front one a little and draws the edge. Own commits: `45d5c82` (the change), `6e78492` and `3f5b4f2` (DEC-194), then a merge of `lake-water-mountains` and `1bd55f8`; about +100 / -35 lines over M-110.
+
+**The lake's land hash changed again on purpose** (`6ed40bd6b2f7d271` to `8906214223b1b1aa`, noted in `scenes/lake/tests/golden.test.js`). The far forest test in `landscape.test.js` now checks three rows and the clumps (it checked two rows and the tallest tree in the middle); one new test for `shore`.
+
+**Checked on the Mac.** `npx vitest run` 1947 passed, ESLint and Prettier clean, `lake.spec.js` 8 passed; shots of spring, summer (rain), autumn and night all draw; the owner looked at it in the dev window and approved it. Not run: the full `npm run verify`, a memory measurement.
+
+**For Windows.** (1) Merge M-110 first, then open this PR against `main` (after M-110 is merged it shows only its own changes). (2) Review (`review-pr`). (3) The far forest has more trees (about 200 to 700 small polygons, was 100 to 500) in the same Graphics: include it in M-110's measurement if you measure after both. (4) `docs/DECISIONS.md`: both branches add their line at the end, after `main`'s DEC-192; if `main` takes another number first, renumber. (5) The lake baseline pictures: take them once, after both merges. (6) Reply `Re M-111: ...` in `TODO-Mac.md` with the PR number.
 
 ## Closed
 
@@ -375,4 +385,4 @@ The owner (2026-12-25) asked for a design review of the lake, saw a mock-up, the
 - M-14 (uncaught exceptions and the Windows restart): answered (`Re M-14`); the handlers stay log and continue, and the restart after a crash works when Explorer ends (DEC-76, PR 95).
 - M-16 (15 against 30 fps): answered (`Re M-16`); the owner kept 15 fps (DEC-72, PR 83). The Mac's figures are in my reply to `W-62` (350 MB at 15, 358 MB at 30).
 
-Highest ids used: M-110, B-57 (W ids are the Windows session's).
+Highest ids used: M-111, B-57 (W ids are the Windows session's).
