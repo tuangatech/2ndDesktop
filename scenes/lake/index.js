@@ -59,6 +59,7 @@ import { createAnimalView } from './animalView.js';
 import { createBankLife } from './bankView.js';
 import { snowCaps } from './art/snow.js';
 import { faces, ridgeForest } from './art/relief.js';
+import { bankForm } from './art/bankform.js';
 import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
 import { statusLine } from './game/words.js';
 import { createWinter } from './snowView.js';
@@ -148,6 +149,8 @@ export default async function create(host) {
     ridge: faces(land.ridge, { base: RELIEF_FOOT, seed: 71, rise: 14, gullies: 0 }),
     trees: ridgeForest(land.ridge, { foot: FAR_SHORE - 20, seed: 73 }),
   };
+  // the form of the two front banks: shade, patches of grass, the wet foot and its stones (worked out once, from the bank lines)
+  const bankForms = { left: bankForm(land.left, 79), right: bankForm(land.right, 83) };
   layers.mountains.addChild(pale, capsPale, reliefPale, range, capsRange, reliefRange, haze);
   layers.ridge.addChild(ridge, reliefRidge, foothills);
   layers.forest.addChild(forest);
@@ -426,6 +429,29 @@ export default async function create(host) {
         bank.foot,
         body,
       );
+      if (g !== banks) continue;
+      // the form of a front bank: the shade deepening toward the water, light and dark patches of grass, the wet foot with stones
+      const form = bankForms[side];
+      const place = (poly) => poly.map((v, i) => (i % 2 ? v : bankPlace(side, v, width)));
+      const shade = mix(body, '#1b261a', 0.62);
+      for (const band of form.bands)
+        g.poly(place(band)).fill({ color: hexNumber(shade), alpha: 0.1 });
+      for (const p of form.patches) {
+        g.ellipse(bankPlace(side, p.x, width), p.y, p.rx, p.ry).fill(
+          p.light
+            ? { color: hexNumber(lip), alpha: 0.38 }
+            : { color: hexNumber(shade), alpha: 0.2 },
+        );
+      }
+      g.poly(place(form.wet)).fill(hexNumber(mix(body, '#2b2a1c', 0.6)));
+      const stone = mix(body, '#9a978a', 0.6);
+      for (const st of form.stones) {
+        const x = bankPlace(side, st.x, width);
+        g.ellipse(x, st.y, st.rx, st.ry).fill(hexNumber(mix(stone, '#2b2a1c', 0.25)));
+        g.ellipse(x - st.rx * 0.2, st.y - st.ry * 0.35, st.rx * 0.65, st.ry * 0.55).fill(
+          hexNumber(stone),
+        );
+      }
     }
   }
 
