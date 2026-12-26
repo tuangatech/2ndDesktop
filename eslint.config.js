@@ -2,7 +2,17 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/', 'release/', 'node_modules/', 'assets/spritesheets/', 'test-results/'] },
+  {
+    // docs/screenshots/ is not in git (.gitignore): pictures and throwaway generator scripts of a single machine.
+    ignores: [
+      'dist/',
+      'release/',
+      'node_modules/',
+      'assets/spritesheets/',
+      'test-results/',
+      'docs/screenshots/',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs}'],
