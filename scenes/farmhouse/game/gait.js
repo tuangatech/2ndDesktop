@@ -1,4 +1,4 @@
-// How a four-legged animal walks (docs/scenes/farmhouse.md rule R21, DEC-65 and DEC-66). One pure module for every
+// How a four-legged animal walks (scenes/farmhouse/DESIGN.md rule R21, DEC-65 and DEC-66). One pure module for every
 // animal: a rig (the legs of a kind: where the hips are, how long the two pieces of a leg are, how long a stride is) and a
 // few functions that turn the phase of the walk into the angles of the two joints of each leg. A new animal (a goat, a
 // dog) is a new entry in `RIGS` and its 3D shape (animal3d/); nothing else changes.

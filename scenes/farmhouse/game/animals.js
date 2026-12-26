@@ -1,4 +1,4 @@
-// The animals of the farm house (docs/scenes/farmhouse.md rules R6 to R8 and R12): seven in three kinds, only in the
+// The animals of the farm house (scenes/farmhouse/DESIGN.md rules R6 to R8 and R12): seven in three kinds, only in the
 // field in front of the fence, bigger when near. Pure, and a function of the time: where an animal is at a moment comes
 // from the seed and the clock, not from a walk that a frame counter adds up, so a pause or a jump of the clock settles at
 // once and nothing about them is saved (R1, R6).

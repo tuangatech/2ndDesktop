@@ -1,4 +1,4 @@
-// What the farm house makes of the season (docs/scenes/farmhouse.md section 4 and table 4.2): the tables that turn the day on the
+// What the farm house makes of the season (scenes/farmhouse/DESIGN.md section 4 and table 4.2): the tables that turn the day on the
 // northern curve into a look (the leaves, their colour, the field, the winter light), as smooth curves and not four switches. The
 // season itself (its name, the hemisphere shift, the day on the northern curve) is `host.world`'s since v0.3 (DEC-93); the day
 // helpers (`wrapDay`, `northernDay`, `keyed`, `YEAR`) are `shared/year.js`. Pure: no Pixi, no clock.

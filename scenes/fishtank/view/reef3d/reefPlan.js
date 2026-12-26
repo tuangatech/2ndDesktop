@@ -1,6 +1,6 @@
 // What the two rocks of the tank look like (DEC-123). A rock is thick limbs, each from one point to another with a
 // radius at both ends, that rockShape.js melts together, and what grows on them. Pure. An original composition;
-// lengths are rock units. The ids of the pieces are in docs/scenes/fishtank-cast.md.
+// lengths are rock units. The ids of the pieces are in scenes/fishtank/CAST.md.
 import { makeRng } from '../../../../shared/rng.js';
 import { brain, branching, kelpStand, plant, ruffle, tubes } from './coralShape.js';
 import { unit } from '../../../../shared/three-d/vec3.js';
@@ -73,7 +73,7 @@ export const COLOURS = {
   giant: { colour: [0.3, 0.3, 0.15], tip: [0.58, 0.55, 0.3], root: [0.28, 0.2, 0.13] },
 };
 
-// [builder, colours, x, height or 'top', size, solid] and the id of docs/scenes/fishtank-cast.md. A `solid` one is a
+// [builder, colours, x, height or 'top', size, solid] and the id of scenes/fishtank/CAST.md. A `solid` one is a
 // body of its own that a fish goes round, like the stone (the corals with thick branches or a heavy head); the weeds
 // and the thin tubes are not, a fish may brush through them.
 const MAIN_GROWTH = [

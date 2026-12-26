@@ -1,4 +1,4 @@
-// What the scene draws for the sky, the weather and the light (docs/scenes/farmhouse.md section 5, items 1, 2, 10 and 11):
+// What the scene draws for the sky, the weather and the light (scenes/farmhouse/DESIGN.md section 5, items 1, 2, 10 and 11):
 // stars, sun and moon, clouds that drift (and give way to the pointer), banks of fog, rain, snow, leaves and petals, and
 // the grade over everything. The numbers come from the pure rules (game/sky.js); this file only puts sprites where they
 // say. Every position is a function of the clock (R1): a drop's place comes from its index and the time, so nothing is

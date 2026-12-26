@@ -1,4 +1,4 @@
-// The small movements that make a standing animal alive (docs/scenes/farmhouse.md rule R22, DEC-68): the head and neck (they
+// The small movements that make a standing animal alive (scenes/farmhouse/DESIGN.md rule R22, DEC-68): the head and neck (they
 // nod in the walk, go down to graze with a chew and come up now and then to look, and drift while it stands), the ear (it
 // twitches now and then), the tail (it sways, and swishes at a fly) and the breath and the slow sway of the body. Pure, like
 // the gait: everything is a function of the clock and the animal's own numbers (R1), nothing is kept from one frame to the

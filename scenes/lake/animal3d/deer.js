@@ -1,4 +1,4 @@
-// The white-tailed deer of the lake (docs/scenes/lake-cast.md, E1 doe, E2 buck): the shape of its body, and how it stands,
+// The white-tailed deer of the lake (scenes/lake/CAST.md, E1 doe, E2 buck): the shape of its body, and how it stands,
 // walks (a four-beat walk, each foot put down where it was and lifted in turn), looks up and drinks. Units are centimetres, +x
 // is forward, y up (the ground is y = 0), z towards the viewer. A doe is about 150 cm long and 90 cm at the shoulder.
 import { clamp01, smooth } from '../../../shared/math.js';

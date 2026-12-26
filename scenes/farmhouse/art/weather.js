@@ -1,4 +1,4 @@
-// The small pictures of the sky and the weather (docs/scenes/farmhouse.md section 5, items 1, 2, 10 and 11): clouds, fog
+// The small pictures of the sky and the weather (scenes/farmhouse/DESIGN.md section 5, items 1, 2, 10 and 11): clouds, fog
 // banks, the sun and the moon, the stars, the falling things, and the vignette. Pure, like the other art modules (draw.js).
 // Every one is drawn once, small, and used for many sprites: a cloud picture for nine clouds, a streak for four hundred
 // drops. Each is drawn around its own centre (x and y are minus half the size) so a sprite with its anchor in the middle

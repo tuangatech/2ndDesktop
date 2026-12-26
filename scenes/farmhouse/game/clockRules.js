@@ -1,4 +1,4 @@
-// The rules of the farm house that follow the scene's clock (docs/scenes/farmhouse.md section 4.1): window lights
+// The rules of the farm house that follow the scene's clock (scenes/farmhouse/DESIGN.md section 4.1): window lights
 // (R3), chimney smoke (R4) and the truck (R5). Pure, no Pixi, no clock: every function takes the moment and what it
 // needs (the sun, the weather) and gives the state at that moment. Nothing here is a timer, so after a pause of any
 // length the scene is right at once (R1).

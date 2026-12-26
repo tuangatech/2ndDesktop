@@ -1,4 +1,4 @@
-// What the scene draws for the small things of rules R16 to R18 (docs/scenes/farmhouse.md, DEC-64, DEC-75): the owl on the
+// What the scene draws for the small things of rules R16 to R18 (scenes/farmhouse/DESIGN.md, DEC-64, DEC-75): the owl on the
 // barn's roof or a tree, the weathervane on the roof, and the breath of the horses and cows in the cold. The numbers come from the
 // pure rules (game/extras.js); this file only puts shapes where they say. Everything is a function of the clock (R1).
 import { Container, Graphics, GraphicsContext } from 'pixi.js';

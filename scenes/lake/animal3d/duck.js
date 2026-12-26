@@ -1,4 +1,4 @@
-// The mallard of the lake (docs/scenes/lake-cast.md, D1 drake, D2 hen, D3 duckling): the shape of its body, and how it floats,
+// The mallard of the lake (scenes/lake/CAST.md, D1 drake, D2 hen, D3 duckling): the shape of its body, and how it floats,
 // walks, dabbles and flies. Units are centimetres, +x is forward, y up (the water is at y = 0), z towards the viewer.
 // A duck is 55 cm long with its bill; a duckling is a third of that.
 import { clamp01, smooth } from '../../../shared/math.js';

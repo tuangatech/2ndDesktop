@@ -1,4 +1,4 @@
-// The farm house scene (docs/scenes/farmhouse.md). A stone house with a porch at the foot of a forested hill, seen
+// The farm house scene (scenes/farmhouse/DESIGN.md). A stone house with a porch at the foot of a forested hill, seen
 // through the real day, the season and the weather. This file is the scene's skeleton: the layers in their order, the
 // fit to the screen, the record and the tray; the art of each layer is drawn by the steps that follow (P2 plan S4 to S7).
 // Everything the scene shows is a function of the clock (R1), computed by the pure rules in `game/`.
@@ -56,7 +56,7 @@ import {
 
 /** The scene's own seed: the weather and the animals are the same on every machine and in every session. */
 const SEED = 20261127;
-/** The layers, back to front (docs/scenes/farmhouse.md section 5). The order does not change without a note. */
+/** The layers, back to front (scenes/farmhouse/DESIGN.md section 5). The order does not change without a note. */
 export const LAYERS = [
   'sky',
   'ridges',
@@ -693,7 +693,7 @@ export default async function create(host) {
         diagnostics: `farmhouse, ${slow.season.name}, ${slow.weather.kind}, opened ${state.opened}`,
       };
     },
-    // Flat items only (docs/platform/01): the cycles stand for the radio lists of docs/scenes/farmhouse.md section 3.
+    // Flat items only (docs/platform/01): the cycles stand for the radio lists of scenes/farmhouse/DESIGN.md section 3.
     menuItems: () => [
       {
         id: 'hay',

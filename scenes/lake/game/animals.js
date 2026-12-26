@@ -1,4 +1,4 @@
-// The animals that visit the shore (DESIGN.md 4.3, docs/scenes/lake-cast.md): the heron that flies in, wades and strikes at fish and
+// The animals that visit the shore (DESIGN.md 4.3, scenes/lake/CAST.md): the heron that flies in, wades and strikes at fish and
 // flies off, the deer that comes down to the water to drink, the ducks that swim in a file, the dragonflies that hover and dart
 // over the reeds, the butterflies over the flowers, the geese that cross the sky in a V or come down on the water. Pure, like `life.js`: an event of the
 // clock (`shared/events.js`) and the width of the screen go in, plain numbers come out (where each is, which way it faces, how it

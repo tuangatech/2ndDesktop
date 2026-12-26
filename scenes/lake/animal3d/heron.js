@@ -1,4 +1,4 @@
-// The grey heron of the lake (docs/scenes/lake-cast.md, H1): the shape of its body, and how it wades (slow steps, the foot lifted
+// The grey heron of the lake (scenes/lake/CAST.md, H1): the shape of its body, and how it wades (slow steps, the foot lifted
 // high), stands with its neck folded or stretched, strikes at a fish, takes off and flies with its neck pulled in and its legs
 // trailing. Units are centimetres, +x is forward, y up (the ground is y = 0), z towards the viewer. It stands 95 cm tall.
 import { clamp01, lerp, smooth } from '../../../shared/math.js';

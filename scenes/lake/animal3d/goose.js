@@ -1,4 +1,4 @@
-// The Canada goose of the lake (docs/scenes/lake-cast.md, G1): the shape of its body, and how it flies (a slow deep beat with
+// The Canada goose of the lake (scenes/lake/CAST.md, G1): the shape of its body, and how it flies (a slow deep beat with
 // the neck held out straight, the feet tucked back), glides, comes in to land (wings cupped, feet forward) and floats. Units are
 // centimetres, +x is forward, y up (the ground is y = 0), z towards the viewer. It is 100 cm long with its neck, 75 cm to the
 // back of the head when it stands, with a wingspan of 170 cm.

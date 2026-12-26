@@ -1,4 +1,4 @@
-// Where the picture goes on the screen (docs/scenes/farmhouse.md section 5, P2 plan decision 2). The layers are painted
+// Where the picture goes on the screen (scenes/farmhouse/DESIGN.md section 5, P2 plan decision 2). The layers are painted
 // once in a fixed design space, 2100 x 900, wider than 16:9 and with the house in the middle; the stage is scaled to
 // cover the screen and anchored at the bottom, so a narrow screen (down to 4:3) crops the sides, an ultrawide one (21:9)
 // shows more forest, fence and field, and nothing is painted again on a resize. The arithmetic is the shared kit's

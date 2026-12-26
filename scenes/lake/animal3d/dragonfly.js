@@ -1,4 +1,4 @@
-// The dragonfly of the lake (docs/scenes/lake-cast.md, F1 the blue darner, F2 the red skimmer): the shape of its body and its
+// The dragonfly of the lake (scenes/lake/CAST.md, F1 the blue darner, F2 the red skimmer): the shape of its body and its
 // wings, and how it hovers, darts and perches. Units are centimetres, +x is forward, y up, z towards the viewer; the origin is
 // the middle of the thorax, so `lift` is the height of the thorax above the ground and a bank or a pitch turns the insect about
 // its middle. A darner is 8.6 cm long with its tail, a skimmer 6.5 cm.
