@@ -11,7 +11,7 @@ const win = (answer) => ({
   },
 });
 
-function setup({ answer = () => Promise.resolve(1), busy = false } = {}) {
+function setup({ answer = () => Promise.resolve(1), busy = false, loads = () => true } = {}) {
   const window = win(answer);
   const calls = { reload: 0, kill: 0, activate: [] };
   const lines = [];
@@ -25,7 +25,7 @@ function setup({ answer = () => Promise.resolve(1), busy = false } = {}) {
     },
     reload: async () => {
       calls.reload++;
-      return true;
+      return loads();
     },
     getWindow: () => window,
     kill: () => {
@@ -74,6 +74,28 @@ describe('createPageWatch: a renderer that is gone', () => {
     }
     expect(calls.activate).toEqual(['fishtank']);
     expect(calls.reload).toBe(3);
+  });
+});
+
+describe('createPageWatch: a page that says its scene failed', () => {
+  it('is counted like a dead page: loaded again, then the bundled scene', async () => {
+    const { watch, calls } = setup();
+    for (let i = 0; i < 3; i++) {
+      watch.failed('the scene failed');
+      watch.failed('the scene failed'); // while the reload waits, it is the same failure
+      await vi.advanceTimersByTimeAsync(5000);
+    }
+    expect(calls.reload).toBe(3);
+    expect(calls.activate).toEqual(['fishtank']);
+  });
+
+  it('counts the new page when it fails before its load has finished', async () => {
+    const { watch, calls } = setup({ loads: () => new Promise(() => {}) });
+    watch.failed('the scene failed');
+    await vi.advanceTimersByTimeAsync(600);
+    watch.failed('the scene failed');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls.reload).toBe(2);
   });
 });
 

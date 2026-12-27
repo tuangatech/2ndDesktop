@@ -1526,6 +1526,12 @@ const pageCalls = {
       usage.startup(process.uptime() * 1000);
     }
   },
+  // The scene threw while it started, or on every frame: it counts like a page that died (docs/platform/01 section 4).
+  // A late call of the page that a switch is replacing is not counted against the new scene.
+  'scene:failed': (event, generation) => {
+    const id = sceneOf.get(event.sender, generation);
+    if (id && id === chosenScene()) pageWatch.failed('the scene failed');
+  },
   'diag:activity': () => usage.activity(),
   // Lines from the page are limited to 20 a second each (docs/platform/02 section 4) and cut and cleaned by the table
   // (`pageLine`), whatever the preload did.

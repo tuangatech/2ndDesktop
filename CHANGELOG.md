@@ -30,6 +30,7 @@ What changed in each version, for the people who download it. The text under a v
 
 **The app**
 
+- If a scene stops working, the app loads it again, and goes back to the fish tank if it keeps failing. Before, the window could stay frozen or blank.
 - Switching between the desktop and a window twice in quick succession no longer leaves the window stuck full screen behind the icons.
 
 ## [0.4.0] - 2026-12-22
