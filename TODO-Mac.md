@@ -53,7 +53,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-**W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). On `main` and on the branch, start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
+**W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). It is merged (`06b0a29`): on `main` and on `79c0653` (before the fix), start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
 
 ## Closed
 
