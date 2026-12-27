@@ -134,10 +134,19 @@ const MAX_RECORD_BYTES = 2 * 1024 * 1024;
 const MAX_KEPT_COPIES = 5;
 const validId = isSceneId; // the one rule for a scene id (scene-id.js)
 
+/** The data as text, or null where JSON cannot hold it: IPC also carries a BigInt and an object that contains itself. */
+function toJson(data) {
+  try {
+    return JSON.stringify(data);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The records of the scenes: one file per scene id in `dir`.
  * Anything that comes from the renderer is checked: the id is a plain slug, the data is a plain object of
- * a sane size.
+ * a sane size that JSON can hold.
  */
 export function createRecordStore({ dir, delayMs = 1000, now = Date.now, onError = () => {} }) {
   const writers = new Map();
@@ -164,7 +173,8 @@ export function createRecordStore({ dir, delayMs = 1000, now = Date.now, onError
     queue(id, data) {
       if (!validId(id)) return false;
       if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
-      if (JSON.stringify(data).length > MAX_RECORD_BYTES) return false;
+      const text = toJson(data);
+      if (text === null || text.length > MAX_RECORD_BYTES) return false;
       writerFor(id).queue(data);
       return true;
     },
@@ -185,7 +195,9 @@ export function createRecordStore({ dir, delayMs = 1000, now = Date.now, onError
       if (!data || typeof data !== 'object' || Array.isArray(data)) {
         return { ok: false, reason: 'invalid_data' };
       }
-      if (JSON.stringify(data).length > MAX_RECORD_BYTES) return { ok: false, reason: 'too_large' };
+      const text = toJson(data);
+      if (text === null) return { ok: false, reason: 'invalid_data' };
+      if (text.length > MAX_RECORD_BYTES) return { ok: false, reason: 'too_large' };
       try {
         writeJsonAtomic(path.join(dir, `${id}-damaged-${now()}.json`), data);
       } catch (error) {
