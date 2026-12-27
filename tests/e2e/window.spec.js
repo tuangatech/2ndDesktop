@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { MAX_DRAWING_PIXELS } from '../../app/page/drawing.js';
 import { launch, makeDataDir } from './helpers.js';
 
 const bounds = ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNormalBounds();
@@ -28,6 +29,37 @@ test.describe('window rules and placement', () => {
       expect(result.min[0] / result.min[1]).toBeCloseTo(1.5, 1);
       expect(result.max[0]).toBeLessThanOrEqual(1200);
       expect(result.max[1]).toBeLessThanOrEqual(800);
+    } finally {
+      await close();
+    }
+  });
+
+  // The page draws at most 1600 x 900 pixels (app/page/drawing.js). On the desktop the window grows to the whole screen
+  // while the scene is still loading, and the page must hear of that: it drew every pixel of the screen (about 50 MB more
+  // on a 2560 x 1600 screen).
+  test('a window that grows while the scene loads is still drawn within the cap', async () => {
+    const { app, page, close } = await launch();
+    try {
+      // Hold the next load where the page asks for the settings: the renderer has started, the scene is not there yet.
+      await app.evaluate(({ ipcMain }) => {
+        ipcMain.removeHandler('settings:get');
+        ipcMain.handle(
+          'settings:get',
+          () => new Promise((resolve) => (globalThis.finishLoad = () => resolve({}))),
+        );
+      });
+      await page.reload();
+      await expect.poll(() => app.evaluate(() => typeof globalThis.finishLoad)).toBe('function');
+      // Larger than the cap on any screen of the test machine: the page's size, not the window's.
+      await page.setViewportSize({ width: 2400, height: 1350 });
+      await app.evaluate(() => globalThis.finishLoad());
+      await page.waitForFunction(() => window.__ready === true);
+      const pixels = () =>
+        page.evaluate(() => {
+          const canvas = document.querySelector('#stage canvas');
+          return canvas.width * canvas.height;
+        });
+      await expect.poll(pixels).toBeLessThanOrEqual(MAX_DRAWING_PIXELS * 1.01);
     } finally {
       await close();
     }
