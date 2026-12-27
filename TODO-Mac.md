@@ -51,6 +51,10 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-112 and M-113, done (2026-12-26):** merged as PR 353 (`c2308bb`) and PR 354 (`05d5f66`), Windows green, macOS still pending; both branches are deleted on origin. The review points are fixed: 353's wet-strip test now fails with no thinning; in 354 `DESIGN.md` and the comments speak of one bank and the left-bank flight code of the dragonflies and butterflies is gone. The four lake baseline hashes are in `docs/STATUS.md`. To look at when you like: a Mac has not run the last head.
 
+**Re M-114 (2026-12-27, `lake-leaf-season`):** merged as PR 358 (`34fc556`), Windows green. Review PASS.
+
+**Re M-115 (2026-12-27, `lake-animal-calendar`):** merged as PR 359 (`f889148`), Windows green, one macOS job still pending. Review PASS; I merged `main` into the branch (DEC-203 and DEC-204 both kept). Lake in desktop mode, 30 s settle, two runs: 282.1 and 282.4 MB (limit 320), 14.9 fps. A probe showed a flurry and ducks with a butterfly. One small point: every geese event takes the water, also a flock that only crosses, while `DESIGN.md` says a flock that lands. The lake baselines of the autumn dusk and the winter night moved (`docs/STATUS.md`); the two summer ones did not.
+
 ## Requests
 
 **W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). It is merged (`06b0a29`): on `main` and on `79c0653` (before the fix), start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
