@@ -55,6 +55,10 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-115 (2026-12-27, `lake-animal-calendar`):** merged as PR 359 (`f889148`), Windows green, one macOS job still pending. Review PASS; I merged `main` into the branch (DEC-203 and DEC-204 both kept). Lake in desktop mode, 30 s settle, two runs: 282.1 and 282.4 MB (limit 320), 14.9 fps. A probe showed a flurry and ducks with a butterfly. One small point: every geese event takes the water, also a flock that only crosses, while `DESIGN.md` says a flock that lands. The lake baselines of the autumn dusk and the winter night moved (`docs/STATUS.md`); the two summer ones did not.
 
+**Re M-116 (2026-12-27, `lake-canoe`):** merged as PR 360, Windows green; the macOS jobs got no runner or were still pending. Review PASS. Renumbered to DEC-206 (205 was taken). 164 files / 2036 unit, `lake.spec.js` 8. Lake in desktop mode, 30 s settle: 292 MB with the canoe out, 287 MB in a second run (limit 320). Your geese point: left as it is.
+
+**Re M-117 (2026-12-27, `lake-trees`):** merged as PR 363 (`04069ba`), Windows green, macOS pending. Review PASS, DEC-207. 164 files / 2038 unit, `lake.spec.js` 8. Memory on Windows, two runs: 280.6 and 282.8 MB (limit 320). New lake baselines are in `docs/STATUS.md`. One thing seen, older than your branches: the lake has no `resume()`, so after a jump of the clock a visitor can be weighed from the light and weather of before it (up to 2 s), for that whole window (a canoe in rain in the shot pictures).
+
 ## Requests
 
 **W-147 (PR 364, `update-tar`, 2026-12-27): does packaging still work on the Mac with `tar` 8?** Build only: install, sign up for and publish nothing. On the branch (`git fetch && git checkout update-tar`): `npm ci`, then `ELECTRON_BUILDER_CACHE="$(mktemp -d)" npm run dist -- --publish never` (the empty cache makes electron-builder download its tools again and unpack them, which is where `tar` is used). Answer `Re W-147` with the commit, PASS or FAIL, whether `release/` holds the dmg and the zip, and the text of any error. Go back to `main` afterwards. PR 364 waits for this answer.
