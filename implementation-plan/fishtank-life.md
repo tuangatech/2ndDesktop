@@ -1,6 +1,6 @@
 # Fish tank: more life
 
-Plan, 2026-12-24. Step 1 is built (2026-12-26, for v0.4.1); steps 2 to 5 are not. Working notes: `docs/` and the DEC log win where they differ.
+Plan, 2026-12-24. Steps 1 and 2 are built (2026-12-26, for v0.4.1); steps 3 to 5 are not. Working notes: `docs/` and the DEC log win where they differ.
 
 ## Why
 
@@ -30,7 +30,7 @@ One pull request each, about 400 changed lines or fewer. Each stops for the owne
 | Step                             | What you see                                                                                                                           | Gate                                                                             |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | 1. Roam the whole tank           | Narrower edge margin; some targets chosen near the edges, the surface and the sand; a target is kept until the fish arrives            | Time spent in the outer fifth of the width and height, measured before and after |
-| 2. Feeding on the sand           | A fish tips head down, pecks two or three times, raises a small puff of sand, swims off                                                | A fish going for a flake drops it at once; no fish enters the rock               |
+| 2. Feeding on the sand           | A fish tips head down, pecks once or twice, raises a small puff of sand, swims off                                                     | A fish going for a flake drops it at once; no fish enters the rock               |
 | 3. Stingray                      | It roots along the sand with its nose, puffing sand; it buries itself until only the eyes show, then shakes off in a cloud             | It never stays buried after a click                                              |
 | 4. Crabs                         | It picks at the sand and brings food to its mouth (claws stay low); digs in; ducks away when the stingray comes near                   | Two crabs never stand in each other                                              |
 | 5. Fish together and at the rock | A short chase; two of a kind swim as a pair; a rest, then a dart; pecking at the rock and coral; the clownfish keep near one home spot | At most one special activity at a time; no fish through fish or stone            |
@@ -47,5 +47,5 @@ Later, only if wanted: a gulp at the surface; a fish that comes to the sand the 
 
 ## To decide
 
-1. **Version of steps 2 to 5.** The lake is v0.4.1 and in development. Recommended: they come after it, as v0.4.2. (Step 1 is small and went into v0.4.1.)
+1. **Version of steps 3 to 5.** The lake is v0.4.1 and in development. Recommended: they come after it, as v0.4.2. (The owner put steps 1 and 2 into v0.4.1.)
 2. **Which steps.** Recommended: 1 to 3 first, then watch for a few days before 4 and 5.
