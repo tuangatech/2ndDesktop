@@ -84,6 +84,15 @@ describe('the sun and the moon on their way', () => {
 });
 
 describe('the light of the day', () => {
+  it('dims the sunset glow under cloud, and has none at noon or by night', () => {
+    const clear = lightAt(snapshot(360 + 840));
+    const grey = lightAt(snapshot(360 + 840, { cloud: 1 }));
+    expect(clear.glow).toBeGreaterThan(0.3);
+    expect(grey.glow).toBeCloseTo(clear.glow * 0.1, 6);
+    expect(lightAt(snapshot(780)).glow).toBe(0);
+    expect(lightAt(snapshot(0)).glow).toBe(0);
+  });
+
   it('is the day palette at noon, with the sun up and no stars', () => {
     const noon = lightAt(snapshot(780));
     expect(noon.sky.top).toBe(LAKE_SKY.day[0]);

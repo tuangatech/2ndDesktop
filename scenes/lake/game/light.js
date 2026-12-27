@@ -86,8 +86,11 @@ export function lightAt(snapshot) {
     tod.sun === null ? 0 : edges(tod.sun) * bright(weather.cloud, 0.9) * (1 - tod.night);
   const moonAlpha =
     tod.moon === null ? 0 : edges(tod.moon) * bright(weather.cloud, 0.85) * tod.night;
+  // the glow of a low sun along the horizon: cloud hides it as it hides the sun
+  const glow = clamp01(tod.golden * (1 - tod.night) * 1.2) * bright(weather.cloud, 0.9);
   return {
     tod,
+    glow,
     key: skyKey(tod, weather),
     sky,
     grade,

@@ -35,7 +35,7 @@ export function createSkyView({ renderer, layers, over }) {
     return t;
   };
 
-  // The clouds: nine sprites of two pictures, made when the cover first asks for them.
+  // The clouds: nine sprites of six pictures, made when the cover first asks for them.
   const cloudPics = Array.from({ length: CLOUD_KINDS }, (_, k) => cloudPicture(k));
   const cloudTextures = cloudPics.map((p) => texture(p));
   const clouds = Array.from({ length: 9 }, () => {

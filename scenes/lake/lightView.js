@@ -129,10 +129,10 @@ export function createLightView({ renderer, layers, light }) {
       }
       starsDraw.alpha = light.stars;
       starsDraw.visible = light.stars > 0.01;
-      dawn.visible = light.tod.golden * (1 - light.tod.night) > 0.02;
+      dawn.visible = light.glow > 0.02;
       if (dawn.visible) {
         dawn.position.set(place('centre', light.sun.x, width), FAR_SHORE - 380);
-        dawn.alpha = Math.min(1, light.tod.golden * (1 - light.tod.night) * 1.2);
+        dawn.alpha = light.glow;
       }
       placeBody(sun, light.sun);
       sun.sprites[1].tint = hexNumber(light.sun.tint);
