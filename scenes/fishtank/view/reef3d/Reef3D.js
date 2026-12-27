@@ -177,7 +177,7 @@ export class Reef3D {
         y: y - ball.y * s,
         r: ball.r * s,
         z: (ball.z * factor) / DEPTH_UNITS,
-        rz: (ball.r * factor) / DEPTH_UNITS,
+        rz: ((ball.rz ?? ball.r) * factor) / DEPTH_UNITS,
       });
     }
     const shadow = new Graphics()

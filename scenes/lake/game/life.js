@@ -374,7 +374,7 @@ export function skyFallAt(kind, i, t, wind, width, top) {
 export const CROWN = Object.freeze({ top: 300, span: 430, reach: 700, fadeIn: 30, fadeOut: 60 });
 
 /**
- * Where one falling leaf or petal is: it comes down under the trees of the bank (the lake has one bank, on the right, DEC-198),
+ * Where one falling leaf or petal is: it comes down under the trees of the bank (the lake has one bank, on the right, DEC-201),
  * leaning with the wind, and fades in under the crowns and out before it reaches the bank.
  * @param {number} kind  `KIND.leaves` or `KIND.petals`
  * @returns {{x: number, y: number, alpha: number, u2: number, u3: number}}
@@ -409,7 +409,7 @@ export function firefliesAt(snapshot, days, tod) {
 }
 
 /**
- * One firefly: it drifts over the bank (the lake has one, on the right, DEC-198), low over the grass and a little higher or lower, and glows on and
+ * One firefly: it drifts over the bank (the lake has one, on the right, DEC-201), low over the grass and a little higher or lower, and glows on and
  * off about every three seconds.
  * @param {number} i
  * @param {number} t

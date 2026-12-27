@@ -80,7 +80,7 @@ describe('the lake layout', () => {
       [3840, 1080],
     ]) {
       const { width } = fit(w, h);
-      // the lake has one bank (DEC-198): its inner tip (its first point is at 1160) leaves more than a third of the screen as water
+      // the lake has one bank (DEC-201): its inner tip (its first point is at 1160) leaves more than a third of the screen as water
       const right = bankPlace('right', land.right.top[0][0], width);
       expect(right / width).toBeGreaterThan(0.3);
     }

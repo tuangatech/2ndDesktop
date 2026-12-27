@@ -84,7 +84,21 @@ const GOLDEN = {
   // 2026-12-26 (DEC-195, the fish use the whole tank): the graph hash changed from bb436496fc52bb75 to f4ceabe396f6ad48 on
   // purpose, the same three times on Windows, with the owner's yes: the fish wander to other places, so they are elsewhere at
   // the end of the script. The state hash did not move.
-  graph: 'f4ceabe396f6ad48',
+  // 2026-12-26 (DEC-197, a fish feeds on the sand): the graph hash changed from f4ceabe396f6ad48 to b637ff758aa852fe on
+  // purpose, the same three times on Windows; the owner said yes to the step knowing it would move: the scene has a new
+  // container for the puffs of sand with their pooled shapes, and a fish goes down to the sand during the script. The state
+  // hash did not move.
+  // 2026-12-26 (DEC-198, a bigger stingray and smaller crabs, before the corals): the graph hash changed from f4ceabe396f6ad48 to
+  // a24dd01239f8ca0e on purpose, the same three times on Windows, with the owner's yes: the two have another size and place.
+  // The state hash did not move.
+  // 2026-12-26 (DEC-197 and DEC-198 together, `main` merged into the stingray branch): the graph hash is 88e40e372b922639, the
+  // same three times on Windows; the state hash did not move.
+  // 2026-12-26 (DEC-199, no fish through the weeds and sponges): the graph hash changed from a24dd01239f8ca0e to
+  // 17bce2fe578c4167 on purpose, the same three times on Windows: the fish go round more, so they are elsewhere. The state
+  // hash did not move.
+  // 2026-12-26 (DEC-199 on top of DEC-197 and DEC-198, the stingray branch merged in): the graph hash is 570be5177a90fca4, the same
+  // three times on Windows; the state hash did not move.
+  graph: '570be5177a90fca4',
 };
 
 const snapshot = `(steps) => {

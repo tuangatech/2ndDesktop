@@ -25,7 +25,7 @@ const times = (a, b) =>
 /** How often, in seconds, the floes and the floating leaves are drawn again. */
 const DRIFT_EVERY = 0.25;
 
-/** The shore (the lake has one bank, DEC-198): the bank's seed, its own distance from its edge to its tip (`reach`) and the line of its bank. */
+/** The shore (the lake has one bank, DEC-201): the bank's seed, its own distance from its edge to its tip (`reach`) and the line of its bank. */
 const SHORES = [{ side: 'right', seed: 5103, reach: 760, from: 1160 }];
 
 /**

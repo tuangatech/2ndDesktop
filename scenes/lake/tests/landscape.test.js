@@ -88,7 +88,7 @@ describe('the lake landscape', () => {
   });
 
   it('has one bank, on the right: it is held to the right edge and meets the water at the water line', () => {
-    expect(land.left).toBeUndefined(); // the lake has no bank on the left (the owner, 2026-12-26, DEC-198)
+    expect(land.left).toBeUndefined(); // the lake has no bank on the left (the owner, 2026-12-26, DEC-201)
     expect(land.leftBack).toBeUndefined();
     for (const [w, h] of SHAPES) {
       const { width } = fit(w, h);

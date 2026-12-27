@@ -409,7 +409,7 @@ export const TREES = Object.freeze([
     seed: 59,
     layer: 'trees-back',
   },
-  // the bank (the lake has only the right one, DEC-198), from the water: a dogwood and a small spruce at the tip, a birch alone, then a clump of five (a young maple,
+  // the bank (the lake has only the right one, DEC-201), from the water: a dogwood and a small spruce at the tip, a birch alone, then a clump of five (a young maple,
   // a pine, the big maple, two spruces); so the bank gathers in one place and leaves air in another
   {
     species: 'spruce-small',
@@ -456,7 +456,7 @@ export const TREES = Object.freeze([
     seed: 53,
     layer: 'trees-front',
   },
-  // the ginkgo, which only the left bank had, stands on the right bank now (the left bank is gone, DEC-198)
+  // the ginkgo, which only the left bank had, stands on the right bank now (the left bank is gone, DEC-201)
   {
     species: 'ginkgo',
     anchor: 'right',

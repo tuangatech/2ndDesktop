@@ -147,7 +147,7 @@ const visible = (s, span, inSeconds, outSeconds) =>
   smooth(clamp01(s / inSeconds)) * smooth(clamp01((span - s) / outSeconds));
 
 /**
- * Which bank an event is at. The lake has one bank, on the right (the owner, 2026-12-26, DEC-198), so every animal that needs a
+ * Which bank an event is at. The lake has one bank, on the right (the owner, 2026-12-26, DEC-201), so every animal that needs a
  * bank (the heron, the deer, the dragonflies, the butterflies) comes to it; the animals of the open water (the ducks, the geese,
  * the fish) have the whole width of the lake.
  */

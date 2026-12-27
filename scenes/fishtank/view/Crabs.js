@@ -1,8 +1,9 @@
 // The crabs of the reef (DEC-120, DEC-122): one mesh each and its shadow, moved by crabWalk.js, posed by
-// fish3d/crabShape.js. They stand on the sand, in front of the back decor and the stingray and behind the fish and the
-// front decor. A click on one makes it scuttle away.
+// fish3d/crabShape.js. They stand on the sand, in front of the back decor and behind the stingray, the fish and the
+// front decor. A click on one makes it scuttle away, and so does the stingray coming low over it.
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
-import { crabCountFor, createCrab, isMoving, scuttle, stepCrab } from './crabWalk.js';
+import { sandRowY } from './layout.js';
+import { crabCountFor, createCrab, isMoving, keepOff, scuttle, stepCrab } from './crabWalk.js';
 import { fragment, vertex } from './fish3d/crabShader.js';
 import { createCrabShape, STRIDE } from './fish3d/crabShape.js';
 import { visual } from './visualConfig.js';
@@ -83,8 +84,8 @@ export class Crabs {
   }
 
   place() {
-    const { unit, sandTop, height } = this.layout;
-    const baseY = sandTop + (height - sandTop) * this.row;
+    const { unit } = this.layout;
+    const baseY = sandRowY(this.layout, this.row);
     this.crabs.forEach((crab, i) => {
       // Now and then it opens its claws, one crab not at the same moment as the other.
       const pinch = Math.max(0, Math.sin(this.time * 1.3 + i * 2.4)) ** 10;
@@ -100,11 +101,13 @@ export class Crabs {
     });
   }
 
-  update(dt) {
+  /** @param {{x:number, lift:number}} [ray]  where the stingray is, in units */
+  update(dt, ray) {
     if (!this.layout) return;
     this.time += dt;
     const widthUnits = this.layout.width / this.layout.unit;
     for (const crab of this.crabs) {
+      if (ray && ray.lift < cfg.rayLift) keepOff(crab.state, ray.x);
       stepCrab(crab.state, dt, widthUnits);
       // The steps follow the ground it covers, so a foot that is down does not slide.
       crab.cycle = (crab.cycle + (crab.state.x - crab.lastX) / (4 * STRIDE * cfg.size)) % 1;

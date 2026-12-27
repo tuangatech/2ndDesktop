@@ -17,7 +17,7 @@ const SWAY = { sprig: 1.6, grass: 2, tall: 2.6, reed: 3, flower: 1.6 };
 const LOW = new Set(['sprig', 'grass', 'flower']);
 /** The grass and flowers stand a little smaller beside the smaller trees. */
 const TUFT_SIZE = 0.85;
-/** Where the bank's reeds begin, from its edge, and how far the bank reaches (the lake has one bank, DEC-198). */
+/** Where the bank's reeds begin, from its edge, and how far the bank reaches (the lake has one bank, DEC-201). */
 const BANKS = [{ side: 'right', seed: 4403, reach: 750, tipFrom: 630 }];
 
 /** The tint that turns the pale blade colour into `colour` (a tint only darkens, so each channel is held to 255). */

@@ -96,7 +96,7 @@ export function createWater({
         .ellipse(x, s.y, s.length / 2, s.thickness / 2)
         .fill({ color: hexNumber(colours.skyLow), alpha: s.alpha });
     }
-    const right = bankPlace('right', RIGHT_TIP, width); // the bank's tip: the lake has one bank, on the right (DEC-198)
+    const right = bankPlace('right', RIGHT_TIP, width); // the bank's tip: the lake has one bank, on the right (DEC-201)
     edges
       .clear()
       .rect(0, FAR_SHORE - 0.4, width, 1.3)
