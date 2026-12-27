@@ -30,7 +30,7 @@ const frames = (event, width = 1920) => {
 
 describe('when the shooting star comes', () => {
   it('is the rarest of the sky: a window of 5 minutes, one in six, over in a few seconds', () => {
-    expect(VISITORS.at(-1)).toBe(METEOR_VISITOR);
+    expect(VISITORS).toContain(METEOR_VISITOR);
     expect(METEOR_VISITOR.period).toBe(300);
     expect(METEOR_VISITOR.chance).toBeCloseTo(1 / 6, 6);
     expect(METEOR_VISITOR.span).toBeLessThan(METEOR_VISITOR.period);

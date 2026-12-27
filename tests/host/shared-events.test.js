@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventAt, rate, visitorsAt, windowEvent, windowIndex } from '../../shared/events.js';
+import { clash, eventAt, rate, visitorsAt, windowEvent, windowIndex } from '../../shared/events.js';
 
 const FISH = { name: 'fish', period: 45, chance: 0.25, span: 4.4, salt: 71 };
 const FLOCK = { name: 'flock', period: 180, chance: 1 / 3, span: 60, salt: 72 };
@@ -105,5 +105,45 @@ describe('shared/events.js: things that happen now and then, found from the cloc
         visitorsAt(ms, 8, [FISH, FLOCK], (name) => (name === 'flock' ? 0 : 1)).flock,
       ).toBeNull();
     }
+  });
+
+  it('an event may last as long as its own numbers say, up to the span of its kind', () => {
+    const LONG = {
+      name: 'long',
+      period: 600,
+      chance: 1,
+      span: 300,
+      salt: 90,
+      spanOf: (u) => (u(2) < 0.5 ? 300 : 60),
+    };
+    const seen = new Set();
+    for (let w = 0; w < 200; w++) {
+      const e = windowEvent(4, LONG, w);
+      const seconds = (e.end - e.start) / 1000;
+      seen.add(seconds);
+      expect(seconds).toBe(e.u(2) < 0.5 ? 300 : 60);
+      expect(windowIndex(e.end - 1, 4, LONG)).toBe(w); // inside its window
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([60, 300]);
+  });
+
+  it('two kinds clash only where they share a place; a kind with no places takes them all', () => {
+    expect(clash({ places: ['water'] }, { places: ['bank'] })).toBe(false);
+    expect(clash({ places: ['water', 'sky'] }, { places: ['sky'] })).toBe(true);
+    expect(clash({}, { places: ['bank'] })).toBe(true);
+    expect(clash({ places: ['bank'] }, {})).toBe(true);
+  });
+
+  it('events of different places go on together, those of one place never', () => {
+    const duck = { name: 'duck', period: 100, chance: 0.6, span: 80, salt: 91, places: ['water'] };
+    const fly = { name: 'fly', period: 100, chance: 0.6, span: 80, salt: 92, places: ['bank'] };
+    const fish = { name: 'fish2', period: 100, chance: 0.6, span: 80, salt: 93, places: ['water'] };
+    let together = 0;
+    for (let ms = NOW; ms < NOW + 3600e3 * 6; ms += 5000) {
+      const now = visitorsAt(ms, 8, [duck, fly, fish]);
+      if (now.duck && now.fly) together++;
+      expect(now.duck && now.fish2).toBeFalsy(); // the water has one
+    }
+    expect(together).toBeGreaterThan(50);
   });
 });

@@ -24,6 +24,7 @@ import {
   winterCoat,
 } from './game/animals.js';
 import { animalLight } from './animal3d/light.js';
+import { withFlurry } from './game/flurry.js';
 import {
   VISITORS,
   fallingOf,
@@ -536,7 +537,7 @@ export default async function create(host) {
         width,
         top: current.top,
         wind: weather.wind,
-        counts: slow.counts,
+        counts: visitors.flurry ? withFlurry(slow.counts, visitors.flurry) : slow.counts,
         tint: slow.lightTint,
         flies: slow.flies,
         reduced,
