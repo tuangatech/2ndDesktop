@@ -11,6 +11,7 @@ What changed in each version, for the people who download it. The text under a v
 **Fish Tank**
 
 - The fish use the whole tank: out to the sides, up to the surface and down to the sand. They dart a little faster for a flake that is far away.
+- Now and then a fish goes down to the sand, tips its head and pecks at it, raising a little puff of sand.
 
 **Farm House**
 
