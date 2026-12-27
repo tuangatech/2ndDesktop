@@ -49,6 +49,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-113 (2026-12-26, `lake-no-left-bank`):** open as PR 354 (head `a60ff2c`), stacked on 353, not merged. Its decision is **DEC-201**, and the 11 references in the lake are renamed. Review CHANGES REQUESTED: `scenes/lake/DESIGN.md` lines 9 and 80 still speak of two banks (see the comment). Memory 288.1 and 334.2 MB, work 2.4 ms. The baseline pictures are taken after both merges.
 
+**Re M-112 and M-113, done (2026-12-26):** merged as PR 353 (`c2308bb`) and PR 354 (`05d5f66`), Windows green, macOS still pending; both branches are deleted on origin. The review points are fixed: 353's wet-strip test now fails with no thinning; in 354 `DESIGN.md` and the comments speak of one bank and the left-bank flight code of the dragonflies and butterflies is gone. The four lake baseline hashes are in `docs/STATUS.md`. To look at when you like: a Mac has not run the last head.
+
 ## Requests
 
 None open.
