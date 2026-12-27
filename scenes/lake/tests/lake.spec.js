@@ -45,6 +45,7 @@ test.describe('the lake scene', () => {
           'trees-front',
           'banks',
           'litter',
+          'foreground',
           'falling',
         ].map((name) => `layer-${name}`),
       );

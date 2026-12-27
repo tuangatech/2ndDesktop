@@ -22,11 +22,11 @@ describe('the peaks of a line', () => {
     expect(peaksOf(line, { window: 1, rise: 24 })).toEqual([1, 5]);
   });
 
-  it('find the tall summit of the far range, right of the middle', () => {
+  it('find the tall summit of the far range, in the left third', () => {
     const peaks = peaksOf(land.range, { rise: 36 }).map((i) => land.range[i]);
     const tallest = peaks.reduce((a, b) => (b[1] < a[1] ? b : a));
-    expect(tallest[0]).toBeGreaterThan(1150);
-    expect(tallest[0]).toBeLessThan(1350);
+    expect(tallest[0]).toBeGreaterThan(500);
+    expect(tallest[0]).toBeLessThan(700);
   });
 });
 

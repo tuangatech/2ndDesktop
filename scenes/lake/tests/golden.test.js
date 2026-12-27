@@ -46,9 +46,12 @@ import { TREES, treePictures } from '../art/trees.js';
 // ae88bdb033bfb5c6 to 3508b61c48c325cf on purpose: the spruces are skirts of drooping boughs, the pine's pads are clumps of lobes, the
 // bare twigs are thicker, and one tall spruce stands in front at the right edge (seed 61). The land's hash did not move (the
 // 20% is how a tree stands, `sizeOf`, not a picture).
+// 2026-12-27 (the owner: "build it", the composition): the land hash changed from 0be9f6191c945113 to b1102ca8794d7ebc on purpose: the
+// tall peak of the far range stands in the left third and the right of the range is a calm shoulder (DEC-209). The trees' hash did not
+// move (the near reeds are not trees and not land: `art/bank.js`).
 const GOLDEN = {
   trees: '3508b61c48c325cf',
-  land: '0be9f6191c945113',
+  land: 'b1102ca8794d7ebc',
 };
 
 const hash = (value) =>

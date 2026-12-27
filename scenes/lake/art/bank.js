@@ -6,6 +6,7 @@
 import { n } from '../../../shared/draw-ops.js';
 import { lerp } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
+import { toRgb } from '../../../shared/colour.js';
 import { makeRng } from '../../../shared/rng.js';
 
 /** The pale colour blades are drawn in; a sprite's tint is the season's colour over this (`tintFor`). */
@@ -14,6 +15,13 @@ export const BLADE = '#f0ecd0';
 export const FLOWERS = ['#f4f1e4', '#f0d45a', '#eba7bd', '#b9a2dc'];
 
 const RESOLUTION = 1.5;
+
+/** The tint that turns the pale blade colour into `colour` (a tint only darkens, so each channel is held to 255). */
+export function bladeTint(colour) {
+  const base = toRgb(BLADE);
+  const [r, g, b] = toRgb(colour).map((v, i) => Math.min(255, Math.round((v * 255) / base[i])));
+  return (r << 16) | (g << 8) | b;
+}
 
 /** One blade, from its foot at (x, 0) up to a tip at (tx, -h), bending, as a tapered shape. */
 function blade(x, h, lean, w) {
@@ -61,6 +69,46 @@ export function tuftPicture(kind, variant) {
   const reach = k.spread + k.lean + 6;
   return makePicture(
     { x: -reach, y: -top - 4, width: 2 * reach, height: top + 6, resolution: RESOLUTION },
+    ops,
+  );
+}
+
+/**
+ * The kinds of the near reeds (DEC-209), the same shapes as `KINDS` at the size of something close to the viewer: a clump of
+ * cattails a quarter of the screen high, and a lower clump of tall grass. Drawn once at full size, so they are not stretched.
+ */
+export const FRONT_KINDS = Object.freeze({
+  reed: { count: [5, 7], height: [210, 330], spread: 46, lean: 24, width: 7, head: [10, 28] },
+  tall: { count: [6, 9], height: [100, 170], spread: 50, lean: 30, width: 6 },
+});
+
+/**
+ * A clump of the near reeds, around x = 0 on the ground (y = 0, up is negative): blades in the pale colour (a tint makes them
+ * dark in the light of the day), and on a reed the brown heads of the cattails, taller blades in the middle.
+ * @param {keyof typeof FRONT_KINDS} kind
+ * @param {number} variant
+ */
+export function frontPicture(kind, variant) {
+  const k = FRONT_KINDS[kind];
+  const rng = makeRng(3100 + variant * 29 + kind.length);
+  const count = rng.int(...k.count);
+  const ops = [];
+  let top = 0;
+  for (let i = 0; i < count; i++) {
+    const x = lerp(-k.spread, k.spread, (i + rng.next() * 0.6) / count);
+    const h = lerp(k.height[0], k.height[1], rng.next()) * (1 - Math.abs(x) / (k.spread * 3));
+    const lean = (x / k.spread) * k.lean + (rng.next() - 0.5) * 14;
+    ops.push({ t: 'path', d: blade(x, h, lean, k.width), fill: BLADE });
+    top = Math.max(top, h);
+    if (k.head && i % 2 === 0) {
+      // a cattail: a brown head on the stalk, a thin dark top
+      const [rx, ry] = k.head;
+      ops.push({ t: 'ellipse', x: n(x + lean), y: n(-h + ry * 0.9), rx, ry, fill: '#6b4b34' });
+    }
+  }
+  const reach = k.spread + k.lean + 24;
+  return makePicture(
+    { x: -reach, y: -top - 10, width: 2 * reach, height: top + 12, resolution: RESOLUTION },
     ops,
   );
 }
