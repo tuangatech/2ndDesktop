@@ -21,7 +21,7 @@ import { seededRandomScript } from './seeded-random.mjs';
 const [name = 'shot', size = '480x320', renderMode = 'window', seconds = '4', script = ''] =
   process.argv.slice(2);
 const root = path.join(import.meta.dirname, '..');
-const outDir = path.join(root, 'docs', 'screenshots');
+const outDir = path.join(root, 'shots');
 fs.mkdirSync(outDir, { recursive: true });
 
 const env = { ...process.env };

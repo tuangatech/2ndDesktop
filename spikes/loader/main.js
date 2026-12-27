@@ -1,4 +1,4 @@
-// The loader spike harness (docs/platform/06-loader-spike.md). A bare Electron app, separate from the product: it serves
+// The loader spike harness (docs/platform/05, section 12). A bare Electron app, separate from the product: it serves
 // a throwaway pack and the host's PixiJS from `scene://spike/` under the CSP of docs/platform/02 section 3, runs the
 // checks inside the page, and then tries WebRTC under four mitigations against a UDP listener in this process.
 // Start it with `npm run spike:loader` (spikes/loader/run.mjs builds PixiJS first and passes --bundle=<folder>).

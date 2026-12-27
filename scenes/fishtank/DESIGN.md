@@ -84,7 +84,7 @@ The contents of the tank are in `game/tank.js` (pure data: the six fish and the 
 
 **Food.** Flakes are small and pale; they sink slowly, swaying, and a fish eats each before it reaches the sand.
 
-**Art:** the fish, the stingray and the crab are drawn by code at run time (`view/fish3d/`); the rest is original SVG drawn in this project (13 files in `art/`), rendered by `npm run assets` into one atlas; the flat scenery's rocks, corals and weeds come from a generator script whose output is committed; the 3D rock is built by code; the sand texture is made in code. The style guide is `docs/art-style.md`.
+**Art:** the fish, the stingray and the crab are drawn by code at run time (`view/fish3d/`); the rest is original SVG drawn in this project (13 files in `art/`), rendered by `npm run assets` into one atlas; the flat scenery's rocks, corals and weeds come from a generator script whose output is committed; the 3D rock is built by code; the sand texture is made in code. The style guide is `ART.md`, with the rules for all art in `docs/art-style.md`.
 
 **Sound** (`sounds.js`): two short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands) and a pop (kept in the recipes, not played since DEC-120). They play only as an answer to a click, a double click or a menu action; the feed loop and the tick make no sound, and a test checks that.
 

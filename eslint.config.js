@@ -3,13 +3,14 @@ import globals from 'globals';
 
 export default [
   {
-    // docs/screenshots/ is not in git (.gitignore): pictures and throwaway generator scripts of a single machine.
+    // shots/ (and the old docs/screenshots/) is not in git (.gitignore): pictures and throwaway generator scripts of a single machine.
     ignores: [
       'dist/',
       'release/',
       'node_modules/',
       'assets/spritesheets/',
       'test-results/',
+      'shots/',
       'docs/screenshots/',
     ],
   },
@@ -23,7 +24,7 @@ export default [
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
   },
   {
-    // The loader spike (docs/platform/06-loader-spike.md): the page side runs in the browser.
+    // The loader spike (docs/platform/05, section 12): the page side runs in the browser.
     files: ['spikes/loader/runtime.js', 'spikes/loader/pack/**/*.js'],
     languageOptions: { globals: globals.browser },
   },

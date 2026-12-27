@@ -80,7 +80,7 @@ export function installSessionPolicy({ session, app, allow, log = () => {} }) {
 /**
  * Where the page's session sends every connection: to a proxy that refuses it. The page needs no network (the main process
  * makes the real requests, in sessions of their own), so a connection that gets past the other rules, a WebRTC one for
- * example, ends here (docs/platform/06, case d). Loopback is not left out of the proxy, so a socket on the computer is not
+ * example, ends here (docs/platform/05 section 12, case d). Loopback is not left out of the proxy, so a socket on the computer is not
  * reachable either; a development run keeps `localhost` for its dev server.
  * @param {{devUrl?: string}} [options]
  */

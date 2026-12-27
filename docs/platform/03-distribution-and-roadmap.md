@@ -255,7 +255,7 @@ Copyright is not a problem: the owner holds the copyright of the code and the ar
 | `CLAUDE.md` | root | Rewrite for the new layout, keep the working rules (the calm tone moves to the tank's DESIGN.md; keep: Node 24, Electron pinned, sandbox on, LF endings, the review rules for PRs, no attribution lines) |
 | `TODO-Mac.md`, `TODO-Win.md` | root | Keep the mailbox idea (two sessions, one writer per file); start with empty files and the rules |
 | `README.md`, `LICENSE` | root | New README; keep MIT |
-| `docs/screenshots`, `release/`, `test-results/` | not copied | Generated |
+| `shots/`, `release/`, `test-results/` | not copied | Generated |
 
 What must **change** in the copy: the product name, the Windows app id (`com.weekend.fishtank`), the data folder names, the single-instance lock name, the `FISHTANK_*` environment variables (rename to the new prefix; keep a note), the installer name. What must **not** change: the scene id `fishtank` and the record file `records/fishtank.json`, so that the owner's own saved tank loads.
 
