@@ -1,6 +1,7 @@
 // The little blue-spotted stingray of the reef (DEC-121): one mesh and its shadow on the sand, moved by rayWalk.js.
 // It is seen a little from above, so the flat disc shows. It writes depth, far behind every fish, so fish swim over it.
 import { Container, Geometry, Graphics, Mesh, Shader } from 'pixi.js';
+import { sandRowY } from './layout.js';
 import { buildRayShape } from './fish3d/rayShape.js';
 import { createRay, startle, stepRay } from './rayWalk.js';
 import { visual } from './visualConfig.js';
@@ -202,8 +203,8 @@ export class Stingray {
 
   update(dt) {
     if (!this.layout) return;
-    const { unit, sandTop, height, width } = this.layout;
-    const ground = sandTop + (height - sandTop) * cfg.sandRow;
+    const { unit, width } = this.layout;
+    const ground = sandRowY(this.layout, cfg.sandRow);
     const ray = stepRay(this.state, dt, width / unit, (ground / unit) * cfg.ceiling);
     const size = cfg.length * unit;
     const x = ray.x * unit;

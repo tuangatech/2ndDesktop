@@ -3,7 +3,7 @@
 // lengths are rock units. The ids of the pieces are in scenes/fishtank/CAST.md.
 import { makeRng } from '../../../../shared/rng.js';
 import { brain, branching, kelpStand, plant, ruffle, tubes } from './coralShape.js';
-import { unit } from '../../../../shared/three-d/vec3.js';
+import { clamp, unit } from '../../../../shared/three-d/vec3.js';
 import { createMesh, finish, release } from './mesh.js';
 import { addRock } from './rockShape.js';
 
@@ -74,8 +74,8 @@ export const COLOURS = {
 };
 
 // [builder, colours, x, height or 'top', size, solid] and the id of scenes/fishtank/CAST.md. A `solid` one is a
-// body of its own that a fish goes round, like the stone (the corals with thick branches or a heavy head); the weeds
-// and the thin tubes are not, a fish may brush through them.
+// body of its own, with one round shape (the corals with thick branches or a heavy head); the weeds and the thin
+// tubes get shapes fitted to them (`ballsAround`). A fish goes round both, like the stone (DEC-199).
 const MAIN_GROWTH = [
   [plant, 'rose', 28, 'top', 28], // W1
   [tubes, 'orange', 58, 58, 12], // S1
@@ -103,7 +103,7 @@ const SIDE_GROWTH = [
 ];
 
 // [builder, colour, x, z, size]: weeds that stand on the sand beside a rock, not in it. The foot is on the sand line
-// (y 0); z is toward the viewer. They are not solid.
+// (y 0); z is toward the viewer. A fish goes round them too (`ballsAround`).
 const MAIN_SAND = [
   [kelpStand, 'giant', -14, 12, 62], // W9, at the left foot of R1
   [kelpStand, 'giant', 290, 6, 48], // W10, at the right foot of R1
@@ -162,6 +162,41 @@ function surfaceAt(grid, x, height) {
   return null;
 }
 
+/**
+ * Balls round a growth that is not a body of its own (a weed, a bunch of thin tubes), fitted to the points it was built
+ * with, so a fish goes round it too and does not pass through it (DEC-199). A tall or wide one gets a row of them, and
+ * each is only as thick in depth (`rz`) as what is in it. Rock units.
+ */
+export function ballsAround(points, from, to) {
+  const box = (keep) => {
+    const low = [Infinity, Infinity, Infinity];
+    const high = [-Infinity, -Infinity, -Infinity];
+    for (let i = from; i < to; i += 3) {
+      if (!keep(i)) continue;
+      for (let c = 0; c < 3; c++) {
+        low[c] = Math.min(low[c], points[i + c]);
+        high[c] = Math.max(high[c], points[i + c]);
+      }
+    }
+    return { low, high, size: high.map((v, c) => v - low[c]) };
+  };
+  const all = box(() => true);
+  const [wide, tall] = all.size;
+  const axis = tall > wide ? 1 : 0;
+  const long = Math.max(wide, tall);
+  const count = clamp(Math.round(long / Math.max(1, Math.min(wide, tall))), 1, 4);
+  const balls = [];
+  for (let k = 0; k < count; k++) {
+    const start = all.low[axis] + (long * k) / count;
+    const end = k === count - 1 ? Infinity : start + long / count;
+    const { low, high, size } = box((i) => points[i + axis] >= start && points[i + axis] < end);
+    if (low[0] === Infinity) continue;
+    const [x, y, z] = low.map((v, c) => (v + high[c]) / 2);
+    balls.push({ x, y, z, r: Math.max(size[0], size[1]) * 0.45, rz: size[2] / 2 });
+  }
+  return balls;
+}
+
 /** Balls along the limbs: what a fish has to swim round (avoid.js). Rock units, the same space as the mesh. */
 function ballsOf(limbs) {
   const balls = [];
@@ -189,13 +224,17 @@ function build({ limbs, growth, sand, offset, width, height }, seed) {
   for (const [builder, name, x, high, size, solid] of growth) {
     const at = surfaceAt(grid, x, high);
     if (!at) continue;
+    const from = mesh.positions.length;
     builder(mesh, at, size, rng, COLOURS[name]);
     if (solid) balls.push({ x, y: at[1] + size * 0.3, z: at[2] + size * 0.2, r: size * 0.8 });
+    else balls.push(...ballsAround(mesh.positions.data, from, mesh.positions.length));
   }
   // After the rest, so what grows on the stone keeps its shape.
   const shadows = [];
   for (const [builder, name, x, z, size] of sand) {
+    const from = mesh.positions.length;
     builder(mesh, [x, -1, z], size, rng, COLOURS[name]);
+    balls.push(...ballsAround(mesh.positions.data, from, mesh.positions.length));
     shadows.push({ x, z, r: size * 0.3 });
   }
   release(grid.values); // the grid of distances is only for placing the growth

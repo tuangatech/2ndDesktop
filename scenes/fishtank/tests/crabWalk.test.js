@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { crabCountFor, createCrab, isMoving, scuttle, stepCrab } from '../view/crabWalk.js';
+import {
+  crabCountFor,
+  createCrab,
+  isMoving,
+  keepOff,
+  scuttle,
+  stepCrab,
+} from '../view/crabWalk.js';
 import { createCrabShape, legPose, LOWER, STRIDE, UPPER } from '../view/fish3d/crabShape.js';
+import { DEPTH_GL, DEPTH_UNITS } from '../view/fish3d/heading.js';
+import { buildReef, ROCKS } from '../view/reef3d/reefPlan.js';
+import { createRay, stepRay } from '../view/rayWalk.js';
 import { visual } from '../view/visualConfig.js';
 
 const cfg = visual.crab;
@@ -176,5 +186,66 @@ describe('the legs of the crab (DEC-122)', () => {
     expect(positions.length).toBe(before.length);
     expect(positions.every(Number.isFinite) && shape.normals.every(Number.isFinite)).toBe(true);
     expect(positions.some((v, i) => Math.abs(v - before[i]) > 0.05)).toBe(true);
+  });
+});
+
+describe('a crab and the stingray', () => {
+  it('has room to get away from it on every side of the tank', () => {
+    expect(cfg.margin).toBeGreaterThanOrEqual(visual.ray.margin + cfg.rayGap);
+  });
+
+  it('scuttles off when it is in the way, and only then', () => {
+    const crab = createCrab(3, 0, WIDTH);
+    keepOff(crab, crab.x + cfg.rayGap);
+    expect(crab.mode).toBe('rest');
+    keepOff(crab, crab.x + 10);
+    expect([crab.mode, crab.dir]).toEqual(['scuttle', -1]);
+  });
+
+  it('is hardly ever under a low stingray over a long watch', () => {
+    const dt = 1 / 30;
+    for (const [seed, width] of [
+      [1, 569],
+      [2, 480],
+      [3, 427],
+    ]) {
+      const ray = createRay(seed, width);
+      const crab = createCrab(seed, 0, width);
+      let near = 0;
+      let longest = 0;
+      let since = 0;
+      const steps = 20 * 60 * 30;
+      for (let i = 0; i < steps; i++) {
+        const low = ray.lift < cfg.rayLift;
+        if (low) keepOff(crab, ray.x);
+        stepCrab(crab, dt, width);
+        stepRay(ray, dt, width, 200);
+        // Overlapping: the two half widths are 22 (disc) and 12 (legs).
+        const under = ray.lift < cfg.rayLift && Math.abs(crab.x - ray.x) < 34;
+        since = under ? since + dt : 0;
+        if (under) near++;
+        longest = Math.max(longest, since);
+      }
+      expect(near / steps).toBeLessThan(0.03);
+      expect(longest).toBeLessThan(3);
+    }
+  });
+});
+
+describe('the stingray and the crabs before the rock', () => {
+  it('are nearer the viewer than everything that grows on it', () => {
+    // The nearest the rock can come: its largest size (Reef3D's factor) times its farthest point to the front.
+    const factor = (246.4 * 0.84) / ROCKS.main.height;
+    let front = 0;
+    for (const seed of [1, 7919, 123456]) {
+      const reef = buildReef(seed);
+      for (const rock of [reef.main, reef.side])
+        for (let i = 2; i < rock.positions.length; i += 3)
+          front = Math.max(front, rock.positions[i]);
+    }
+    const nearest = (-front * factor * DEPTH_GL) / DEPTH_UNITS;
+    // Each has a thickness of its own in depth: 0.015 the stingray, 0.01 a crab.
+    expect(cfg.beforeRock.depth + 0.01).toBeLessThan(nearest);
+    expect(visual.ray.depthBeforeRock + 0.015).toBeLessThan(cfg.beforeRock.depth - 0.01);
   });
 });
