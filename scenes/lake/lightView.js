@@ -6,13 +6,15 @@ import { Container, Graphics } from 'pixi.js';
 import { hexNumber } from '../../shared/colour.js';
 import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize, spriteOf } from '../../shared/picture/raster.js';
-import { moonDisc, moonHalo, starField, sunDisc, sunHalo } from './art/sky.js';
+import { horizonGlow, moonDisc, moonHalo, starField, sunDisc, sunHalo } from './art/sky.js';
 import { FAR_SHORE, place } from './layout.js';
 
 /** Where the haze of the sky is, as a share of the way down to the far shore (the far range hides all below it). */
 const HAZE = 560 / FAR_SHORE;
 /** The stars fill the sky down to here (the mountains cover the rest). */
 const STARS_TO = 540;
+/** A star's colour by its tint number: white, cool, warm. */
+const STAR_TINTS = [0xf4f1e4, 0xcfdcff, 0xffe0b0];
 
 /** The sky's gradient as a picture, from the top of the design to the far shore. */
 function skyPicture({ top, mid, low, horizon }) {
@@ -65,6 +67,12 @@ export function createLightView({ renderer, layers, light }) {
     layers['sun-moon'].addChild(box);
     return { box, sprites, textures };
   };
+  // the glow of a low sun along the horizon, under the sun's own glow
+  const dawnPicture = horizonGlow();
+  const dawnTexture = rasterize(dawnPicture, renderer);
+  const dawn = new Container(); // the sprite keeps its own offset from the picture; the box is put at the sun
+  dawn.addChild(spriteOf(dawnPicture, dawnTexture));
+  layers['sun-moon'].addChild(dawn);
   const sun = body(sunHalo(), sunDisc());
   const moon = body(moonHalo(), moonDisc());
 
@@ -81,7 +89,7 @@ export function createLightView({ renderer, layers, light }) {
     for (const s of stars) {
       starsDraw
         .circle(s.u * width, -top + s.v * (STARS_TO + top), s.r)
-        .fill({ color: 0xf4f1e4, alpha: s.a });
+        .fill({ color: STAR_TINTS[s.c], alpha: s.a });
     }
   }
 
@@ -121,6 +129,11 @@ export function createLightView({ renderer, layers, light }) {
       }
       starsDraw.alpha = light.stars;
       starsDraw.visible = light.stars > 0.01;
+      dawn.visible = light.glow > 0.02;
+      if (dawn.visible) {
+        dawn.position.set(place('centre', light.sun.x, width), FAR_SHORE - 380);
+        dawn.alpha = light.glow;
+      }
       placeBody(sun, light.sun);
       sun.sprites[1].tint = hexNumber(light.sun.tint);
       placeBody(moon, light.moon);
@@ -134,6 +147,7 @@ export function createLightView({ renderer, layers, light }) {
     }),
     dispose() {
       skyTexture.destroy(true);
+      dawnTexture.destroy(true);
       for (const b of [sun, moon]) for (const t of b.textures) t.destroy(true);
     },
   };

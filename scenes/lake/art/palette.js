@@ -87,7 +87,7 @@ export const CONIFER_COLOURS = Object.freeze({
  */
 export const LAKE_SKY = Object.freeze({
   day: [SUMMER_NOON.skyTop, SUMMER_NOON.skyHorizon],
-  golden: ['#8da4c6', '#f2c49a'],
+  golden: ['#7b8fbd', '#f2b088'],
   night: ['#0c1530', '#2d3d63'],
   grey: ['#9aa7ad', '#d5d7cf'],
   storm: ['#65727b', '#98a1a3'],

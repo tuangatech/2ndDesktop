@@ -35,16 +35,15 @@ export function createSkyView({ renderer, layers, over }) {
     return t;
   };
 
-  // The clouds: nine sprites of two pictures, made when the cover first asks for them.
+  // The clouds: nine sprites of six pictures, made when the cover first asks for them.
   const cloudPics = Array.from({ length: CLOUD_KINDS }, (_, k) => cloudPicture(k));
   const cloudTextures = cloudPics.map((p) => texture(p));
-  const clouds = Array.from({ length: 9 }, (_, i) => {
-    const kind = i % CLOUD_KINDS;
-    const sprite = new Sprite(cloudTextures[kind]);
+  const clouds = Array.from({ length: 9 }, () => {
+    const sprite = new Sprite(cloudTextures[0]);
     sprite.anchor.set(0.5);
     sprite.visible = false;
     layers.clouds.addChild(sprite);
-    return { sprite, picture: cloudPics[kind] };
+    return sprite;
   });
 
   // The flock: up to nine birds in the sky, drawn behind the mountains (in front of the clouds).
@@ -109,14 +108,15 @@ export function createSkyView({ renderer, layers, over }) {
       layers.clouds.tint = tint;
       layers.mist.tint = tint;
       const now = cloudsAt(weather, t, width, reduced);
-      clouds.forEach((c, i) => {
+      clouds.forEach((sprite, i) => {
         const at = now[i];
-        c.sprite.visible = at.alpha > 0;
-        if (!c.sprite.visible) return;
-        c.sprite.position.set(at.x, at.y);
-        c.sprite.width = c.picture.width * at.scale;
-        c.sprite.height = c.picture.height * at.scale;
-        c.sprite.alpha = at.alpha * dim;
+        sprite.visible = at.alpha > 0;
+        if (!sprite.visible) return;
+        sprite.texture = cloudTextures[at.kind];
+        sprite.position.set(at.x, at.y);
+        sprite.width = cloudPics[at.kind].width * at.scale;
+        sprite.height = cloudPics[at.kind].height * at.scale;
+        sprite.alpha = at.alpha * dim;
       });
       const amounts = [mist.cap, mist.mid, mist.low];
       fogs.forEach((f, i) => {
@@ -136,7 +136,7 @@ export function createSkyView({ renderer, layers, over }) {
       });
     },
     debug: () => ({
-      clouds: clouds.filter((c) => c.sprite.visible).length,
+      clouds: clouds.filter((c) => c.visible).length,
       fog: fogs.map((f) => (f.sprite.visible ? +f.sprite.alpha.toFixed(2) : 0)),
       birds: flock.shown(),
       meteor: meteorBox.visible,

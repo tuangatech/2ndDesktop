@@ -68,7 +68,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | What | When | How it is decided |
 | --- | --- | --- |
 | Reflections rippling, sparkle under the sun or moon | always | the clock; stronger ripples with `weather.wind` |
-| Clouds drifting | by `weather.cloud` | how many and how strong from the cloud amount, speed from the wind |
+| Clouds drifting | by `weather.cloud` | how many and how strong from the cloud amount, speed from the wind; six kinds (below) |
 | Trees and reeds swaying | always, gently | `weather.wind` |
 | A fish jumps, rings spread | windows of 45 s, about 1 in 4; more at dawn and dusk; none with snow on the ground | the window's hash: whether, where, when |
 | A flock of birds crosses | windows of 3 min, about 1 in 3, in daylight without heavy rain or snow | the window's hash: size, height, direction |
@@ -103,6 +103,8 @@ An event is found from the hash of its time window, so there is no timer and no 
 
 **The canoe** (the owner, 2026-12-27, DEC-206; `art/canoe.js`, `game/canoe.js`, `canoeView.js`, mock-up `mockups/lake-canoe.png`). A small canoe with one fisher in a vest and a broad hat, a bent rod over the bow, a pack and a coat in the bow and a paddle across the gunwales. It is a picture (about 92 units long, about three hens: far, not tiny), painted once and drawn in the `litter` layer, under the animals, with its own reflection (the picture cut in 20 rows of 1.6 units that slide a little sideways and fade), a wake behind the stern and the rings of the float. It comes by day in fair weather (the same weight at all hours, not at dawn and dusk only), all year but half as often in the cold, and never in rain, a wind of 0.5 and over, at night or with snow lying. A window of 15 minutes has a visit in about 2 in 5 (so a canoe is out for about a fifth of a fair day), which lasts 6 minutes: it fades in over 8 seconds, drifts 0.35 units a second the same way, always on the lake (x 200 to 1250), bobs a little and fades out. It takes a place of its own (`far-water`), so it clashes with no other visitor. No canoe with reduced motion.
 
+
+**The sky** (the owner, 2026-12-27: "improve the sky", DEC-208; `art/weather.js` `cloudPicture`, `art/sky.js`, `game/life.js` `cloudsAt`, `lightView.js`). The clouds are six pictures, not two pills: two **cumulus** and a great one (a flat base under a heap of round lobes of different sizes, lit white on the upper right, a cooler crescent under the base; lobes are opaque, so no seam shows), a small **puff**, a long low **stratus** of flat layers and a high **cirrus** of thin tapered wisps. The nine clouds come in as the cover grows, in this order: a wisp of cirrus and a puff on a clear day, then cumulus, then the stratus and the great cumulus when it is overcast. Each kind has its own band of height and size (the cirrus high and wide, the puffs lower and smaller, the stratus low over the ridges) and the low ones drift slower. At the golden hour the light is stronger: the sky's golden palette is deeper (`LAKE_SKY.golden`), a **sunset glow** (`horizonGlow`: a wide pink band, an orange one and a hot core, behind the ridges at the sun's side) shows above the mountains (cloud dims it as it dims the sun: a full cover leaves a tenth), and the clouds and the fog are lit pink and orange (`hazeTint`). The stars have a tint (most white, some cool blue, a few warm).
 
 ### 4.4 The host's time, place and weather settings
 

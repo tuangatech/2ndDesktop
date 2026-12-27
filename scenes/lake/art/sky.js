@@ -13,6 +13,13 @@ const disc = (rx, fill, x = 0, y = 0) => ({ t: 'ellipse', x, y, rx, ry: rx, fill
 /** The sun's wide warm glow. */
 export const sunHalo = () =>
   centred(520, 0.35, [glow(256, '#fff0c4', 0.45), glow(110, '#fff6dc', 0.75)]);
+/** The warm glow of a low sun: a wide pink band, an orange one and a hot core, one over the other, for the sky above the ridges. */
+export const horizonGlow = () =>
+  makePicture({ x: -1200, y: -210, width: 2400, height: 420, resolution: 0.3 }, [
+    { t: 'glow', x: 0, y: 110, rx: 1150, ry: 200, colour: '#ff8f7a', alpha: 0.8 },
+    { t: 'glow', x: 0, y: 120, rx: 640, ry: 135, colour: '#ffa85e', alpha: 0.9 },
+    { t: 'glow', x: 0, y: 130, rx: 260, ry: 80, colour: '#ffd79a', alpha: 0.9 },
+  ]);
 /** The sun's disc. */
 export const sunDisc = () => centred(80, 1.5, [disc(30, '#fffaea')]);
 /** The moon's cool glow. */
@@ -29,13 +36,15 @@ export const moonDisc = () =>
 
 /**
  * The stars: `count` points, thicker toward the top of the sky, a few bigger and brighter.
- * @returns {{u: number, v: number, r: number, a: number}[]}  `u` and `v` 0 to 1; `r` the radius in design units; `a` the alpha
+ * @returns {{c: number, u: number, v: number, r: number, a: number}[]}  `c` the tint: 0 white, 1 cool, 2 warm;  `u` and `v` 0 to 1; `r` the radius in design units; `a` the alpha
  */
 export function starField(seed = 77, count = 150) {
   const rng = makeRng(seed);
   return Array.from({ length: count }, () => {
     const big = rng.next() < 0.1;
+    const tint = rng.next(); // most are white, some cool, a few warm
     return {
+      c: tint < 0.62 ? 0 : tint < 0.88 ? 1 : 2,
       u: rng.next(),
       v: rng.next() ** 1.4,
       r: big ? 2.1 : rng.range(0.9, 1.5),
