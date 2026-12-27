@@ -643,3 +643,57 @@ describe('desktop mode controller', () => {
     expect(created[0].shown).toBe('show');
   });
 });
+
+describe('one mode change at a time', () => {
+  /** A `loadRenderer` that stays loading until the test lets it finish; a destroyed window fails its load, as in Electron. */
+  function heldLoads() {
+    const held = [];
+    const loadRenderer = (win) =>
+      new Promise((resolve, reject) => {
+        held.push(() => (win.isDestroyed() ? reject(new Error('ERR_FAILED')) : resolve()));
+      });
+    const finishAll = async () => {
+      for (let i = 0; i < 20; i++) {
+        await vi.advanceTimersByTimeAsync(0);
+        held.shift()?.();
+      }
+    };
+    return { loadRenderer, finishAll };
+  }
+
+  it('waits for the change before it: a window asked for right after the desktop stays a window', async () => {
+    globalThis.__displays = [MAIN];
+    const { loadRenderer, finishAll } = heldLoads();
+    const controller = makeController({ loadRenderer });
+    const started = controller.start('window');
+    await finishAll();
+    await started;
+
+    const toDesktop = controller.setMode('desktop');
+    const back = controller.setMode('window');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(created).toHaveLength(2); // the second change has not made its window yet
+    await finishAll();
+    await Promise.all([toDesktop, back]);
+
+    expect(controller.getMode()).toBe('window');
+    const win = controller.getWindow();
+    expect(win).toBe(created[2]);
+    expect(win.options.resizable).toBe(true);
+    expect(win.getBounds()).not.toMatchObject(MAIN.bounds);
+    controller.dispose();
+  });
+
+  it('leaves alone a window that replaced the one it was setting up', async () => {
+    globalThis.__displays = [MAIN];
+    const { loadRenderer, finishAll } = heldLoads();
+    const controller = makeController({ loadRenderer });
+    const started = controller.start('desktop');
+    await vi.advanceTimersByTimeAsync(0);
+    created[0].destroy(); // Explorer rebuilds the desktop while the page is still loading
+    await finishAll();
+    await expect(started).resolves.toBeUndefined();
+    expect(logs.filter((line) => line.startsWith('macOS desktop window shown'))).toEqual([]);
+    controller.dispose();
+  });
+});

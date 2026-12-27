@@ -87,6 +87,17 @@ export function createDesktopController({
   let monitor = null;
   let displayTimer = null;
   let switching = false;
+  // Starts and mode changes run one at a time, in the order they were asked for: a second change in the middle of the
+  // first would replace the window that the first is still setting up.
+  // With nothing under way a change starts at once: a window that closes because of it must not quit the app.
+  let underWay = null;
+  function inTurn(task) {
+    const run = (underWay ? underWay.then(task, task) : task()).finally(() => {
+      if (underWay === run) underWay = null;
+    });
+    underWay = run;
+    return run;
+  }
   // Set on quit, so a window that closes because the app is quitting is not re-created.
   let quitting = false;
   let quietStart = startedAtLogin;
@@ -331,16 +342,21 @@ export function createDesktopController({
         }, 1000);
       }
     });
-    await loadRenderer(win, 'desktop', lab ? { lab: '1', variant: variantName, tag } : {});
-
-    if (!win) return;
+    try {
+      await loadRenderer(win, 'desktop', lab ? { lab: '1', variant: variantName, tag } : {});
+    } catch (error) {
+      if (win !== current) return; // the window went away while it was loading
+      throw error;
+    }
+    // After every wait: the window may have been destroyed or replaced by another one, which is not ours to attach.
+    if (win !== current) return;
 
     if (isWindows) {
       win32 ??= await import('./desktop-win.js');
       if (variant.showFirst) {
         win.showInactive();
         await new Promise((resolve) => setTimeout(resolve, 200));
-        if (!win) return;
+        if (win !== current) return;
       }
       const result = win32.attachToDesktop(win.getNativeWindowHandle(), displayRect(), variant);
       log(`variant ${variantName}: desktop tree: ${win32.describeDesktopTree()}`);
@@ -372,7 +388,7 @@ export function createDesktopController({
         log(`cover check unavailable: ${error}`);
         return false;
       });
-      if (!win) return;
+      if (win !== current) return;
       win.setVisibleOnAllWorkspaces(true);
       win.setIgnoreMouseEvents(true);
       win.setBounds(bounds);
@@ -570,7 +586,7 @@ export function createDesktopController({
   }
 
   /** `reason` says why the mode is not the one that was asked for (the desktop was skipped or failed). */
-  async function start(nextMode, reason) {
+  async function startIn(nextMode, reason) {
     mode = nextMode;
     if (mode === 'desktop') await startDesktopMode();
     else await startWindowMode();
@@ -599,8 +615,11 @@ export function createDesktopController({
     saveDesktopDisplay(id);
   }
 
-  async function setMode(nextMode) {
-    if (nextMode === mode) return;
+  const start = (nextMode, reason) => inTurn(() => startIn(nextMode, reason));
+  const setMode = (nextMode) => inTurn(() => changeMode(nextMode));
+
+  async function changeMode(nextMode) {
+    if (quitting || nextMode === mode) return;
     log(`switching to ${nextMode} mode`);
     switching = true;
     try {
@@ -617,7 +636,7 @@ export function createDesktopController({
       failures = [];
       pauseReasons.delete('hidden');
       pauseReasons.delete('cover');
-      await start(nextMode);
+      await startIn(nextMode);
     } finally {
       switching = false;
     }
