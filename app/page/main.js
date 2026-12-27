@@ -65,6 +65,32 @@ async function boot() {
     gcActive: false,
   });
   document.getElementById('stage').appendChild(app.canvas);
+  // The drawing resolution depends on the size (at most 1600 x 900 of pixels, drawing.js), so it follows every resize,
+  // for example when the window is made bigger, moved onto the desktop or the display changes. It listens before the
+  // scene loads: on the desktop the window grows to the whole screen during the load.
+  let devKit = null; // made at the end of the start-up (window mode in development); it may keep a stage shape
+  const syncResolution = () => {
+    const wanted = drawingResolution(innerWidth, innerHeight, devicePixelRatio);
+    if (Math.abs(wanted - app.renderer.resolution) < 0.01) return;
+    app.renderer.resolution = wanted;
+    app.renderer.resize(...(devKit?.size() ?? [innerWidth, innerHeight]));
+  };
+  addEventListener('resize', syncResolution);
+  syncResolution(); // the size may have changed while the renderer was starting
+
+  // Keep the picture sharp when the pixel ratio changes, within the cap.
+  const watchRatio = () => {
+    const query = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    query.addEventListener(
+      'change',
+      () => {
+        syncResolution();
+        watchRatio();
+      },
+      { once: true },
+    );
+  };
+  watchRatio();
   // A scene may ask for fewer frames than the host's cap (`fps` in scene.json), for example slow clouds. While the system
   // reduces motion the cap is two thirds of that, never below 10 (motion.js, docs/platform/01 section 7.4).
   const modeCap = mode === 'desktop' ? 30 : 60;
@@ -344,30 +370,6 @@ async function boot() {
     }
   });
 
-  // The drawing resolution depends on the size (at most 1600 x 900 of pixels, drawing.js), so it follows every resize,
-  // for example when the window is made bigger, moved onto the desktop or the display changes.
-  const syncResolution = () => {
-    const wanted = drawingResolution(innerWidth, innerHeight, devicePixelRatio);
-    if (Math.abs(wanted - app.renderer.resolution) < 0.01) return;
-    app.renderer.resolution = wanted;
-    app.renderer.resize(...(devKit?.size() ?? [innerWidth, innerHeight]));
-  };
-  addEventListener('resize', syncResolution);
-
-  // Keep the picture sharp when the pixel ratio changes, within the cap.
-  const watchRatio = () => {
-    const query = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
-    query.addEventListener(
-      'change',
-      () => {
-        syncResolution();
-        watchRatio();
-      },
-      { once: true },
-    );
-  };
-  watchRatio();
-
   // Pause when nobody can see the tank. Chromium reports minimized and covered windows as hidden; the main
   // process also pauses it (a covered desktop, a locked screen). When it shows again the scene catches up on the
   // time that passed (the tank settles the meals from the clock).
@@ -402,7 +404,7 @@ async function boot() {
 
   // The dev kit (devKit.js): clock, shape of the stage, pause. Window mode with DESKTOP2_DEV=1 only; the product never
   // has it. After a jump of the clock the scene settles as after a pause: `resume(gap)` and an update.
-  const devKit =
+  devKit =
     dev && mode === 'window'
       ? createDevKit({
           app,
