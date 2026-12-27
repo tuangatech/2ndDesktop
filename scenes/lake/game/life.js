@@ -268,8 +268,23 @@ export function rippleOf(weather, reduced = false) {
 
 // ---- Clouds, fog and mist -----------------------------------------------------------------------------------------------
 
-/** The most of each cloud there are (`shared/sky.js` `CLOUDS`) and how they are made: the pictures they come in. */
-export const CLOUD_KINDS = 2;
+/** The pictures a cloud comes in (`art/weather.js` `cloudPicture`): two cumulus, a puff, a stratus, a cirrus, a great cumulus. */
+export const CLOUD_KINDS = 6;
+
+/**
+ * Which picture each of the nine clouds is, in the order they come in as the cover grows: a clear day has a wisp of cirrus and
+ * a puff, a fair one adds cumulus, an overcast one a low stratus too.
+ */
+const CLOUD_PICTURE = [4, 2, 0, 1, 3, 5, 4, 2, 0];
+/** How high (design y), and how large, a kind of cloud stands: the cirrus high and wide, the stratus low over the ridge. */
+const CLOUD_BAND = {
+  0: { y: [60, 230], scale: [0.8, 1.5] },
+  1: { y: [60, 230], scale: [0.8, 1.5] },
+  2: { y: [130, 270], scale: [0.7, 1.2] },
+  3: { y: [250, 335], scale: [1, 1.6] },
+  4: { y: [45, 150], scale: [0.9, 1.5] },
+  5: { y: [50, 200], scale: [0.7, 1.2] },
+};
 
 /**
  * Where each of the nine clouds is: they come in as the cover grows (`cloudStrengths`), drift with the clock and lean on the
@@ -284,13 +299,20 @@ export function cloudsAt(weather, t, width, reduced = false) {
   const strengths = cloudStrengths(weather);
   const span = width + 800;
   return strengths.map((s, i) => {
-    const speed = (3 + unit(SEED, i, 54) * 6) * (reduced ? 0.33 : 1);
+    const kind = CLOUD_PICTURE[i];
+    const band = CLOUD_BAND[kind];
+    const high = unit(SEED, i, 52);
+    // a low or a small cloud is far: it drifts slower
+    const speed =
+      (3 + unit(SEED, i, 54) * 6) *
+      (kind === 3 ? 0.6 : kind === 4 ? 0.8 : 1) *
+      (reduced ? 0.33 : 1);
     return {
       x: mod(unit(SEED, i, 53) * span + speed * t + weather.wind * 150, span) - 400,
-      y: 40 + unit(SEED, i, 52) * 230,
-      scale: 0.8 + unit(SEED, i, 51) * 0.9,
+      y: lerp(band.y[0], band.y[1], high),
+      scale: lerp(band.scale[0], band.scale[1], unit(SEED, i, 51)),
       alpha: s > 0.02 ? Math.min(1, s * 0.95) : 0,
-      kind: i % CLOUD_KINDS,
+      kind,
     };
   });
 }
@@ -320,7 +342,7 @@ export function hazeTint(tod, weather) {
     weather.precipitation * 0.8 + weather.storminess * 0.4 + weather.cloud * 0.25,
   );
   let colour = blend('#ffffff', '#8f989e', grey);
-  colour = blend(colour, '#ffd9b0', tod.golden * 0.55 * (1 - tod.night));
+  colour = blend(colour, '#ffbf9c', tod.golden * 0.8 * (1 - tod.night)); // a cloud at sunset is lit pink and orange
   return blend(colour, '#3d4863', tod.night * 0.82);
 }
 

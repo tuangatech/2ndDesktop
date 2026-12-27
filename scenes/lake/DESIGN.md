@@ -68,7 +68,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | What | When | How it is decided |
 | --- | --- | --- |
 | Reflections rippling, sparkle under the sun or moon | always | the clock; stronger ripples with `weather.wind` |
-| Clouds drifting | by `weather.cloud` | how many and how strong from the cloud amount, speed from the wind |
+| Clouds drifting | by `weather.cloud` | how many and how strong from the cloud amount, speed from the wind; six kinds (below) |
 | Trees and reeds swaying | always, gently | `weather.wind` |
 | A fish jumps, rings spread | windows of 45 s, about 1 in 4; more at dawn and dusk; none with snow on the ground | the window's hash: whether, where, when |
 | A flock of birds crosses | windows of 3 min, about 1 in 3, in daylight without heavy rain or snow | the window's hash: size, height, direction |
@@ -100,6 +100,8 @@ An event is found from the hash of its time window, so there is no timer and no 
 
 **The animal calendar** (the owner, 2026-12-27: "show animals more often, depending on the seasons"; `game/calendar.js`, DEC-204). `CALENDAR` holds each animal's year as dated keys, and `animalWeight` multiplies it by the hour and the weather. The heron, the deer, the ducks and the geese are there in every month (the heron and the ducks at about two fifths of their summer chance in December to February, a few geese winter on the lake); the butterflies fly from the end of March to the middle of October, the dragonflies from the middle of April to the middle of October, the geese pass from March to May and from September to November. At midday the heron and the deer come about once in two hours (before, once in seven to ten), in the cold the deer by day too. The visits are longer: the heron stands for 3 minutes (about 4 in all), the ducks stay 7 minutes and drift slowly over the water, their ducklings wander about their places in the file, and a flock of geese that lands floats for about 5 minutes (a flock that crosses is over in about a minute: `spanOf`). A **snow flurry** (`game/flurry.js`) adds up to 110 flakes to the snow of the weather for 2 to 3 minutes, on cloudy days from December to February.
 
+
+**The sky** (the owner, 2026-12-27: "improve the sky", DEC-208; `art/weather.js` `cloudPicture`, `art/sky.js`, `game/life.js` `cloudsAt`, `lightView.js`). The clouds are six pictures, not two pills: two **cumulus** and a great one (a flat base under a heap of round lobes of different sizes, lit white on the upper right, a cooler crescent under the base; lobes are opaque, so no seam shows), a small **puff**, a long low **stratus** of flat layers and a high **cirrus** of thin tapered wisps. The nine clouds come in as the cover grows, in this order: a wisp of cirrus and a puff on a clear day, then cumulus, then the stratus and the great cumulus when it is overcast. Each kind has its own band of height and size (the cirrus high and wide, the puffs lower and smaller, the stratus low over the ridges) and the low ones drift slower. At the golden hour the light is stronger: the sky's golden palette is deeper (`LAKE_SKY.golden`), a **sunset glow** (`horizonGlow`: a wide pink band, an orange one and a hot core, behind the ridges at the sun's side) shows above the mountains, and the clouds and the fog are lit pink and orange (`hazeTint`). The stars have a tint (most white, some cool blue, a few warm).
 
 ### 4.4 The host's time, place and weather settings
 

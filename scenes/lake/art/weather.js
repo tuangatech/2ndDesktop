@@ -2,6 +2,7 @@
 // and glints on the water, the fish, the birds and the firefly. Every one is drawn once, small, and used for many sprites (a
 // streak for four hundred drops). Each is drawn around its own centre (x and y are minus half the size), so a sprite with its
 // anchor in the middle can be put at a point. Pure: no Pixi, no clock; the colours are the light's (the scene tints them).
+import { lerp } from '../../../shared/math.js';
 import { makeRng } from '../../../shared/rng.js';
 import { n } from '../../../shared/draw-ops.js';
 import { makePicture } from '../../../shared/picture/paint.js';
@@ -27,21 +28,124 @@ const oval = (x, y, rx, ry, fill, alpha = 1) => ({
   alpha,
 });
 
+/** The colours of a cloud: lit on top, a body tone, a cooler shade underneath (the scene tints them: grey in rain, dark at night). */
+const CLOUD = { lit: '#ffffff', body: '#e9eff3', shade: '#c7d2db', under: '#b9c6d1' };
+
 /**
- * A cloud in the lake's flat style: a long soft base and a few round tops in white, a cooler shade under the base (the scene
- * tints it grey in rain and dark at night).
+ * A cumulus: a flat, slightly wavy base under a heap of lobes of different sizes (the biggest in the middle), each lit on its
+ * upper right and cooler where it is overlapped, so the top is lumpy and no two clouds are one shape. Lobes are opaque (the
+ * sprite fades as a whole), so no seam shows where two overlap.
  */
-export function cloudPicture(variant = 0) {
-  const rng = makeRng(131 + variant);
-  const ops = [oval(0, 20, 236, 15, '#d9e0e6', 0.85), oval(0, 12, 252, 17, '#f6f8f8', 0.95)];
-  const puffs = 5 + (variant % 2);
-  for (let i = 0; i < puffs; i++) {
-    const x = -170 + (i * 340) / (puffs - 1) + rng.range(-14, 14);
-    const r = rng.range(30, 56) * (1 - Math.abs(x) / 460);
-    ops.push(oval(x, 6 - r * 0.45, r * 1.25, r * 0.78, '#fbfcfc', 0.96));
+function cumulus(variant, width, lobes, height) {
+  const rng = makeRng(131 + variant * 7);
+  const half = width / 2 - 20;
+  const base = 26;
+  const parts = [];
+  for (let i = 0; i < lobes; i++) {
+    const u = (i + 0.5) / lobes; // 0 to 1 along the cloud
+    const bell = Math.sin(Math.PI * u) ** 0.8;
+    const r = height * (0.2 + 0.42 * bell) * rng.range(0.8, 1.2);
+    parts.push({ x: lerp(-half, half, u) + rng.range(-10, 10), r, bell });
   }
-  ops.push(glow(0, 4, 250, 40, '#ffffff', 0.35));
-  return centred(560, 150, 0.5, ops);
+  // a few small lobes high on the heap, off the line
+  for (let i = 0; i < Math.round(lobes / 2); i++) {
+    const host = parts[1 + Math.floor(rng.next() * (lobes - 2))];
+    parts.push({
+      x: host.x + rng.range(-24, 24),
+      r: host.r * rng.range(0.5, 0.7),
+      bell: 1,
+      up: host.r * rng.range(0.5, 0.8),
+    });
+  }
+  parts.forEach((p) => (p.y = base - p.r * 0.92 - (p.up ?? 0)));
+  parts.sort((p, q) => q.y - p.y); // the lower lobes first
+  const ops = [
+    oval(0, base + 2, half + 22, 12, CLOUD.shade), // the cool underside, a crescent under the base
+  ];
+  for (const p of parts) ops.push(oval(p.x, p.y, p.r * 1.18, p.r, CLOUD.body));
+  ops.push(oval(0, base - 4, half + 22, 11, CLOUD.body)); // the flat base closes the lobes
+  for (const p of parts)
+    ops.push(oval(p.x + p.r * 0.14, p.y - p.r * 0.26, p.r * 0.86, p.r * 0.7, CLOUD.lit));
+  const left = Math.min(...parts.map((p) => p.x - p.r * 1.18), -half - 26) - 4;
+  const right = Math.max(...parts.map((p) => p.x + p.r * 1.18), half + 26) + 4;
+  const top = Math.min(...parts.map((p) => p.y - p.r)) - 4;
+  const bottom = Math.max(base + 16, ...parts.map((p) => p.y + p.r)) + 4;
+  // the picture is centred on the middle of its own box, so a sprite put at a point sits on it
+  const cx = (left + right) / 2;
+  const cy = (top + bottom) / 2;
+  const shift = (op) => ({ ...op, x: n(op.x - cx), y: n(op.y - cy) });
+  return makePicture(
+    {
+      x: -(right - left) / 2,
+      y: -(bottom - top) / 2,
+      width: right - left,
+      height: bottom - top,
+      resolution: 0.7,
+    },
+    ops.map(shift),
+  );
+}
+
+/** A small fair-weather puff of three or four lobes. */
+const puff = (variant) => cumulus(40 + variant, 230, 4, 70);
+
+/** A stratus: a long low bank of two or three flat layers, lit on its upper edge. */
+function stratus(variant) {
+  const rng = makeRng(231 + variant);
+  const ops = [];
+  for (let i = 0; i < 3; i++) {
+    const w = 330 - i * 50 + rng.range(-20, 20);
+    const x = rng.range(-50, 50);
+    const y = 4 + i * 11;
+    ops.push(
+      oval(x, y + 3, w, 11, CLOUD.shade),
+      oval(x, y, w, 11, CLOUD.body),
+      oval(x + 12, y - 4, w * 0.9, 5, CLOUD.lit),
+    );
+  }
+  return centred(760, 70, 0.6, ops);
+}
+
+/** A cirrus: a few thin tapered wisps, high and pale, drawn as fine curved shapes. */
+function cirrus(variant) {
+  const rng = makeRng(331 + variant);
+  const ops = [];
+  for (let i = 0; i < 6; i++) {
+    const x0 = -250 + rng.range(-30, 60) + i * 14;
+    const len = rng.range(220, 420);
+    const y0 = -30 + i * 11 + rng.range(-6, 6);
+    const x1 = x0 + len;
+    const y1 = y0 - rng.range(8, 26);
+    const bend = rng.range(-14, 14);
+    const mx = (x0 + x1) / 2;
+    const my = (y0 + y1) / 2 + bend;
+    const t = rng.range(2.5, 5);
+    ops.push({
+      t: 'path',
+      d: `M${n(x0)} ${n(y0)} Q${n(mx)} ${n(my - t)} ${n(x1)} ${n(y1)} Q${n(mx)} ${n(my + t)} ${n(x0)} ${n(y0)}Z`,
+      fill: CLOUD.lit,
+      alpha: rng.range(0.55, 0.85),
+    });
+  }
+  return centred(760, 130, 0.6, ops);
+}
+
+/** The kinds of cloud, by number: two cumulus, a puff, a stratus, a cirrus, a great cumulus. */
+export function cloudPicture(kind = 0) {
+  switch (kind % 6) {
+    case 0:
+      return cumulus(0, 420, 7, 120);
+    case 1:
+      return cumulus(1, 480, 8, 128);
+    case 2:
+      return puff(0);
+    case 3:
+      return stratus(0);
+    case 4:
+      return cirrus(0);
+    default:
+      return cumulus(5, 560, 9, 150);
+  }
 }
 
 /** A long bank of fog, wider than the design so it can drift sideways without showing an end. */
