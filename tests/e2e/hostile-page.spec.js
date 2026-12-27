@@ -120,6 +120,27 @@ test('a scene cannot set an inline style attribute', async () => {
   expect(color).not.toBe('rgb(1, 2, 3)');
 });
 
+test('a scene cannot start a download', async () => {
+  // This listener comes after the app's own: it notes whether the download was already cancelled, then cancels it itself,
+  // so that a failing run does not open a save dialog.
+  await run.app.evaluate(({ session }) => {
+    globalThis.downloads = [];
+    session.defaultSession.on('will-download', (event) => {
+      globalThis.downloads.push(event.defaultPrevented);
+      event.preventDefault();
+    });
+  });
+  await inPage(`(() => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['x'], { type: 'application/octet-stream' }));
+    link.download = 'from-the-scene.bin';
+    document.body.append(link);
+    link.click();
+    link.remove();
+  })()`);
+  await expect.poll(() => run.app.evaluate(() => globalThis.downloads)).toEqual([true]);
+});
+
 // Closed by step 6: the bridge of the host's loop is a property of the page, so any code in the page can call it.
 test.fail('a scene cannot reach the bridge of the host', async () => {
   const names = await inPage(

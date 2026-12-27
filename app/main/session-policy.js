@@ -52,8 +52,8 @@ export function createRequestFilter({ rendererDir, devUrl, caseInsensitive = fal
 }
 
 /**
- * Denies every permission and every request outside the filter, for one session, and makes every web contents that is
- * created later start without webviews and without new windows.
+ * Denies every permission, every download and every request outside the filter, for one session, and makes every web
+ * contents that is created later start without webviews and without new windows.
  * @param {object} options
  * @param {import('electron').Session} options.session
  * @param {import('electron').App} options.app
@@ -69,6 +69,11 @@ export function installSessionPolicy({ session, app, allow, log = () => {} }) {
     // Only the scheme and host of a refused address are logged: a path or a query may hold something private.
     if (!ok) log(`request refused: ${String(details.url).split('/').slice(0, 3).join('/')}`);
     callback({ cancel: !ok });
+  });
+  // Nothing in the app saves a file from a page, and a download would put a save dialog of the system on the screen.
+  session.on('will-download', (event) => {
+    event.preventDefault();
+    log('download refused');
   });
   // The navigation rule of a window is in app/main/desktop.js (lockDown); this covers any web contents made later.
   app.on('web-contents-created', (_event, contents) => {

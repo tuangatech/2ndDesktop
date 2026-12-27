@@ -186,6 +186,17 @@ describe('createRecordStore', () => {
     expect(store.queue('ok-id', null)).toBe(false);
     expect(store.queue('ok-id', { big: 'x'.repeat(3 * 1024 * 1024) })).toBe(false);
   });
+  it('refuses data that JSON cannot hold, without throwing', () => {
+    const store = createRecordStore({ dir });
+    const loop = { a: 1 };
+    loop.self = loop;
+    for (const data of [{ n: 1n }, loop]) {
+      expect(store.queue('fishtank', data)).toBe(false);
+      expect(store.keepCopy('fishtank', data)).toEqual({ ok: false, reason: 'invalid_data' });
+    }
+    expect(store.load('fishtank')).toEqual({ status: 'missing' });
+    expect(fs.readdirSync(dir)).toEqual([]);
+  });
 });
 
 describe('createRecordStore keepCopy', () => {

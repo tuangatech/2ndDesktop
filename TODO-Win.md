@@ -68,6 +68,14 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Docs and tests:** `DESIGN.md` (the table, "The canoe", the out-of-scope line: one canoe and its fisher are in now), `CAST.md` (K1), `mockups/lake-canoe.png` (the owner's mock-up, 800 KB), `canoe.test.js` (new, 12), `animals.test.js` and `lake.spec.js` (the visitor list). On the Mac: 2031 unit tests, lint, format and `lake.spec.js` (8) pass. Not run: the full e2e, memory with a canoe out.
 - **Look at:** the canoe at about 10:03 on 15 June (fair weather) in the dev kit; its reflection and wake; it with the ducks at once; the memory with it out (one 531 x 283 pixel texture and 21 sprites). No golden hash moves.
 - **Your small point of `Re M-115` (geese that only cross take the water):** not touched here; a one-line change if you want it (`places` per event).
+**M-117 (2026-12-27): the lake's trees, branch `lake-trees`** (one commit `53b1e63`, DEC-207; the owner asked for it after looking at old and new shots, and said "Push it"). Please open the PR, review and merge. It is independent of `lake-canoe` (M-116) except for the DEC number: the canoe is DEC-206 on its branch, so DEC-207 here waits for it, and renumber if the order changes.
+- **Conifers redrawn** (`scenes/lake/art/conifers.js`, `palette.js`): a spruce is tiers of drooping boughs (shade, body, lit side, needle sprays); a pine's pads are clumps of lobes on a leaning trunk with bark. Paths use absolute commands only: the snow's white copy (`art/snow.js` `shiftPath`) moves only those, and a test now checks it.
+- **Bare trees:** thicker twigs (`art/branches.js`, a stroke of at least 1.3 units); the twig structure is unchanged (one more generation made the picture four times heavier and broke the `branches.test.js` size bound).
+- **A tall spruce in front** at the right edge (`art/trees.js`, seed 61, 1.32 times), and **every tree of the bank 20% larger** (`TREE_GROWTH = 1.2` in `sizeOf`; the far forest is unchanged).
+- **Golden hash:** the trees' hash moves from `ae88bdb033bfb5c6` to `3508b61c48c325cf` on purpose (comment in `golden.test.js`); the land's hash does not move. Two conifer tests were rewritten.
+- **Checked on the Mac:** eslint and prettier clean, 2025 unit tests, `lake.spec.js` 8 passed, build; the lake in desktop mode, 30 s settle, two runs: 326.3 MB (limit 410), 14.9 fps. Looked at summer, autumn and winter shots (spring only rendered). Not run: the full `npm run verify` and the e2e.
+- **Look at:** the bank in the four held seasons; snow on the new spruces in winter; the front spruce at a wider screen (it is held to the right edge); the memory on Windows (limit 320, the textures are larger trees).
+- **Not in it:** the maple crowns, the dusk rim light, ground shadows, the blocky reflections, hazier back trees (the owner may ask later). The lake baseline pictures in `docs/STATUS.md` will move.
 
 ## Closed
 
@@ -76,4 +84,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-114 and M-115 (2026-12-27: the lake's leaf season, then its animal calendar): merged as PRs 358 and 359 (DEC-203 and DEC-204), answered in `Re M-114` and `Re M-115`; the memory of the lake in desktop mode was 282 MB.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-116, B-58 (W ids are the Windows session's).
+Highest ids used: M-117, B-58 (W ids are the Windows session's).
