@@ -555,6 +555,10 @@ export default async function create(host) {
     onSettings(settings) {
       reduced = settings.reducedMotion === true;
     },
+    // After a jump of the clock: read the world now, so no visitor is weighed by the weather of before the jump.
+    resume() {
+      relight();
+    },
     setVisible(value) {
       if (value) {
         relight(); // the light may have moved while nobody looked

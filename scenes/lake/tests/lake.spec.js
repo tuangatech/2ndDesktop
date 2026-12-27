@@ -188,6 +188,30 @@ test.describe('the lake scene', () => {
     }
   });
 
+  test('reads the world at once after a jump of the clock', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const night = await run.page.evaluate(() => {
+        const { clock, fishtank: scene } = window.__scene;
+        const at = (hour) => {
+          const d = new Date(clock.now());
+          d.setHours(hour, 0, 0, 0);
+          clock.set(d.getTime());
+          scene.resume();
+          return scene.debug.light().tod.night;
+        };
+        return { noon: at(12), midnight: at(0) };
+      });
+      expect(night.noon).toBeLessThan(0.1);
+      expect(night.midnight).toBeGreaterThan(0.9);
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('shows every tree in the look of the day, with nothing left to paint, and frees what it shows no more', async () => {
     const dir = lakeDir();
     let run;
