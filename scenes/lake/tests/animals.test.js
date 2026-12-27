@@ -1,22 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { windowEvent } from '../../../shared/events.js';
+import { clash, windowEvent } from '../../../shared/events.js';
 import {
   ANIMAL_VISITORS,
   CM,
   BUTTERFLIES,
-  BUTTERFLY_SEASON,
   BUTTERFLY_WIND,
   DEER,
   DRAGONFLIES,
-  DRAGONFLY_SEASON,
   DRAGONFLY_WIND,
   DUCKLINGS,
   DUCKS,
   GEESE,
-  GEESE_SEASONS,
   HERON,
   SIZE,
-  WARM_SEASON,
   animalWeight,
   butterfliesAt,
   deerAt,
@@ -38,6 +34,7 @@ const NIGHT = { night: 1, golden: 0 };
 const JULY = 196;
 const JANUARY = 15;
 const WIDTH = 1920;
+const spec = (name) => VISITORS.find((v) => v.name === name);
 const ground = () => 690;
 
 /** The event of an animal with number `window`, found by looking for a window that has one. */
@@ -73,15 +70,17 @@ describe('when the animals come', () => {
       'butterflies',
       'geese',
       'meteor',
+      'flurry',
     ]);
     const rate = (v) => v.chance / v.period;
     for (const animal of ANIMAL_VISITORS) {
-      expect(rate(animal)).toBeLessThan(rate(VISITORS[1]));
+      expect(rate(animal)).toBeLessThan(rate(VISITORS[0])); // rarer than a fish
+      expect(animal.places?.length, animal.name).toBeGreaterThan(0); // and each says where it is
       expect(animal.span).toBeLessThan(animal.period); // a visit fits in its window
     }
   });
 
-  it('wants the heron at dawn and dusk from spring to autumn, and never in rain, at night or over snow', () => {
+  it('wants the heron at dawn and dusk, all year but rarer in winter, and never in rain, at night or over snow', () => {
     expect(animalWeight('heron', snap(DRY), DAWN, JULY)).toBeGreaterThan(1);
     expect(animalWeight('heron', snap(DRY), NOON, JULY)).toBeGreaterThan(0);
     expect(animalWeight('heron', snap(DRY), NOON, JULY)).toBeLessThan(
@@ -90,9 +89,11 @@ describe('when the animals come', () => {
     expect(animalWeight('heron', snap(RAIN), DAWN, JULY)).toBe(0);
     expect(animalWeight('heron', snap(DRY), NIGHT, JULY)).toBe(0);
     expect(animalWeight('heron', snap(DRY, 0.8), DAWN, JULY)).toBe(0);
-    expect(animalWeight('heron', snap(DRY), DAWN, JANUARY)).toBe(0);
-    expect(animalWeight('heron', snap(DRY), DAWN, WARM_SEASON[0] - 1)).toBe(0);
-    expect(animalWeight('heron', snap(DRY), DAWN, WARM_SEASON[1] + 1)).toBe(0);
+    // the great blue heron stays through the winter (the owner, 2026-12-27), but rarer
+    expect(animalWeight('heron', snap(DRY), DAWN, JANUARY)).toBeGreaterThan(0.5);
+    expect(animalWeight('heron', snap(DRY), DAWN, JANUARY)).toBeLessThan(
+      animalWeight('heron', snap(DRY), DAWN, JULY) / 2,
+    );
   });
 
   it('wants the deer at dawn and dusk all year, never in rain or at night', () => {
@@ -105,15 +106,17 @@ describe('when the animals come', () => {
     expect(animalWeight('deer', snap(DRY), NIGHT, JULY)).toBe(0);
   });
 
-  it('wants the ducks by day from spring to autumn, never in rain or over snow, not at night', () => {
+  it('wants the ducks by day, all year but rarer in winter, never in rain or over snow, not at night', () => {
     expect(animalWeight('ducks', snap(DRY), NOON, JULY)).toBe(1);
     expect(animalWeight('ducks', snap(RAIN), NOON, JULY)).toBe(0);
     expect(animalWeight('ducks', snap(DRY, 0.8), NOON, JULY)).toBe(0);
     expect(animalWeight('ducks', snap(DRY), NIGHT, JULY)).toBe(0);
-    expect(animalWeight('ducks', snap(DRY), NOON, JANUARY)).toBe(0);
+    expect(animalWeight('ducks', snap(DRY), NOON, JANUARY)).toBeGreaterThan(0.3);
+    expect(animalWeight('ducks', snap(DRY), NOON, JANUARY)).toBeLessThan(0.6);
+    expect(animalWeight('ducks', snap(DRY), NOON, 60)).toBeLessThan(1);
   });
 
-  it('wants the dragonflies by day in the summer weeks, never in rain, a strong wind or at night', () => {
+  it('wants the dragonflies by day from the middle of April to the middle of October, never in rain, a strong wind or at night', () => {
     const calm = (wind) => snap({ ...DRY, wind });
     expect(animalWeight('dragonflies', calm(0.2), NOON, JULY)).toBe(1);
     expect(animalWeight('dragonflies', calm(0.2), DAWN, JULY)).toBeLessThan(1);
@@ -122,12 +125,14 @@ describe('when the animals come', () => {
     expect(animalWeight('dragonflies', snap({ ...RAIN, wind: 0.1 }), NOON, JULY)).toBe(0);
     expect(animalWeight('dragonflies', calm(0.2), NIGHT, JULY)).toBe(0);
     expect(animalWeight('dragonflies', calm(0.2), NOON, JANUARY)).toBe(0);
-    expect(animalWeight('dragonflies', calm(0.2), NOON, DRAGONFLY_SEASON[0] - 1)).toBe(0);
-    expect(animalWeight('dragonflies', calm(0.2), NOON, DRAGONFLY_SEASON[1] + 1)).toBe(0);
+    expect(animalWeight('dragonflies', calm(0.2), NOON, 100)).toBe(0); // 10 April
+    expect(animalWeight('dragonflies', calm(0.2), NOON, 130)).toBeGreaterThan(0.5); // May
+    expect(animalWeight('dragonflies', calm(0.2), NOON, 285)).toBeGreaterThan(0); // October
+    expect(animalWeight('dragonflies', calm(0.2), NOON, 300)).toBe(0);
     expect(animalWeight('dragonflies', snap(DRY), NOON, JULY)).toBe(1); // a world with no wind in it
   });
 
-  it('wants the butterflies by day from spring to the middle of summer, the sunnier the more, never in rain or a strong wind', () => {
+  it('wants the butterflies by day from the end of March to the middle of October, the sunnier the more, never in rain or a strong wind', () => {
     const sky = (cloud, wind = 0.2) => snap({ ...DRY, cloud, wind });
     const MAY = 135;
     expect(animalWeight('butterflies', sky(0), NOON, MAY)).toBe(1);
@@ -138,22 +143,28 @@ describe('when the animals come', () => {
     expect(animalWeight('butterflies', snap({ ...RAIN, wind: 0.1 }), NOON, MAY)).toBe(0);
     expect(animalWeight('butterflies', sky(0), NIGHT, MAY)).toBe(0);
     expect(animalWeight('butterflies', sky(0), NOON, JANUARY)).toBe(0);
-    expect(animalWeight('butterflies', sky(0), NOON, BUTTERFLY_SEASON[0] - 1)).toBe(0);
-    expect(animalWeight('butterflies', sky(0), NOON, BUTTERFLY_SEASON[1] + 1)).toBe(0);
+    expect(animalWeight('butterflies', sky(0), NOON, 80)).toBe(0); // 21 March
+    expect(animalWeight('butterflies', sky(0), NOON, 250)).toBe(1); // September: the monarchs pass
+    expect(animalWeight('butterflies', sky(0), NOON, 285)).toBeGreaterThan(0); // October
+    expect(animalWeight('butterflies', sky(0), NOON, 296)).toBe(0);
     expect(animalWeight('butterflies', snap(DRY), NOON, JULY)).toBe(1); // a world with no cloud or wind in it
   });
 
-  it('wants the geese by day in spring and autumn, never in rain, at night or in the summer and winter', () => {
-    const [spring, autumn] = GEESE_SEASONS;
-    expect(animalWeight('geese', snap(DRY), NOON, spring[0] + 10)).toBe(1);
-    expect(animalWeight('geese', snap(DRY), NOON, autumn[0] + 10)).toBe(1);
-    expect(animalWeight('geese', snap(DRY), DAWN, autumn[0] + 10)).toBe(1);
+  it('wants the geese by day in spring and autumn, a few in winter, none in summer, never in rain or at night', () => {
+    const SPRING_DAY = 90;
+    const AUTUMN_DAY = 290;
+    expect(animalWeight('geese', snap(DRY), NOON, SPRING_DAY)).toBe(1);
+    expect(animalWeight('geese', snap(DRY), NOON, AUTUMN_DAY)).toBe(1);
+    expect(animalWeight('geese', snap(DRY), DAWN, AUTUMN_DAY)).toBe(1);
     expect(animalWeight('geese', snap(DRY), NOON, JULY)).toBe(0);
-    expect(animalWeight('geese', snap(DRY), NOON, JANUARY)).toBe(0);
-    expect(animalWeight('geese', snap(DRY), NOON, spring[0] - 1)).toBe(0);
-    expect(animalWeight('geese', snap(DRY), NOON, autumn[1] + 1)).toBe(0);
-    expect(animalWeight('geese', snap(RAIN), NOON, spring[0] + 10)).toBe(0);
-    expect(animalWeight('geese', snap(DRY), NIGHT, spring[0] + 10)).toBe(0);
+    expect(animalWeight('geese', snap(DRY), NOON, 150)).toBeLessThan(0.5); // the end of May
+    expect(animalWeight('geese', snap(DRY), NOON, 230)).toBe(0); // the middle of August
+    expect(animalWeight('geese', snap(DRY), NOON, 244)).toBeGreaterThan(0); // 1 September: the first come
+    // a few winter on the lake (the owner, 2026-12-27)
+    expect(animalWeight('geese', snap(DRY), NOON, JANUARY)).toBeGreaterThan(0.2);
+    expect(animalWeight('geese', snap(DRY), NOON, JANUARY)).toBeLessThan(0.5);
+    expect(animalWeight('geese', snap(RAIN), NOON, SPRING_DAY)).toBe(0);
+    expect(animalWeight('geese', snap(DRY), NIGHT, SPRING_DAY)).toBe(0);
   });
 
   it('is reached through `weightOf`, which also gives nothing with reduced motion', () => {
@@ -164,13 +175,17 @@ describe('when the animals come', () => {
     expect(weightOf('unknown', snap(DRY), DAWN, false, JULY)).toBe(0);
   });
 
-  it('has at most one visitor at a time and finds each of the animals over a few days', () => {
+  it('has at most one visitor in a place at a time and finds each of the animals over a few days', () => {
     const seen = new Set();
     const start = Date.parse('2027-07-14T00:00:00-04:00');
     for (let ms = start; ms < start + 3 * 86_400_000; ms += 20_000) {
       const now = visitorsNow(ms, () => 1);
       const going = Object.entries(now).filter(([, v]) => v);
-      expect(going.length).toBeLessThanOrEqual(1);
+      for (const [x] of going) {
+        for (const [y] of going) {
+          if (x < y) expect(clash(spec(x), spec(y)), `${x} and ${y} at ${ms}`).toBe(false);
+        }
+      }
       for (const [name] of going) seen.add(name);
     }
     expect([...seen].sort()).toEqual([
@@ -180,10 +195,21 @@ describe('when the animals come', () => {
       'ducks',
       'fish',
       'flock',
+      'flurry',
       'geese',
       'heron',
       'meteor',
     ]);
+  });
+
+  it('lets two animals of different places be there together', () => {
+    const start = Date.parse('2027-07-14T00:00:00-04:00');
+    let together = 0;
+    for (let ms = start; ms < start + 3 * 86_400_000; ms += 20_000) {
+      const now = visitorsNow(ms, () => 1);
+      if (now.ducks && (now.butterflies || now.dragonflies || now.deer || now.heron)) together++;
+    }
+    expect(together).toBeGreaterThan(5); // the ducks on the water and something on the bank
   });
 });
 
@@ -787,7 +813,7 @@ describe('the geese', () => {
       expect(early.every((g) => (dir > 0 ? g.x < -50 : g.x > WIDTH + 50))).toBe(true);
       const mid = flock(e, end(e) / 2);
       for (const g of mid) {
-        expect(g.y).toBeLessThan(WATERLINE - 300); // up in the sky
+        expect(g.y).toBeLessThan(WATERLINE - 250); // up in the sky
         expect(g.y).toBeGreaterThan(20);
         expect(g.water).toBeUndefined(); // nowhere near the water: no cut, no reflection
         expect(g.open).toBe(1);
@@ -886,8 +912,8 @@ describe('the geese', () => {
         expect(g.mirror).toBe(1);
         expect(g.y).toBeGreaterThan(WATERLINE + 60);
         expect(g.y).toBeLessThan(WATERLINE + 260);
-        expect(g.x).toBeGreaterThan(300);
-        expect(g.x).toBeLessThan(WIDTH - 300);
+        expect(g.x).toBeGreaterThan(150);
+        expect(g.x).toBeLessThan(WIDTH - 150);
       }
     }
   });

@@ -10,6 +10,7 @@ import { blend, cloudStrengths, fallingAt, fogAt } from '../../../shared/sky.js'
 import { visitorsAt } from '../../../shared/events.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale } from '../layout.js';
 import { leapAt, riseAt } from '../animal3d/fish.js';
+import { FLURRY_VISITOR, flurryWeight } from './flurry.js';
 import { ANIMAL_VISITORS, CM, SIZE, animalWeight } from './animals.js';
 import { METEOR_VISITOR, meteorWeight } from './meteor.js';
 
@@ -22,14 +23,16 @@ const mod = (v, m) => ((v % m) + m) % m;
 
 /**
  * The kinds of visitor, with the windows of DESIGN.md 4.3 (seconds). A fish jumps in about one window of 45 s in four, a flock
- * crosses in about one of 180 s in three; the animals of step 4 come after them (`game/animals.js`), and the shooting star last (`game/meteor.js`). The rarer kind wins where
- * two would overlap.
+ * crosses in about one of 180 s in three; the animals of step 4 come after them (`game/animals.js`), then the shooting star
+ * (`game/meteor.js`) and the snow flurry (`game/flurry.js`). Each takes a place or two (the bank, the water, the sky): where two
+ * of the same place would overlap the rarer kind wins, and two of different places go on together (the owner, 2026-12-27).
  */
 export const VISITORS = Object.freeze([
-  { name: 'fish', period: 45, chance: 0.25, span: 4.6, salt: 71 },
-  { name: 'flock', period: 180, chance: 1 / 3, span: 70, salt: 72 },
+  { name: 'fish', period: 45, chance: 0.25, span: 4.6, salt: 71, places: ['water'] },
+  { name: 'flock', period: 180, chance: 1 / 3, span: 70, salt: 72, places: ['sky'] },
   ...ANIMAL_VISITORS,
   METEOR_VISITOR,
+  FLURRY_VISITOR,
 ]);
 
 /**
@@ -51,6 +54,7 @@ export function weightOf(name, snapshot, tod, reduced = false, days = 0) {
     return flying ? clamp01(1 - tod.night * 4) : 0;
   }
   if (name === 'meteor') return meteorWeight(snapshot, tod);
+  if (name === 'flurry') return flurryWeight(snapshot, tod, days);
   return animalWeight(name, snapshot, tod, days);
 }
 

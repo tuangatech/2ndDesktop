@@ -14,6 +14,7 @@ export const METEOR_VISITOR = Object.freeze({
   chance: 1 / 6,
   span: 2.5,
   salt: 79,
+  places: ['sky'],
 });
 
 /**

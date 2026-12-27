@@ -75,13 +75,14 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Spring petals, autumn leaves fall and float | while blossom lasts; while leaves turn and drop | amount from the season day and the wind |
 | Fireflies | summer nights without rain | seeded paths along the banks |
 | Rain rings, snow, fog, morning mist | by the weather; mist at dawn from spring to autumn | `precipitation`, `snowShare`, `fog` |
-| A heron stands in the shallows, then flies off | mornings and evenings, spring to autumn | windows of 10 min, about 1 in 6 |
-| A deer comes down to the shore and drinks | dawn and dusk, all year | windows of 10 min, about 1 in 6 |
-| Ducks swim on the open water, with ducklings in late spring | daytime, spring to autumn | windows of 10 min, about 1 in 4 |
-| Butterflies over the flowers | warm days without rain, spring and summer | windows of 3 min, about 1 in 3 |
-| Dragonflies over the reeds | summer days without rain or strong wind | windows of 3 min, about 1 in 3 |
-| Geese cross high in a V, and some flocks land on the lake, float and fly off (the owner, 2026-12-25) | daytime, spring and autumn | windows of 30 min, about 1 in 6 |
+| A heron stands in the shallows, then flies off | mornings and evenings, a little by day; all year, rarer in winter | windows of 10 min, up to 1 in 4; a visit of almost 4 min |
+| A deer comes down to the shore and drinks | dawn and dusk, all year; in the cold by day as well | windows of 10 min, up to 1 in 4 |
+| Ducks swim on the open water, with ducklings in late spring | daytime, all year, rarer in December and January | windows of 10 min, up to 1 in 3; a visit of 7 min |
+| Butterflies over the flowers | warm days without rain, end of March to mid-October | windows of 3 min, up to 2 in 5 |
+| Dragonflies over the reeds | days without rain or strong wind, mid-April to mid-October, most in summer | windows of 3 min, up to 2 in 5 |
+| Geese cross high in a V, and some flocks land on the lake, float and fly off (the owner, 2026-12-25) | daytime, spring and autumn, a few in winter | windows of 30 min, up to 1 in 4; a flock that lands floats about 5 min |
 | A shooting star | clear nights | windows of 5 min, about 1 in 6 |
+| A light snow flurry | December to February under cloud, none when snow lies (the owner, 2026-12-27) | windows of 10 min, about 1 in 3; 2 to 3 min of up to 110 flakes |
 
 An event is found from the hash of its time window, so there is no timer and no state: after a gap or a jump of the clock the scene is right at once, and a test can pin any moment. An event reads the world at the start of its window, so a weather change does not remove a flock halfway across.
 
@@ -95,7 +96,10 @@ An event is found from the hash of its time window, so there is no timer and no 
 
 **The fish as a 3D mesh** (step 5, 2026-12-25, `animal3d/fish.js`, `game/life.js` `fishAt`, `animalView.js`; the cast sheet is `scenes/lake/CAST.md`, J1 and J2): the flat sprite is gone. The windows and their weights are as before (45 s, about 1 in 4, more at dawn and dusk, none over snow, one visitor at a time), and the visit is a bass or a trout by the window's hash. Two thirds of them leap: in 1.2 s the fish comes out of the water nose first with its tail still under, rises along an arc about 40 cm long and as high, curls and turns (the bass shaking its head with the mouth open, the trout straighter, whipping its tail) and falls back head first a little to one side, with a small ring where it left and three where it falls (the rings of 4.3 as before). One in three only rises to a fly: in 2.4 s the snout, then the back and the dorsal fin break the surface, the mouth opens and shuts, and it goes down again, leaving two rings. The fish stands at the water line of its place; the shader cuts it at the surface and the lake's mirror is its own reflection (`mirror`), hanging under it. It is drawn 2.6 times life size and by the depth of its place (a bass is about 65 units long near the front and about 24 far up the lake; `SIZE.fish`), in the light of the animals (`animalLight`), so it is dark at night. No fish with reduced motion.
 
-**One visitor at a time.** A fish does not jump while a flock is crossing, and every animal follows the same rule, so the lake never fills with visitors: where two would overlap, the rarer one wins. On average a fish jumps every 3 minutes and a flock crosses every 9 minutes in daylight; the animals' numbers in the table are a first guess, tuned in step 4. There is no option for more or fewer.
+**One visitor at a time in a place** (changed 2026-12-27, DEC-204). Each visitor takes a place or two of the picture: the bank (the heron, the deer, the dragonflies, the butterflies), the water (the ducks, the fish, a flock of geese that lands) and the sky (the flock of birds, a flock of geese, the shooting star, the flurry). Where two that share a place would overlap, the rarer one wins, so a fish does not jump while the ducks swim and a flock does not cross while the geese do; two of different places go on together, as the ducks on the water and a butterfly on the bank, or a fish and a flock. `shared/events.js` `visitorsAt`, `places`. There is no option for more or fewer.
+
+**The animal calendar** (the owner, 2026-12-27: "show animals more often, depending on the seasons"; `game/calendar.js`, DEC-204). `CALENDAR` holds each animal's year as dated keys, and `animalWeight` multiplies it by the hour and the weather. The heron, the deer, the ducks and the geese are there in every month (the heron and the ducks at about two fifths of their summer chance in December to February, a few geese winter on the lake); the butterflies fly from the end of March to the middle of October, the dragonflies from the middle of April to the middle of October, the geese pass from March to May and from September to November. At midday the heron and the deer come about once in two hours (before, once in seven to ten), in the cold the deer by day too. The visits are longer: the heron stands for 3 minutes (about 4 in all), the ducks stay 7 minutes and drift slowly over the water, their ducklings wander about their places in the file, and a flock of geese that lands floats for about 5 minutes (a flock that crosses is over in about a minute: `spanOf`). A **snow flurry** (`game/flurry.js`) adds up to 110 flakes to the snow of the weather for 2 to 3 minutes, on cloudy days from December to February.
+
 
 ### 4.4 The host's time, place and weather settings
 
