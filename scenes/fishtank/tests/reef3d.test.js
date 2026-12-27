@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRng } from '../../../shared/rng.js';
 import { Stream, createMesh, finish, release } from '../view/reef3d/mesh.js';
 import { plant } from '../view/reef3d/coralShape.js';
-import { buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
+import { ballsAround, buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
 import { addRock } from '../view/reef3d/rockShape.js';
 
 const STEP = 2;
@@ -249,6 +249,30 @@ describe('the balls a fish swims round', () => {
       expect(covered / stone, name).toBeGreaterThan(0.97);
       expect(rock.width).toBeGreaterThan(0);
     }
+  });
+
+  it('are round the weeds too, on the rock and on the sand beside it', () => {
+    const { balls } = reefOf(1).main;
+    // The weed on the top left of the rock (W1) and the kelp on the sand (W9): no stone is there.
+    for (const [x, y] of [
+      [25, 85],
+      [-14, 40],
+    ])
+      expect(balls.some((b) => Math.hypot(b.x - x, b.y - y) < b.r)).toBe(true);
+  });
+
+  it('round a tall thin growth are a row, as thin in depth as it is', () => {
+    // A stem 10 wide, 80 high and 4 thick.
+    const points = [];
+    for (let y = 0; y <= 80; y += 2) points.push(-5, y, -2, 5, y, 2);
+    const balls = ballsAround(points, 0, points.length);
+    expect(balls).toHaveLength(4);
+    for (const ball of balls) {
+      expect(ball.rz).toBeCloseTo(2);
+      expect(ball.r).toBeLessThan(12);
+    }
+    for (let y = 0; y <= 80; y += 2)
+      expect(balls.some((b) => Math.abs(b.y - y) <= b.r + 1.5)).toBe(true);
   });
 
   it('stay close to the stone: a ball does not stand in open water', () => {

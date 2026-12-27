@@ -12,7 +12,7 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 
 **The repository:** `repo-setup.md` (the GitHub settings, the two rules about the mailbox files and `main`, and the things that cost time before). How the repository was started (the import from the old fish-tank repository, the rename and the move) is in `STATUS.md` and in `DECISIONS.md` (DEC-41 to DEC-44); the start-up document and its copy script are in the git history (DEC-84).
 
-**Reviews:** dated reviews of the code and the design are kept outside the repository (`reviews/` is ignored; DEC-199).
+**Reviews:** dated reviews of the code and the design are kept outside the repository (`reviews/` is ignored; DEC-202).
 
 **The old documents:** the Fish Tank spec, plans and measurement notes that were kept in `reference/fishtank-v1/` were removed (DEC-86); they stay in the git history (`git log --diff-filter=D -- docs/reference`), and what still mattered is in `platform/05` and in `scenes/fishtank/DESIGN.md`.
 
