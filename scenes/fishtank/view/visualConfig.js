@@ -80,24 +80,33 @@ export const visual = {
   },
   // The crabs (DEC-120): scenery that walks sideways on the sand. Times in seconds, distances and speeds in units.
   crab: {
-    size: 22, // units, the width of the shell; with the legs about 34
+    size: 15.4, // units, the width of the shell; with the legs about 24 (DEC-198)
     sandRow: 0.16, // where its feet are in the sand band (a fraction of the band): far back, behind the stingray
     walkSeconds: [0.8, 1.6], // one burst of walking
     restSeconds: [2, 8],
     speed: [10, 16],
     keepDirection: 0.6, // the chance that a burst goes the same way as the last one
-    margin: 36, // the crab turns round this far from the sides
+    // The crab turns round this far from the sides: the stingray's margin and `rayGap`, so it always has room to get away.
+    margin: 82,
     secondCrab: 0.4, // the chance of a second crab
     scuttleSteps: 3, // a click makes it run this many bursts away from the pointer
     scuttleSeconds: 0.5,
     scuttleSpeed: 1.8, // times its walking speed
     hitPadding: 6,
+    rayGap: 38, // a crab this near a low stingray scuttles off (DEC-198)
+    rayLift: 24, // the stingray is low when it is not this far above where it rests
+    // With the 3D rock: where its feet are in the sand in sight, and its place in the depth buffer, nearer than any
+    // coral of the rock and farther than the stingray (DEC-198).
+    beforeRock: { sandRow: 0.55, depth: -0.75 },
   },
   // The stingray (DEC-121, DEC-122): scenery that lies on the sand and swims up into the water and down again.
   ray: {
-    length: 32, // units, the disc; with the tail about twice that (an adult clownfish is 38 units long)
-    sandRow: 0.42, // where it lies in the sand band (a fraction of the band): in front of the crab
+    length: 45, // units, the disc; with the tail about twice that (an adult clownfish is 38 units long)
+    sandRow: 0.65, // where it lies in the sand in sight (`sandRowY`): in front of the crabs, above the taskbar or Dock
     margin: 44, // it turns back this far from the sides
+    // With the 3D rock: its place in the depth buffer (-1 is nearest). The corals reach -0.73, so nothing of the rock
+    // pokes through it; only a fish right at the front passes before it (DEC-198).
+    depthBeforeRock: -0.78,
     lift: [10, 170], // how high above where it rests it swims, lowest and highest
     ceiling: 0.8, // but never higher than this share of the water above the sand
     aimSeconds: [2.5, 5], // how often it picks another height while it swims

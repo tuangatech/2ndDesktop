@@ -84,7 +84,10 @@ const GOLDEN = {
   // 2026-12-26 (DEC-195, the fish use the whole tank): the graph hash changed from bb436496fc52bb75 to f4ceabe396f6ad48 on
   // purpose, the same three times on Windows, with the owner's yes: the fish wander to other places, so they are elsewhere at
   // the end of the script. The state hash did not move.
-  graph: 'f4ceabe396f6ad48',
+  // 2026-12-26 (DEC-198, a bigger stingray and smaller crabs, before the corals): the graph hash changed from f4ceabe396f6ad48 to
+  // a24dd01239f8ca0e on purpose, the same three times on Windows, with the owner's yes: the two have another size and place.
+  // The state hash did not move.
+  graph: 'a24dd01239f8ca0e',
 };
 
 const snapshot = `(steps) => {
