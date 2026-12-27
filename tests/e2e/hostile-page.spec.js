@@ -128,7 +128,7 @@ test.fail('a scene cannot reach the bridge of the host', async () => {
   expect(names).toBe(0);
 });
 
-// WebRTC is not governed by the CSP (docs/platform/06). The page tries to send a datagram to a STUN server that is a socket
+// WebRTC is not governed by the CSP (docs/platform/05, section 12). The page tries to send a datagram to a STUN server that is a socket
 // of this test, on the loopback address and on this computer's address on the network.
 const stunAddresses = () => [
   '127.0.0.1',

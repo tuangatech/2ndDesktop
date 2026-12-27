@@ -24,7 +24,7 @@ export default [
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
   },
   {
-    // The loader spike (docs/platform/06-loader-spike.md): the page side runs in the browser.
+    // The loader spike (docs/platform/05, section 12): the page side runs in the browser.
     files: ['spikes/loader/runtime.js', 'spikes/loader/pack/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
