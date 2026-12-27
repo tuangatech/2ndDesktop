@@ -201,6 +201,7 @@ describe("the fish tank's meshes", () => {
     );
     expect(hash(points)).toBe('9d95c310dac2d34f');
     for (const part of Object.values(reef)) part.indices = Uint32Array.from(part.indices);
-    expect(hash(reef)).toBe('1618ba41e09a1e7c');
+    // This one is of the whole rock, the balls a fish swims round too: DEC-199 added balls round the weeds and tubes.
+    expect(hash(reef)).toBe('f64684a219fd59e9');
   });
 });
