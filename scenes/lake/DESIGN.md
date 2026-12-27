@@ -48,19 +48,19 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 
 ### 4.2 The year
 
-Colours blend day by day from `season.day` (the host has already shifted it for the southern hemisphere), so no season switches in one frame. Each leafy tree has its own offset of a few days, so they do not all change at once. The dates are proposals, north of the equator. "Leaves out" and "Turns" are the start of a change of about two weeks; "Bare from" is the day the last leaves are gone, after about two weeks of falling (the ginkgo drops within days).
+Colours blend day by day from `season.day` (the host has already shifted it for the southern hemisphere), so no season switches in one frame. Each leafy tree has its own offset of a few days, so they do not all change at once. The dates are proposals, north of the equator; the red and gold last five days longer at each end than the first table (turns five days earlier, bare five days later; the owner, 2026-12-27). "Leaves out" and "Turns" are the start of a change of about two weeks; "Bare from" is the day the last leaves are gone, after about two weeks of falling (the ginkgo drops within days).
 
 | Tree | Shape | Leaves out | Turns | Autumn colour | Bare from |
 | --- | --- | --- | --- | --- | --- |
-| Red maple | egg-shaped, three-lobed leaves | mid-March | mid-September | scarlet, crimson | early November |
-| Dogwood | low, wide, in flat layers; white or pink flowers late March to late April | mid-March | late September | burgundy, red berries | early November |
-| Sugar maple | full round crown, five-lobed leaves | late March | early October | orange, gold, flame | early November |
-| Birch | two slim white stems, hanging twigs | mid-March | early October | gold | early November |
-| Ginkgo | upswept limbs with gaps, fan leaves | late March | late October | bright yellow through most of November, then falls within days | late November |
+| Red maple | egg-shaped, three-lobed leaves | mid-March | 10 September | scarlet, crimson | 6 November |
+| Dogwood | low, wide, in flat layers; white or pink flowers late March to late April | mid-March | 22 September | burgundy, red berries | 6 November |
+| Sugar maple | full round crown, five-lobed leaves | late March | 30 September | orange, gold, flame | 6 November |
+| Birch | two slim white stems, hanging twigs | mid-March | 30 September | gold | 6 November |
+| Ginkgo | upswept limbs with gaps, fan leaves | late March | mid-October | bright yellow through most of November, then falls within days | 30 November |
 | Spruce, pine | tall dark conifers | always | never | stay green | never |
 
 - **Tone by season** (the owner, 2026-12-24: the trees were too green): the evergreens are darker in winter; in spring every tree is a little less bright and about half of them darker. A tint on the leaves and needles (`game/year.js` `toneOf`); summer and autumn are as painted.
-- **Banks:** drifts of tiny white, yellow, pink and lavender flowers, late March to June. Reeds turn straw-coloured in autumn; most stand at the tip of a bank and a few clumps stand in the shallows past it, their feet under the water line (2026-12-25, as a cattail stands at the edge of a lake), with their own reflection. Fallen leaves lie under the trees and float near the shore.
+- **Banks:** drifts of tiny white, yellow, pink and lavender flowers, late March to June. Reeds turn straw-coloured in autumn; most stand at the tip of a bank and a few clumps stand in the shallows past it, their feet under the water line (2026-12-25, as a cattail stands at the edge of a lake), with their own reflection. Fallen leaves lie under the trees and float near the shore from the fall through November; a few days into the winter they thin out and by 10 December they are gone (the owner, 2026-12-27; `game/year.js` `LITTER_COMES`, `LITTER_GOES`), and none lie in January or the spring.
 - **Winter:** the leafy trees are bare, with fine twigs so that they stay trees and not only trunks; the reeds stay straw. While snow lies (`snowCover`) it sits on the boughs, the conifers, the banks and the mountains, and a rim of ice with a few floes runs along the shore. The picture in section 1 shows a day with snow lying; without snow the same bare trees stand over dull grass (not drawn).
 
 ### 4.3 What moves
