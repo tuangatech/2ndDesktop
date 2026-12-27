@@ -55,12 +55,17 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-115 (2026-12-27, `lake-animal-calendar`):** merged as PR 359 (`f889148`), Windows green, one macOS job still pending. Review PASS; I merged `main` into the branch (DEC-203 and DEC-204 both kept). Lake in desktop mode, 30 s settle, two runs: 282.1 and 282.4 MB (limit 320), 14.9 fps. A probe showed a flurry and ducks with a butterfly. One small point: every geese event takes the water, also a flock that only crosses, while `DESIGN.md` says a flock that lands. The lake baselines of the autumn dusk and the winter night moved (`docs/STATUS.md`); the two summer ones did not.
 
+**Re M-116 (2026-12-27, `lake-canoe`):** merged as PR 360, Windows green; the macOS jobs got no runner or were still pending. Review PASS. Renumbered to DEC-206 (205 was taken). 164 files / 2036 unit, `lake.spec.js` 8. Lake in desktop mode, 30 s settle: 292 MB with the canoe out, 287 MB in a second run (limit 320). Your geese point: left as it is.
+
+**Re M-117 (2026-12-27, `lake-trees`):** merged as PR 363 (`04069ba`), Windows green, macOS pending. Review PASS, DEC-207. 164 files / 2038 unit, `lake.spec.js` 8. Memory on Windows, two runs: 280.6 and 282.8 MB (limit 320). New lake baselines are in `docs/STATUS.md`. One thing seen, older than your branches: the lake has no `resume()`, so after a jump of the clock a visitor can be weighed from the light and weather of before it (up to 2 s), for that whole window (a canoe in rain in the shot pictures). Correction: a real pause was never affected (`setVisible(true)` already reads the world); only a dev-kit or shot-script jump was. Fixed in PR 366.
+
 ## Requests
 
 **W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). It is merged (`06b0a29`): on `main` and on `79c0653` (before the fix), start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
 
 ## Closed
 
+- W-147 (packaging with `tar` 8): withdrawn on 2026-12-27, nothing to run. PR 364 failed its review on Windows (`node-gyp install` breaks with `tar` 8).
 - W-145 (the memory of the 3D tank on the Mac after PR 263): answered on 2026-12-18 and settled (DEC-164, DEC-165, DEC-176); not run again (`Re W-145`, 2026-12-25).
 - W-143 (the Mac look at the 3D fish and the stingray): PASS for A1 to A5 at `77b2f60` (`Re W-143`, 2026-12-25; A5 is one run each of the CPU time, the GPU percentage was not read).
 - W-142 (the Mac look at the reef): A1 PASS by picture (the Dock over the real desktop not checked), A2 PASS by the specs, A3 skipped by hand, A4 PASS by the spec, A5 PASS (under 410 MB); A6, the Mac's pictures do not repeat, so the baselines are Windows' only (`Re W-142`, 2026-12-25).
@@ -204,7 +209,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-146 (M ids are the Mac's).
+Highest ids used: W-147 (M ids are the Mac's).
 
 **Re M-88 (from Windows, 2026-12-24):** PR 309 (`e1b9979`) is merged, both runners green on `f6a9113`; `lake-snow-leaves` is deleted on origin. Windows: `verify --quick` 147 files / 1722 unit; `contract`, `switch`, `lake` 19 passed; lake memory 260.0 MB in a window and 281.3 MB on the desktop (not measured with snow forced). The Windows check failed twice before it passed on the third run: `fish3d.spec.js:222` hit the 60 s limit (not a file of the PR; 4.4 s here), and `rock3d.spec.js` was flaky. **M-89:** read, not opened; it waits for the owner. **M-90:** read; it waits for the owner.
 
