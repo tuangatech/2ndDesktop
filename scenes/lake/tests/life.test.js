@@ -17,6 +17,7 @@ import {
   fallingOf,
   firefliesAt,
   fireflyAt,
+  FISH_MARGIN,
   fishAt,
   flockAt,
   glintAt,
@@ -168,7 +169,7 @@ describe('the fish that jumps', () => {
     }
   });
 
-  it('jumps on the water, between the banks, with rings that spread and fade', () => {
+  it('jumps anywhere on the open water, with rings that spread and fade', () => {
     for (let w = 0; w < 120; w++) {
       const e = windowEvent(SEED, VISITORS[0], w);
       if (!e) continue;
@@ -177,8 +178,8 @@ describe('the fish that jumps', () => {
         for (const r of [...rings, ...(fish ? [fish] : [])]) {
           expect(r.y).toBeGreaterThan(FAR_SHORE - 60);
           expect(r.y).toBeLessThan(DESIGN.height);
-          expect(r.x).toBeGreaterThan(400);
-          expect(r.x).toBeLessThan(width - 400);
+          expect(r.x).toBeGreaterThan(FISH_MARGIN - 60);
+          expect(r.x).toBeLessThan(width - FISH_MARGIN + 60);
         }
         for (const r of rings) {
           expect(r.age).toBeGreaterThan(0);
@@ -186,6 +187,16 @@ describe('the fish that jumps', () => {
         }
       }
     }
+  });
+
+  it('is seen on the left half of the lake as well as on the right, now that no bank stands on the left', () => {
+    const xs = [];
+    for (let w = 0; w < 200; w++) {
+      const e = windowEvent(SEED, VISITORS[0], w);
+      if (e) xs.push(fishAt({ ...e, seconds: 0.2 }, width).rings[0]?.x ?? width / 2);
+    }
+    expect(xs.some((x) => x < width * 0.3)).toBe(true);
+    expect(xs.some((x) => x > width * 0.7)).toBe(true);
   });
 });
 
@@ -375,7 +386,7 @@ describe('what falls', () => {
     }
   });
 
-  it('leaves and petals come down under the crowns of their own bank and fade out before the ground', () => {
+  it('leaves and petals come down under the crowns of the bank and fade out before the ground', () => {
     for (const width of [1440, 1920, 2520]) {
       for (const kind of [KIND.leaves, KIND.petals]) {
         for (let i = 0; i < 50; i++) {
@@ -387,8 +398,7 @@ describe('what falls', () => {
             expect(p.alpha).toBeLessThanOrEqual(1);
             if (p.alpha > 0) {
               expect(p.y).toBeLessThan(WATERLINE);
-              if (i % 2 === 0) expect(p.x).toBeLessThan(width * 0.45);
-              else expect(p.x).toBeGreaterThan(width * 0.55);
+              expect(p.x).toBeGreaterThan(width * 0.55); // the one bank is on the right
             }
           }
         }
@@ -409,7 +419,7 @@ describe('the fireflies', () => {
     expect(a(CLEAR, { day: 150 }, NIGHT)).toBeLessThan(a(CLEAR, summer, NIGHT));
   });
 
-  it('drift over their own bank, low, and glow on and off', () => {
+  it('drift over the bank, low, and glow on and off', () => {
     for (let i = 0; i < FIREFLIES; i++) {
       const lows = [];
       for (const t of [0, 5, 10, 100, 1_800_000_000]) {
@@ -418,8 +428,7 @@ describe('the fireflies', () => {
         expect(f.y).toBeLessThan(725);
         expect(f.alpha).toBeGreaterThanOrEqual(0);
         expect(f.alpha).toBeLessThanOrEqual(1);
-        if (i % 2 === 0) expect(f.x).toBeLessThan(960);
-        else expect(f.x).toBeGreaterThan(960);
+        expect(f.x).toBeGreaterThan(960); // the one bank is on the right
         lows.push(f.alpha);
       }
       expect(Math.max(...lows)).toBeGreaterThan(Math.min(...lows));

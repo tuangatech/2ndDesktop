@@ -14,7 +14,7 @@ export function litterOf(seed, side, reach) {
   const rng = makeRng(seed);
   const trees = TREES.filter(
     (t) => t.anchor === side && !t.behind && t.species !== 'shrub' && t.scale > 0.6,
-  ).map((t) => (side === 'left' ? t.x : 1920 - t.x));
+  ).map((t) => 1920 - t.x);
   const out = [];
   // on the bank: most of them in a drift under each tree, some anywhere
   for (let i = 0; i < 120; i++) {

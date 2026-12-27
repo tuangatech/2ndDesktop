@@ -124,7 +124,7 @@ A simulated world does not use the city, so its days are the northern ones: a he
 
 **Art sources:** all drawn in code, original, from pure shape modules that return lists of operations; no image files (`atlas: null`).
 
-**Layout:** design size 1920 x 1080. The left bank is held to the left edge and the right bank to the right edge; a wider screen shows more water and mountains. Down to 4:3 nothing important is cut. The desktop icons and the taskbar cover only banks, trees or water.
+**Layout:** design size 1920 x 1080. The lake has one bank, held to the right edge (DEC-198: no bank on the left, the open water is where the ducks, geese and fish live); the far shore runs along the whole width; a wider screen shows more water and mountains. Down to 4:3 nothing important is cut. The desktop icons and the taskbar cover only banks, trees or water.
 
 **Sound:** none.
 

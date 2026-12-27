@@ -69,14 +69,7 @@ export function createTrees({ renderer, layers, land, looks }) {
       stand.addChild(item.sprite);
     }
     layers[tree.layer].addChild(stand);
-    const left = tree.anchor === 'left';
-    const bank = tree.behind
-      ? left
-        ? land.leftBack
-        : land.rightBack
-      : left
-        ? land.left
-        : land.right;
+    const bank = tree.behind ? land.rightBack : land.right;
     item.base = bankTopAt(bank, tree.x) + tree.sink;
     return item;
   });

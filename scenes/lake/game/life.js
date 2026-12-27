@@ -8,7 +8,7 @@ import { clamp01, lerp, smooth, unit } from '../../../shared/math.js';
 import { KIND, fallAt } from '../../../shared/falling.js';
 import { blend, cloudStrengths, fallingAt, fogAt } from '../../../shared/sky.js';
 import { visitorsAt } from '../../../shared/events.js';
-import { DESIGN, FAR_SHORE, bankPlace, bankScale, place } from '../layout.js';
+import { DESIGN, FAR_SHORE, bankPlace, bankScale } from '../layout.js';
 import { leapAt, riseAt } from '../animal3d/fish.js';
 import { ANIMAL_VISITORS, CM, SIZE, animalWeight } from './animals.js';
 import { METEOR_VISITOR, meteorWeight } from './meteor.js';
@@ -67,6 +67,9 @@ const ringAt = (x, y, age, k = 1) => ({ x, y, age, size: (0.35 + 0.65 * depthOf(
 export const JUMP = 1.2;
 export const RISE = 2.4;
 
+/** How far from either edge of the screen a fish's leap is, at least (units). */
+export const FISH_MARGIN = 140;
+
 /**
  * The fish that jumps (or, one time in three, only rises to a fly) and the rings it leaves. A 3D fish (`animal3d/fish.js`,
  * the cast sheet J1 and J2): a bass or a trout, by the window's hash. A leap takes `JUMP` seconds along an arc that ends a little
@@ -78,7 +81,7 @@ export const RISE = 2.4;
  * @returns {{fish: object|null, rings: object[]}}  `fish` is the frame of `fishPose` and its place (`kind`, `x`, `y`, `scale`, ...)
  */
 export function fishAt(event, width) {
-  const x = place('centre', 560 + event.u(0) * 800, width);
+  const x = FISH_MARGIN + event.u(0) * (width - 2 * FISH_MARGIN); // anywhere on the open water of the lake
   const y = FAR_SHORE + 50 + event.u(1) * 230;
   const flip = event.u(2) < 0.5;
   const dir = flip ? -1 : 1;
@@ -368,20 +371,17 @@ export function skyFallAt(kind, i, t, wind, width, top) {
 }
 
 /** Where the leaves and petals fall: from the crowns (`CROWN`), over the bank each belongs to, to the water. */
-export const CROWN = Object.freeze({ top: 300, span: 430, reach: 470, fadeIn: 30, fadeOut: 60 });
+export const CROWN = Object.freeze({ top: 300, span: 430, reach: 700, fadeIn: 30, fadeOut: 60 });
 
 /**
- * Where one falling leaf or petal is: it comes down under the trees of one of the banks (even numbers on the left, odd on the
- * right), leaning with the wind, and fades in under the crowns and out before it reaches the bank.
+ * Where one falling leaf or petal is: it comes down under the trees of the bank (the lake has one bank, on the right, DEC-198),
+ * leaning with the wind, and fades in under the crowns and out before it reaches the bank.
  * @param {number} kind  `KIND.leaves` or `KIND.petals`
  * @returns {{x: number, y: number, alpha: number, u2: number, u3: number}}
  */
 export function treeFallAt(kind, i, t, wind, width) {
   const p = fallAt({ width: CROWN.reach, height: CROWN.span }, SEED, i, kind, t, wind);
-  const left = i % 2 === 0;
-  const x = left
-    ? bankPlace('left', 40 + p.x, width)
-    : bankPlace('right', DESIGN.width - 40 - p.x, width);
+  const x = bankPlace('right', DESIGN.width - 40 - p.x, width);
   const y = CROWN.top + p.y;
   const bottom = CROWN.top + CROWN.span;
   const alpha = clamp01((y - CROWN.top) / CROWN.fadeIn) * clamp01((bottom - y) / CROWN.fadeOut);
@@ -409,7 +409,7 @@ export function firefliesAt(snapshot, days, tod) {
 }
 
 /**
- * One firefly: it drifts over the bank it keeps to (even numbers left, odd right), low over the grass and a little higher or lower, and glows on and
+ * One firefly: it drifts over the bank (the lake has one, on the right, DEC-198), low over the grass and a little higher or lower, and glows on and
  * off about every three seconds.
  * @param {number} i
  * @param {number} t
@@ -417,12 +417,10 @@ export function firefliesAt(snapshot, days, tod) {
  * @param {boolean} [still]  reduced motion: they hang where they are and glow steadily, dimly
  */
 export function fireflyAt(i, t, width, still = false) {
-  const left = i % 2 === 0;
-  const home = 80 + unit(SEED, i, 111) * 520;
+  const home = 80 + unit(SEED, i, 111) * 620;
   const drift = still ? 0 : 1;
   const x =
-    (left ? bankPlace('left', home, width) : bankPlace('right', DESIGN.width - home, width)) +
-    drift * 38 * Math.sin(t * 0.23 + i * 2.1);
+    bankPlace('right', DESIGN.width - home, width) + drift * 38 * Math.sin(t * 0.23 + i * 2.1);
   // low over the grass and the shrubs, most of them about a metre up and a few at three (a metre is about 44 design units)
   const y = 705 - unit(SEED, i, 112) ** 1.5 * 125 + drift * 14 * Math.sin(t * 0.31 + i * 1.3);
   const glow = still

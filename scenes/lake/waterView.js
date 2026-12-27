@@ -24,7 +24,6 @@ const REFLECTION_TINT = 0xd0dbe0;
 /** How much smaller than the screen the reflection is drawn: a third, so it is softer than the land it shows. */
 const REFLECTION_SCALE = 3;
 /** Where the near banks end toward the water, in the design (their tips): the dark line under them runs from the edge to here. */
-const LEFT_TIP = 700;
 const RIGHT_TIP = 1160;
 
 /**
@@ -97,27 +96,18 @@ export function createWater({
         .ellipse(x, s.y, s.length / 2, s.thickness / 2)
         .fill({ color: hexNumber(colours.skyLow), alpha: s.alpha });
     }
-    const left = bankPlace('left', LEFT_TIP, width);
-    const right = bankPlace('right', RIGHT_TIP, width);
+    const right = bankPlace('right', RIGHT_TIP, width); // the bank's tip: the lake has one bank, on the right (DEC-198)
     edges
       .clear()
       .rect(0, FAR_SHORE - 0.4, width, 1.3)
       .fill({ color: hexNumber(colours.skyHorizon), alpha: 0.55 })
-      .rect(0, WATERLINE, left, 2.5)
-      .fill({ color: 0x1c2a26, alpha: 0.35 })
       .rect(right, WATERLINE, width - right, 2.5)
-      .fill({ color: 0x1c2a26, alpha: 0.35 });
-    // the shadow of a bank on the water: two fainter, deeper bands under the wet line
-    for (const [from, to] of [
-      [0, left],
-      [right, width],
-    ]) {
-      edges
-        .rect(from, WATERLINE + 2.5, to - from, 4.5)
-        .fill({ color: 0x1c2a26, alpha: 0.16 })
-        .rect(from, WATERLINE + 7, to - from, 8)
-        .fill({ color: 0x1c2a26, alpha: 0.07 });
-    }
+      .fill({ color: 0x1c2a26, alpha: 0.35 })
+      // the shadow of the bank on the water: two fainter, deeper bands under the wet line
+      .rect(right, WATERLINE + 2.5, width - right, 4.5)
+      .fill({ color: 0x1c2a26, alpha: 0.16 })
+      .rect(right, WATERLINE + 7, width - right, 8)
+      .fill({ color: 0x1c2a26, alpha: 0.07 });
 
     const deep = DESIGN.height - FAR_SHORE; // the reflection reaches from the far shore to the bottom
     const rowUnits = Math.max(ROW, Math.ceil(1 / k)); // never a row thinner than a pixel of the reflection

@@ -242,7 +242,7 @@ describe('the placed trees', () => {
           expect((tree.shade >> shift) & 0xff).toBeGreaterThanOrEqual(0xd8); // a tone, not a night
       expect(Math.abs(tree.lean ?? 0)).toBeLessThan(0.1);
     }
-    // two trees of one picture on opposite banks never look the same
+    // two trees of one picture never look the same
     const twins = new Map();
     for (const tree of TREES) {
       const key = `${tree.species}:${tree.seed}`;
@@ -251,25 +251,26 @@ describe('the placed trees', () => {
       expect(seen).not.toContain(look);
       twins.set(key, [...seen, look]);
     }
-    // the two dogwoods are not at the same place on their banks
-    const [left, right] = TREES.filter(
-      (t) => t.species === 'dogwood' && !t.behind && t.scale > 0.6,
+  });
+
+  it('all stand on the right bank: the lake has no bank on the left, and the ginkgo, which only that bank had, is kept', () => {
+    expect(TREES.every((t) => t.anchor === 'right')).toBe(true);
+    expect(TREES.some((t) => t.species === 'ginkgo')).toBe(true);
+    expect(new Set(TREES.map((t) => t.species))).toEqual(
+      new Set([
+        'spruce-tall',
+        'spruce-tall-light',
+        'spruce-mid',
+        'spruce-small',
+        'pine',
+        'red',
+        'sugar',
+        'ginkgo',
+        'birch',
+        'dogwood',
+        'shrub',
+      ]),
     );
-    expect(Math.abs(DESIGN.width - right.x - left.x)).toBeGreaterThan(120);
-    // the banks do not repeat each other: the sorted gaps between the leafy trees of the two banks differ
-    const gaps = (anchor) => {
-      const xs = TREES.filter(
-        (t) =>
-          t.anchor === anchor &&
-          !(t.species in CONIFERS) &&
-          t.scale > 0.7 &&
-          !t.behind &&
-          t.species !== 'shrub',
-      ).map((t) => t.x);
-      xs.sort((a, b) => a - b);
-      return xs.slice(1).map((x, i) => x - xs[i]);
-    };
-    expect(gaps('left')).not.toEqual(gaps('right'));
   });
 
   it('stand with their feet inside the bank: the same species and seed share one picture', () => {

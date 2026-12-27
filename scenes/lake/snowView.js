@@ -25,11 +25,8 @@ const times = (a, b) =>
 /** How often, in seconds, the floes and the floating leaves are drawn again. */
 const DRIFT_EVERY = 0.25;
 
-/** The two shores: each bank's seed, its own distance from its edge to its tip (`reach`) and the line of its bank. */
-const SHORES = [
-  { side: 'left', seed: 5101, reach: 700, from: -60 },
-  { side: 'right', seed: 5103, reach: 760, from: 1160 },
-];
+/** The shore (the lake has one bank, DEC-198): the bank's seed, its own distance from its edge to its tip (`reach`) and the line of its bank. */
+const SHORES = [{ side: 'right', seed: 5103, reach: 760, from: 1160 }];
 
 /**
  * @param {object} args
@@ -45,7 +42,7 @@ export function createWinter({ layer, land }) {
   const shores = SHORES.map((s, n) => ({
     ...s,
     n,
-    bank: s.side === 'left' ? land.left : land.right,
+    bank: land.right,
     floes: floesOf(s.seed, s.reach),
     leaves: litterOf(s.seed + 1, s.side, s.reach),
   }));
@@ -54,7 +51,7 @@ export function createWinter({ layer, land }) {
   let shade = 0xffffff; // the light's grade over the banks (the night), which the layer of the animals does not give
   let wander = { t: 0, wind: 0, reduced: false }; // the clock, the wind and the setting `drift` was last given
   /** Where a bank's own distance from its edge is on the screen. */
-  const placeAt = (side, x) => bankPlace(side, side === 'left' ? x : DESIGN.width - x, width);
+  const placeAt = (side, x) => bankPlace(side, DESIGN.width - x, width);
 
   function draw() {
     ice.clear();
@@ -72,7 +69,7 @@ export function createWinter({ layer, land }) {
           (9 + 5 * unit(shore.seed, Math.round(x / 20))) *
           smooth(Math.min(1, (reach + 30 - x) / 120)) *
           k;
-        const at = (x) => bankPlace(side, side === 'left' ? x : DESIGN.width - x, width);
+        const at = (x) => bankPlace(side, DESIGN.width - x, width);
         for (const [grow, colour, alpha] of [
           [5, SNOW.iceEdge, 0.7],
           [0, SNOW.ice, 0.97],
@@ -85,8 +82,8 @@ export function createWinter({ layer, land }) {
       // the leaves that lie on the bank's face (the floating ones are in `drawMoving`)
       for (const leaf of shore.leaves) {
         if (leaf.water || leaf.order > state.litter) continue;
-        const x = bankPlace(side, side === 'left' ? leaf.x : DESIGN.width - leaf.x, width);
-        const top = bankTopAt(bank, side === 'left' ? leaf.x : DESIGN.width - leaf.x);
+        const x = bankPlace(side, DESIGN.width - leaf.x, width);
+        const top = bankTopAt(bank, DESIGN.width - leaf.x);
         const y = top + 3 + Math.min(leaf.drop, Math.max(0, (WATERLINE - top) * 0.6));
         if (top > WATERLINE - 6) continue;
         ground

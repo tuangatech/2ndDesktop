@@ -146,8 +146,12 @@ function groundOf(ax, ay, width, grown = 1) {
 const visible = (s, span, inSeconds, outSeconds) =>
   smooth(clamp01(s / inSeconds)) * smooth(clamp01((span - s) / outSeconds));
 
-/** Which bank an event is at: `left` or `right`, from its first number. */
-const sideOf = (event) => (event.u(0) < 0.5 ? 'left' : 'right');
+/**
+ * Which bank an event is at. The lake has one bank, on the right (the owner, 2026-12-26, DEC-198), so every animal that needs a
+ * bank (the heron, the deer, the dragonflies, the butterflies) comes to it; the animals of the open water (the ducks, the geese,
+ * the fish) have the whole width of the lake.
+ */
+const sideOf = () => 'right';
 
 const TAU = Math.PI * 2;
 
@@ -200,12 +204,7 @@ function flight(s, t0, t1, a, b, ease, rise) {
 export function heronAt(event, width) {
   const s = event.seconds;
   if (s < 0 || s >= HERON.span) return null;
-  const side = sideOf(event);
-  const ax = bankPlace(
-    side,
-    side === 'left' ? 300 + event.u(1) * 300 : 1230 + event.u(1) * 330,
-    width,
-  );
+  const ax = bankPlace(sideOf(event), 1230 + event.u(1) * 330, width);
   const ay = WATERLINE + 16 + event.u(3) * 10;
   const to = groundOf(ax, ay, width, SIZE.heron);
   const dir = event.u(2) < 0.5 ? -1 : 1; // which way it faces when it stands: left or right
@@ -383,7 +382,7 @@ export function deerAt(event, width, ground, winter = 0) {
   const s = event.seconds;
   if (s < 0 || s >= DEER.span) return null;
   const side = sideOf(event);
-  const xd = side === 'left' ? 200 + event.u(1) * 400 : 1280 + event.u(1) * 400; // where it drinks, in the design
+  const xd = 1280 + event.u(1) * 400; // where it drinks, in the design
   const ax = bankPlace(side, xd, width);
   const ay = WATERLINE - 3;
   const base = CM * bankScale(width);
@@ -461,8 +460,15 @@ export function deerAt(event, width, ground, winter = 0) {
 
 // ---- The ducks ---------------------------------------------------------------------------------------------------------------
 
-/** The ducks' visit: a file of them swims to and fro in the water under a bank, the hen first, the ducklings after her. */
-export const DUCKS = Object.freeze({ span: 220, fade: 7, lap: 96, follow: 2.1, young: 1.1 });
+/** The ducks' visit: a file of them swims to and fro on the open water, the hen first, the ducklings after her. */
+export const DUCKS = Object.freeze({
+  span: 220,
+  fade: 7,
+  lap: 96,
+  follow: 2.1,
+  young: 1.1,
+  margin: 240, // how far from either edge of the screen the middle of their swim is, at least (units)
+});
 
 /**
  * The ducks: two to four (the first a hen, the rest drakes or hens), and from the middle of May to the end of July three to six
@@ -476,9 +482,8 @@ export const DUCKS = Object.freeze({ span: 220, fade: 7, lap: 96, follow: 2.1, y
 export function ducksAt(event, width, days) {
   const s = event.seconds;
   if (s < 0 || s >= DUCKS.span) return [];
-  const side = sideOf(event);
-  const cx = side === 'left' ? 260 + event.u(1) * 260 : 1360 + event.u(1) * 260;
-  const to = groundOf(bankPlace(side, cx, width), WATERLINE + 40 + event.u(5) * 20, width);
+  const cx = DUCKS.margin + event.u(1) * (width - 2 * DUCKS.margin); // anywhere on the open water of the lake
+  const to = groundOf(cx, WATERLINE + 40 + event.u(5) * 20, width);
   const adults = 2 + Math.floor(event.u(3) * 3);
   const young = inYear(days, DUCKLINGS[0], DUCKLINGS[1]) ? 3 + Math.floor(event.u(4) * 4) : 0;
   const A = 300 + event.u(2) * 110; // how far it swims to each side (cm)
@@ -993,7 +998,7 @@ export function geeseAt(event, width) {
   }
 
   // ---- the flock that lands
-  const cx = width / 2 + (event.u(5) - 0.5) * 520;
+  const cx = width / 2 + (event.u(5) - 0.5) * width * 0.5; // anywhere in the middle half of the lake
   const cy = WATERLINE + 95 + event.u(6) * 50;
   const to = groundOf(cx, cy, width, SIZE.goose);
   const away = event.u(4) < 0.5 ? -1 : 1;
