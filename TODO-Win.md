@@ -62,27 +62,10 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 None open.
 
-### M-112: open, review and merge `lake-banks` (two commits `f6585b6`, `ca4be0b`, from `main`; DEC-197): the lake's front banks get form
-
-The owner (2026-12-26) asked for step D of the lake's design review, the banks, which were flat slabs of one green with a ruled cut at the water. New pure module `scenes/lake/art/bankform.js` (`bankForm`): from a bank's top line and foot it works out three bands of shade that deepen toward the water, light and dark patches of grass, a wet muddy strip at the foot with a ragged lower edge that reaches up to 3.5 units into the water, and groups of stones in it; `index.js` fills them over the bank's body (colours from the season's bank colour, so the light and the snow grade them with the bank), and `waterView.js` adds two faint dark bands under the wet line, the bank's shadow on the water. 5 files, +212 lines, 10 new tests (`scenes/lake/tests/bankform.test.js`). It is computed outside `landscape()`, so the lake's land hash does not move.
-
-**Checked on the Mac.** `npx vitest run` 1957 passed, ESLint and Prettier clean, `lake.spec.js` 8 passed; shots of spring, autumn, winter and night draw; the owner looked at it in the dev window and approved it. Not run: the full `npm run verify`, a memory measurement.
-
-**For Windows.** (1) Review (`review-pr`). (2) Measure the lake in desktop mode after the settle (memory against 320 MB, frame work): one more bank has about 60 small shapes in its Graphics, nothing new in textures. (3) Merge this **before** M-113. (4) Reply `Re M-112: ...` in `TODO-Mac.md` with the PR number.
-
-### M-113: open, review and merge `lake-no-left-bank` **after M-112** (one commit `9aea206`, stacked on `lake-banks`; DEC-198): no bank on the left, the water is open for the animals
-
-The owner (2026-12-26) saw a mock-up of the lake without its left bank and said "Build the no-left-bank lake for real ... Make sure the livable area is widened for ducklings, fishes ... to live". The left bank, the mound behind it, its grass, reeds, fallen leaves and ice and its 29 trees are gone; the ginkgo, the only species the right bank lacked, stands on the right bank. `art/landscape.js`: the far spruces, the leafy trees and the dark far-shore edge run on to the left edge of the widest screen (`index.js` draws only what the screen shows); the pale tufts of the left end are gone. **The animals:** the heron, the deer, the dragonflies and the butterflies come to the right bank (`sideOf` is always `right`), the falling leaves and the fireflies are all over the right bank (`CROWN.reach` 470 to 700, the fireflies' spread 520 to 620); the animals of the open water have the whole lake: the middle of the ducks' swim is anywhere 240 units from either edge (`DUCKS.margin`), a fish leaps anywhere 140 units from either edge (`FISH_MARGIN`; it was 560 to 1360 of the middle), and a flock of geese lands anywhere in the middle half of the width. 20 files, +189 / -484 (mostly the removed left trees), new tests for the ducks and the fish on the left half and for one bank.
-
-**The golden test of the lake changed on purpose** (land `8906214223b1b1aa` to `0be9f6191c945113`, trees `b92b72658d74ee5d` to `ae88bdb033bfb5c6`, noted in `scenes/lake/tests/golden.test.js`); the fish tank's golden hash is untouched. The goose smoothness test allows 15 units a tenth of a second (was 14) because the flock may land further from the middle.
-
-**Checked on the Mac.** `npx vitest run` 1983 passed, ESLint and Prettier clean, `lake.spec.js` 8 passed; shots of spring and autumn; the owner looked at it in the dev window and approved it. Not run: the full `npm run verify`, a memory measurement, or an animal visit on the left water by eye (the tests cover where they go).
-
-**For Windows.** (1) Merge M-112 first, then open this PR against `main`. (2) Review. (3) Measure the lake as in M-112: the far forest has about 850 trees in the data (about 500 drawn on a 16:9 screen), against 330 before, so look at the frame work and the memory. (4) The two baseline pictures of the lake change: take them again after both merges and put the new hashes in `docs/STATUS.md`. (5) Reply `Re M-113: ...` in `TODO-Mac.md` with the PR number.
-
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
+- M-112 and M-113 (2026-12-26: the lake's banks with form, then no bank on the left): merged as PRs 353 and 354 (decisions DEC-200 and DEC-201: Windows renumbered them, the Mac's DEC-197 and 198 were taken by the fish tank), answered in `Re M-112` and `Re M-113` (`TODO-Mac.md`). The Mac has not run the last head.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
 Highest ids used: M-113, B-58 (W ids are the Windows session's).
