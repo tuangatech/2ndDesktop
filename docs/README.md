@@ -12,7 +12,7 @@ Written 2026-11-23 from the Fish Tank project and moved into this repository on 
 
 **The repository:** `repo-setup.md` (the GitHub settings, the two rules about the mailbox files and `main`, and the things that cost time before). How the repository was started (the import from the old fish-tank repository, the rename and the move) is in `STATUS.md` and in `DECISIONS.md` (DEC-41 to DEC-44); the start-up document and its copy script are in the git history (DEC-84).
 
-**Reviews:** `reviews/` holds dated reviews of the code and the design, with the findings and what became of each (the first: `reviews/2026-11-25-host-security-review.md`).
+**Reviews:** dated reviews of the code and the design are kept outside the repository (`reviews/` is ignored; DEC-202).
 
 **The old documents:** the Fish Tank spec, plans and measurement notes that were kept in `reference/fishtank-v1/` were removed (DEC-86); they stay in the git history (`git log --diff-filter=D -- docs/reference`), and what still mattered is in `platform/05` and in `scenes/fishtank/DESIGN.md`.
 
@@ -54,7 +54,7 @@ A scene keeps its documents and pictures in its own folder (DEC-196): `DESIGN.md
 - The order of scenes: the fish tank and the farm house are bundled; Stretch is not part of 1.0 (1.1, if it is complicated); the desk waits for the store (1.2). Where later scenes live (the platform repository, or `2nddesktop-scenes`) is decided when the store is (`platform/01`, section 13, item 3).
 - Stretch (version 1.1): window on top only, no reminders, no promises, a 3D skeleton drawn flat, the words workout, exercise and interval, loop until closed, and the tray line "Done today at 14:10" only after a workout that day (`scenes/stretch.md`).
 - **The Mac review (`design-comments.md`, answered 2026-11-23):** the answers are in `DECISIONS.md` and in the places they changed. Owner: a public release before any store (signed from 0.6, DEC-87, DEC-90); the store on demand; the app update check separate from the store; complex features to later versions. The owner also chose the simpler weather rule (E-13).
-- Outside scenes use pointers in a catalog (option C), after a look at Raycast, Zed, Decky, HACS, Obsidian, Flathub and winget (`platform/01`, section 5.4); one shared scenes repository (option B) stays only as a later home for the owner's own scenes.
+- Outside scenes use pointers in a catalog (`platform/01`, section 5.4); one shared scenes repository stays only as a later home for the owner's own scenes.
 - The first maintainer is the owner, Tuan Tran; the second is still to be named. The check of the name (domain, trademark, GitHub organization, spelling) is agreed and not done.
 - The error report in version 1 (accepted): two buttons ("Open GitHub issue", "Copy report") and a visible support address, no mail button, no mail service; a dedicated free mailbox; the one-click "Send" endpoint after the first public release (`platform/02`, section 12.1).
 - **Packaging (2026-11-23):** the first Mac download is Apple silicon only (an Intel build later, if asked), and the app is English only on both systems (Chromium language packs dropped). Electron stays; a lighter toolkit (Tauri) only for a measured reason (`platform/03`, section 3.4).

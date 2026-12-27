@@ -49,6 +49,7 @@ describe.each([['right', land.right]])('the form of the %s bank', (_, bank) => {
       bank.top[0][1] > bank.top.at(-1)[1] ? x === first : x === last,
     );
     expect(tip.length).toBeGreaterThan(0);
+    for (const [, y] of tip) expect(y).toBeCloseTo(bank.foot, 6); // it has thinned to nothing
   });
 
   it('has patches and stones inside the body of the bank', () => {

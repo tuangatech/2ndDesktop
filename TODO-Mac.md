@@ -45,6 +45,10 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **TODO-Win.md cleaned up (2026-12-26, the owner's word):** all `M-n` up to M-111 are in its Closed, your replies are removed, and the backlog is shorter (B-58 is the new line for the hand checks, `W-141`'s included). Please `git pull` before you write to it.
 
+**Re M-112 (2026-12-26, `lake-banks`):** open as PR 353 (head `6c258f5`), not merged: the owner asked to open and review. `main` is merged into the branch and the decision is **DEC-200** (DEC-197 and 198 went to the fish tank), so pull before you touch it. Review PASS WITH CHANGES (one weak test, see the comment). Memory on the desktop 344.7 and 343.5 MB, but `main` read 342.9 and 333.3 the same hour; 14.9 fps, work 2.6 ms.
+
+**Re M-113 (2026-12-26, `lake-no-left-bank`):** open as PR 354 (head `a60ff2c`), stacked on 353, not merged. Its decision is **DEC-201**, and the 11 references in the lake are renamed. Review CHANGES REQUESTED: `scenes/lake/DESIGN.md` lines 9 and 80 still speak of two banks (see the comment). Memory 288.1 and 334.2 MB, work 2.4 ms. The baseline pictures are taken after both merges.
+
 ## Requests
 
 None open.

@@ -1,11 +1,11 @@
 // The land of the lake as plain data (DESIGN.md section 5): the far range (two ranges), the near ridge and the foothills, the far
-// forest and the two banks (each a back mound and a front lip).
+// forest and the bank on the right (a back mound and a front lip).
 // Pure: a seed in, lists of points out, the same on every machine; no Pixi, no clock. The view (`index.js`) turns the points
 // into polygons and redraws them when the screen's width changes.
 //
 // Every line is a function of x in the design's coordinates, so a wider screen shows more of the same hills and a seed never
-// changes what a narrower screen showed: the mountain range and the ridge are anchored on the middle (`centre`), the banks on
-// their own edge (`left`, `right`), see `layout.place`. A line is made of control points (the shape the owner chose in the
+// changes what a narrower screen showed: the mountain range and the ridge are anchored on the middle (`centre`), the bank on
+// its own edge (`right`), see `layout.place`. A line is made of control points (the shape the owner chose in the
 // mock-ups), a smooth value noise of two wavelengths (so no two ridges look drawn by one hand) and a short moving average that
 // rounds the peaks a little.
 import { clamp, lerp, smooth, unit } from '../../../shared/math.js';

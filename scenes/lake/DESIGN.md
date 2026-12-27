@@ -6,7 +6,7 @@ This file lives next to the code (`platform/01`, appendix A); its mock-ups are i
 
 ## 1. Summary and vibe
 
-A still lake between two wooded banks, with layered mountains behind it and a far forest across the water. It shows the real season, weather and time of day where the player lives: the sun crosses the sky, the moon and stars come out, the trees change through the year.
+A still lake with a wooded bank on its right, layered mountains behind it and a far forest across the water. It shows the real season, weather and time of day where the player lives: the sun crosses the sky, the moon and stars come out, the trees change through the year.
 
 **Tone:** calm and quiet, a place to rest the eyes. Nothing needs the player, nothing can go wrong, nothing flashes. It is the farm house with far fewer things happening: no people, no animals to care for, no record.
 
@@ -77,7 +77,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Rain rings, snow, fog, morning mist | by the weather; mist at dawn from spring to autumn | `precipitation`, `snowShare`, `fog` |
 | A heron stands in the shallows, then flies off | mornings and evenings, spring to autumn | windows of 10 min, about 1 in 6 |
 | A deer comes down to the shore and drinks | dawn and dusk, all year | windows of 10 min, about 1 in 6 |
-| Ducks swim along a bank, with ducklings in late spring | daytime, spring to autumn | windows of 10 min, about 1 in 4 |
+| Ducks swim on the open water, with ducklings in late spring | daytime, spring to autumn | windows of 10 min, about 1 in 4 |
 | Butterflies over the flowers | warm days without rain, spring and summer | windows of 3 min, about 1 in 3 |
 | Dragonflies over the reeds | summer days without rain or strong wind | windows of 3 min, about 1 in 3 |
 | Geese cross high in a V, and some flocks land on the lake, float and fly off (the owner, 2026-12-25) | daytime, spring and autumn | windows of 30 min, about 1 in 6 |

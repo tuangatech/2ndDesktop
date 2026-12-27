@@ -1,6 +1,6 @@
-// The lake scene (scenes/lake/DESIGN.md): a still lake between two wooded banks, seen through the real day, season and
-// weather. **Step 1, the still picture:** the sky, the ranges, the near ridge, the far forest, the two banks with sixteen trees
-// on them (five leafy species, spruces and pines), and the lake with the land upside down in it, its rows sliding.
+// The lake scene (scenes/lake/DESIGN.md): a still lake with a wooded bank on the right, seen through the real day, season and
+// weather. **Step 1, the still picture:** the sky, the ranges, the near ridge, the far forest, the bank with its trees
+// on it (five leafy species, spruces and pines), and the lake with the land upside down in it, its rows sliding.
 // **Step 2b, the light:** the sky's colours, the sun, the moon and the stars follow the day of `host.world`, and a grade over
 // the land and the water follows the light (`game/light.js`, `lightView.js`). The scene keeps no record: what it shows is a
 // function of the clock and `host.world` (DESIGN.md section 4); the season comes in 2c.
