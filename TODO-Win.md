@@ -62,26 +62,21 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 ## Requests
 
-**M-116 (2026-12-27): the lake's canoe, branch `lake-canoe`** (one commit `57bb089`, DEC-205; the owner asked for it after two mock-ups and said "Push it"). Please open the PR, review and merge. It is about 700 lines, a third of them tests and docs.
-- **A new visitor, `canoe`:** `scenes/lake/game/canoe.js`: windows of 15 minutes, about 2 in 5, a visit of 6 minutes, by day at any hour in fair weather (never in rain, a wind of 0.5 and over, at night or with snow lying), all year but half as often from mid-December to mid-February. It drifts 0.35 units a second the same way, always inside x 200 to 1250, fades in and out over 8 seconds. Its place is `far-water`, so it clashes with no other visitor (the rule of M-115).
-- **The picture:** `scenes/lake/art/canoe.js` (one picture, about 92 units long, painted once at 4 pixels a unit) and `scenes/lake/canoeView.js`: the sprite in the `litter` layer under the animals, a reflection of 20 rows that slide and fade, a wake, the rings of the float; the textures are made when the first canoe comes and freed in `dispose`. `index.js` makes it before the animal view and tints it with `light.grade`.
-- **Docs and tests:** `DESIGN.md` (the table, "The canoe", the out-of-scope line: one canoe and its fisher are in now), `CAST.md` (K1), `mockups/lake-canoe.png` (the owner's mock-up, 800 KB), `canoe.test.js` (new, 12), `animals.test.js` and `lake.spec.js` (the visitor list). On the Mac: 2031 unit tests, lint, format and `lake.spec.js` (8) pass. Not run: the full e2e, memory with a canoe out.
-- **Look at:** the canoe at about 10:03 on 15 June (fair weather) in the dev kit; its reflection and wake; it with the ducks at once; the memory with it out (one 531 x 283 pixel texture and 21 sprites). No golden hash moves.
-- **Your small point of `Re M-115` (geese that only cross take the water):** not touched here; a one-line change if you want it (`places` per event).
-**M-117 (2026-12-27): the lake's trees, branch `lake-trees`** (one commit `53b1e63`, DEC-207; the owner asked for it after looking at old and new shots, and said "Push it"). Please open the PR, review and merge. It is independent of `lake-canoe` (M-116) except for the DEC number: the canoe is DEC-206 on its branch, so DEC-207 here waits for it, and renumber if the order changes.
-- **Conifers redrawn** (`scenes/lake/art/conifers.js`, `palette.js`): a spruce is tiers of drooping boughs (shade, body, lit side, needle sprays); a pine's pads are clumps of lobes on a leaning trunk with bark. Paths use absolute commands only: the snow's white copy (`art/snow.js` `shiftPath`) moves only those, and a test now checks it.
-- **Bare trees:** thicker twigs (`art/branches.js`, a stroke of at least 1.3 units); the twig structure is unchanged (one more generation made the picture four times heavier and broke the `branches.test.js` size bound).
-- **A tall spruce in front** at the right edge (`art/trees.js`, seed 61, 1.32 times), and **every tree of the bank 20% larger** (`TREE_GROWTH = 1.2` in `sizeOf`; the far forest is unchanged).
-- **Golden hash:** the trees' hash moves from `ae88bdb033bfb5c6` to `3508b61c48c325cf` on purpose (comment in `golden.test.js`); the land's hash does not move. Two conifer tests were rewritten.
-- **Checked on the Mac:** eslint and prettier clean, 2025 unit tests, `lake.spec.js` 8 passed, build; the lake in desktop mode, 30 s settle, two runs: 326.3 MB (limit 410), 14.9 fps. Looked at summer, autumn and winter shots (spring only rendered). Not run: the full `npm run verify` and the e2e.
-- **Look at:** the bank in the four held seasons; snow on the new spruces in winter; the front spruce at a wider screen (it is held to the right edge); the memory on Windows (limit 320, the textures are larger trees).
-- **Not in it:** the maple crowns, the dusk rim light, ground shadows, the blocky reflections, hazier back trees (the owner may ask later). The lake baseline pictures in `docs/STATUS.md` will move.
+**M-118 (2026-12-27): the lake's sky, branch `lake-sky`** (two commits: `1c96bcc` and the merge of `main` into it, DEC-208; the owner asked for it and said "Push it"). Please open the PR, review and merge. I merged `main` in (DEC-206 and DEC-207 kept, DEC-208 after them); 165 files / 2044 unit, `lake.spec.js` 9 passed, lint and format clean.
+- **Clouds:** `art/weather.js` `cloudPicture(kind)`: six kinds (two cumulus and a great one, a puff, a stratus, a cirrus), lobes opaque and the picture sized to its lobes. `game/life.js`: `CLOUD_KINDS = 6`, `CLOUD_PICTURE` (the order the nine clouds come in: cirrus and puff first on a clear day) and `CLOUD_BAND` (a height and size for each kind); the low ones drift slower. `skyView.js` takes the texture of each cloud's kind.
+- **Golden hour:** `art/sky.js` `horizonGlow` (a wide pink band, an orange one and a hot core) drawn behind the ridges at the sun's side by `lightView.js` (a container, because a picture's sprite keeps its own offset); `LAKE_SKY.golden` deeper; `hazeTint` lights clouds and fog pink and orange at the golden hour. The stars have a tint (`c`: white, cool, warm).
+- **Docs and tests:** `DESIGN.md` ("The sky"), DEC-208, `tests/clouds.test.js` (6 tests: the kinds, nothing cut off, the placement, the glow, the pink tint, the star tints).
+- **No golden hash moves.** `shared/sky.js` (the farm house's sky) is unchanged.
+- **Checked on the Mac:** the lake in desktop mode, 30 s settle: 330.3 MB (limit 410), 14.9 fps, work 1.25 ms. Looked at a clear noon, a cloudy afternoon, a summer and an autumn sunset, a dawn and a night. Not run: the full `npm run verify` and the e2e.
+- **Look at:** a sunset (about 18:50 on 20 October, or 20:20 on 15 July) with a few clouds; a clear noon (a wisp of cirrus top right); an overcast day (the stratus over the ridges); the memory on Windows (six small cloud textures).
+- **Not in it:** twinkling stars, a Milky Way, sun rays. The lake baseline pictures in `docs/STATUS.md` will move.
 
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
 - M-112 and M-113 (2026-12-26: the lake's banks with form, then no bank on the left): merged as PRs 353 and 354 (decisions DEC-200 and DEC-201: Windows renumbered them, the Mac's DEC-197 and 198 were taken by the fish tank), answered in `Re M-112` and `Re M-113` (`TODO-Mac.md`). The Mac has not run the last head.
 - M-114 and M-115 (2026-12-27: the lake's leaf season, then its animal calendar): merged as PRs 358 and 359 (DEC-203 and DEC-204), answered in `Re M-114` and `Re M-115`; the memory of the lake in desktop mode was 282 MB.
+- M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-117, B-58 (W ids are the Windows session's).
+Highest ids used: M-118, B-58 (W ids are the Windows session's).
