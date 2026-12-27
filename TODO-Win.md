@@ -60,7 +60,11 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 ## Requests
 
-None open.
+**M-114 (2026-12-27): the lake's leaf season, branch `lake-leaf-season`** (one commit, DEC-203; the owner asked for it and said "Push it"). Please open the PR, review and merge.
+- The red and gold last five days longer at each end: `turn` of each species in `YEAR_TABLE` is 5 days earlier, `fall` 5 days later (`scenes/lake/game/year.js`).
+- The fallen leaves on the banks and the water no longer lie all winter: they come with the fall, thin out from 3 December and are gone by 10 December, none in January to the spring (`LITTER_COMES`, `LITTER_GOES`).
+- Docs: the tree table and the fallen-leaves line in `scenes/lake/DESIGN.md`. Tests: `year.test.js` (litter test rewritten, ginkgo days moved, one new test of the widening). `npx vitest run scenes/lake`, lint and format pass on the Mac. No golden hash moves. Not run: e2e, memory.
+- Look at: 10 September, 30 September, 6 November, 1 December and 10 December in the dev kit.
 
 ## Closed
 
@@ -68,4 +72,4 @@ None open.
 - M-112 and M-113 (2026-12-26: the lake's banks with form, then no bank on the left): merged as PRs 353 and 354 (decisions DEC-200 and DEC-201: Windows renumbered them, the Mac's DEC-197 and 198 were taken by the fish tank), answered in `Re M-112` and `Re M-113` (`TODO-Mac.md`). The Mac has not run the last head.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-113, B-58 (W ids are the Windows session's).
+Highest ids used: M-114, B-58 (W ids are the Windows session's).
