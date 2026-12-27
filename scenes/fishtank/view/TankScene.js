@@ -131,9 +131,9 @@ export class TankScene {
       this.water.shadows.addChild(this.reef.shadows);
       // After the crabs, which it hides; before the bubbles and the fish.
       water.addChildAt(this.reef.container, water.getChildIndex(this.water.bubbles));
-      // The stingray lies nearer than the rock, and the crab walks on the sand below the foot of it, behind the ray.
-      this.ray.setDepth(-0.56);
-      this.crabs.inFrontOfRock(0.62, -0.5);
+      // The stingray and the crabs are nearer than every coral, the crabs behind the ray (DEC-198).
+      this.ray.setDepth(visual.ray.depthBeforeRock);
+      this.crabs.inFrontOfRock(visual.crab.beforeRock.sandRow, visual.crab.beforeRock.depth);
     }
     if (this.reef) {
       // Bubbles with depth, drawn after the fish and the rock, which they are seen through (DEC-123).
@@ -508,7 +508,7 @@ export class TankScene {
     for (let i = 0; i < fishList.length; i++) fishList[i].update(dt, env);
     this.orderFish();
     this.puffs.update(dt);
-    this.crabs.update(dt);
+    this.crabs.update(dt, this.ray.state);
     this.ray.update(dt);
     this.reef?.update(this.time);
     this.light.update(this.time);

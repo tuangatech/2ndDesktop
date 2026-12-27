@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FRONT_OVERLAP, computeLayout, layoutDecor, slotCountFor } from '../view/layout.js';
+import {
+  FRONT_OVERLAP,
+  computeLayout,
+  layoutDecor,
+  sandRowY,
+  slotCountFor,
+} from '../view/layout.js';
+import { visual } from '../view/visualConfig.js';
 
 const kinds = {
   'rock-large': { bubbleSource: true },
@@ -150,5 +157,26 @@ describe('layoutDecor with widths: front rocks and corals do not stand in each o
       const wide = layoutDecor(seed, 32 / 9, kinds, widths);
       expect(wide.items.slice(0, narrow.items.length)).toEqual(narrow.items);
     }
+  });
+});
+
+describe('a row of the sand in sight', () => {
+  const size = { width: 1920, height: 1080 };
+
+  it('is measured down to the bottom of the tank', () => {
+    const layout = computeLayout(size);
+    expect(sandRowY(layout, 0)).toBeCloseTo(layout.sandTop);
+    expect(sandRowY(layout, 1)).toBeCloseTo(1080);
+  });
+
+  it('keeps the stingray and the crabs above a taskbar', () => {
+    const layout = computeLayout({ ...size, usable: { x: 0, y: 0, width: 1920, height: 1032 } });
+    // The stingray is about 0.2 of its length to each side of where it lies.
+    expect(
+      sandRowY(layout, visual.ray.sandRow) + 0.2 * visual.ray.length * layout.unit,
+    ).toBeLessThan(1032);
+    expect(sandRowY(layout, visual.crab.sandRow)).toBeLessThan(
+      sandRowY(layout, visual.ray.sandRow),
+    );
   });
 });

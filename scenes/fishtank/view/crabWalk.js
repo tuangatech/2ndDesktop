@@ -1,5 +1,6 @@
 // How the crabs of the reef walk (DEC-120). Pure functions on plain objects, so they can be unit-tested; Crabs.js
 // draws them. A crab is scenery: it is not saved, ignores fish, food and the pointer, and changes no game numbers.
+// It gets out of the way of the stingray when that is low.
 // It walks sideways in bursts of about a second and rests 2 to 8 seconds in between; a click on it makes it scuttle
 // a few steps away from the click. Positions and speeds are in units (a unit is height / 320), times in seconds.
 
@@ -92,6 +93,13 @@ export function scuttle(crab, fromX) {
   crab.steps = cfg.scuttleSteps;
   crab.timer = cfg.scuttleSeconds;
   crab.speed = (cfg.speed[0] + cfg.speed[1]) * 0.5 * cfg.scuttleSpeed;
+}
+
+/** The stingray is low at `rayX` (units): a crab in its way scuttles off, so the two do not overlap (DEC-198). */
+export function keepOff(crab, rayX) {
+  if (Math.abs(crab.x - rayX) >= cfg.rayGap) return;
+  if (crab.mode === 'scuttle' && crab.dir === (crab.x >= rayX ? 1 : -1)) return;
+  scuttle(crab, rayX);
 }
 
 /** True while the legs are moving. */
