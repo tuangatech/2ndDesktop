@@ -10,6 +10,7 @@ import {
   stepHeading,
 } from './fish3d/heading.js';
 import { paletteFor } from './palette.js';
+import { createPeck, liftOf, mouthDrop, sandY, stepPeck } from './peck.js';
 import { NO_REACTION, chooseReaction, personalityOf, reactionVelocity } from './pointer.js';
 import {
   chooseDepth,
@@ -77,6 +78,8 @@ export class Fish {
     this.body.wave(0, 1);
     this.hop = { x: this.pos.x, y: this.pos.y };
     this.hopTimer = 0;
+    /** Its feeding on the sand (peck.js), or null. */
+    this.peck = null;
     // Objects that update() writes into instead of making new ones every frame (it runs for every fish 30 to
     // 60 times a second, and the garbage made the renderer's memory climb until a collection).
     this.scratch = {
@@ -89,6 +92,7 @@ export class Fish {
       virtualMouth: { x: 0, y: 0 },
       target: { x: 0, y: 0 },
       chaseArea: { x: 0, y: 0, width: 0, height: 0 },
+      lowArea: { x: 0, y: 0, width: 0, height: 0 },
       steps: [0, 0, 0, 0],
       others: [],
       depthSelf: { x: 0, y: 0, z: 0, len: 0, order: 0 },
@@ -117,6 +121,7 @@ export class Fish {
     this.pos.y = placed.y;
     this.hop = { x: placed.x, y: placed.y };
     this.hopTimer = 0;
+    this.peck = null;
     this.applyTransform();
   }
 
@@ -172,6 +177,7 @@ export class Fish {
     this.hop.y *= sy;
     this.vel.x *= su;
     this.vel.y *= su;
+    this.stopPeck();
   }
 
   /** Where the mouth is, relative to the middle of the fish, in pixels of the tank. */
@@ -202,9 +208,92 @@ export class Fish {
   }
 
   /**
+   * Starts a peck at the sand ahead of it, if it is free for one (no food, no pointer) and the patch is in clear
+   * view: not in the stone and not behind it. Returns whether it started.
+   */
+  startPeck(rng) {
+    const how = visual.peck;
+    const { layout } = this;
+    const u = layout.unit;
+    const { swim, usable } = layout;
+    const z = this.heading.z;
+    if (this.peck || this.currentFood() || this.reaction.state !== 'none') return false;
+    if (z < how.minDepth) return false;
+    const ground = sandY(layout, z, how.sandRow);
+    // A taskbar or a Dock over the sand: nothing would be seen of it.
+    if (ground > usable.y + usable.height) return false;
+    const length = this.lengthPx;
+    const ahead = rng.range(how.ahead[0], how.ahead[1]) * u;
+    let x = this.pos.x + this.faceSign * ahead;
+    if (x < swim.x || x > swim.x + swim.width) x = this.pos.x - this.faceSign * ahead;
+    if (x < swim.x || x > swim.x + swim.width) return false;
+    const y = ground - mouthDrop(this.species.mouth, length, how.tip);
+    if (this.reef) {
+      const spot = { x, y, z, radius: length * 0.3 };
+      for (let depth = z; depth < 1.2; depth += 0.2) {
+        spot.z = Math.min(1, depth);
+        if (this.reef.stoneExit(spot) !== null) return false;
+      }
+      if (this.reef.crossesFrontStone(this.pos, spot, spot.radius)) return false;
+    }
+    const giveUp = hopGiveUpSeconds(
+      x - this.pos.x,
+      y - this.pos.y,
+      this.species.baseSpeed * u * cfg.speedScale,
+      cfg.verticalSpeedFraction,
+      cfg.hopGiveUp,
+    );
+    this.peck = createPeck(rng, how, { x, y, giveUp });
+    return true;
+  }
+
+  /** Ends a peck, done or cut off: it swims off to a new place. */
+  stopPeck() {
+    if (!this.peck) return;
+    this.peck = null;
+    this.hopTimer = 0;
+  }
+
+  /** `area`, reaching down to the fish when it is below it (it was feeding on the sand): it is not snapped up. */
+  reachingDown(area) {
+    if (this.pos.y <= area.y + area.height) return area;
+    const low = this.scratch.lowArea;
+    low.x = area.x;
+    low.y = area.y;
+    low.width = area.width;
+    low.height = this.pos.y - area.y;
+    return low;
+  }
+
+  /** At the spot: it tips its head down and dips to the sand. The fish is placed, not steered. */
+  dip(dt, env, baseSpeed) {
+    const how = visual.peck;
+    const peck = this.peck;
+    const u = this.layout.unit;
+    const touched = stepPeck(peck, dt, false, how);
+    const height = peck.y - how.lift * u * liftOf(peck, how);
+    this.pos.x += (peck.x - this.pos.x) * Math.min(1, dt * 3);
+    this.pos.y += (height - this.pos.y) * Math.min(1, dt * 9);
+    this.vel.x = 0;
+    this.vel.y = 0;
+    stepHeading(this.heading, dt, this.faceSign, false, 0, u);
+    this.keepApartInDepth(dt, env.others);
+    this.faceScale = Math.cos(this.heading.yaw);
+    this.pitch += (this.faceSign * how.tip - this.pitch) * Math.min(1, dt * cfg.pitchSmoothing);
+    if (touched) {
+      const mouth = this.mouthOffset(this.scratch.mouth);
+      env.puff?.(this.pos.x + mouth.x, sandY(this.layout, this.heading.z, how.sandRow));
+    }
+    this.swimWave(dt, baseSpeed);
+    if (peck.phase === 'done') this.stopPeck();
+    this.applyTransform();
+  }
+
+  /**
    * @param {number} dt  seconds
    * @param {{layout: object, others: Array<{pos:{x:number,y:number}}>, eat: (fish: Fish, pellet: object) => void,
-   *          pointer?: import('./pointer.js').PointerTracker, time?: number}} env
+   *          pointer?: import('./pointer.js').PointerTracker, time?: number,
+   *          puff?: (x: number, y: number) => void}} env
    */
   update(dt, env) {
     const { layout } = env;
@@ -227,6 +316,12 @@ export class Fish {
       input.hasFood = Boolean(food);
       input.unit = u;
       this.reaction = chooseReaction(input, env.pointer, env.time ?? this.time, visual.pointer);
+    }
+    // Food comes first, then the pointer: either one ends a peck at once.
+    if (this.peck && (food || this.reaction.state !== 'none')) this.stopPeck();
+    if (this.peck && this.peck.phase !== 'go') {
+      this.dip(dt, env, baseSpeed);
+      return;
     }
 
     if (food) {
@@ -272,7 +367,7 @@ export class Fish {
         chaseArea.x = swim.x;
         chaseArea.y = swim.y;
         chaseArea.width = swim.width;
-        chaseArea.height = env.restY - 3 * u - swim.y;
+        chaseArea.height = Math.max(env.restY - 3 * u, this.pos.y) - swim.y;
         const target = s.target;
         target.x = aim.x - offset.x;
         target.y = aim.y - offset.y;
@@ -300,7 +395,34 @@ export class Fish {
       }
     }
 
+    if (!desired && this.peck) {
+      // Down to just above the spot; it begins there once it is side on.
+      const peck = this.peck;
+      const how = visual.peck;
+      const dx = peck.x - this.pos.x;
+      const dy = peck.y - how.lift * u - this.pos.y;
+      const dist = hypot(dx, dy) || 1;
+      const sideOn = Math.cos(this.heading.yaw) * this.faceSign > 0.7;
+      stepPeck(peck, dt, dist < how.arrive * u && sideOn, how);
+      if (peck.phase === 'done') this.stopPeck();
+      maxSpeed = baseSpeed * how.speed;
+      const speed = maxSpeed * clamp(dist / (30 * u), 0.3, 1);
+      desired = s.desired;
+      desired.x = (dx / dist) * speed;
+      desired.y = (dy / dist) * speed;
+      area = this.reachingDown(swim);
+      if (area.height < peck.y - swim.y) {
+        const low = s.lowArea;
+        low.x = swim.x;
+        low.y = swim.y;
+        low.width = swim.width;
+        low.height = peck.y - swim.y;
+        area = low;
+      }
+    }
+
     if (!desired) {
+      area = this.reachingDown(swim);
       const reacting = env.pointer
         ? reactionVelocity(
             this.reaction,
@@ -394,7 +516,12 @@ export class Fish {
     const pitchTarget = clamp(this.faceSign * angle, -limitAngle, limitAngle);
     this.pitch += (pitchTarget - this.pitch) * Math.min(1, dt * cfg.pitchSmoothing);
 
-    // The wave: faster when the fish swims faster, bigger after eating.
+    this.swimWave(dt, baseSpeed);
+    this.applyTransform();
+  }
+
+  /** The tail and fins: faster when the fish swims faster, bigger after eating. */
+  swimWave(dt, baseSpeed) {
     const wave = this.species.wave;
     const speedRatio = Math.min(1.6, length(this.vel) / Math.max(1e-3, baseSpeed));
     this.wiggleTimer = Math.max(0, this.wiggleTimer - dt);
@@ -402,7 +529,6 @@ export class Fish {
     this.pulse = Math.max(0, this.pulse - dt * 2.5);
     this.phase += dt * (wave.idleSpeed + wave.speed * speedRatio + wiggle * wave.speed * 0.9);
     this.body.wave(this.phase, wiggle ? 2.3 : 0.6 + 0.4 * Math.min(1, speedRatio), this.time);
-    this.applyTransform();
   }
 
   /** A new place to wander to, one it can swim to without going through the stone at the front of the tank. */
