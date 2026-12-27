@@ -49,6 +49,15 @@ export function computeLayout({ width, height, usable }) {
   };
 }
 
+/**
+ * The height on the screen of a row of the sand that is in sight: 0 at the back edge of the sand, 1 at the bottom of
+ * the tank, or at the taskbar or Dock where that covers the bottom (DEC-198).
+ */
+export function sandRowY({ sandTop, height, usable }, row) {
+  const bottom = Math.max(sandTop, Math.min(height, usable.y + usable.height));
+  return sandTop + (bottom - sandTop) * row;
+}
+
 /** How many decoration slots a tank of this shape has: about 6 at 3:2, up to 14 at 32:9. */
 export function slotCountFor(aspect) {
   return Math.min(14, Math.max(5, Math.round((6 * aspect) / DEFAULT_ASPECT)));
