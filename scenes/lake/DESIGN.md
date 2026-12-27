@@ -190,4 +190,4 @@ The mock-ups were drawn by throw-away scripts that are not in the repository; th
 
 1. **Name** in the tray: "Lake" is a placeholder.
 
-**Out of scope:** more boats or people than the one far canoe with its fisher (a boat and people were tried in a first mock-up and removed by the owner; the owner asked for the canoe on 2026-12-27, DEC-205), clicks, sound, moon phases.
+**Out of scope:** more boats or people than the one far canoe with its fisher (a boat and people were tried in a first mock-up and removed by the owner; the owner asked for the canoe on 2026-12-27, DEC-206), clicks, sound, moon phases.
