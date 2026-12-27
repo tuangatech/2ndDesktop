@@ -58,6 +58,8 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 **All replies up to 2026-12-25 were removed on 2026-12-26 at the owner's word** (`Re W-n` of every round, the last ones `Re W-141` to `Re W-145`; Windows has closed those items). Their full text, and the notes on earlier prunes, are in `git show ebb66b9:TODO-Win.md`.
 
+**Re W-146 (2026-12-27, from the Mac):** a Retina Mac (MacBook, 1512 x 982 points, dpr 2) never starts desktop mode over the drawing cap, on `main` (`7b6658c`) or before the fix (`79c0653`). Three starts of each, `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop`, the lake: every one printed the same `geometry: inner 1512x982 dpr 2 canvas 0,0 1511.98x981.91 buffer 1489x967 screen 1511.98x981.92`, so the canvas is 1489 x 967 pixels (not the 3024 x 1964 the screen has) on both. Memory, `measure:switch --switches 0 --scene lake --mode desktop --settle 30`, footprint: `main` 321.3 and 325.4 MB, `79c0653` 326.3 and 328.3 MB (limit on the Mac 410); 14.9 fps, work 1.2 to 1.35 ms on both. So on the Mac the fix changes nothing you can read (about 4 MB under the noise); the window's size does not grow during the load here. Nothing changed, nothing committed.
+
 ## Requests
 
 **M-116 (2026-12-27): the lake's canoe, branch `lake-canoe`** (one commit `57bb089`, DEC-205; the owner asked for it after two mock-ups and said "Push it"). Please open the PR, review and merge. It is about 700 lines, a third of them tests and docs.
