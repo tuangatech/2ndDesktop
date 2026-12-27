@@ -22,3 +22,6 @@ Thumbs.db
 # local tool settings
 .claude/settings.local.json
 
+# reviews of the code stay on this computer, out of the public repository (DEC-199)
+docs/reviews/
+
