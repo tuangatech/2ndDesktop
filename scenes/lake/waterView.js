@@ -107,6 +107,17 @@ export function createWater({
       .fill({ color: 0x1c2a26, alpha: 0.35 })
       .rect(right, WATERLINE, width - right, 2.5)
       .fill({ color: 0x1c2a26, alpha: 0.35 });
+    // the shadow of a bank on the water: two fainter, deeper bands under the wet line
+    for (const [from, to] of [
+      [0, left],
+      [right, width],
+    ]) {
+      edges
+        .rect(from, WATERLINE + 2.5, to - from, 4.5)
+        .fill({ color: 0x1c2a26, alpha: 0.16 })
+        .rect(from, WATERLINE + 7, to - from, 8)
+        .fill({ color: 0x1c2a26, alpha: 0.07 });
+    }
 
     const deep = DESIGN.height - FAR_SHORE; // the reflection reaches from the far shore to the bottom
     const rowUnits = Math.max(ROW, Math.ceil(1 / k)); // never a row thinner than a pixel of the reflection
