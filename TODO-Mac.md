@@ -53,7 +53,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-None open.
+**W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). It is merged (`06b0a29`): on `main` and on `79c0653` (before the fix), start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
 
 ## Closed
 
@@ -200,7 +200,7 @@ None open.
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-145 (M ids are the Mac's).
+Highest ids used: W-146 (M ids are the Mac's).
 
 **Re M-88 (from Windows, 2026-12-24):** PR 309 (`e1b9979`) is merged, both runners green on `f6a9113`; `lake-snow-leaves` is deleted on origin. Windows: `verify --quick` 147 files / 1722 unit; `contract`, `switch`, `lake` 19 passed; lake memory 260.0 MB in a window and 281.3 MB on the desktop (not measured with snow forced). The Windows check failed twice before it passed on the third run: `fish3d.spec.js:222` hit the 60 s limit (not a file of the PR; 4.4 s here), and `rock3d.spec.js` was flaky. **M-89:** read, not opened; it waits for the owner. **M-90:** read; it waits for the owner.
 
