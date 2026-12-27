@@ -601,15 +601,27 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 
 **The window:** sections on the left, one shown on the right; changes apply at once; works with the keyboard alone (Esc closes); one window only; not resizable; destroyed when closed.
 
+"This scene", with the fish tank running:
+
+```
+  General              |  This scene
+  This scene       <   |  Fish Tank
+  Time and weather     |    Bubbles    (•) Normal  ( ) Fewer  ( ) Off
+  Updates              |               Rising from the rocks and corals.
+  Privacy and About    |    [x] Fish follow the pointer
+                       |        Some fish come to look at the pointer; shy ones swim away.
+                       |    [ Reset to defaults ]      greyed while all are at the default
+```
+
 | Section | Contents |
 | --- | --- |
-| **General** | Always on top, Launch at login, Sound, When the desktop is covered |
-| **This scene** | the scene's options (11.2); no section for a scene without any |
-| **Time and weather** | Real time or Simulated (DEC-108). Real: live weather on or off and the City box (typed with search, or starting from the IP guess; a yes needs a city). Simulated: season and weather |
+| **General** | Always on top (window mode only), Launch at login, Sound; When the desktop is covered (desktop mode only) |
+| **This scene** | the scene's name, its options (11.2) and Reset to defaults; the section is left out for a scene without options |
+| **Time and weather** | Show: Real time or Simulated (DEC-108). Real: the City box (typed with search, or starting from the IP guess), "Use live weather" (a yes needs a city) and, for a scene that is told the city, the switch that keeps the label. Simulated: season and weather |
 | **Updates** | "Tell me about updates", the version, Check now |
-| **Scenes** | **not built:** the installed scenes with version, license, permissions (**Revoke**), reset data, remove; Developer mode (0.5); the store (1.2) |
-| **Data sources** | **not built** (`02` section 6) |
-| **Privacy and About** | what leaves the machine, in a few words (DEC-116; the whole list is in `PRIVACY.md`), credits, Copy diagnostics, Send error report... |
+| **Privacy and About** | the version, a table of what can leave the computer (what, to whom, when; DEC-116, the whole list is in `PRIVACY.md`), where the data is kept, credits, Copy diagnostics, Send error report... |
+
+**Not built:** a "Scenes" section (installed scenes with version, license, permissions with **Revoke**, reset data, remove; Developer mode, 0.5; the store, 1.2) and "Data sources" (`02` section 6).
 
 **The place label (DEC-114, DEC-161).** For a minute after a city is chosen or live weather is turned on, a line at the bottom left says where the scenes now are: "London 11:02 PM · Clear, 48 °F". "Keep the city, time and weather on the desktop" keeps a smaller, ticking one for scenes that declare the place. The main process writes the words; the label takes no clicks and keeps clear of the taskbar and icons.
 
@@ -627,7 +639,7 @@ A scene lists its preferences in `scene.json`. The host draws them under **This 
 
 ```json
 "options": [
-  { "id": "bubbles", "type": "choice", "label": "Bubbles", "description": "Rising from the rocks.",
+  { "id": "bubbles", "type": "choice", "label": "Bubbles", "description": "Rising from the rocks and corals.",
     "values": [ { "value": "normal", "label": "Normal" }, { "value": "fewer", "label": "Fewer" }, "off" ],
     "default": "normal" },
   { "id": "birds", "type": "toggle", "label": "Birds", "default": true },
