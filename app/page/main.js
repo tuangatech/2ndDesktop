@@ -2,7 +2,7 @@ import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/600.css';
 // The Content-Security-Policy forbids eval, so PixiJS uses its eval-free shader code path.
 import 'pixi.js/unsafe-eval';
-import { Application, Text } from 'pixi.js';
+import { Application, Text, UPDATE_PRIORITY } from 'pixi.js';
 import { drawingResolution } from './drawing.js';
 import { makeRng } from '../../shared/rng.js';
 import { loadAtlas, releaseAtlasImage } from './art.js';
@@ -20,6 +20,7 @@ import { createSafeArea } from './safeArea.js';
 import { createFormat } from '../../shared/units.js';
 import { createPlaceLabel } from './placeLabel.js';
 import { createMotion, frameCap } from './motion.js';
+import { createFaultGuard } from './faultGuard.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'desktop' ? 'desktop' : 'window';
@@ -315,13 +316,25 @@ async function boot() {
     app.stage.addChild(label);
   }
 
+  // A scene that throws while it is updated or drawn must not stop the frames; one that keeps failing is loaded again by
+  // the main process (faultGuard.js).
+  const guardScene = (what) =>
+    createFaultGuard({
+      report: (error) => api?.reportError(`${what}: ${String(error?.stack ?? error)}`),
+      fail: () => api?.reportFailed(),
+    });
+  const guardUpdate = guardScene('update');
+  const guardDraw = guardScene('draw');
+  // PixiJS draws from a ticker listener of its own; the same call, behind the guard.
+  app.ticker.remove(app.render, app);
+  app.ticker.add(() => guardDraw(() => app.render()), null, UPDATE_PRIORITY.LOW);
   // Average frame rate over 10 seconds, reported for the performance notes.
   let frames = 0;
   let windowStart = performance.now();
   let capRestored = false; // said once a page
   app.ticker.add((ticker) => {
     // In a test with manual time the scene moves only when the test calls `fishtank.update` itself.
-    if (!info.test?.manualTime) scene.update(ticker.deltaMS / 1000);
+    if (!info.test?.manualTime) guardUpdate(() => scene.update(ticker.deltaMS / 1000));
     frames++;
     const now = performance.now();
     if (now - windowStart >= 10_000) {
@@ -459,7 +472,10 @@ async function boot() {
   api?.reportReady?.({ name: manifest.name });
 }
 
+// A page that cannot start (a scene that throws in create, an atlas that does not load) is loaded again by the main
+// process, and after a few tries the bundled scene takes its place.
 boot().catch((err) => {
   console.error(err);
   api?.reportError(String(err?.stack ?? err));
+  api?.reportFailed();
 });

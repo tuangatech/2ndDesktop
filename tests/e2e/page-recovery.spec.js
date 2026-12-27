@@ -87,3 +87,52 @@ test('a scene that dies three times gives way to the bundled one', async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// A page that is alive but whose scene does not work (DEC-203): the page says so, and it counts like a page that died.
+for (const what of ['update', 'drawing']) {
+  test(`a scene whose ${what} keeps throwing is loaded again`, async () => {
+    const run = await launch({ env: { ...env, DESKTOP2_MANUAL_TIME: '0' } });
+    try {
+      await run.page.evaluate((part) => {
+        const fail = () => {
+          throw new Error(`asked to fail: ${part}`);
+        };
+        window.broken = true;
+        if (part === 'update') window.__scene.fishtank.update = fail;
+        else window.__scene.app.renderer.render = fail;
+      }, what);
+      // The new page has neither the mark nor the broken call, and it draws.
+      await expect
+        .poll(
+          () =>
+            run.page.evaluate(() => !window.broken && window.__ready === true).catch(() => false),
+          {
+            timeout: 20_000,
+          },
+        )
+        .toBe(true);
+      expect(await activeScene(run.app)).toBe('fishtank');
+    } finally {
+      await run.close();
+    }
+  });
+}
+
+test('a scene that throws when it starts gives way to the bundled one', async () => {
+  const dir = makeDataDir();
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'empty' }));
+  const run = await launch({
+    dataDir: dir,
+    env: { DESKTOP2_SCENE_OPTIONS: JSON.stringify({ fail: 'create' }) },
+  });
+  try {
+    await expect.poll(() => activeScene(run.app), { timeout: 20_000 }).toBe('fishtank');
+    await expect.poll(() => pageReady(run.app), { timeout: 20_000 }).toBe(true);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).activeScene).toBe(
+      'fishtank',
+    );
+  } finally {
+    await run.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

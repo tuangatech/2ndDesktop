@@ -14,6 +14,8 @@ const COLOR = 0x1b2a3a;
  * @returns {Promise<import('../../app/page/host.js').Scene>}
  */
 export default async function create(host) {
+  // For the tests of the recovery from a broken scene (tests/e2e/page-recovery.spec.js): a development switch.
+  if (host.options.fail === 'create') throw new Error('the empty scene was asked to fail');
   const state = nextRecord(await host.record.load());
   host.record.save(state);
 

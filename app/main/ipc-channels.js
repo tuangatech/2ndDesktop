@@ -69,6 +69,10 @@ export const CHANNELS = Object.freeze({
   'scene:ready': row('on', 'sceneWindow', ARGS.asSent, {
     note: 'the scene name, used only if a string, cut to 40 characters',
   }),
+  'scene:failed': row('on', 'sceneWindow', ARGS.asSent, {
+    perSecond: 5,
+    note: 'the generation; counted as a dead page, only for the scene that is the chosen one',
+  }),
   'diag:activity': row('on', 'sceneWindow', ARGS.asSent, {
     note: 'no argument; counts a minute of use',
   }),
