@@ -84,17 +84,19 @@ describe('the visitors of the lake', () => {
     for (const name of ['fish', 'flock']) expect(weightOf(name, snap(CLEAR), DAY, true)).toBe(0);
   });
 
-  it('never a fish and a flock together, and both come in a morning', () => {
+  it('a fish and a flock can be there together (water and sky), and both come in a morning', () => {
     let fish = 0;
     let flock = 0;
+    let both = 0;
     for (let ms = NOW; ms < NOW + 4 * 3600e3; ms += 1000) {
       const now = visitorsNow(ms, (name) => weightOf(name, snap(CLEAR), DAY));
-      expect(now.fish && now.flock).toBeFalsy();
+      if (now.fish && now.flock) both++;
       if (now.fish) fish++;
       if (now.flock) flock++;
     }
     expect(fish).toBeGreaterThan(100);
     expect(flock).toBeGreaterThan(200);
+    expect(both).toBeGreaterThan(0); // the old one-visitor rule would have made this 0
   });
 });
 

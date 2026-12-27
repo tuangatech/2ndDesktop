@@ -4,8 +4,10 @@
 // at once, and a test can pin any moment. Written for the lake (DESIGN.md 4.3, B-54 item 4); the farm house's birds and small
 // events (`scenes/farmhouse/game/secondary.js`) work the same way and move here in a PR of their own. Pure: no clock, no Pixi.
 //
-// **One visitor at a time.** Where the events of two kinds would overlap in time, the rarer kind keeps its event and the other
-// has none in that window, so the scene never fills with visitors (`visitorsAt`).
+// **One visitor at a time in a place.** Where the events of two kinds would overlap in time, the rarer kind keeps its event and
+// the other has none in that window, so the scene never fills with visitors (`visitorsAt`). A kind may name the `places` it
+// takes (the water, the bank, the sky): two kinds clash only where they share a place, so ducks on the water and a butterfly on
+// the bank can be there together. A kind with no `places` takes every place.
 //
 // **A weather change does not remove an event halfway.** Whether a window has an event may depend on the world (a flock flies
 // in the daylight only): the caller gives a weight for the window and must give the same weight for the same window for as long
@@ -18,7 +20,9 @@ import { unit } from './math.js';
  * @property {string} [name]
  * @property {number} period  the length of a window
  * @property {number} chance  0 to 1, the share of windows that have the event (times the weight of the window)
- * @property {number} span    how long the event lasts, less than `period`
+ * @property {number} span    how long the event lasts, less than `period` (the longest it lasts, with `spanOf`)
+ * @property {(u: (k: number) => number) => number} [spanOf]  how long this event lasts (seconds, up to `span`), from its numbers
+ * @property {string[]} [places]  the places the event takes (see `visitorsAt`); none given: all of them
  * @property {number} salt    tells the hashes of this kind from those of another
  */
 
@@ -48,12 +52,9 @@ export function windowEvent(seed, spec, window, weight = 1) {
   }
   const into = unit(seed, spec.salt, 3, window) * (spec.period - spec.span);
   const start = (window * spec.period - offsetOf(seed, spec) + into) * 1000;
-  return {
-    window,
-    start,
-    end: start + spec.span * 1000,
-    u: (k) => unit(seed, spec.salt, 10 + k, window),
-  };
+  const u = (k) => unit(seed, spec.salt, 10 + k, window);
+  const lasts = spec.spanOf ? Math.min(spec.span, spec.spanOf(u)) : spec.span;
+  return { window, start, end: start + lasts * 1000, u };
 }
 
 /**
@@ -81,9 +82,13 @@ const going = (event, ms) => ({
   seconds: (ms - event.start) / 1000,
 });
 
+/** Whether two kinds take a place in common (a kind with no `places` takes them all). */
+export const clash = (a, b) => !a.places || !b.places || a.places.some((p) => b.places.includes(p));
+
 /**
- * Which event of each kind is going on at `ms`, with at most one in all: where two events overlap in time, the rarer kind wins
- * and the other has none in that window (and an event that lost to a rarer one does not stop a commoner one by itself).
+ * Which event of each kind is going on at `ms`, with at most one in all in each place: where two events that share a place
+ * overlap in time, the rarer kind wins and the other has none in that window (and an event that lost to a rarer one does not
+ * stop a commoner one by itself).
  * @param {number} ms
  * @param {number} seed
  * @param {EventSpec[]} specs  every kind has a `name`
@@ -101,6 +106,7 @@ export function visitorsAt(ms, seed, specs, weightOf = () => 1) {
     const event = windowEvent(seed, spec, w, weightOf(spec.name, w));
     if (!event) return null;
     for (let j = 0; j < k; j++) {
+      if (!clash(spec, kinds[j])) continue;
       const first = windowIndex(event.start, seed, kinds[j]);
       const last = windowIndex(event.end - 1, seed, kinds[j]);
       for (let v = first; v <= last; v++) {

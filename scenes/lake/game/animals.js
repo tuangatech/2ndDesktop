@@ -6,52 +6,53 @@
 // to frame, so a pause or a jump of the clock makes no difference, and a test can pin any second of a visit.
 import { clamp01, lerp, smooth, wrapPi } from '../../../shared/math.js';
 import { WATERLINE, bankPlace, bankScale } from '../layout.js';
+import { yearOf } from './calendar.js';
 import { createRoute } from './route.js';
 
 /**
- * The windows of the animals (seconds): ten minutes each, a heron or a deer in about one in six, ducks in about one in four, and
- * every visit fits inside its window; the dragonflies and the butterflies come in windows of three minutes, about one in three
- * (0.3, so that they are rarer than a flock). They are rarer than a fish or a flock, so where one of them comes, no fish jumps and no flock crosses (the
- * one-visitor rule of `shared/events.js`).
+ * The windows of the animals (seconds): ten minutes each for the heron, the deer and the ducks (a quarter to a third of them have a
+ * visit at the best time of the year, `animalWeight`), half an hour for the geese, three minutes for the dragonflies and the
+ * butterflies; every visit fits inside its window. A visit takes a place or two (`places`: the bank, the water, the sky): two
+ * animals of different places can be there together (the owner, 2026-12-27), as the ducks on the water and a butterfly on the
+ * bank; of the same place the rarer one wins (the one-visitor rule of `shared/events.js`).
  */
 export const ANIMAL_VISITORS = Object.freeze([
-  { name: 'heron', period: 600, chance: 1 / 6, span: 150, salt: 73 },
-  { name: 'deer', period: 600, chance: 1 / 6, span: 136, salt: 74 },
-  { name: 'ducks', period: 600, chance: 1 / 4, span: 220, salt: 75 },
-  { name: 'dragonflies', period: 180, chance: 0.3, span: 90, salt: 76 },
-  { name: 'butterflies', period: 180, chance: 0.3, span: 100, salt: 77 },
-  { name: 'geese', period: 1800, chance: 1 / 6, span: 190, salt: 78 },
+  { name: 'heron', period: 600, chance: 1 / 4, span: 230, salt: 73, places: ['bank'] },
+  { name: 'deer', period: 600, chance: 1 / 4, span: 136, salt: 74, places: ['bank'] },
+  { name: 'ducks', period: 600, chance: 1 / 3, span: 420, salt: 75, places: ['water'] },
+  { name: 'dragonflies', period: 180, chance: 0.4, span: 90, salt: 76, places: ['bank'] },
+  { name: 'butterflies', period: 180, chance: 0.4, span: 100, salt: 77, places: ['bank'] },
+  {
+    name: 'geese',
+    period: 1800,
+    chance: 1 / 4,
+    span: 342,
+    // a flock that crosses the sky is over in about a minute; one that lands floats for minutes
+    spanOf: (u) => (u(2) < GEESE.lands ? GEESE.span : GEESE.cross),
+    salt: 78,
+    places: ['sky', 'water'],
+  },
 ]);
 
 /** How many days, counting from the 1st of January (shifted for the hemisphere, `daysOf`), a thing of the year is there. */
 const inYear = (days, from, to) => days >= from && days <= to;
 
-/** Spring to autumn: from the middle of March to the end of October. */
-export const WARM_SEASON = Object.freeze([75, 305]);
 /** The weeks of the ducklings, from the middle of May to the end of July. */
 export const DUCKLINGS = Object.freeze([135, 210]);
-/** The weeks of the dragonflies: from the end of May to the beginning of September. */
-export const DRAGONFLY_SEASON = Object.freeze([150, 250]);
 /** The wind (0 to 1) above which no dragonfly flies. */
 export const DRAGONFLY_WIND = 0.5;
-/** The weeks of the butterflies: from the end of March to the middle of August. */
-export const BUTTERFLY_SEASON = Object.freeze([85, 230]);
 /** The wind (0 to 1) above which no butterfly flies. */
 export const BUTTERFLY_WIND = 0.6;
-/** The weeks of the geese: spring, from the start of March to the middle of May, and autumn, from the middle of September to the end of November. */
-export const GEESE_SEASONS = Object.freeze([
-  [60, 135],
-  [255, 330],
-]);
 
 /**
- * How much a window of an animal is wanted by the world it starts in (a weight for the chance).
- * - the heron: mornings and evenings from spring to autumn, never in rain, at night or with snow on the ground;
- * - the deer: dawn and dusk, all year, never in rain or at night;
- * - the ducks: by day from spring to autumn, never in rain or with ice on the shore;
- * - the dragonflies: by day in the summer weeks, never in rain, in a strong wind or at night, a little less at dawn and dusk;
- * - the butterflies: by day from spring to the middle of summer, the sunnier the more, never in rain, in a strong wind or at night;
- * - the geese: by day in spring and autumn, never in rain.
+ * How much a window of an animal is wanted by the world it starts in (a weight for the chance): the year of the animal
+ * (`game/calendar.js`), the hour and the weather.
+ * - the heron: mornings and evenings, a little by day, all year (rarer in winter), never in rain, at night or with snow on the ground;
+ * - the deer: dawn and dusk, and in the cold by day too, all year, never in rain or at night;
+ * - the ducks: by day, all year (rarer in winter), never in rain or with snow or ice on the shore;
+ * - the dragonflies: by day from the middle of April to the middle of October, never in rain, in a strong wind or at night, a little less at dawn and dusk;
+ * - the butterflies: by day from the end of March to the middle of October, the sunnier the more, never in rain, in a strong wind or at night;
+ * - the geese: by day in spring and autumn, a few in winter, never in rain.
  * @param {string} name
  * @param {{weather: object, snowCover: number}} snapshot
  * @param {{night: number, golden: number}} tod
@@ -62,27 +63,25 @@ export function animalWeight(name, snapshot, tod, days) {
   const { weather } = snapshot;
   const dry = weather.precipitation < 0.15 && weather.storminess < 0.3;
   const day = clamp01(1 - tod.night * 3);
-  const warm = inYear(days, WARM_SEASON[0], WARM_SEASON[1]);
+  const year = yearOf(name, days);
   if (name === 'heron') {
-    return dry && warm && snapshot.snowCover < 0.1 ? day * (0.15 + 1.6 * tod.golden) : 0;
+    return dry && snapshot.snowCover < 0.1 ? day * (0.35 + 1.4 * tod.golden) * year : 0;
   }
-  if (name === 'deer') return dry ? clamp01(1 - tod.night * 1.5) * (0.1 + 1.8 * tod.golden) : 0;
-  if (name === 'ducks') return dry && warm && snapshot.snowCover < 0.1 ? day : 0;
+  if (name === 'deer') {
+    // in the cold the deer feeds by day as well
+    const byDay = 0.35 + 0.3 * winterCoat(days);
+    return dry ? clamp01(1 - tod.night * 1.5) * (byDay + 1.5 * tod.golden) * year : 0;
+  }
+  if (name === 'ducks') return dry && snapshot.snowCover < 0.1 ? day * year : 0;
   if (name === 'dragonflies') {
     const calm = (weather.wind ?? 0) < DRAGONFLY_WIND;
-    return dry && calm && inYear(days, DRAGONFLY_SEASON[0], DRAGONFLY_SEASON[1])
-      ? day * (1 - 0.5 * tod.golden)
-      : 0;
+    return dry && calm ? day * (1 - 0.5 * tod.golden) * year : 0;
   }
   if (name === 'butterflies') {
     const calm = (weather.wind ?? 0) < BUTTERFLY_WIND;
-    return dry && calm && inYear(days, BUTTERFLY_SEASON[0], BUTTERFLY_SEASON[1])
-      ? day * (1 - 0.6 * (weather.cloud ?? 0)) * (1 - 0.4 * tod.golden)
-      : 0;
+    return dry && calm ? day * (1 - 0.6 * (weather.cloud ?? 0)) * (1 - 0.4 * tod.golden) * year : 0;
   }
-  if (name === 'geese') {
-    return dry && GEESE_SEASONS.some(([from, to]) => inYear(days, from, to)) ? day : 0;
-  }
+  if (name === 'geese') return dry ? day * year : 0;
   return 0;
 }
 
@@ -162,9 +161,9 @@ const grow = (place, k) => ({ ...place, scale: place.scale * k });
 
 /** The heron's visit: it flies in, lands in the shallows, wades and strikes, and flies away. Seconds, and centimetres. */
 export const HERON = Object.freeze({
-  span: 150,
+  span: 230,
   arrive: 9,
-  stand: 118,
+  stand: 200,
   jitter: 10,
   crouch: 1.3,
   // flight is shown slower than a real heron flies (about 9 metres a second), so that it can be watched
@@ -462,12 +461,13 @@ export function deerAt(event, width, ground, winter = 0) {
 
 /** The ducks' visit: a file of them swims to and fro on the open water, the hen first, the ducklings after her. */
 export const DUCKS = Object.freeze({
-  span: 220,
+  span: 420,
   fade: 7,
   lap: 96,
   follow: 2.1,
   young: 1.1,
-  margin: 240, // how far from either edge of the screen the middle of their swim is, at least (units)
+  drift: { x: 90, z: 24, period: 190 }, // the whole file's slow wander over the water, in a long visit (cm, cm, seconds)
+  margin: 300, // how far from either edge of the screen the middle of their swim is, at least (units)
 });
 
 /**
@@ -490,7 +490,11 @@ export function ducksAt(event, width, days) {
   const B = 60 + event.u(6) * 40; // and how far towards and away from the viewer
   const w = TAU / DUCKS.lap;
   const phase = event.u(9) * TAU;
-  const at = (tau) => ({ x: A * Math.sin(w * tau + phase), z: B * Math.sin(2 * w * tau + 1.1) });
+  const v = TAU / DUCKS.drift.period;
+  const at = (tau) => ({
+    x: A * Math.sin(w * tau + phase) + DUCKS.drift.x * Math.sin(v * tau + phase * 2),
+    z: B * Math.sin(2 * (w * tau + phase) + 1.1) + DUCKS.drift.z * Math.sin(v * tau * 0.8 + phase),
+  });
   const alpha = visible(s, DUCKS.span, DUCKS.fade, DUCKS.fade);
   const out = [];
   const place = (index, kind, lag) => {
@@ -498,6 +502,11 @@ export function ducksAt(event, width, days) {
     const p = at(tau);
     const q = at(tau + 0.15);
     const r = at(tau - 0.15);
+    if (kind === 'duckling') {
+      // a duckling wanders about its place in the file: a little to each side, now behind and now ahead of the one before
+      p.x += 30 * Math.sin(tau * 0.43 + index * 1.9);
+      p.z += 14 * Math.sin(tau * 0.31 + index * 2.7);
+    }
     // a dabble: now and then the head goes under and the tail comes up, a few seconds, for the adults
     const m = (tau + index * 11) % (31 + index * 3);
     out.push({
@@ -920,7 +929,8 @@ function butterflyAt(legs, s, salt) {
  * (`speed` units a second) so that the beat of the wings can be followed.
  */
 export const GEESE = Object.freeze({
-  span: 190,
+  span: 342,
+  cross: 100, // the span of a flock that only crosses (about 50 to 65 s on the widest screens)
   lands: 1 / 3,
   speed: 52,
   wing: 1.9,
@@ -929,7 +939,7 @@ export const GEESE = Object.freeze({
   gap: 230, // cm between the pairs of the V, along the way it flies
   fan: 85, // and across it (on the screen)
   come: 20, // seconds from the start of the glide to the touch-down of the leader
-  off: 148, // when the leader starts to run for the take-off
+  off: 300, // when the leader starts to run for the take-off (a flock that lands floats for about five minutes)
   run: 3.2,
   rise: 16,
   fade: 4,
@@ -1018,7 +1028,7 @@ export function geeseAt(event, width) {
     const phase = event.u(40 + k) * TAU;
     const Q = (t) => ({
       x: (140 + 30 * Math.sin(phase)) * Math.sin(w * t + phase),
-      z: (40 + 12 * Math.cos(phase)) * Math.sin(2 * w * t + 1.1 + phase),
+      z: (40 + 12 * Math.cos(phase)) * Math.sin(2 * (w * t + phase) + 1.1), // the same figure of eight for every phase: it never stops
     });
     const stop = touch + 2.6;
     const q0 = Q(stop);
@@ -1080,10 +1090,12 @@ export function geeseAt(event, width) {
     const skid = 140 * (1 - (1 - clamp01(since / 2.6)) ** 2);
     const b = smooth(clamp01((sf - stop) / 3));
     const q = Q(sf);
-    const p = Q(sf + 0.15);
-    const r = Q(sf - 0.15);
-    const swim = Math.atan2(p.z - r.z, p.x - r.x);
-    let heading = face + wrapPi(swim - face) * b;
+    // the way it swims, from a long look ahead and behind: the turn at the end of the figure of eight is not a snap
+    const swimAt = (t) => Math.atan2(Q(t + 0.8).z - Q(t - 0.8).z, Q(t + 0.8).x - Q(t - 0.8).x);
+    const first = swimAt(stop);
+    // from the way it came in to the way it swims, the short way round from the first (a turn that crosses half a circle is
+    // not wrapped in the middle of the blend)
+    let heading = face + (wrapPi(first - face) + wrapPi(swimAt(sf) - first)) * b;
     const unitsPerCm = spot.scale;
     let x = spot.x + dir * skid * unitsPerCm + (q.x - q0.x) * b * unitsPerCm;
     const y = spot.y + (q.z - q0.z) * b * unitsPerCm * DEPTH;
