@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHAPES, leafOutline, leafPath } from '../art/leaves.js';
-import { SUMMER_TREES } from '../art/palette.js';
+import { CONIFER_COLOURS as K, SUMMER_TREES } from '../art/palette.js';
 import { blobsOf } from '../art/clusters.js';
 import { CONIFERS, coniferPicture } from '../art/conifers.js';
 import {
@@ -177,15 +177,26 @@ describe('the conifers', () => {
     });
   }
 
-  it('make a spruce as tall as it says, with a sawtooth edge, and a pine with its pads', () => {
+  it('make a spruce as tall as it says, one skirt of boughs a tier, and a pine with its clumps', () => {
     for (const id of ['spruce-tall', 'spruce-mid', 'spruce-small']) {
       const p = coniferPicture(id, 5);
       expect(-p.y).toBeCloseTo(CONIFERS[id].height + 2, 6);
-      const outline = p.ops[1].d.match(/[ML]/g).length;
-      expect(outline).toBeGreaterThanOrEqual(CONIFERS[id].tiers * 4 - 2); // two points a tier a side
+      // a tier is a skirt in the shade tone, with a finger at the end of each bough and a notch between (at least 8 points)
+      const skirts = p.ops.filter((o) => o.t === 'path' && o.fill === K[CONIFERS[id].tone].shade);
+      expect(skirts).toHaveLength(CONIFERS[id].tiers);
+      for (const skirt of skirts) expect(skirt.d.match(/[ML]/g).length).toBeGreaterThanOrEqual(8);
     }
-    expect(coniferPicture('pine', 5).ops.length).toBe(2 + 3 * CONIFERS.pine.pads.length); // trunk, then a branch and two discs a pad
+    // a pad is nineteen lobes (six dark, six body, four lit, three bright), the limbs and the trunk come before them
+    const pine = coniferPicture('pine', 5);
+    expect(pine.ops.filter((o) => o.t === 'ellipse')).toHaveLength(19 * CONIFERS.pine.pads.length);
     expect(treePictures('sugar', 5)).toHaveLength(2); // a leafy tree is a trunk and a crown
+  });
+
+  it('draw every path with absolute commands, as the snow copy of a tree moves only those', () => {
+    for (const id of Object.keys(CONIFERS)) {
+      for (const op of coniferPicture(id, 5).ops.filter((o) => o.t === 'path'))
+        expect(op.d).toMatch(/^[MLQCZ0-9 .\-e]+$/);
+    }
   });
 });
 

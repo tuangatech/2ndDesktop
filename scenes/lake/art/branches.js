@@ -74,14 +74,14 @@ function grow(out, rng, bark, { x, y, angle, len, w, depth, curl, inside }) {
     py += (Math.sin(a) * len) / steps;
   }
   if (points.length < 2) return;
-  if (w >= 2.4) out.ops.push({ t: 'path', d: taperPath(points), fill: bark.body });
+  if (w >= 2) out.ops.push({ t: 'path', d: taperPath(points), fill: bark.body });
   else
     out.ops.push({
       t: 'path',
       d: linePath(points),
       stroke: bark.line,
       alpha: 0.85,
-      width: n(Math.max(0.9, w * 0.8)),
+      width: n(Math.max(1.3, w * 1.05)),
       cap: 'round',
     });
   if (depth <= 0) return;

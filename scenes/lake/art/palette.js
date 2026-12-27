@@ -67,10 +67,18 @@ export const SUMMER_TREES = Object.freeze({
 
 /** The conifers (step 1f): a spruce is dark or light (the light ones stand farther back), a pine has reddish bark. */
 export const CONIFER_COLOURS = Object.freeze({
-  dark: { body: '#235a41', lit: '#2d6b4d' },
-  light: { body: '#58966b', lit: '#6aaa7b' },
+  dark: { body: '#235a41', lit: '#2d6b4d', shade: '#173f2e', hi: '#4a8a60' },
+  light: { body: '#58966b', lit: '#6aaa7b', shade: '#437a58', hi: '#8cc496' },
   trunk: '#4a3326',
-  pine: { pad: '#2c6347', top: '#3f7e58', trunk: '#6a3b30', trunkLit: '#8a5645' },
+  pine: {
+    pad: '#2c6347',
+    top: '#3f7e58',
+    shade: '#1f4a35',
+    hi: '#5c9a68',
+    trunk: '#6a3b30',
+    trunkLit: '#8a5645',
+    bark: '#4a2a22',
+  },
 });
 
 /**

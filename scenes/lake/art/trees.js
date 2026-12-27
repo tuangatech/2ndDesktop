@@ -282,12 +282,16 @@ export const hasWood = (species) => {
   return trunk.top > 0 || trunk.limbs.length > 0;
 };
 
+/** Every tree of the bank stands this much larger than the mock-ups drew it (the owner, 2026-12-27: "make our trees 20% bigger"). */
+export const TREE_GROWTH = 1.2;
+
 /**
  * How large a species stands on the screen, as a share of its drawn size. In `lake-spring.png` a maple, birch or ginkgo is 13 to
  * 18% of the screen's height and a tall spruce or pine 30%; the first drawing had the leafy trees 1.5 times too large, so they
  * stand at 0.72 and the conifers as drawn; a shrub is a little smaller.
  */
-export const sizeOf = (species) => (CONIFERS[species] ? 1 : species === 'shrub' ? 0.85 : 0.72);
+export const sizeOf = (species) =>
+  TREE_GROWTH * (CONIFERS[species] ? 1 : species === 'shrub' ? 0.85 : 0.72);
 
 /** The picture of a trunk (or stems), the limbs that go up into the crown, and their branches and twigs (`branches.js`). */
 export function trunkPicture(species, seed) {
@@ -512,6 +516,17 @@ export const TREES = Object.freeze([
     flip: true,
     seed: 3,
     layer: 'trees-back',
+  },
+  // a tall spruce in front, cut by the right edge, so that the bank has a near tree to frame it
+  {
+    species: 'spruce-tall',
+    anchor: 'right',
+    x: 1884,
+    sink: 12,
+    scale: 1.32,
+    stretch: 1.04,
+    seed: 61,
+    layer: 'trees-front',
   },
   {
     species: 'spruce-tall-light',

@@ -42,8 +42,12 @@ import { TREES, treePictures } from '../art/trees.js';
 // the right bank. The land hash changed from 8906214223b1b1aa to 0be9f6191c945113: the left bank and the mound behind it are gone,
 // the far forest, the leafy trees and the dark edge of the far shore run on to the left edge of the widest screen, and the pale tufts
 // of the left end of the far shore are gone.
+// 2026-12-27 (the owner: "enhance the trees", then "build it, and make our trees 20% bigger"): the trees' hash changed from
+// ae88bdb033bfb5c6 to 3508b61c48c325cf on purpose: the spruces are skirts of drooping boughs, the pine's pads are clumps of lobes, the
+// bare twigs are thicker, and one tall spruce stands in front at the right edge (seed 61). The land's hash did not move (the
+// 20% is how a tree stands, `sizeOf`, not a picture).
 const GOLDEN = {
-  trees: 'ae88bdb033bfb5c6',
+  trees: '3508b61c48c325cf',
   land: '0be9f6191c945113',
 };
 
