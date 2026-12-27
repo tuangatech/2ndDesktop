@@ -60,6 +60,15 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 ## Requests
 
+**M-115 (2026-12-27): the lake's animal calendar, branch `lake-animal-calendar`** (one commit `2923df5`, DEC-204; the owner asked for it and said "Push"). Please open the PR, review and merge. It is about 500 lines, mostly tests; it does not touch `lake-leaf-season` (M-114), but both append a DEC line at the end of `docs/DECISIONS.md` (DEC-203 and DEC-204): merge M-114 first or take both lines.
+- **Two visits at once:** `shared/events.js`: a kind may name `places` (`bank`, `water`, `sky`); `visitorsAt` lets two kinds go on together unless they share a place (a kind with none takes all, so the farm house is unchanged). A kind may also give `spanOf(u)`, how long this event lasts (up to `span`). Tests in `tests/host/shared-events.test.js`.
+- **Calendar:** `scenes/lake/game/calendar.js` (new): each animal's year as dated keys; `animalWeight` multiplies it by the hour and the weather. Heron, deer, ducks and geese all year (the heron and the ducks at 0.4 in December to February), the butterflies from the end of March to the middle of October, the dragonflies from the middle of April to the middle of October. Chances up: heron, deer, geese 1 in 4, ducks 1 in 3, butterflies and dragonflies 2 in 5.
+- **Longer visits:** heron `span` 230 (stand 200), ducks 420 with a slow drift of the file and wandering ducklings, geese that land float about 5 minutes (`span` 342, `off` 300; a flock that only crosses has `spanOf` 100).
+- **Snow flurry:** `scenes/lake/game/flurry.js` (new): a visitor of the sky in December to February under cloud, 2 to 3 minutes, up to 110 flakes added to the weather's snow (`withFlurry` in `index.js`).
+- **A fix on the way:** the heading of a floating goose and of the ducks could snap at one phase of the figure of eight (the second harmonic's phase did not follow the first's; the blend from the way in to the way it swims wrapped in the middle). Tests that hit it by luck are loosened: goose `y` under `WATERLINE - 250` (was 300), afloat `x` 150 from the edges (was 300).
+- **Docs and tests:** `scenes/lake/DESIGN.md` (the table, "One visitor at a time in a place", "The animal calendar"), `calendar.test.js` and `flurry.test.js` (new), `animals.test.js`, `life.test.js`, `meteor.test.js` and `lake.spec.js` changed for the new rules. On the Mac: 2016 unit tests, lint, format and `lake.spec.js` (8) pass. Not run: the full e2e, memory, a look at two animals at once.
+- **Look at:** two visitors together (about 10:44 on 15 June in the dev kit has ducks and a butterfly); a flurry in January under cloud; the heron's stand at midday; geese floating for minutes in autumn; the memory with the ducks and a bank animal together (more drawn at once than before).
+
 **M-114 (2026-12-27): the lake's leaf season, branch `lake-leaf-season`** (one commit, DEC-203; the owner asked for it and said "Push it"). Please open the PR, review and merge.
 - The red and gold last five days longer at each end: `turn` of each species in `YEAR_TABLE` is 5 days earlier, `fall` 5 days later (`scenes/lake/game/year.js`).
 - The fallen leaves on the banks and the water no longer lie all winter: they come with the fall, thin out from 3 December and are gone by 10 December, none in January to the spring (`LITTER_COMES`, `LITTER_GOES`).
@@ -72,4 +81,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-112 and M-113 (2026-12-26: the lake's banks with form, then no bank on the left): merged as PRs 353 and 354 (decisions DEC-200 and DEC-201: Windows renumbered them, the Mac's DEC-197 and 198 were taken by the fish tank), answered in `Re M-112` and `Re M-113` (`TODO-Mac.md`). The Mac has not run the last head.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-114, B-58 (W ids are the Windows session's).
+Highest ids used: M-115, B-58 (W ids are the Windows session's).

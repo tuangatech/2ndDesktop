@@ -13,11 +13,11 @@ import { TREE_TONES } from '../art/palette.js';
  * the leaves drop between its two days and the last is gone on the second. A species not here keeps its leaves (the conifers).
  */
 export const YEAR_TABLE = Object.freeze({
-  red: { out: [74, 88], young: 30, turn: [258, 272], fall: [291, 305] },
-  dogwood: { out: [74, 88], young: 30, turn: [270, 284], fall: [291, 305] },
-  sugar: { out: [85, 99], young: 30, turn: [278, 292], fall: [291, 305] },
-  birch: { out: [74, 88], young: 30, turn: [278, 292], fall: [291, 305] },
-  ginkgo: { out: [85, 99], young: 30, turn: [297, 311], fall: [322, 329] },
+  red: { out: [74, 88], young: 30, turn: [253, 267], fall: [296, 310] },
+  dogwood: { out: [74, 88], young: 30, turn: [265, 279], fall: [296, 310] },
+  sugar: { out: [85, 99], young: 30, turn: [273, 287], fall: [296, 310] },
+  birch: { out: [74, 88], young: 30, turn: [273, 287], fall: [296, 310] },
+  ginkgo: { out: [85, 99], young: 30, turn: [292, 306], fall: [327, 334] },
 });
 
 /** The flowers on the banks: from late March they open, they are at their best from mid April to late May and are gone by June (DESIGN.md 4.2). */
@@ -28,6 +28,10 @@ export const DOGWOOD_BLOOM = [83, 92, 110, 122];
 
 /** The spring tone of a tree: from early March, whole from April to the end of May, gone by the end of June. */
 export const SPRING_TONE = [60, 90, 150, 180];
+
+/** The fallen leaves on the banks and the water, in days: they come with the fall, lie through November, start to go a few days into the winter (1 December is day 335) and are gone by 10 December. */
+export const LITTER_COMES = [290, 325];
+export const LITTER_GOES = [337, 345];
 
 /** The land's growing season, 0 (winter) to 1. */
 const growOf = (days) => rises(days.spring, [60, 100]) * (1 - rises(days.autumn, [292, 335]));
@@ -107,8 +111,8 @@ export function landLookAt(days) {
     grow: growOf(days),
     turn: rises(days.autumn, [250, 292]),
     bloom: envelope(days.spring, BLOOM),
-    // the fallen leaves lie from the end of the fall through the winter until the spring grass covers them
-    litter: Math.max(rises(days.autumn, [285, 320]), 1 - rises(days.spring, [60, 105])),
+    // the fallen leaves lie from the end of the fall to a few days into the winter (the owner, 2026-12-27), then are gone
+    litter: rises(days.autumn, LITTER_COMES) * (1 - rises(days.autumn, LITTER_GOES)),
     leaf,
     c: colour,
   };

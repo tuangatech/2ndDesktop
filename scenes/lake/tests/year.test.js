@@ -44,15 +44,16 @@ describe('the dogwood blossom and the fallen leaves', () => {
     }
   });
 
-  it('lets the leaves lie from the autumn through the winter, and the spring grass cover them', () => {
+  it('lets the leaves lie from the fall to a few days into the winter, and then they are gone', () => {
     const litter = (day) => landLookAt(shiftedDays(day)).litter;
     expect(litter(196)).toBe(0); // July
     expect(litter(260)).toBe(0);
+    expect(litter(300)).toBeGreaterThan(0); // the fall has begun
     expect(litter(330)).toBeGreaterThan(0.95); // late November
-    expect(litter(15)).toBeGreaterThan(0.95); // January
-    expect(litter(60)).toBeGreaterThan(0.95);
-    expect(litter(95)).toBeLessThan(0.5);
-    expect(litter(120)).toBe(0);
+    expect(litter(335)).toBeGreaterThan(0.95); // 1 December: the winter starts, the leaves still lie
+    expect(litter(341)).toBeLessThan(0.7); // a few days in, they thin out
+    expect(litter(346)).toBe(0); // gone by 10 December
+    for (const day of [1, 15, 60, 95, 120]) expect(litter(day), `day ${day}`).toBe(0); // none in January to the spring
   });
 });
 
@@ -96,9 +97,18 @@ describe('the lake year: when a tree has its leaves and what colour they are', (
     const turns = (species) =>
       SPECIES.filter((s) => YEAR_TABLE[s].turn[0] < YEAR_TABLE[species].turn[0]);
     expect(turns('ginkgo')).toHaveLength(SPECIES.length - 1);
-    expect(on('ginkgo', 321).leaf).toBe(1);
-    expect(on('ginkgo', 330).leaf).toBe(0);
-    expect(on('ginkgo', 316).colour).toBeGreaterThan(1.9);
+    expect(on('ginkgo', 326).leaf).toBe(1);
+    expect(on('ginkgo', 335).leaf).toBe(0);
+    expect(on('ginkgo', 321).colour).toBeGreaterThan(1.9);
+  });
+
+  it('shows the red and gold five days longer at each end than before (the owner, 2026-12-27)', () => {
+    // the colour starts to turn five days earlier and the last leaves are gone five days later than the first table
+    expect(on('red', 257).colour).toBeGreaterThan(1.05); // was 1 until day 258
+    expect(on('sugar', 288).colour).toBeGreaterThan(1.9); // was still turning until day 292
+    expect(on('red', 306).leaf).toBeGreaterThan(0.1); // was bare from day 305
+    expect(on('red', 310).leaf).toBe(0);
+    expect(on('ginkgo', 333).leaf).toBeGreaterThan(0); // was bare from day 329
   });
 
   it('never jumps: from one day to the next a tree changes by less than a third of its leaves or its colour', () => {
