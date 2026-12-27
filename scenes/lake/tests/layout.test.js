@@ -66,13 +66,12 @@ describe('the lake layout', () => {
     expect(() => place('top', 0, 1920)).toThrow(/anchor/);
   });
 
-  it('keeps over a third of the screen as water between the banks down to 4:3 and does not shrink a wide screen', () => {
+  it('keeps over a third of the screen as water beside the bank down to 4:3 and does not shrink a wide screen', () => {
     expect(bankScale(1920)).toBe(1);
     expect(bankScale(2520)).toBe(1);
     expect(bankScale(1440)).toBeGreaterThanOrEqual(MIN_BANK_SCALE);
     expect(bankScale(100)).toBe(MIN_BANK_SCALE);
     const land = landscape();
-    const tip = (bank) => bank.top.at(-1)[0];
     for (const [w, h] of [
       [1920, 1080],
       [1620, 1080],
@@ -81,16 +80,11 @@ describe('the lake layout', () => {
       [3840, 1080],
     ]) {
       const { width } = fit(w, h);
-      // the inner tips of the left bank (its last point is at 700) and of the right bank (its first at 1160)
-      const left = bankPlace('left', 700, width);
+      // the lake has one bank (DEC-201): its inner tip (its first point is at 1160) leaves more than a third of the screen as water
       const right = bankPlace('right', land.right.top[0][0], width);
-      const gap = (right - left) / width;
-      expect(gap).toBeGreaterThan(0.3);
-      expect(right).toBeGreaterThan(left);
+      expect(right / width).toBeGreaterThan(0.3);
     }
-    expect(tip(land.left)).toBeGreaterThan(0);
-    // at 16:9 the banks are drawn BANK_SPAN of their length, held to their edges
-    expect(bankPlace('left', 300, 1920)).toBeCloseTo(300 * BANK_SPAN, 6);
+    // at 16:9 the bank is drawn BANK_SPAN of its length, held to the right edge
     expect(bankPlace('right', 1700, 1920)).toBeCloseTo(1920 - 220 * BANK_SPAN, 6);
     expect(() => bankPlace('centre', 0, 1920)).toThrow(/side/);
   });

@@ -141,7 +141,7 @@ describe('the tufts through the year', () => {
 describe('the banks', () => {
   it('are uneven: they rise and dip along their length, not a straight slope', () => {
     const land = landscape();
-    for (const bank of [land.left, land.right]) {
+    for (const bank of [land.right]) {
       const ys = bank.top.map(([, y]) => y);
       const turns = ys.slice(2).filter((y, i) => (y - ys[i + 1]) * (ys[i + 1] - ys[i]) < 0).length;
       expect(turns).toBeGreaterThan(5);

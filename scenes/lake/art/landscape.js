@@ -1,11 +1,11 @@
 // The land of the lake as plain data (DESIGN.md section 5): the far range (two ranges), the near ridge and the foothills, the far
-// forest and the two banks (each a back mound and a front lip).
+// forest and the bank on the right (a back mound and a front lip).
 // Pure: a seed in, lists of points out, the same on every machine; no Pixi, no clock. The view (`index.js`) turns the points
 // into polygons and redraws them when the screen's width changes.
 //
 // Every line is a function of x in the design's coordinates, so a wider screen shows more of the same hills and a seed never
-// changes what a narrower screen showed: the mountain range and the ridge are anchored on the middle (`centre`), the banks on
-// their own edge (`left`, `right`), see `layout.place`. A line is made of control points (the shape the owner chose in the
+// changes what a narrower screen showed: the mountain range and the ridge are anchored on the middle (`centre`), the bank on
+// its own edge (`right`), see `layout.place`. A line is made of control points (the shape the owner chose in the
 // mock-ups), a smooth value noise of two wavelengths (so no two ridges look drawn by one hand) and a short moving average that
 // rounds the peaks a little.
 import { clamp, lerp, smooth, unit } from '../../../shared/math.js';
@@ -105,18 +105,12 @@ const FOOTHILLS = [
   [-1100, 680], [0, 652], [200, 636], [380, 646], [500, 656], [600, 662], [700, 658], [800, 664], [900, 660], [1000, 656],
   [1100, 662], [1200, 668], [1300, 660], [1400, 654], [1600, 668], [1800, 654], [2100, 662], [3020, 670],
 ]; // prettier-ignore
-// The banks, from the screen's edge to where the bank meets the water (the water line is `WATERLINE`). A bank is written in
-// its own edge's coordinates: the left bank from the left edge (-60 is a little off the screen), the right bank in the design's
-// x (1920 is its edge, 1980 a little off the screen). Each is a back mound (high and wide, where the trees stand) and a front
-// bank (lower, with the lip of lighter grass and the flowers).
-const LEFT_BACK = [
-  [-60, 624], [100, 620], [240, 626], [380, 642], [490, 660], [580, 680], [650, 700], [700, WATERLINE],
-]; // prettier-ignore
+// The bank, from the right edge of the design to where it meets the water (the water line is `WATERLINE`). The lake has one bank
+// (the owner, 2026-12-26: no bank on the left, the water is the animals' to live in): it is written in the design's x (1920 is
+// its edge, 1980 a little off the screen) and held to the right edge. It is a back mound (high and wide, where the trees stand)
+// and a front bank (lower, with the lip of lighter grass and the flowers).
 const RIGHT_BACK = [
   [1180, WATERLINE], [1212, 704], [1270, 686], [1360, 668], [1480, 652], [1620, 638], [1780, 630], [1920, 626], [1980, 624],
-]; // prettier-ignore
-const LEFT_BANK = [
-  [-60, 668], [100, 668], [240, 678], [380, 686], [500, 692], [580, 698], [640, 706], [680, 718], [700, WATERLINE],
 ]; // prettier-ignore
 const RIGHT_BANK = [
   [1160, WATERLINE], [1188, 718], [1236, 706], [1296, 698], [1390, 692], [1500, 686], [1640, 680], [1780, 676], [1900, 672], [1980, 668],
@@ -167,7 +161,7 @@ export function bankTopAt(bank, x) {
 function forest(seed) {
   const rng = makeRng(seed);
   const trees = [];
-  const from = 340;
+  const from = -1000; // the far shore runs on to the left edge of the widest screen: no bank stands there
   const to = 1480;
   for (const [row, foot, scale, gap] of [
     [0, FAR_SHORE - 46, 0.62, 0.05],
@@ -207,7 +201,7 @@ function forest(seed) {
  */
 function shoreEdge(seed) {
   const out = [];
-  for (let x = 300; x <= 1520; x += 8) {
+  for (let x = -REACH; x <= 1520; x += 8) {
     const y =
       FAR_SHORE - 2.5 - 3 * (noise(x, 90, seed) + 0.5) - 1.5 * (noise(x, 23, seed + 1) + 0.5);
     out.push([x, Math.round(y * 10) / 10]);
@@ -256,6 +250,10 @@ function leafy(seed) {
   };
   const TONES = { maple: [1, 0, 3], ginkgo: [0, 2], birch: [3], dogwood: [2] };
   for (const [centre, kinds] of [
+    [-330, ['maple', 'dogwood', 'birch']],
+    [-130, ['ginkgo', 'maple', 'birch', 'dogwood']],
+    [70, ['maple', 'birch', 'maple']],
+    [250, ['dogwood', 'ginkgo', 'maple', 'birch']],
     [430, ['maple', 'birch', 'dogwood']],
     [560, ['ginkgo', 'maple', 'maple', 'dogwood']],
     [700, ['birch', 'ginkgo', 'maple']],
@@ -269,7 +267,8 @@ function leafy(seed) {
       const x = centre + (i - (kinds.length - 1) / 2) * 32 + (rng.next() - 0.5) * 22;
       const t = clamp((x - 340) / 1140, 0, 1);
       const [lo, hi, aspect] = SIZES[kind];
-      const height = lerp(lo * 0.75, hi * 1.1, rng.next()) * (0.65 + 0.35 * Math.sin(Math.PI * t));
+      const height =
+        lerp(lo * 0.75, hi * 1.1, rng.next()) * (x < 340 ? 1 : 0.65 + 0.35 * Math.sin(Math.PI * t));
       out.push({
         x: Math.round(x * 10) / 10,
         base: Math.round((FAR_SHORE - 28 - rng.next() * 8) * 10) / 10,
@@ -348,16 +347,13 @@ export function farTree(tree) {
 }
 
 /**
- * Pale rounded trees, a few on each end of the far shore (the mock-up has yellow-green and tan ones among the spruces):
+ * Pale rounded trees, a few at the right end of the far shore (the mock-up has yellow-green and tan ones among the spruces):
  * each `{x, y, rx, ry, tone}`, `y` the centre.
  */
 function tufts(seed) {
   const rng = makeRng(seed);
   const out = [];
-  for (const [from, to, count] of [
-    [404, 470, 7],
-    [1350, 1424, 7],
-  ]) {
+  for (const [from, to, count] of [[1350, 1424, 7]]) {
     for (let i = 0; i < count; i++) {
       const rx = 7 + rng.next() * 7;
       const ry = rx * (0.6 + rng.next() * 0.3);
@@ -375,8 +371,8 @@ function tufts(seed) {
 
 /**
  * All the land, from a seed. `pale`, `range`, `ridge` and `foothills` are `[x, y]` lines to close down to `FAR_SHORE` and anchored
- * on the middle; `forest` and `shore` (the dark edge of the far shore at the water) are anchored on the middle; `left`, `right`
- * (the front banks) and `leftBack`, `rightBack` (the mounds behind them) are banks anchored on their edges.
+ * on the middle; `forest` and `shore` (the dark edge of the far shore at the water) are anchored on the middle and run on to the
+ * left edge of the widest screen; `right` (the front bank) and `rightBack` (the mound behind it) are banks anchored on the right edge.
  */
 export function landscape(seed = SEED) {
   return {
@@ -388,9 +384,7 @@ export function landscape(seed = SEED) {
     shore: shoreEdge(seed + 53),
     leafy: leafy(seed + 47),
     tufts: tufts(seed + 29),
-    left: bank(LEFT_BANK, seed + 31),
     right: bank(RIGHT_BANK, seed + 37),
-    leftBack: bank(LEFT_BACK, seed + 41),
     rightBack: bank(RIGHT_BACK, seed + 43),
   };
 }

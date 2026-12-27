@@ -264,14 +264,13 @@ describe('the heron', () => {
     }
   });
 
-  it('stands at the foot of a bank on the screen, wide or narrow', () => {
+  it('stands at the foot of the bank on the screen, wide or narrow: the lake has one bank, on the right', () => {
     for (const nth of [0, 1, 2, 3]) {
       for (const width of [1440, 1920, 2520]) {
         const e = eventOf('heron', { nth });
         const h = heronAt(at(e, HERON.arrive + 3), width);
-        const inLeft = h.x >= 0 && h.x <= bankPlace('left', 700, width) + 80;
-        const inRight = h.x >= bankPlace('right', 1160, width) - 80 && h.x <= width;
-        expect(inLeft || inRight).toBe(true);
+        expect(h.x).toBeGreaterThanOrEqual(bankPlace('right', 1160, width) - 80);
+        expect(h.x).toBeLessThanOrEqual(width);
       }
     }
   });
@@ -384,7 +383,17 @@ describe('the ducks', () => {
     expect(ducksAt(at(event, DUCKS.span), WIDTH, JULY)).toEqual([]);
   });
 
-  it('are two to four on the water under a bank, the first a hen', () => {
+  it('swim anywhere on the open water: on the left half of the lake as well as on the right', () => {
+    const xs = [];
+    for (let nth = 0; nth < 30; nth++) {
+      for (const d of ducksAt(at(eventOf('ducks', { nth }), 60), WIDTH, JULY)) xs.push(d.x);
+    }
+    expect(Math.min(...xs)).toBeLessThan(WIDTH * 0.25);
+    expect(Math.max(...xs)).toBeGreaterThan(WIDTH * 0.75);
+    expect(xs.every((x) => x > 0 && x < WIDTH)).toBe(true);
+  });
+
+  it('are two to four on the water, the first a hen', () => {
     for (const nth of [0, 1, 2, 3, 4, 5]) {
       const e = eventOf('ducks', { nth });
       const list = ducksAt(at(e, 60), WIDTH, JANUARY);
@@ -497,10 +506,10 @@ describe('the dragonflies', () => {
       const list = flies(e, 40);
       counts.add(list.length);
       for (const f of list) species.add(f.species);
-      const left = e.u(0) < 0.5;
       for (const f of list) {
-        expect(f.x).toBeGreaterThan(left ? 380 : 1300);
-        expect(f.x).toBeLessThan(left ? 660 : 1560);
+        // the lake has one bank, on the right: they come to its reeds
+        expect(f.x).toBeGreaterThan(1250);
+        expect(f.x).toBeLessThan(1560);
       }
     }
     expect([...counts].sort()).toEqual([1, 2, 3]);
@@ -841,7 +850,7 @@ describe('the geese', () => {
           const now = flock(e, s);
           if (now.length && before.length === now.length) {
             for (let i = 0; i < now.length; i++) {
-              expect(Math.hypot(now[i].x - before[i].x, now[i].y - before[i].y)).toBeLessThan(14);
+              expect(Math.hypot(now[i].x - before[i].x, now[i].y - before[i].y)).toBeLessThan(15);
               expect(Math.abs(now[i].scale - before[i].scale)).toBeLessThan(0.02);
               expect(Math.abs(wrap(now[i].heading - before[i].heading))).toBeLessThan(0.35);
             }

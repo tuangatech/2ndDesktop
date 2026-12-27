@@ -146,8 +146,12 @@ function groundOf(ax, ay, width, grown = 1) {
 const visible = (s, span, inSeconds, outSeconds) =>
   smooth(clamp01(s / inSeconds)) * smooth(clamp01((span - s) / outSeconds));
 
-/** Which bank an event is at: `left` or `right`, from its first number. */
-const sideOf = (event) => (event.u(0) < 0.5 ? 'left' : 'right');
+/**
+ * Which bank an event is at. The lake has one bank, on the right (the owner, 2026-12-26, DEC-201), so every animal that needs a
+ * bank (the heron, the deer, the dragonflies, the butterflies) comes to it; the animals of the open water (the ducks, the geese,
+ * the fish) have the whole width of the lake.
+ */
+const sideOf = () => 'right';
 
 const TAU = Math.PI * 2;
 
@@ -200,12 +204,7 @@ function flight(s, t0, t1, a, b, ease, rise) {
 export function heronAt(event, width) {
   const s = event.seconds;
   if (s < 0 || s >= HERON.span) return null;
-  const side = sideOf(event);
-  const ax = bankPlace(
-    side,
-    side === 'left' ? 300 + event.u(1) * 300 : 1230 + event.u(1) * 330,
-    width,
-  );
+  const ax = bankPlace(sideOf(event), 1230 + event.u(1) * 330, width);
   const ay = WATERLINE + 16 + event.u(3) * 10;
   const to = groundOf(ax, ay, width, SIZE.heron);
   const dir = event.u(2) < 0.5 ? -1 : 1; // which way it faces when it stands: left or right
@@ -383,7 +382,7 @@ export function deerAt(event, width, ground, winter = 0) {
   const s = event.seconds;
   if (s < 0 || s >= DEER.span) return null;
   const side = sideOf(event);
-  const xd = side === 'left' ? 200 + event.u(1) * 400 : 1280 + event.u(1) * 400; // where it drinks, in the design
+  const xd = 1280 + event.u(1) * 400; // where it drinks, in the design
   const ax = bankPlace(side, xd, width);
   const ay = WATERLINE - 3;
   const base = CM * bankScale(width);
@@ -461,8 +460,15 @@ export function deerAt(event, width, ground, winter = 0) {
 
 // ---- The ducks ---------------------------------------------------------------------------------------------------------------
 
-/** The ducks' visit: a file of them swims to and fro in the water under a bank, the hen first, the ducklings after her. */
-export const DUCKS = Object.freeze({ span: 220, fade: 7, lap: 96, follow: 2.1, young: 1.1 });
+/** The ducks' visit: a file of them swims to and fro on the open water, the hen first, the ducklings after her. */
+export const DUCKS = Object.freeze({
+  span: 220,
+  fade: 7,
+  lap: 96,
+  follow: 2.1,
+  young: 1.1,
+  margin: 240, // how far from either edge of the screen the middle of their swim is, at least (units)
+});
 
 /**
  * The ducks: two to four (the first a hen, the rest drakes or hens), and from the middle of May to the end of July three to six
@@ -476,9 +482,8 @@ export const DUCKS = Object.freeze({ span: 220, fade: 7, lap: 96, follow: 2.1, y
 export function ducksAt(event, width, days) {
   const s = event.seconds;
   if (s < 0 || s >= DUCKS.span) return [];
-  const side = sideOf(event);
-  const cx = side === 'left' ? 260 + event.u(1) * 260 : 1360 + event.u(1) * 260;
-  const to = groundOf(bankPlace(side, cx, width), WATERLINE + 40 + event.u(5) * 20, width);
+  const cx = DUCKS.margin + event.u(1) * (width - 2 * DUCKS.margin); // anywhere on the open water of the lake
+  const to = groundOf(cx, WATERLINE + 40 + event.u(5) * 20, width);
   const adults = 2 + Math.floor(event.u(3) * 3);
   const young = inYear(days, DUCKLINGS[0], DUCKLINGS[1]) ? 3 + Math.floor(event.u(4) * 4) : 0;
   const A = 300 + event.u(2) * 110; // how far it swims to each side (cm)
@@ -561,13 +566,11 @@ const STANCE = Object.freeze({
 export function dragonfliesAt(event, width, perches = []) {
   const s = event.seconds;
   if (s < 0 || s >= DRAGONFLIES.span) return [];
-  const left = sideOf(event) === 'left';
-  const mine = perches.filter((p) => p.side === (left ? 'left' : 'right'));
-  const xs = mine.length
-    ? mine.map((p) => p.x)
-    : [bankPlace(left ? 'left' : 'right', left ? 640 : 1280, width)];
-  const a = Math.min(...xs) - (left ? 10 : DRAGONFLIES.reach);
-  const b = Math.max(...xs) + (left ? DRAGONFLIES.reach : 10);
+  const side = sideOf(event);
+  const mine = perches.filter((p) => p.side === side);
+  const xs = mine.length ? mine.map((p) => p.x) : [bankPlace(side, 1280, width)];
+  const a = Math.min(...xs) - DRAGONFLIES.reach;
+  const b = Math.max(...xs) + 10;
   const scale = CM * bankScale(width) * SIZE.dragonfly;
   const count = 1 + Math.floor(event.u(1) * 3);
   const alpha = visible(s, DRAGONFLIES.span, DRAGONFLIES.fade, DRAGONFLIES.fade);
@@ -575,7 +578,7 @@ export function dragonfliesAt(event, width, perches = []) {
   for (let i = 0; i < count; i++) {
     const u = (k) => event.u(100 + i * 60 + k);
     const species = u(0) < 0.6 ? 'blue' : 'red';
-    const path = dragonflyPath(u, { left, a, b, mine, scale });
+    const path = dragonflyPath(u, { a, b, mine, scale });
     const frame = dragonflyAt(path, s, u(1) * 6 + i * 1.7);
     out.push({
       kind: 'dragonfly',
@@ -591,7 +594,7 @@ export function dragonfliesAt(event, width, perches = []) {
 }
 
 /** The stops and darts of one dragonfly's visit: `[{kind: 'dart'|'hover'|'perch', t0, t1, ...}]`, from second 0 to the span. */
-function dragonflyPath(u, { left, a, b, mine, scale }) {
+function dragonflyPath(u, { a, b, mine, scale }) {
   const { span, speed, exit } = DRAGONFLIES;
   const water = (k, low) => ({
     x: lerp(a, b, u(k)),
@@ -600,7 +603,7 @@ function dragonflyPath(u, { left, a, b, mine, scale }) {
     ...(low ? STANCE.dip : STANCE.hover),
   });
   const far = (k) => ({
-    x: left ? b + 190 + u(k) * 60 : a - 190 - u(k) * 60,
+    x: a - 190 - u(k) * 60,
     y: WATERLINE + 10 + u(k + 1) * 30,
     h: 25 + u(k + 2) * 30,
     ...STANCE.hover,
@@ -657,7 +660,7 @@ function dragonflyPath(u, { left, a, b, mine, scale }) {
   // the way each stop faces: the dart it came by, then the dart it goes by (a perched one faces a little to the viewer)
   legs.forEach((leg, i) => {
     if (leg.kind === 'dart') return;
-    const before = legs[i - 1]?.heading ?? (left ? Math.PI : 0);
+    const before = legs[i - 1]?.heading ?? 0;
     const after = legs[i + 1].heading;
     const face = u(i + 40) < 0.5 ? 0.6 + u(i + 41) * 0.5 : Math.PI - 0.6 - u(i + 41) * 0.5;
     leg.before = before;
@@ -758,8 +761,8 @@ const LEGS = 0.5;
 export function butterfliesAt(event, width, spots = []) {
   const s = event.seconds;
   if (s < 0 || s >= BUTTERFLIES.span) return [];
-  const left = sideOf(event) === 'left';
-  const mine = spots.filter((p) => p.side === (left ? 'left' : 'right'));
+  const side = sideOf(event);
+  const mine = spots.filter((p) => p.side === side);
   if (!mine.length) return [];
   const count = 1 + Math.floor(event.u(1) * 3);
   const scale = CM * bankScale(width) * SIZE.butterfly;
@@ -769,7 +772,7 @@ export function butterfliesAt(event, width, spots = []) {
     const u = (k) => event.u(200 + i * 70 + k);
     const species = u(0) < 0.55 ? 'monarch' : 'sulphur';
     const k = species === 'monarch' ? 1 : 0.62;
-    const path = butterflyPath(u, { left, mine, feet: scale * k * LEGS });
+    const path = butterflyPath(u, { mine, feet: scale * k * LEGS });
     out.push({
       kind: 'butterfly',
       species,
@@ -783,7 +786,7 @@ export function butterfliesAt(event, width, spots = []) {
 }
 
 /** The stops and flights of one butterfly: `[{kind: 'fly'|'stay', t0, t1, ...}]` from second 0 to the span. */
-function butterflyPath(u, { left, mine, feet }) {
+function butterflyPath(u, { mine, feet }) {
   const { span, speed, exit } = BUTTERFLIES;
   const xs = mine.map((p) => p.x);
   const high = Math.min(...mine.map((p) => p.y));
@@ -794,7 +797,7 @@ function butterflyPath(u, { left, mine, feet }) {
   };
   const away = (k) => ({
     // far out over the water, where it came from and goes
-    x: left ? Math.max(...xs) + 160 + u(k) * 80 : Math.min(...xs) - 160 - u(k) * 80,
+    x: Math.min(...xs) - 160 - u(k) * 80,
     y: high - 20 - u(k + 1) * 60,
     spot: null,
   });
@@ -993,7 +996,7 @@ export function geeseAt(event, width) {
   }
 
   // ---- the flock that lands
-  const cx = width / 2 + (event.u(5) - 0.5) * 520;
+  const cx = width / 2 + (event.u(5) - 0.5) * width * 0.5; // anywhere in the middle half of the lake
   const cy = WATERLINE + 95 + event.u(6) * 50;
   const to = groundOf(cx, cy, width, SIZE.goose);
   const away = event.u(4) < 0.5 ? -1 : 1;

@@ -2,9 +2,8 @@
 //
 // The design is 1920 x 1080 units. The picture is scaled from the height, so the lake always shows the whole sky, water and
 // banks from top to bottom; the width the screen shows is then `width` design units: 1920 on a 16:9 screen, 1440 on a 4:3
-// one, 2520 on a 21:9 one. Nothing is cropped: **a thing is placed from the edge it belongs to** (`place`), so the left bank
-// stays on the left edge and the right bank on the right edge, and a wider screen shows more water and mountains between
-// them. This is not `shared/layout.js` (`coverFit` scales one wide picture and crops what does not fit); it moves to the kit
+// one, 2520 on a 21:9 one. Nothing is cropped: **a thing is placed from the edge it belongs to** (`place`), so the bank
+// stays on the right edge, and a wider screen shows more water and mountains to the left of it. This is not `shared/layout.js` (`coverFit` scales one wide picture and crops what does not fit); it moves to the kit
 // when a fourth scene wants it.
 //
 // A screen narrower than 4:3 (a portrait window) is scaled from the width of 1440 units instead and the picture stands on
@@ -17,10 +16,10 @@ export const DESIGN = Object.freeze({ width: 1920, height: 1080 });
 /** Where the near banks meet the water, in design units from the top: the axis the reflection is mirrored about. */
 export const WATERLINE = 730;
 
-/** Where the far shore meets the water (the foot of the far forest): the water shows from here down, between the banks. */
+/** Where the far shore meets the water (the foot of the far forest): the water shows from here down. */
 export const FAR_SHORE = 700;
 
-/** The narrowest width, in design units, that always shows both banks (4:3 at the full height). */
+/** The narrowest width, in design units, that shows the bank with open water beside it (4:3 at the full height). */
 export const MIN_WIDTH = 1440;
 
 /**

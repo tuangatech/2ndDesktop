@@ -17,11 +17,8 @@ const SWAY = { sprig: 1.6, grass: 2, tall: 2.6, reed: 3, flower: 1.6 };
 const LOW = new Set(['sprig', 'grass', 'flower']);
 /** The grass and flowers stand a little smaller beside the smaller trees. */
 const TUFT_SIZE = 0.85;
-/** Where each bank's reeds begin, from its edge, and how far the bank reaches. */
-const BANKS = [
-  { side: 'left', seed: 4401, reach: 690, tipFrom: 560 },
-  { side: 'right', seed: 4403, reach: 750, tipFrom: 630 },
-];
+/** Where the bank's reeds begin, from its edge, and how far the bank reaches (the lake has one bank, DEC-201). */
+const BANKS = [{ side: 'right', seed: 4403, reach: 750, tipFrom: 630 }];
 
 /** The tint that turns the pale blade colour into `colour` (a tint only darkens, so each channel is held to 255). */
 const tintFor = (colour) => {
@@ -56,9 +53,9 @@ export function createBankLife({ renderer, layer, land }) {
   const apply = ({ sprite, scale, flip, rise }) =>
     sprite.scale.set((flip ? -scale : scale) * k, scale * k * rise);
   for (const { side, seed, reach, tipFrom } of BANKS) {
-    const bank = side === 'left' ? land.left : land.right;
+    const bank = land.right;
     for (const c of clumpsOf(seed, reach, tipFrom)) {
-      const x = side === 'left' ? c.x : DESIGN.width - c.x; // the bank's own distance from its edge, in the design
+      const x = DESIGN.width - c.x; // the bank's own distance from its edge, in the design
       const wet = c.wet === true; // a reed in the shallows: its foot is in the water, below the water line
       const top = wet ? WATERLINE : bankTopAt(bank, x);
       if (!wet && top > WATERLINE - 8) continue; // not in the water

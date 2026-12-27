@@ -37,9 +37,14 @@ import { TREES, treePictures } from '../art/trees.js';
 // 2026-12-25 (the owner: "Far shore: 2 or 3 rows going back, varied heights, a dark edge at the water"): the land hash changed
 // from 6ed40bd6b2f7d271 to 8906214223b1b1aa on purpose: the far spruces stand in three rows (20 to 55 units back from the water)
 // with heights in clumps, and the land has a new line, `shore`, the dark edge at the water. The trees' hash did not move.
+// 2026-12-26 (the owner: "Build the no-left-bank lake for real"): both hashes changed on purpose. The trees' hash changed from
+// b92b72658d74ee5d to ae88bdb033bfb5c6: the 29 trees of the left bank are gone and the ginkgo, which only that bank had, stands on
+// the right bank. The land hash changed from 8906214223b1b1aa to 0be9f6191c945113: the left bank and the mound behind it are gone,
+// the far forest, the leafy trees and the dark edge of the far shore run on to the left edge of the widest screen, and the pale tufts
+// of the left end of the far shore are gone.
 const GOLDEN = {
-  trees: 'b92b72658d74ee5d',
-  land: '8906214223b1b1aa',
+  trees: 'ae88bdb033bfb5c6',
+  land: '0be9f6191c945113',
 };
 
 const hash = (value) =>

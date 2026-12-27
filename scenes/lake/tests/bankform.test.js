@@ -4,10 +4,7 @@ import { BAND_STARTS, WET_REACH, bankForm } from '../art/bankform.js';
 
 const land = landscape();
 
-describe.each([
-  ['left', land.left],
-  ['right', land.right],
-])('the form of the %s bank', (_, bank) => {
+describe.each([['right', land.right]])('the form of the %s bank', (_, bank) => {
   const form = bankForm(bank, 79);
   const first = bank.top[0][0];
   const last = bank.top.at(-1)[0];

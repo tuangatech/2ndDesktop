@@ -1,6 +1,6 @@
-// The lake scene (scenes/lake/DESIGN.md): a still lake between two wooded banks, seen through the real day, season and
-// weather. **Step 1, the still picture:** the sky, the ranges, the near ridge, the far forest, the two banks with sixteen trees
-// on them (five leafy species, spruces and pines), and the lake with the land upside down in it, its rows sliding.
+// The lake scene (scenes/lake/DESIGN.md): a still lake with a wooded bank on the right, seen through the real day, season and
+// weather. **Step 1, the still picture:** the sky, the ranges, the near ridge, the far forest, the bank with its trees
+// on it (five leafy species, spruces and pines), and the lake with the land upside down in it, its rows sliding.
 // **Step 2b, the light:** the sky's colours, the sun, the moon and the stars follow the day of `host.world`, and a grade over
 // the land and the water follows the light (`game/light.js`, `lightView.js`). The scene keeps no record: what it shows is a
 // function of the clock and `host.world` (DESIGN.md section 4); the season comes in 2c.
@@ -11,7 +11,7 @@ import { Container, FillGradient, Graphics } from 'pixi.js';
 import { hexNumber, mix, rgb01 } from '../../shared/colour.js';
 import { landscape, farTree, farSpruce, BANK_LIP, bankTopAt } from './art/landscape.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
-import { DESIGN, FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
+import { FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
 import { TREES, sizeOf } from './art/trees.js';
 import { lightAt } from './game/light.js';
 import {
@@ -59,7 +59,7 @@ import { createAnimalView } from './animalView.js';
 import { createBankLife } from './bankView.js';
 import { snowCaps } from './art/snow.js';
 import { faces, ridgeForest } from './art/relief.js';
-import { bankForm } from './art/bankform.js';
+import { bankForm as bankFormOf } from './art/bankform.js';
 import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
 import { statusLine } from './game/words.js';
 import { createWinter } from './snowView.js';
@@ -150,7 +150,7 @@ export default async function create(host) {
     trees: ridgeForest(land.ridge, { foot: FAR_SHORE - 20, seed: 73 }),
   };
   // the form of the two front banks: shade, patches of grass, the wet foot and its stones (worked out once, from the bank lines)
-  const bankForms = { left: bankForm(land.left, 79), right: bankForm(land.right, 83) };
+  const bankForm = bankFormOf(land.right, 83);
   layers.mountains.addChild(pale, capsPale, reliefPale, range, capsRange, reliefRange, haze);
   layers.ridge.addChild(ridge, reliefRidge, foothills);
   layers.forest.addChild(forest);
@@ -372,12 +372,15 @@ export default async function create(host) {
     }
 
     forest.clear();
-    // The tufts stand at the tips of the banks, so each moves with its bank (held to its edge), not with the middle.
+    // The tufts stand at the tip of the bank, so each moves with the bank (held to its edge), not with the middle. The far shore
+    // runs on past the screen to the left; only what the screen shows is drawn.
+    const seen = (x) => x > -40 && x < width + 40;
     for (const t of land.tufts) {
-      const x = bankPlace(t.x < DESIGN.width / 2 ? 'left' : 'right', t.x, width);
+      const x = bankPlace('right', t.x, width);
       forest.ellipse(x, t.y, t.rx, t.ry).fill(hexNumber(L.farTufts[t.tone]));
     }
     const leafyTree = (tree) => {
+      if (!seen(tree.x + middle)) return;
       const colour = hexNumber(L.farLeafy[tree.tone]);
       for (const points of farTree({ ...tree, x: tree.x + middle }))
         forest.poly(points).fill(colour);
@@ -390,7 +393,7 @@ export default async function create(host) {
     ];
     const spruces = (row) => {
       for (const tree of land.forest) {
-        if (tree.row !== row) continue;
+        if (tree.row !== row || !seen(tree.x + middle)) continue;
         forest.poly(farSpruce({ ...tree, x: tree.x + middle })).fill(rowColour[row][tree.tone]);
       }
     };
@@ -400,23 +403,16 @@ export default async function create(host) {
     for (const tree of land.leafy) if (tree.front) leafyTree(tree);
     spruces(2);
     // the dark edge of the far shore at the water
-    const edge = land.shore.flatMap(([x, y]) => [x + middle, y]);
+    const shore = land.shore.filter(([x]) => seen(x + middle));
+    const edge = shore.flatMap(([x, y]) => [x + middle, y]);
     forest
-      .poly([
-        ...edge,
-        land.shore.at(-1)[0] + middle,
-        FAR_SHORE,
-        land.shore[0][0] + middle,
-        FAR_SHORE,
-      ])
+      .poly([...edge, shore.at(-1)[0] + middle, FAR_SHORE, shore[0][0] + middle, FAR_SHORE])
       .fill(hexNumber(mix(L.farForest[2], '#1c2a26', 0.55)));
 
     banks.clear();
     banksBack.clear();
     for (const [g, side, bank, body, lip] of [
-      [banksBack, 'left', land.leftBack, L.bankBack, L.bankBackLip],
       [banksBack, 'right', land.rightBack, L.bankBack, L.bankBackLip],
-      [banks, 'left', land.left, L.bank, L.bankLip],
       [banks, 'right', land.right, L.bank, L.bankLip],
     ]) {
       // the bank is drawn narrower on a narrow screen (`bankScale`), its heights as they are
@@ -431,7 +427,7 @@ export default async function create(host) {
       );
       if (g !== banks) continue;
       // the form of a front bank: the shade deepening toward the water, light and dark patches of grass, the wet foot with stones
-      const form = bankForms[side];
+      const form = bankForm;
       const place = (poly) => poly.map((v, i) => (i % 2 ? v : bankPlace(side, v, width)));
       const shade = mix(body, '#1b261a', 0.62);
       for (const band of form.bands)
