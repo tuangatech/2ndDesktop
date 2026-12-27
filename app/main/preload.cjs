@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('desktop2', {
   reportError: (text) => ipcRenderer.send('diag:error', String(text).slice(0, 2000)),
   // The tank is built and running; the main process counts 10 stable seconds before it trusts a desktop attach.
   reportReady: (info) => ipcRenderer.send('scene:ready', { name: String(info?.name ?? '') }),
+  // The scene could not start, or keeps failing: the main process loads the page again (page-recovery.js).
+  reportFailed: () => ipcRenderer.send('scene:failed', generation),
   // A click or key press in the window (the usage log counts minutes with activity).
   reportActivity: () => ipcRenderer.send('diag:activity'),
   reportNote: (text) => ipcRenderer.send('diag:note', String(text).slice(0, 2000)),

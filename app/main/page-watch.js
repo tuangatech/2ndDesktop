@@ -68,12 +68,13 @@ export function createPageWatch({
     }
     pending = true;
     setTimer(async () => {
+      // From here on a failure is one of the new page: it can throw before its load has finished, and says so only once.
+      pending = false;
       try {
         if (!(await reload())) log('page recovery: no window to load');
       } catch (error) {
         log(`page recovery: loading failed (${error?.code ?? error?.name ?? 'error'})`);
       } finally {
-        pending = false;
         watchdog.answered();
       }
     }, delayMs);
@@ -128,6 +129,8 @@ export function createPageWatch({
         `its renderer is gone (${details?.reason ?? 'unknown'}, code ${details?.exitCode ?? '?'})`,
       );
     },
+    /** The page runs but says that its scene does not (it threw at the start, or on every frame). */
+    failed: (why) => recover(why),
     /** Starts asking the page. */
     start: () => poller.start(),
     stop: () => poller.stop(),

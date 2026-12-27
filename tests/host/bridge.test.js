@@ -23,6 +23,7 @@ const BRIDGE = [
   'openMenu',
   'reportActivity',
   'reportError',
+  'reportFailed', // the scene threw at the start or keeps throwing; it can only get its own page loaded again
   'reportFps',
   'reportNote',
   'reportReady',

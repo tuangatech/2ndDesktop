@@ -145,6 +145,7 @@ describe('the table of channels', () => {
       'diag:fps': 20,
       'diag:error': 20,
       'diag:note': 20,
+      'scene:failed': 5,
     });
     for (const name of Object.keys(limits)) expect(CHANNELS[name].kind).toBe('on');
     expect(CHANNELS['record:save'].keepNewest).toBe(true);
@@ -152,7 +153,13 @@ describe('the table of channels', () => {
 
   it('lets only the window of the scene as it is now say it is ready or active', () => {
     const now = rows.filter(([, spec]) => spec.from === 'sceneWindow').map(([name]) => name);
-    expect(now.sort()).toEqual(['diag:activity', 'scene:menu', 'scene:ready', 'scene:saved']);
+    expect(now.sort()).toEqual([
+      'diag:activity',
+      'scene:failed',
+      'scene:menu',
+      'scene:ready',
+      'scene:saved',
+    ]);
   });
 
   it('works with the real table and a handler for every row', () => {
