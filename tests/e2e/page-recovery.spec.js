@@ -88,7 +88,7 @@ test('a scene that dies three times gives way to the bundled one', async () => {
   }
 });
 
-// A page that is alive but whose scene does not work (DEC-203): the page says so, and it counts like a page that died.
+// A page that is alive but whose scene does not work (DEC-205): the page says so, and it counts like a page that died.
 for (const what of ['update', 'drawing']) {
   test(`a scene whose ${what} keeps throwing is loaded again`, async () => {
     const run = await launch({ env: { ...env, DESKTOP2_MANUAL_TIME: '0' } });

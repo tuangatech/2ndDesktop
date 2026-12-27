@@ -1,4 +1,4 @@
-// A scene that throws on a frame must not stop the frames (docs/platform/01 section 4, DEC-203): PixiJS asks for the next
+// A scene that throws on a frame must not stop the frames (docs/platform/01 section 4, DEC-205): PixiJS asks for the next
 // frame only after its listeners have returned, so one error would freeze the picture for good. The call is made behind
 // this guard: one bad frame is written to the log and the scene goes on; a scene that keeps failing is given up, and the
 // main process loads the page again as for a page that died (app/main/page-recovery.js). Pure, so it is unit-tested.
