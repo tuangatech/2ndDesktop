@@ -80,6 +80,8 @@ The contents of the tank are in `game/tank.js` (pure data: the six fish and the 
 
 **Stingray** (`view/Stingray.js`, `view/rayWalk.js`, DEC-121). One small blue-spotted stingray lies on the sand in front of the crab's ground, rests for 4 to 12 seconds, then swims to another place with a wave along its wings, climbing and diving through the lower and middle water with its nose up or down (DEC-122), and comes down to rest again. It is scenery: not saved, fed or counted, and it changes no game numbers.
 
+**Feeding on the sand** (`view/peck.js`, DEC-197). Now and then one fish, one of the two lowest, swims to a spot a little ahead, tips its head down, dips gently to the sand once or twice and swims off; each dip raises a small puff of fine sand (`view/SandPuffs.js`, `view/sandMotion.js`). One fish at a time, with 34 to 52 seconds of plain swimming between two. It picks a spot in clear view, not in or behind the stone, and a flake or the pointer ends it at once. It changes nothing in the game.
+
 **Food.** Flakes are small and pale; they sink slowly, swaying, and a fish eats each before it reaches the sand.
 
 **Art:** the fish, the stingray and the crab are drawn by code at run time (`view/fish3d/`); the rest is original SVG drawn in this project (13 files in `art/`), rendered by `npm run assets` into one atlas; the flat scenery's rocks, corals and weeds come from a generator script whose output is committed; the 3D rock is built by code; the sand texture is made in code. The style guide is `ART.md`, with the rules for all art in `docs/art-style.md`.
@@ -154,8 +156,8 @@ ESLint keeps `game/tank.js` free of Pixi, the DOM and Node. The rule names that 
 ## 10. Tests
 
 - The **golden state hash** (`tests/golden.spec.js`): a scripted session (drops, Feed fish, six hours on the clock) and 900 `update` steps with a fixed seed, the manual clock and a seeded `Math.random`; one hash of the tank's contents (the fish and the scenery seed) with the script's results, and one of the scene graph. It must not change when the tank is moved or refactored. A change of the rules on purpose, like DEC-71, changes it: the new values are recorded in the same commit with the reason, as the header of the test says.
-- Unit tests in the scene: the tank (always the same six fish), species, steering, layout, palette, backdrop, pointer, sounds, and the pure parts of the 3D fish (shapes, turning), of the stingray's and the crabs' walk, and of the 3D rock.
-- End-to-end tests in the scene (8 files): feeding, the game (a new player's first day, Feed fish, the cap of 5 flakes), the golden hash, the options, the light, the 3D rock, sounds and menu details (`step6`), and the drawing, feeding and swimming of the 3D fish (`fish3d`: the shaders are compiled by the machine's graphics driver, so only the running app can tell that they draw).
+- Unit tests in the scene: the tank (always the same six fish), species, steering, layout, palette, backdrop, pointer, sounds, and the pure parts of the 3D fish (shapes, turning), of the stingray's and the crabs' walk, of a peck at the sand, and of the 3D rock.
+- End-to-end tests in the scene (9 files): feeding on the sand, feeding, the game (a new player's first day, Feed fish, the cap of 5 flakes), the golden hash, the options, the light, the 3D rock, sounds and menu details (`step6`), and the drawing, feeding and swimming of the 3D fish (`fish3d`: the shaders are compiled by the machine's graphics driver, so only the running app can tell that they draw).
 - The platform's contract test and capability test run on the tank like every scene.
 - `npm run shot` (the reproducible picture), `npm run measure:switch` (memory and frame time).
 - A test never depends on `Math.random` or on where a fish or a flake happens to be: one macOS CI flake (a floating object under the fish took the click) took three runs to find. Park the objects, or use the seed and the manual clock.
@@ -169,16 +171,16 @@ ESLint keeps `game/tank.js` free of Pixi, the DOM and Node. The rule names that 
 - Open design questions: whether a species should change behaviour (fast, shy, schooling) or only looks (the pointer reactions use a per-fish character, not the species); whether the crabs should ever react to food or the pointer (section 12 proposes that they react to the stingray).
 - Out of scope for good: fish death, penalties, paid items, competition, trading, accounts, a server, naming fish.
 
-## 12. More life (step 1 built, the rest planned)
+## 12. More life (steps 1 and 2 built, the rest planned)
 
-Asked for by the owner on 2026-12-24: the fish seem to stay in the middle, and the tank needs more going on. The plan, with the reasons and gates, is `implementation-plan/fishtank-life.md`. Step 1 is built, for v0.4.1; steps 2 to 5 are not, and their version is not decided. Sections 1 to 11 say what the tank does today.
+Asked for by the owner on 2026-12-24: the fish seem to stay in the middle, and the tank needs more going on. The plan, with the reasons and gates, is `implementation-plan/fishtank-life.md`. Steps 1 and 2 are built, for v0.4.1; steps 3 to 5 are not, and their version is not decided. Sections 1 to 11 say what the tank does today.
 
 **Rules for every new activity.** At most one special activity among the fish at a time, with plain swimming in between. Food comes first, then the pointer reaction, then the activity; every activity can be cut off. It is chosen from a seeded random number and the scene's own time. Nothing is saved or counted, and there is no new tray item or sound. Choosing and movement are pure functions with unit tests.
 
 | Step | What you see |
 | --- | --- |
 | 1. Roam the whole tank (built) | Fish use the width and height up to the edges: a narrower edge margin, some targets near the edges, a target kept until the fish arrives |
-| 2. Feeding on the sand | A fish tips head down, pecks two or three times, raises a small puff of sand, swims off |
+| 2. Feeding on the sand (built) | A fish tips head down, pecks once or twice, raises a small puff of sand, swims off |
 | 3. Stingray | It roots along the sand with its nose; it buries itself until only the eyes show, then shakes off in a cloud |
 | 4. Crabs | A crab picks at the sand (claws stay low), digs in, and ducks away when the stingray comes near |
 | 5. Fish together and at the rock | A short chase, two of a kind as a pair, a rest and a dart, pecking at rock and coral, the clownfish near one home spot |
