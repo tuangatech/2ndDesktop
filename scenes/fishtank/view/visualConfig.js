@@ -71,6 +71,36 @@ export const visual = {
     wiggleSeconds: 0.9,
     startArea: 0.6, // new fish start inside the middle part of the tank
   },
+  // Feeding on the sand (DEC-197): one fish at a time. Times in seconds, lengths in units.
+  peck: {
+    firstWait: [3, 6], // before the first one after the start
+    wait: [34, 52], // of plain swimming between two
+    retrySeconds: 2, // when neither of the two lowest fish could start
+    minDepth: -0.35, // a fish farther back than this is too small to be seen at it
+    ahead: [14, 55], // how far in front of the fish the spot is
+    sandRow: [0.15, 0.55], // where in the sand band the spot is, for the back and the front of the tank
+    tip: 0.95, // radians, the head down
+    lift: 5, // how far it comes up between two pecks
+    count: [1, 2],
+    tipSeconds: 0.8,
+    peckSeconds: 1.2, // slow down and up: it touches the sand gently
+    speed: 1, // times the swim speed on the way down
+    arrive: 4, // near enough to the spot to begin
+  },
+  // The sand a peck raises (SandPuffs.js). Speeds in units a second.
+  puff: {
+    pool: 48,
+    clouds: 6,
+    grains: 9,
+    colour: 0xa8854c, // darker than the floor, or the grains are not seen against it
+    alpha: 0.95,
+    spread: 16,
+    rise: [9, 22],
+    gravity: 24,
+    size: [0.45, 0.95],
+    seconds: [0.9, 1.5],
+    cloud: { colour: 0xcdb074, radius: 7, grow: 2.3, alpha: 0.7, seconds: 1.3 },
+  },
   food: {
     pelletDiameter: 3.4, // units, the size of a flake of food (an adult clownfish is 38 units long)
     sinkSeconds: 6, // from the top of the water to the sand

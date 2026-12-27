@@ -18,6 +18,9 @@ import { ART_SCALE, makeSandTexture } from './textures.js';
 import { backdropPieces, FAR_FRAMES } from './backdrop.js';
 import { Crabs } from './Crabs.js';
 import { computeLayout, layoutDecor } from './layout.js';
+import { createForager, stepForager } from './peck.js';
+import { SandPuffs } from './SandPuffs.js';
+import { makeRng } from '../../../shared/rng.js';
 import { bubbleLevel } from './options.js';
 import { visual } from './visualConfig.js';
 
@@ -56,7 +59,10 @@ export class TankScene {
       pointer: this.pointer,
       time: 0,
       eat: (fish, pellet) => this.food.consume(pellet),
+      puff: (x, y) => this.puffs.emit(x, y),
     };
+    /** Which fish feeds on the sand, and when (DEC-197). */
+    this.forager = createForager(makeRng((tank.seed ^ 0x51a7d) >>> 0), visual.peck);
     this.sandTexture = makeSandTexture();
     // Made once: each gradient owns a texture, and destroying a Graphics does not free it, so making them in
     // every resize leaked two textures each time. 'local' gradients stretch to any shape, so one of each serves.
@@ -103,6 +109,7 @@ export class TankScene {
       crabs: new Container(),
       bubbles: new Container(),
       fish: new Container(),
+      puffs: new Container(),
       pellets: new Container(),
       frontDecor: new Container(),
     };
@@ -136,6 +143,8 @@ export class TankScene {
       this.bubbles = new BubbleSystem(art.textures.bubble);
       this.water.bubbles.addChild(this.bubbles.container);
     }
+    this.puffs = new SandPuffs(makeRng((tank.seed ^ 0x2a11) >>> 0));
+    this.water.puffs.addChild(this.puffs.container);
     this.food = new FoodSystem(art.textures.flake);
     this.water.pellets.addChild(this.food.container);
     // The picture follows the tank: a fish added or removed by the development helpers gets or loses its drawing.
@@ -174,6 +183,7 @@ export class TankScene {
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
     if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
     this.food.setLayout(layout);
+    this.puffs.setSize(layout.unit);
     this.syncFish();
   }
 
@@ -494,8 +504,10 @@ export class TankScene {
     env.layout = this.layout;
     env.restY = this.food.restY;
     env.time = this.time;
+    stepForager(this.forager, dt, fishList);
     for (let i = 0; i < fishList.length; i++) fishList[i].update(dt, env);
     this.orderFish();
+    this.puffs.update(dt);
     this.crabs.update(dt);
     this.ray.update(dt);
     this.reef?.update(this.time);
@@ -510,6 +522,7 @@ export class TankScene {
     for (const fish of this.fishes.values()) fish.destroy();
     this.fishes.clear();
     this.ray.destroy();
+    this.puffs.destroy();
     if (this.reef) this.bubbles.destroy();
     this.reef?.destroy();
     this.farRocks?.destroy(true);
