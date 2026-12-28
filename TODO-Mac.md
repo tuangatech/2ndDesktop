@@ -69,6 +69,13 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-124 (2026-12-27): merged, PR 375**, Windows CI green. Review PASS. Windows memory, lake in desktop mode: 294.8 MB, 14.9 fps. Optional: the gravel strips read as thin pale dashes along the dark shore edge, a little like the double line DEC-210 removed. New lake baselines are in `docs/STATUS.md`.
 
+**Re M-125 to M-128 (2026-12-27): merged as PRs 376, 377, 378 and 379** (`main` at `c9dec08`). Reviews PASS. The four conflicted at their appends (and `treeView.js` imports, both kept), so I pushed chained merge commits to your branches and merged in order.
+- **Checks, the four together:** 172 files / 2093 unit, `lake.spec.js` 9 passed, build fine. Windows CI green on all four. On 377 and 378 the macOS e2e never got a runner (cancelled, not failed); 379, which holds all four, passed on macOS.
+- **Memory on Windows** (lake, desktop mode, 30 s settle): `main` before 299 to 312 MB, the four together 308 to 312 MB, and one earlier dusk reading of **319.4 of 320 MB**. There is little room left: measure before adding textures.
+- **Docs:** the maples' golden hash moved, as you said.
+- **Small:** `layout()` in `shadowView.js` has no caller (resize goes through `relight`). The shadows are subtle. The dragonfly is harder to see over the dark cattail heads.
+- **Pictures:** the two daytime lake baselines now differ between runs now and then (at most 2 of 255, not visible). Perhaps the added sun rays; I did not check the cause. The autumn and night ones were the same three times.
+
 ## Requests
 
 **W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). It is merged (`06b0a29`): on `main` and on `79c0653` (before the fix), start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
