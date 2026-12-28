@@ -2,9 +2,8 @@
 // each (about a hundred and fifty, from a few shared textures). The season only tints them and shows the flowers: nothing is
 // painted again. Nothing here reads the clock: `look` is given the numbers of the land's year.
 import { Sprite } from 'pixi.js';
-import { toRgb } from '../../shared/colour.js';
 import { rasterize } from '../../shared/picture/raster.js';
-import { BLADE, KINDS, clumpsOf, flowerPicture, tuftPicture } from './art/bank.js';
+import { KINDS, bladeTint, clumpsOf, flowerPicture, tuftPicture } from './art/bank.js';
 import { bankTopAt } from './art/landscape.js';
 import { tuftColour } from './art/palette.js';
 import { swayAt } from './game/life.js';
@@ -19,13 +18,6 @@ const LOW = new Set(['sprig', 'grass', 'flower']);
 const TUFT_SIZE = 0.85;
 /** Where the bank's reeds begin, from its edge, and how far the bank reaches (the lake has one bank, DEC-201). */
 const BANKS = [{ side: 'right', seed: 4403, reach: 750, tipFrom: 630 }];
-
-/** The tint that turns the pale blade colour into `colour` (a tint only darkens, so each channel is held to 255). */
-const tintFor = (colour) => {
-  const base = toRgb(BLADE);
-  const [r, g, b] = toRgb(colour).map((v, i) => Math.min(255, Math.round((v * 255) / base[i])));
-  return (r << 16) | (g << 8) | b;
-};
 
 /**
  * @param {object} args
@@ -118,7 +110,7 @@ export function createBankLife({ renderer, layer, land }) {
     /** The season: the grass tints, the flowers' bloom (0 to 1). */
     look({ grow, turn, bloom, snow = 0 }) {
       for (const kind of Object.keys(KINDS)) {
-        const tint = tintFor(tuftColour(kind, { grow, turn }));
+        const tint = bladeTint(tuftColour(kind, { grow, turn }));
         for (const item of items) if (item.kind === kind) item.sprite.tint = tint;
       }
       // snow covers the low grass; the tall grass and the reeds stand out of it

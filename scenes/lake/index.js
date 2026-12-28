@@ -68,6 +68,7 @@ import { createCanoeView } from './canoeView.js';
 import { canoeAt } from './game/canoe.js';
 import { createTrees } from './treeView.js';
 import { createWater } from './waterView.js';
+import { createForeground } from './foregroundView.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
 export const LAYERS = [
@@ -85,6 +86,7 @@ export const LAYERS = [
   'trees-front',
   'banks',
   'litter',
+  'foreground',
   'falling',
 ];
 
@@ -207,6 +209,9 @@ export default async function create(host) {
   // The trees: each a container of one to two sprites (trunk and crown, or one conifer); the foot stands on the front bank at its x.
   const bankLife = createBankLife({ renderer: host.app.renderer, layer: layers.banks, land });
   bankLife.look(tufts(first.land));
+  // The near reeds in the corner, in front of everything (DEC-209).
+  const foreground = createForeground({ renderer: host.app.renderer, layer: layers.foreground });
+  foreground.look(tufts(first.land));
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
   const trees = treeView.trees;
   treeView.snow(first.land.snow / WINTER_STEPS, true);
@@ -279,6 +284,7 @@ export default async function create(host) {
       landSteps = year.land;
       L = { ...C, ...landOf(landSteps) };
       bankLife.look(tufts(landSteps));
+      foreground.look(tufts(landSteps));
       treeView.snow(landSteps.snow / WINTER_STEPS);
       winter.look(winterOf(landSteps));
       if (drawnFor) {
@@ -290,6 +296,7 @@ export default async function create(host) {
     slow = slowOf(snapshot);
     lightView.apply(light);
     for (const [name, colour] of Object.entries(light.tints)) layers[name].tint = hexNumber(colour);
+    layers.foreground.tint = hexNumber(light.tints['trees-front']); // the near reeds stand in the light of the front trees
     water.tint(light.grade);
     winter.grade(hexNumber(light.tints.banks)); // the litter and the ice stand in the light of the banks
     sinceLight = 0;
@@ -472,6 +479,7 @@ export default async function create(host) {
         );
       }
       bankLife.layout(current.width);
+      foreground.layout(current.width);
       winter.layout(current.width);
       relight();
       if (water.layout(current)) water.reflect();
@@ -490,6 +498,7 @@ export default async function create(host) {
         stand.skew.x = swayAt(t, i, weather.wind, reduced);
       });
       bankLife.sway(t, weather.wind, reduced);
+      foreground.sway(t, weather.wind, reduced);
       winter.drift(t, weather.wind, reduced); // the floes and the floating leaves
 
       // The visitors of the clock: one at a time, none with reduced motion (`shared/events.js`).
@@ -584,6 +593,7 @@ export default async function create(host) {
       lightView.dispose();
       treeView.dispose();
       bankLife.dispose();
+      foreground.dispose();
       winter.dispose();
       skyView.dispose();
       waterLife.dispose();
