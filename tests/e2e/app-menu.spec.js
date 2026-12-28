@@ -34,7 +34,7 @@ test.describe('the application menu', () => {
 });
 
 // About is a small window, not a native message box (about.js): the version sits under the name, the text takes the
-// whole width. The menu item to click exists on macOS only (On Windows, Settings has an About section; no menu item opens this window.)
+// whole width. The menu item to click exists on macOS only; on Windows no menu item opens this window (Settings has an About section).
 test.describe('the About window', () => {
   test.skip(process.platform !== 'darwin', 'the application menu is macOS only');
 

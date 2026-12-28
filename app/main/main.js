@@ -571,7 +571,7 @@ async function copyDiagnostics() {
   clipboard.writeText(text);
 }
 
-// Every host window and host dialog (About, the box of "Check for updates...", later Settings and the error report)
+// Every host window (About, Settings and the error report)
 // opens and closes through this one helper (app/main/host-windows.js). On a Mac in desktop mode there is no Dock icon,
 // so a window opened from the tray does not take the keyboard unless the app is raised first, and closing it leaves no
 // app active: the app is hidden then, so that the program the player was in is the front one again. `app.hide()` hides
@@ -1540,7 +1540,7 @@ app.whenReady().then(async () => {
 
   createTray({ trayDir: path.join(root, 'assets', 'tray'), buildMenuTemplate });
 
-  // The daily check (`canRun`, above): "Check for updates..." works everywhere.
+  // The daily check (`canRun`, above): "Check now" works everywhere.
   updates.start();
   usagePing?.start();
   armPlaceLabelClock(); // the label that stays shows the minute of its city

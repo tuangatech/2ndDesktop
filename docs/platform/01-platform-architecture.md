@@ -209,7 +209,7 @@ Rules of the design:
 **A button first, automatic later**: an update replaces something running on the player's desktop, so version 1 never does it without a click.
 
 - **Scenes (with the store).** Once a day, if the player allows it, the app downloads the index. The tray shows one line ("Scenes > Updates for 2 scenes") and the card shows **Update** with the versions, the size and whether it asks for anything new. The old version folder is kept for rollback; a change of capabilities asks for consent again. Later, "Update scenes automatically" (off by default) never applies an update that changes capabilities. A bundled scene is updated the same way; the higher version wins.
-- **The app.** A line and a link (**built**; `03` section 3.5): once a day the app reads the version from the release's update file, not from the store; "Check for updates..." does it on demand. Later, install on quit (electron-updater; the Mac needs a signed app, and `dmg` plus `zip`). With the store, `minSupported` lets the store window say the app is too old for the catalog.
+- **The app.** A line and a link (**built**; `03` section 3.5): once a day the app reads the version from the release's update file, not from the store; "Check now" (Settings, Updates) does it on demand. Later, install on quit (electron-updater; the Mac needs a signed app, and `dmg` plus `zip`). With the store, `minSupported` lets the store window say the app is too old for the catalog.
 - **Never** a restart in the middle of the day, a pop-up or a progress bar on the desktop.
 
 ## 6. Desktop integration
