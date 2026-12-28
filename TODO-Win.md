@@ -70,6 +70,13 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Look at:** the memory on Windows against 320 MB (this is the number to read); the corner at 21:9 and in desktop mode with a taskbar (the feet should be under it); the lean of the reeds in wind and with reduced motion (none).
 - **Not in it** (the owner chose against them): an island in the middle of the lake and a spruce bough from the top right corner. The peak's long dark shadow face is as it was in the mock-up; it may be softened later. The lake baseline pictures in `docs/STATUS.md` will move.
 
+**M-120 (2026-12-27): the lake's far shore and the mountain shadow, branch `lake-shore-peak`** (one commit `b207b54`, DEC-210; the owner said "yes" to both and "Push it"). **It is stacked on `lake-compose` (M-119): merge that one first**, then open this PR (or open it on `lake-compose` and retarget). Please review and merge. 166 files / 2051 unit, `lake.spec.js` 9 passed, lint and format clean.
+- **One far-shore line** (`Re M-111`): `waterView.js` no longer draws the pale 1.3-unit line at `FAR_SHORE`; the dark edge of the forest layer and its mirror are the shore.
+- **The shadow on the ranges' flanks:** `index.js` `shadowFills`: a gradient over each shadow's own height (the old strength at the top, two thirds in the middle, a tenth at the foot) instead of one flat tone; destroyed on dispose.
+- **Docs:** `DESIGN.md` ("Two fixes to the picture"), DEC-210. No golden hash moves. The lake baseline pictures in `docs/STATUS.md` will move.
+- **Checked on the Mac:** summer, autumn, winter and 4:3 by eye; the lake in desktop mode, 30 s settle: 340.3 MB (limit 410), 14.9 fps, work 1.9 ms. Not run: the full `npm run verify` and the e2e.
+- **Look at:** the far shore at 100% (one dark line, its mirror under it) in a window and on the desktop; the mountain face under the peak at dusk and in winter (the shadow should thin out toward the foot, not stop on an edge).
+
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
@@ -79,4 +86,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-119, B-58 (W ids are the Windows session's).
+Highest ids used: M-120, B-58 (W ids are the Windows session's).
