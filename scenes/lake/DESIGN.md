@@ -72,7 +72,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Trees and reeds swaying | always, gently | `weather.wind` |
 | A fish jumps, rings spread | windows of 45 s, about 1 in 4; more at dawn and dusk; none with snow on the ground | the window's hash: whether, where, when |
 | A flock of birds crosses | windows of 3 min, about 1 in 3, in daylight without heavy rain or snow | the window's hash: size, height, direction |
-| Spring petals, autumn leaves fall and float | while blossom lasts; while leaves turn and drop | amount from the season day and the wind |
+| Spring petals, autumn leaves fall and float | while blossom lasts; while leaves turn and drop | amount from the season day and the wind; a falling leaf is a maple, pointed oval or ginkgo leaf with its stalk and veins (DEC-221) |
 | Fireflies | summer nights without rain | seeded paths along the banks |
 | Rain rings, snow, fog, morning mist | by the weather; mist at dawn from spring to autumn | `precipitation`, `snowShare`, `fog` |
 | A heron stands in the shallows, then flies off | mornings and evenings, a little by day; all year, rarer in winter | windows of 10 min, up to 1 in 4; a visit of almost 4 min |

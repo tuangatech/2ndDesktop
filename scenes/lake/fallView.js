@@ -5,6 +5,7 @@
 import { Container, Sprite } from 'pixi.js';
 import { rasterize } from '../../shared/picture/raster.js';
 import {
+  FALLING_LEAVES,
   LEAF_COLOURS,
   PETAL_COLOURS,
   fireflyPicture,
@@ -30,7 +31,12 @@ export function createFallView({ renderer, layer }) {
   };
   const rainTexture = texture(rainPicture());
   const flakeTexture = texture(flakePicture());
-  const leafTextures = LEAF_COLOURS.map((c) => texture(leafPicture(c)));
+  // every shape in every colour: 3 and 4 have no common factor, so twelve in a row are all different
+  const leafTextures = Array.from({ length: FALLING_LEAVES.length * LEAF_COLOURS.length }, (_, k) =>
+    texture(
+      leafPicture(LEAF_COLOURS[k % LEAF_COLOURS.length], FALLING_LEAVES[k % FALLING_LEAVES.length]),
+    ),
+  );
   const petalTextures = PETAL_COLOURS.map((c) => texture(petalPicture(c)));
   const glowTexture = texture(fireflyPicture());
 

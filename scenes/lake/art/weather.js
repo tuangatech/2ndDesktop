@@ -5,6 +5,8 @@
 import { lerp } from '../../../shared/math.js';
 import { makeRng } from '../../../shared/rng.js';
 import { n } from '../../../shared/draw-ops.js';
+import { darker } from '../../../shared/colour.js';
+import { leafOutline, leafPath } from './leaves.js';
 import { makePicture } from '../../../shared/picture/paint.js';
 
 const centred = (width, height, resolution, ops) =>
@@ -179,8 +181,52 @@ export const flakePicture = () =>
 
 /** The colours of the leaves that fall: the four of the autumn (as the leaves lying on the banks). */
 export const LEAF_COLOURS = ['#d9a23c', '#c2692f', '#b4552e', '#e0b44a'];
-/** A leaf: a small oval in an autumn colour, turned by the scene as it falls. */
-export const leafPicture = (colour) => centred(10, 6, 2, [oval(0, 0, 4.6, 2.4, colour)]);
+/** The three leaves that fall: the maple's five lobes, a pointed oval leaf and the ginkgo's fan, the trees' own outlines. */
+export const FALLING_LEAVES = ['sugar', 'oval', 'fan'];
+/**
+ * The length of a falling leaf's blade in the units of its picture. A sprite takes the picture at its raster size (2 a unit) and
+ * the scene scales it between 0.8 and 1.5, so a blade is 18 to 33 units long on the screen.
+ */
+const LEAF_SIZE = 11;
+
+/** The ends of a leaf's veins: the tips of the maple's lobes, side veins and the tip of the oval leaf, spokes of the fan. */
+function veins(kind, points, base) {
+  const toward = ([x, y], k) => [base[0] + (x - base[0]) * k, base[1] + (y - base[1]) * k];
+  if (kind === 'sugar') return [0, 1, 2, 3, 4].map((i) => [base, toward(points[2 + 4 * i], 0.82)]);
+  if (kind === 'fan') return [2, 4, 6, 8, 10].map((i) => [base, toward(points[i], 0.82)]);
+  const tip = points.reduce((a, b) => (b[1] < a[1] ? b : a));
+  const rib = (k) => [base[0], base[1] + (tip[1] - base[1]) * k];
+  const half = Math.max(...points.map((p) => p[0]));
+  const sides = [0.25, 0.45, 0.65].flatMap((k) =>
+    [-1, 1].map((side) => [rib(k), [side * half * (0.85 - k / 2), rib(k + 0.18)[1]]]),
+  );
+  return [[base, rib(0.88)], ...sides];
+}
+
+/**
+ * A falling leaf (the owner, 2026-12-28: "do not look like leaves"): the blade in an autumn colour with its stalk and its veins,
+ * turned by the scene as it falls.
+ * @param {string} colour
+ * @param {'sugar'|'oval'|'fan'} kind  one of `FALLING_LEAVES`
+ */
+export function leafPicture(colour, kind = 'sugar') {
+  const outline = leafOutline(kind);
+  const points = outline.map(([x, y]) => [x * LEAF_SIZE, y * LEAF_SIZE]);
+  const base = [0, Math.max(...points.map((p) => p[1]))];
+  const dark = darker(colour, 0.45);
+  const line = ([a, b], width) => ({
+    t: 'path',
+    d: `M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}`,
+    stroke: dark,
+    width,
+    cap: 'round',
+  });
+  return centred(15, 19, 2, [
+    line([base, [0.8, base[1] + 2.8]], 0.8),
+    { t: 'path', d: leafPath(outline, 0, 0, LEAF_SIZE, 0), fill: colour },
+    ...veins(kind, points, base).map((v) => line(v, 0.45)),
+  ]);
+}
 
 /** The colours of the petals that fall: the dogwood's, white and pink. */
 export const PETAL_COLOURS = ['#f7f3ea', '#f0b3c3', '#f6dde4'];
