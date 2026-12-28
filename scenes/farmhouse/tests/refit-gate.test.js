@@ -138,8 +138,8 @@ const recordsOf = (mode) => {
 const hashOf = (mode) =>
   sha(recordsOf(mode).map((r) => ({ ...r, motion: { ...r.motion, animals: null } })));
 
-// Re-taken when the redbud and the peach left the yard: the old code, cut down to the cherry and the dogwood, gave these same
-// six hashes, so no other number moved.
+// Re-taken when the redbud and the peach left the yard: the old code, cut down to the cherry and the dogwood and without
+// the `fruit` number that left with the peach, gives these same six hashes, so no other number moved.
 /** The hashes taken before the refit (without the animals, see above), on the grid of `tests/host/fixtures/world-grid.js` (816 cases). */
 const BEFORE = {
   calendar: '4dd1903e1d71e248',

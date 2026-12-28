@@ -127,24 +127,28 @@ export function treePicture(tree, state, snowCover = 0, seed = tree.blossom ? 8 
   const rng = makeRng(seed + 101 + at);
   const out = batch();
   const shadow = ground(x, base, sc, state, snowCover, out, rng);
-  drawWood(grown, sc, snowCover, out, rng);
+  // the snow has its own numbers, so that it does not move what is drawn after the wood
+  drawWood(grown, sc, snowCover, out, rng, makeRng(seed + 631 + at));
 
   const { sp } = grown;
   const birch = sp.texture === 'birch';
   // one birch lags behind the next in autumn, and has let more of its leaves go
   const mood = birch ? makeRng(seed + 7 + Math.round(x * 13)).next() : 0.5;
   const lag = (mood - 0.5) * 0.7;
+  // the differences between clusters and between birches come in with the first colour, not all on its first day
+  const spread = Math.min(1, state.turn / 0.3);
   const colourOf = (c) => {
     const green = sp.green[Math.floor(c.pick * 997) % sp.green.length];
     const autumn = sp.autumn[Math.floor(c.pick * 7919) % sp.autumn.length];
-    const turned = state.turn <= 0 ? 0 : Math.max(0, Math.min(1, state.turn + c.turnBy + lag));
+    const turned =
+      state.turn <= 0 ? 0 : Math.max(0, Math.min(1, state.turn + (c.turnBy + lag) * spread));
     const fresh = state.turn <= 0 && state.leaf < 0.95 ? 1 - state.leaf : 0;
     return snowy(
       mix(mix(green, sp.young, fresh), autumn, Math.min(1, turned * 1.15)),
       snowCover * 0.6,
     );
   };
-  const thinned = birch && state.turn > 0.5 ? 1 - mood * 0.22 : 1;
+  const thinned = birch ? 1 - mood * 0.22 * Math.max(0, Math.min(1, (state.turn - 0.5) / 0.3)) : 1;
   const amount = Math.pow(state.leaf, state.turn ? 1 : 0.6) * thinned;
   // leaf-out fills the crown early with small leaves
   const size = state.leaf < 0.6 && !state.turn ? 0.55 + state.leaf * 0.75 : 1;
@@ -169,7 +173,8 @@ export function treePicture(tree, state, snowCover = 0, seed = tree.blossom ? 8 
   if (birch && !state.turn && state.leaf > 0.05 && state.leaf < 0.97)
     catkins(grown, sc, out, makeRng(seed + 523 + at));
 
-  if (state.turn > 0.25) fallen(x, base, sc, 110 * state.turn, sp.autumn, 6.5 * sc, out, rng);
+  const down = (110 * Math.max(0, state.turn - 0.25)) / 0.75;
+  if (down > 0) fallen(x, base, sc, down, sp.autumn, 6.5 * sc, out, rng);
   // petals lie under the tree while it flowers and more as they fall
   const petals = 45 * blossom + 110 * (state.petals ?? 0);
   if (tree.blossom && petals > 0) fallen(x, base, sc, petals, tree.blossom, 4.2 * sc, out, rng);

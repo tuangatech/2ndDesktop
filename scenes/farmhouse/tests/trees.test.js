@@ -77,6 +77,39 @@ describe('the trees', () => {
     }
   });
 
+  it('turn, thin and drop their leaves without a step', () => {
+    // leaves and bark marks: the paths made of curves
+    const marks = (picture) =>
+      picture.ops
+        .filter((op) => op.fill && op.d?.includes('Q'))
+        .reduce((sum, op) => sum + op.d.split('M ').length - 1, 0);
+    const meanColour = (picture) => {
+      const sum = [0, 0, 0];
+      let count = 0;
+      for (const op of picture.ops.filter((o) => o.d?.includes('Q') && /^#/.test(o.fill))) {
+        const many = op.d.split('M ').length - 1;
+        [1, 3, 5].forEach((i, k) => (sum[k] += parseInt(op.fill.slice(i, i + 2), 16) * many));
+        count += many;
+      }
+      return sum.map((v) => v / count);
+    };
+    for (const tree of birches) {
+      const at = (turn) => treePicture(tree, { ...on(tree, JUL), turn });
+      const [a, b] = [meanColour(at(0)), meanColour(at(0.02))];
+      expect(Math.hypot(...a.map((v, k) => v - b[k])), tree.id).toBeLessThan(6);
+      // where the fallen leaves begin, and where a birch starts to thin
+      for (const turn of [0.25, 0.5])
+        expect(Math.abs(marks(at(turn + 0.01)) - marks(at(turn - 0.01))), tree.id).toBeLessThan(15);
+    }
+  });
+
+  it('keep the dogwood’s berries where they are when snow comes', () => {
+    const state = on(dogwood, 320);
+    const at = (snow) =>
+      treePicture(dogwood, state, snow).ops.find((op) => op.fill === dogwood.berry).d;
+    expect(at(0.5)).toBe(at(0));
+  });
+
   it('lose their leaves a few at a time', () => {
     for (const tree of TREES) {
       const at = (leaf) =>

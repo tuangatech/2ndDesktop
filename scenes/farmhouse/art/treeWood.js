@@ -419,7 +419,7 @@ function bark(sp, line, normals, col, layer, sc, out, rng) {
   }
 }
 
-export function drawWood(tree, sc, snowCover, out, rng) {
+export function drawWood(tree, sc, snowCover, out, rng, snowRng) {
   const { sp, lines, twigs, base } = tree;
   // the fine wood is painted first, so every branch grows out of the thicker one over it
   for (const { pts, z, order } of twigs) {
@@ -457,7 +457,7 @@ export function drawWood(tree, sc, snowCover, out, rng) {
     if (thick > 5) bark(sp, line, normals, col, layer + 4, sc, out, rng);
     if (sp.texture === 'birch' && line[0][1] >= base - 1)
       footBark(line, base, sc, layer + 4, out, rng);
-    if (snowCover > 0.1 && thick > 1.6) snowOn(line, base, sc, snowCover, layer + 5, out, rng);
+    if (snowCover > 0.1 && thick > 1.6) snowOn(line, base, sc, snowCover, layer + 5, out, snowRng);
   }
 }
 
