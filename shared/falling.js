@@ -21,8 +21,9 @@ export const MOTION = Object.freeze({
 
 const mod = (v, m) => ((v % m) + m) % m;
 
-const motionOf = (kind) =>
-  MOTION[Object.keys(KIND).find((name) => KIND[name] === kind) ?? 'leaves'];
+// made once: `fallAt` runs for every drop and flake in every frame, so it makes no lists of its own
+const BY_KIND = new Map(Object.entries(KIND).map(([name, kind]) => [kind, MOTION[name]]));
+const motionOf = (kind) => BY_KIND.get(kind) ?? MOTION.leaves;
 
 const speedOf = (m, u3) => m.speed[0] + u3 * (m.speed[1] - m.speed[0]);
 

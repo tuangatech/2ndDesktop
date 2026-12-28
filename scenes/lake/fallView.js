@@ -97,7 +97,8 @@ export function createFallView({ renderer, layer }) {
         pool.show(Math.min(air.length, most), (sprite, i) => {
           const { id, age } = air[i];
           const p = treeFallAt(kind, id, age, wind, width);
-          sprite.texture = pictures[id % pictures.length];
+          // `u2` is free here (a fall that happens once does not use it), so it picks the shape and colour
+          sprite.texture = pictures[Math.floor(p.u2 * pictures.length)];
           sprite.position.set(p.x, p.y);
           sprite.rotation = age * (0.45 + p.u3 * 0.5) + id;
           sprite.scale.set(grow + p.u3 * 0.7);

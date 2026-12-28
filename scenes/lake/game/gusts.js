@@ -1,6 +1,6 @@
 // How the leaves and the petals fall (DESIGN.md 4.3; the owner, 2026-12-28: they fell without a break, too much): quiet most of
 // the time, one now and then, and about every three minutes a gust that builds up, peaks and dies away; a windy day brings a
-// second one. Each leaf lets go at the crown, falls once and is gone, so none appears in mid-air. Pure: which are in the air is a
+// second one. Each leaf lets go at the crown, falls once and is gone, so while the wind and the season hold, none appears in mid-air. Pure: which are in the air is a
 // function of the clock and the wind, so nothing is kept from frame to frame and a pause or a jump makes no difference.
 import { clamp01, unit } from '../../../shared/math.js';
 import { KIND, fallSeconds } from '../../../shared/falling.js';
