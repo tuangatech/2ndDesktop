@@ -223,7 +223,6 @@ test('the page can ask for nothing but its own few things', async () => {
       'escapeIsMine',
       'getState',
       'guessCity',
-      'onSection',
       'onState',
       'openDownloadPage',
       'openOpenMeteo',

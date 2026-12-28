@@ -27,9 +27,10 @@ const finish = async ({ run, dir }) => {
 };
 async function openSection({ run }) {
   const opened = run.app.waitForEvent('window');
-  await run.app.evaluate(() => globalThis.__desktop2Test.settings('time'));
+  await run.app.evaluate(() => globalThis.__desktop2Test.settings());
   const page = await opened;
   await page.waitForLoadState('domcontentloaded');
+  await page.locator('[data-key="section-time"]').click();
   await expect(page.locator('h1')).toHaveText('Time and weather');
   return page;
 }

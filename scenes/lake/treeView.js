@@ -11,6 +11,7 @@ import { CONIFERS } from './art/conifers.js';
 import { fromSteps } from './game/year.js';
 import { snowUnder } from './art/snow.js';
 import { bankTopAt } from './art/landscape.js';
+import { hazeOf, hazePicture } from './art/haze.js';
 import { RIM_OFFSET, silhouetteOf } from './art/rim.js';
 import { rimSide } from './game/shade.js';
 
@@ -47,12 +48,23 @@ export function createTrees({ renderer, layers, land, looks }) {
     if (tree.shade) stand.tint = tree.shade;
     if (tree.lean) stand.rotation = tree.lean;
     const leafy = !CONIFERS[tree.species];
-    const item = { tree, stand, leafy, sprite: null, key: null, steps: null, base: 0, snow: null };
+    const haze = Math.round(hazeOf(tree) * 100); // in hundredths: part of a texture's key
+    const item = {
+      tree,
+      stand,
+      leafy,
+      haze,
+      sprite: null,
+      key: null,
+      steps: null,
+      base: 0,
+      snow: null,
+    };
     item.tone = 0xffffff;
     if (leafy) {
       if (hasWood(tree.species)) {
-        const trunk = trunkPicture(tree.species, tree.seed);
-        const key = `${tree.species}:${tree.seed}:trunk`;
+        const trunk = hazePicture(trunkPicture(tree.species, tree.seed), haze / 100);
+        const key = `${tree.species}:${tree.seed}:trunk:${haze}`;
         stand.addChild(
           spriteOf(
             trunk,
@@ -62,8 +74,8 @@ export function createTrees({ renderer, layers, land, looks }) {
       }
       paint(item, looks[i]);
     } else {
-      const [picture] = treePictures(tree.species, tree.seed);
-      const key = `${tree.species}:${tree.seed}`;
+      const picture = hazePicture(treePictures(tree.species, tree.seed)[0], haze / 100);
+      const key = `${tree.species}:${tree.seed}:${haze}`;
       item.sprite = spriteOf(
         picture,
         hold(key, () => rasterize(picture, renderer)),
@@ -82,14 +94,20 @@ export function createTrees({ renderer, layers, land, looks }) {
     const key =
       steps.leaf === 0
         ? null
-        : `${species}:${seed}:${steps.leaf}:${steps.colour}:${steps.bloom ?? 0}`;
+        : `${species}:${seed}:${steps.leaf}:${steps.colour}:${steps.bloom ?? 0}:${item.haze}`;
     const old = item.key;
     item.key = key;
     item.steps = steps;
     if (key) {
       const { leaf, colour, bloom } = fromSteps(steps);
       const texture = hold(key, () =>
-        rasterize(crownPicture(species, seed, leaf, treeColours(species, colour), bloom), renderer),
+        rasterize(
+          hazePicture(
+            crownPicture(species, seed, leaf, treeColours(species, colour), bloom),
+            item.haze / 100,
+          ),
+          renderer,
+        ),
       );
       if (item.sprite) item.sprite.texture = texture;
       else {

@@ -34,14 +34,6 @@ const trayLabels = (run) =>
     (await globalThis.__desktop2Test.menuTemplate()).map((item) => item.label).filter(Boolean),
   );
 
-// The items of the Help submenu of the tray (V6d: the update preference itself is in the Settings window, not in the tray).
-const helpLabels = (run) =>
-  run.app.evaluate(async () =>
-    (await globalThis.__desktop2Test.menuTemplate())
-      .find((item) => item.label === 'Help')
-      .submenu.map((item) => item.label),
-  );
-
 const withFeed = (url) => ({ DESKTOP2_UPDATE_URL: url, DESKTOP2_UPDATE_DELAY_MS: '200' });
 
 test('a newer version in the update file shows in the tray menu, with a fixed text', async () => {
@@ -54,7 +46,6 @@ test('a newer version in the update file shows in the tray menu, with a fixed te
       .poll(() => trayLabels(run), { timeout: 15_000 })
       .toContain('Version 9.9.9 is available');
     const labels = await trayLabels(run);
-    expect(await helpLabels(run)).toContain('Check for updates...');
     expect(labels).not.toContain('Tell me about updates');
     expect(labels.filter((label) => /evil/.test(label))).toEqual([]);
     expect(feed.seen).toEqual(['/latest.yml']);

@@ -49,7 +49,6 @@ const SETTINGS_BRIDGE = [
   'escapeIsMine',
   'getState',
   'guessCity',
-  'onSection',
   'onState',
   'openDownloadPage',
   'openOpenMeteo',

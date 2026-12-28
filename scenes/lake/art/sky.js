@@ -52,3 +52,24 @@ export function starField(seed = 77, count = 150) {
     };
   });
 }
+
+/** A star as a soft dot (drawn at 4 pixels a unit, so it stays round when scaled to its size: the sprite's scale is the star's radius over 3). */
+export const starDot = () => centred(8, 4, [disc(3, '#ffffff')]);
+
+/** One ray of the sun: a wedge from a point (the picture's origin) down 900 units, fading toward its end. The scene turns and stretches it. */
+export const rayPicture = () =>
+  makePicture({ x: -70, y: 0, width: 140, height: 900, resolution: 0.4 }, [
+    {
+      t: 'path',
+      d: 'M -1.2 0 L 1.2 0 L 70 900 L -70 900 Z',
+      fill: {
+        y0: 0,
+        y1: 900,
+        stops: [
+          [0, '#fff3d2', 0.7],
+          [0.3, '#ffeec4', 0.34],
+          [1, '#ffe8b8', 0],
+        ],
+      },
+    },
+  ]);

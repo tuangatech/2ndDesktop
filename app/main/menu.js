@@ -1,8 +1,9 @@
 // The tray menu as a pure function: the scene gives a status line and its items, so the menu is always current and nothing
 // updates in the background. Since v0.3 (V6d, docs/platform/01 sections 10.1 and 11.1) the tray holds no preference except
 // Sound (the quick mute): Always on top, Launch at login, When the desktop is covered and Tell me about updates are in the
-// Settings window, which the tray opens. `settingsItems` is the one list of the host's tail (Settings..., Help, the update
-// notice) shared by the tray menu and the scene menu of the macOS menu bar.
+// Settings window, which the tray opens. So are the support actions, Check now, Send error report, Copy diagnostics and
+// what About says (DEC-216). `settingsItems` is the one list of the host's tail (Settings, the update notice) shared by
+// the tray menu and the scene menu of the macOS menu bar.
 
 import { PRODUCT_NAME } from './product.js';
 import { weatherMenuItems } from './weather/allowance.js';
@@ -78,31 +79,19 @@ export function alwaysOnTopItems(settings, handlers) {
   ];
 }
 
+const withIcon = (item, icon) => (icon ? { ...item, icon } : item);
+
 /**
- * The host's tail of the menu: Settings... (the tray only), Help (Check for updates..., Send error report..., Copy
- * diagnostics, About) and, when a newer version is known, the update notice.
- * @param {{copied?: boolean, updateVersion?: string|null}} settings
- * @param {{copyDiagnostics?: () => void, about?: () => void, checkForUpdates?: () => void,
- *          sendErrorReport?: () => void, openSettings?: () => void, openDownloadPage?: () => void}} handlers
- * @param {{withAbout?: boolean, withSettings?: boolean}} [options]  the macOS menu bar has About and Settings in the
- *        application menu instead (Cmd+,), so it leaves both out here
+ * The host's tail of the menu: Settings (the tray only) and, when a newer version is known, the update notice.
+ * @param {{updateVersion?: string|null}} settings
+ * @param {{openSettings?: () => void, openDownloadPage?: () => void}} handlers
+ * @param {{withSettings?: boolean, icon?: unknown}} [options]  the macOS menu bar has Settings in the application menu
+ *        instead (Cmd+,), so it leaves it out here; `icon` is the one of Settings
  */
-export function settingsItems(settings, handlers, { withAbout = true, withSettings = true } = {}) {
+export function settingsItems(settings, handlers, { withSettings = true, icon } = {}) {
   const items = withSettings
-    ? [{ label: 'Settings...', click: () => handlers.openSettings?.() }]
+    ? [withIcon({ label: 'Settings', click: () => handlers.openSettings?.() }, icon)]
     : [];
-  items.push({
-    label: 'Help',
-    submenu: [
-      { label: 'Check for updates...', click: () => handlers.checkForUpdates?.() },
-      { label: 'Send error report...', click: () => handlers.sendErrorReport?.() },
-      {
-        label: settings.copied ? 'Copied' : 'Copy diagnostics',
-        click: () => handlers.copyDiagnostics?.(),
-      },
-      ...(withAbout ? [{ label: `About ${PRODUCT_NAME}`, click: () => handlers.about?.() }] : []),
-    ],
-  });
   // The notice: only a version number from the update file, in words written here; it opens the download page.
   if (settings.updateVersion) {
     items.push({
@@ -143,34 +132,37 @@ export function sceneSwitchItems(settings, handlers) {
  * @param {string|null} note  a one-line note, for example the desktop fallback message
  * @param {Parameters<typeof settingsItems>[1] & Parameters<typeof sceneSwitchItems>[1] & {action: (id: string) => void,
  *          setMode: (mode: string) => void, quit: () => void}} handlers
+ * @param {Record<string, unknown>} [icons]  `menuIcons` (menu-icons.js); Sound has none, its check mark sits there
  */
-export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
+export function buildTrayTemplate(sceneMenu, settings, note, handlers, icons = {}) {
+  // What the scene shows: its line, a note of the host, and what the weather is while it is live.
   const items = [{ label: sceneMenu?.line ?? PRODUCT_NAME, enabled: false }];
   if (note) items.push({ label: note, enabled: false });
-  items.push({ type: 'separator' });
-  for (const item of sceneMenu?.items ?? []) {
-    items.push(
-      item.id
-        ? { label: item.label, click: () => handlers.action(item.id), enabled: item.enabled }
-        : { label: item.label, enabled: false },
-    );
-  }
-  // A scene that reads the weather: what it shows (live or simulated), or the item that asks for the live weather (V8).
-  if (settings.weather) {
-    items.push(...weatherMenuItems(settings.weather, () => handlers.useLiveWeather?.()));
-  }
-  const switchItems = sceneSwitchItems(settings, handlers);
+  if (settings.weather) items.push(...weatherMenuItems(settings.weather));
+  const actions = (sceneMenu?.items ?? []).map((item) =>
+    item.id
+      ? { label: item.label, click: () => handlers.action(item.id), enabled: item.enabled }
+      : { label: item.label, enabled: false },
+  );
+  // A scene with no actions gets no block, so two separators never meet.
+  if (actions.length) items.push({ type: 'separator' }, ...actions);
   items.push(
     { type: 'separator' },
-    ...switchItems,
+    ...sceneSwitchItems(settings, handlers).map((item) => withIcon(item, icons.scenes)),
     settings.mode === 'desktop'
-      ? { label: 'Show in a window', click: () => handlers.setMode('window') }
-      : { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
+      ? withIcon(
+          { label: 'Show in a window', click: () => handlers.setMode('window') },
+          icons.window,
+        )
+      : withIcon(
+          { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
+          icons.desktop,
+        ),
     soundItem(settings, handlers),
     { type: 'separator' },
-    ...settingsItems(settings, handlers),
+    ...settingsItems(settings, handlers, { icon: icons.settings }),
     { type: 'separator' },
-    { label: 'Quit', click: () => handlers.quit() },
+    withIcon({ label: `Quit ${PRODUCT_NAME}`, click: () => handlers.quit() }, icons.quit),
   );
   return items;
 }
@@ -178,7 +170,7 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
 /**
  * The macOS menu bar: the application menu with About, Hide and Cmd+Q, the Edit menu (copy and paste in the text fields of
  * host windows), a menu named after the scene with the mode
- * switch, Sound and Help, and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is drawn in window mode only. In desktop
+ * switch and Sound (and the update notice), and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is drawn in window mode only. In desktop
  * mode the Dock icon is hidden (the accessory activation policy), so the app has no menu bar even while a host window is open,
  * but the key equivalents of this menu still work in the window that has the keyboard (Cmd+W, Cmd+V and Cmd+A were measured on a
  * built app, M-26; Cmd+, with a window open in W-113; the other keys of the Edit menu go the same way). Windows has no menu bar.
@@ -189,6 +181,7 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers) {
  *        menu is named after the scene (from its scene.json)
  */
 export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneName = null } = {}) {
+  const notice = settingsItems(settings, handlers, { withSettings: false });
   const template = [
     {
       label: PRODUCT_NAME,
@@ -196,7 +189,7 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
         { label: `About ${PRODUCT_NAME}`, click: () => handlers.about?.() },
         { type: 'separator' },
         {
-          label: 'Settings...',
+          label: 'Settings',
           accelerator: 'CommandOrControl+,',
           click: () => handlers.openSettings?.(),
         },
@@ -219,8 +212,7 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
           ? { label: 'Show in a window', click: () => handlers.setMode('window') }
           : { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
         soundItem(settings, handlers),
-        { type: 'separator' },
-        ...settingsItems(settings, handlers, { withAbout: false, withSettings: false }),
+        ...(notice.length ? [{ type: 'separator' }, ...notice] : []),
       ],
     },
     {
