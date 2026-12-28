@@ -12,16 +12,17 @@ import { createRoute } from './route.js';
 /**
  * The windows of the animals (seconds): ten minutes each for the heron, the deer and the ducks (a quarter to a third of them have a
  * visit at the best time of the year, `animalWeight`), half an hour for the geese, three minutes for the dragonflies and the
- * butterflies; every visit fits inside its window. A visit takes a place or two (`places`: the bank, the water, the sky): two
- * animals of different places can be there together (the owner, 2026-12-27), as the ducks on the water and a butterfly on the
- * bank; of the same place the rarer one wins (the one-visitor rule of `shared/events.js`).
+ * butterflies; every visit fits inside its window. A visit takes a place or two (`places`: the bank, the water, the sky, and
+ * for the insects the air over the reeds and over the flowers): two animals of different places can be there together (the
+ * owner, 2026-12-27), as the ducks on the water and a butterfly, or a heron on the bank and a dragonfly beside it; of the same
+ * place the rarer one wins (the one-visitor rule of `shared/events.js`).
  */
 export const ANIMAL_VISITORS = Object.freeze([
   { name: 'heron', period: 600, chance: 1 / 4, span: 230, salt: 73, places: ['bank'] },
   { name: 'deer', period: 600, chance: 1 / 4, span: 136, salt: 74, places: ['bank'] },
   { name: 'ducks', period: 600, chance: 1 / 3, span: 420, salt: 75, places: ['water'] },
-  { name: 'dragonflies', period: 180, chance: 0.4, span: 90, salt: 76, places: ['bank'] },
-  { name: 'butterflies', period: 180, chance: 0.4, span: 100, salt: 77, places: ['bank'] },
+  { name: 'dragonflies', period: 180, chance: 0.4, span: 90, salt: 76, places: ['reeds'] },
+  { name: 'butterflies', period: 180, chance: 0.4, span: 100, salt: 77, places: ['flowers'] },
   {
     name: 'geese',
     period: 1800,
