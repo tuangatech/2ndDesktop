@@ -89,6 +89,13 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Test:** `tests/animals.test.js` (insects are shown while the heron stands or the deer drinks, and both kinds together; it fails without the change). **Docs:** `DESIGN.md`, DEC-212. No golden hash moves.
 - **Not run:** the full `npm run verify`, the e2e, the memory of the lake (no drawing changed).
 
+**M-123 (2026-12-27): the lake's water, smoother and with a sun path, branch `lake-water`** (one commit `bee4b28`, DEC-213; the owner asked for it and said "Push it"). **It is stacked on `lake-shore-peak` (M-120), which is stacked on `lake-compose` (M-119): merge those first**, then open this PR (or retarget). It touches `waterView.js` like M-120 does, so rebase if needed. `docs/DECISIONS.md` and `scenes/lake/DESIGN.md` will also conflict trivially with M-121 and M-122 (keep all lines). Please review and merge. 166 files / 2053 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
+- **Smoother reflection:** `game/water.js` `ROW` 4 to 2 and the ripple's phase step 0.35 to 0.175 (the same wave, no steps; `tests/water.test.js` says neighbours differ by under 0.7 unit); `waterView.js` `REFLECTION_SCALE` 3 to 2 (the hills' small trees no longer break into dots).
+- **Sun path:** `art/weather.js` `roadPicture` (a soft column of light), `waterLife.js` (the road under the glints, tinted by the body), `game/life.js` `glintAt` (cap 36 to 64, most in the middle of the path; `low` makes it narrower with wider dashes), `index.js` passes `low` (the golden hour) and the sun's colour. `tests/life.test.js` has the new test.
+- **Docs:** `DESIGN.md` (the water paragraph), DEC-213. No golden hash moves. The lake baseline pictures in `docs/STATUS.md` will move.
+- **Checked on the Mac:** noon, sunset, autumn evening and night by eye; the lake in desktop mode, 30 s settle: 340.2 MB (limit 410), 14.9 fps, work 1.1 ms (no change against `lake-shore-peak`). Not run: the full `npm run verify` and the e2e.
+- **Look at:** the memory on Windows against 320 MB; the sun path at the golden hour in a window and on the desktop (it falls under the bank and the corner reeds, so it is subtle); the reflection of the hills at 100%.
+
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
@@ -98,4 +105,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-122, B-58 (W ids are the Windows session's).
+Highest ids used: M-123, B-58 (W ids are the Windows session's).
