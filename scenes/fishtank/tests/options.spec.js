@@ -162,7 +162,8 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
     return accepted;
   };
 
-  // Four fish, the pointer put on the first one and moved for two seconds of the tank's own time: how many fish react?
+  // Four fish, the pointer put beside the first one and left there for three seconds of the tank's own time: how many
+  // fish does it draw in?
   const reactions = (run) =>
     run.page.evaluate(() => {
       const { fishtank, scene, tank } = window.__scene;
@@ -175,20 +176,17 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
       );
       for (let t = 0; t < 1; t += 1 / 30) fishtank.update(1 / 30);
       const first = [...scene.fishes.values()][0];
+      const { x, y } = first.pos;
+      fishtank.pointer(x + 30, y);
       let reacting = 0;
-      for (let t = 0; t < 2; t += 1 / 30) {
-        const { x, y } = first.pos;
-        fishtank.pointer(x + 30 + (t % 0.2) * 40, y);
+      for (let t = 0; t < 3; t += 1 / 30) {
         fishtank.update(1 / 30);
-        reacting = Math.max(
-          reacting,
-          [...scene.fishes.values()].filter((f) => f.reaction.state !== 'none').length,
-        );
+        reacting = Math.max(reacting, [...scene.fishes.values()].filter((f) => f.guest).length);
       }
       return { reacting, present: scene.pointer.present };
     });
 
-  test('the fish react to the pointer at the default', async () => {
+  test('a resting pointer draws the fish in at the default', async () => {
     const ctx = await start();
     try {
       expect(await ctx.run.page.evaluate(() => window.__scene.host.settings.options)).toEqual({
@@ -219,7 +217,7 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
     }
   });
 
-  test('a fish that is reacting stops when it is switched off, and clicks still work', async () => {
+  test('a fish drawn in goes back when it is switched off, and clicks still work', async () => {
     const ctx = await start();
     try {
       await reactions(ctx.run);
@@ -228,8 +226,8 @@ test.describe('the "Fish follow the pointer" option of the fish tank', () => {
         const { fishtank, scene } = window.__scene;
         for (let t = 0; t < 1; t += 1 / 30) fishtank.update(1 / 30);
         const pos = [...scene.fishes.values()][0].pos;
-        fishtank.click(pos.x, pos.y); // the click on a fish is not a pointer reaction
-        return [...scene.fishes.values()].every((f) => f.reaction.state === 'none');
+        fishtank.click(pos.x, pos.y); // a click on a fish calls nobody
+        return [...scene.fishes.values()].every((f) => !f.guest);
       });
       expect(after).toBe(true);
     } finally {

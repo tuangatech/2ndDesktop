@@ -17,14 +17,14 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, and the player c
 ## 2. The player's experience
 
 - **First minute:** the scene opens in a window with six fish (two clownfish, two blue tangs, an angelfish and a copperband butterflyfish, DEC-179), at full size and colour, and a short hint in the window that the tank can be moved onto the desktop from the tray icon. The hint stays until the first flake is dropped (it shows again at the next start).
-- **Any time:** click the water, or choose Feed fish in the tray menu, and the closest fish come to eat. It can be done as often as the player likes; no more than 5 flakes are in the water at once.
+- **Any time:** click the water, and all the fish come while the closest one eats; or choose Feed fish in the tray menu. Rest the pointer, and they come to look. It can be done as often as the player likes; no more than 5 flakes are in the water at once.
 - **Every start:** the same tank, whenever and wherever it is opened: the same six fish and the same scenery (DEC-131). Nothing is saved, so there is nothing to lose.
 - **Nothing changes with time:** no growth, no hunger, no new fish (DEC-124, DEC-125). The tank is always the same six fish, at adult size and colour (DEC-131).
 - **What the player never sees:** a fish's name, a hunger bar or a count of meals. The fish are told apart by species and colour.
 
 ## 3. Interaction
 
-**Desktop mode** takes no clicks and shows no HTML; the action is in the tray menu (`menu.js`). On Windows a double click on the bare desktop also drops one flake at that spot (DEC-188: the main process reads the mouse button; the window still takes no clicks).
+**Desktop mode** takes no clicks and shows no HTML; the action is in the tray menu (`menu.js`). On Windows a double click on the bare desktop does what a click on the water does (DEC-227): one flake at that spot, and the fish come (DEC-188: the main process reads the mouse button; the window still takes no clicks).
 
 | Item | What it does |
 | --- | --- |
@@ -32,13 +32,15 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, and the player c
 
 There is no status line (the tray shows the product name) and the item is never greyed. While the tank is not drawn, the flakes wait and sink when it is drawn again.
 
-**Fish react to the pointer in both modes.** In desktop mode the host reads the pointer position from the system about 10 times a second while drawing (`pointer(x, y)`); in window mode it comes from the window. About 6 in 10 fish are curious (they swim slowly toward the pointer and hover about 40 units away; they give up after 8 seconds, or when the pointer has been still for 3), the others are shy (they swim away, faster when the pointer is fast). A fish notices the pointer within 120 units if it moved in the last 2 seconds, and after reacting it ignores the pointer for 20 seconds. A fish going to eat ignores the pointer. Whether a fish is curious or shy comes from its seed. Reactions change no game numbers.
+**The fish come to the player, in both modes (DEC-227, `view/pointer.js`).** Nothing makes a fish flee, and going to eat comes first.
+- **A pointer at rest** draws them in: after a second the nearest fish comes, then another every 1.5 s, until all circle it loosely. They trail a pointer that moves slowly, lose interest in one that runs ahead of them (90 units), and wander off 20 s after its last move, until it moves again. A tremble of 2 units counts as rest; a moving pointer draws nobody. About 6 in 10 fish are curious, the others shy (from the seed): the shy ones arrive last and stay farther out. In desktop mode the host reads the pointer from the system about 10 times a second while drawing (`pointer(x, y)`); in window mode it comes from the window.
+- **A click on the water** (a double click on the bare desktop) calls them all at once. Each stays about 5 s after it has arrived, then has its own way again.
 
 **Window mode only (clicks).** A click goes, in this fixed order, to a fish, the stingray, a crab, then the water.
 - A fish wiggles for half a second. Nothing else happens: no label, no name.
 - A crab scuttles three quick steps away from the click and stops at a wall if it reaches one (DEC-120); it changes no game number.
 - The stingray takes off from the sand, away from the click (DEC-121); it changes no game number.
-- The water drops a flake, and the nearest fish comes for it (the way it has to swim for flakes it already has queued counts, so the fish share); nothing happens on the sand, or while 5 flakes are in the water.
+- The water drops a flake, every fish comes to the spot (above), and the nearest one comes for the flake (the way it has to swim for flakes it already has queued counts, so the fish share); on the sand, or while 5 flakes are in the water, the fish come and nothing drops.
 - The window's HTML (`ui/hud.js`, mounted in `host.ui`) holds the first-launch hint.
 
 **Edit mode** (moving decorations) is a later platform feature and not part of the tank.

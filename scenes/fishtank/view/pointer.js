@@ -1,142 +1,173 @@
-// Fish react to the mouse pointer. The decisions are pure functions so they can be
-// unit-tested; Fish.js only applies them. A reaction changes movement and never changes the tank.
+// The fish come to the player (DEC-227), in two ways. A click on the water (a double click on the desktop) calls all of
+// them to the spot. A pointer at rest draws them in one by one; they trail it while it moves slowly, lose interest when
+// it runs ahead of them, and wander off when it has rested long. Nothing ever makes a fish flee. The decisions are pure
+// functions so they can be unit-tested; Fish.js only swims to the place it is given. They change no game number.
 //
 // Times are in seconds of scene time, distances in pixels of the tank; `unit` is height / 320 (layout.js).
 import { makeRng } from '../../../shared/rng.js';
 
-/** @typedef {'none'|'approach'|'follow'|'flee'} ReactionState */
-/** @typedef {{state: ReactionState, since: number, cooldownUntil: number}} Reaction */
-
-/** Like Math.hypot for two numbers, without its allocation (this runs for every fish in every frame). */
+/** Like Math.hypot for two numbers, without its allocation (this runs in every frame). */
 const hypot = (x, y) => Math.sqrt(x * x + y * y);
 
-const setVelocity = (out, x, y, maxSpeed) => {
-  out.x = x;
-  out.y = y;
-  out.maxSpeed = maxSpeed;
-  return out;
-};
-
-export const NO_REACTION = Object.freeze({ state: 'none', since: 0, cooldownUntil: 0 });
+/** The turn between one fish's place round the spot and the next one's (the golden angle), so they never line up. */
+const SPREAD = 2.4;
 
 /** About 6 in 10 fish are curious, the rest shy. Derived from the seed, so nothing is saved. */
 export function personalityOf(seed, curiousShare = 0.6) {
   return makeRng((seed ^ 0x9e3779b1) >>> 0).next() < curiousShare ? 'curious' : 'shy';
 }
 
-/** Where the pointer is, how fast it moves and when it last moved. */
+/** Where the pointer is and since when it has been there. */
 export class PointerTracker {
   constructor() {
     this.present = false;
     this.x = 0;
     this.y = 0;
-    this.speed = 0; // pixels per second, smoothed
-    this.lastMove = -Infinity;
-    this._lastTime = 0;
+    this.movedAt = -Infinity;
   }
 
-  /** The pointer is at (x, y) at scene time `now`. */
-  move(x, y, now) {
-    if (this.present) {
-      const dt = now - this._lastTime;
-      if (dt > 0) {
-        const instant = hypot(x - this.x, y - this.y) / dt;
-        this.speed += (instant - this.speed) * Math.min(1, dt * 8);
-      }
-    } else {
-      this.speed = 0;
-    }
+  /** The pointer is at (x, y) at scene time `now`. A move of `jitter` or less is a hand at rest. */
+  move(x, y, now, jitter = 0) {
+    if (this.present && hypot(x - this.x, y - this.y) <= jitter) return;
     this.present = true;
     this.x = x;
     this.y = y;
-    this.lastMove = now;
-    this._lastTime = now;
+    this.movedAt = now;
   }
 
   /** The pointer left the tank, the window lost focus or the tank paused. */
   leave() {
     this.present = false;
-    this.speed = 0;
   }
 }
 
 /**
- * The next reaction of one fish.
- * @param {{personality: 'curious'|'shy', pos: {x: number, y: number}, reaction: Reaction,
- *          hasFood: boolean, unit: number}} fish
+ * The fish that are with the player, and where. `kind` says what brought them: a click (`call`) or a resting pointer
+ * (`rest`). A fish that is one of them has a `guest`: its place, which it swims to.
+ */
+export function createGathering() {
+  return {
+    /** @type {'none'|'call'|'rest'} */
+    kind: 'none',
+    x: 0,
+    y: 0,
+    since: 0,
+    joinedAt: 0,
+    joined: 0,
+    /** The `movedAt` of a rest that is used up: the pointer has to move before it draws them again. */
+    spent: null,
+  };
+}
+
+/** Everyone goes back to wandering. */
+export function endGathering(gathering, fishes) {
+  gathering.kind = 'none';
+  for (const fish of fishes) fish.guest = null;
+}
+
+function join(gathering, fish, cfg, unit) {
+  const ring = (fish.personality === 'shy' ? cfg.shyRing : cfg.ring) * unit;
+  fish.guest = { x: gathering.x, y: gathering.y, turn: gathering.joined * SPREAD, ring, stayed: 0 };
+  gathering.joined += 1;
+}
+
+function begin(gathering, kind, x, y, now, fishes) {
+  endGathering(gathering, fishes);
+  gathering.kind = kind;
+  gathering.x = x;
+  gathering.y = y;
+  gathering.since = now;
+  gathering.joinedAt = now;
+  gathering.joined = 0;
+}
+
+/** A click or a double click at (x, y): every fish comes. It also uses up a pointer that rests there. */
+export function callFish(gathering, x, y, now, fishes, pointer, unit, cfg) {
+  begin(gathering, 'call', x, y, now, fishes);
+  for (const fish of fishes) join(gathering, fish, cfg, unit);
+  gathering.spent = pointer.present ? pointer.movedAt : null;
+}
+
+/** The next one a resting pointer draws in: the nearest curious fish, and the shy ones after them all. */
+function nextGuest(gathering, fishes) {
+  let best = null;
+  let bestScore = Infinity;
+  for (const fish of fishes) {
+    if (fish.guest) continue;
+    const distance = hypot(fish.pos.x - gathering.x, fish.pos.y - gathering.y);
+    const score = (fish.personality === 'shy' ? 1e9 : 0) + distance;
+    if (score < bestScore) {
+      best = fish;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/** A pointer at rest draws them in, one by one; a moving one only takes along those already with it. */
+function stepRest(gathering, dt, fishes, pointer, now, unit, cfg) {
+  const still = now - pointer.movedAt;
+  if (gathering.kind === 'none') {
+    if (!pointer.present || still < cfg.restSeconds || pointer.movedAt === gathering.spent) return;
+    begin(gathering, 'rest', pointer.x, pointer.y, now, fishes);
+    const first = nextGuest(gathering, fishes);
+    if (first) join(gathering, first, cfg, unit);
+    return;
+  }
+  if (!pointer.present) return endGathering(gathering, fishes);
+  if (still >= cfg.staySeconds) {
+    gathering.spent = pointer.movedAt;
+    return endGathering(gathering, fishes);
+  }
+  const dx = pointer.x - gathering.x;
+  const dy = pointer.y - gathering.y;
+  const behind = hypot(dx, dy);
+  if (behind > cfg.loseDistance * unit) return endGathering(gathering, fishes);
+  const step = Math.min(behind, cfg.followSpeed * unit * dt);
+  if (behind > 0) {
+    gathering.x += (dx / behind) * step;
+    gathering.y += (dy / behind) * step;
+  }
+  if (still < cfg.restSeconds || now - gathering.joinedAt < cfg.everySeconds) return;
+  const next = nextGuest(gathering, fishes);
+  if (!next) return;
+  join(gathering, next, cfg, unit);
+  gathering.joinedAt = now;
+}
+
+/**
+ * One frame: who is with the player, and where each one's place is now. The places circle the spot slowly.
+ * @param {ReturnType<typeof createGathering>} gathering
+ * @param {number} dt
+ * @param {Array<{pos:{x:number,y:number}, personality: string, guest: object|null}>} fishes
  * @param {PointerTracker} pointer
  * @param {number} now
+ * @param {number} unit
  * @param {typeof import('./visualConfig.js').visual.pointer} cfg
- * @returns {Reaction}
  */
-const endReaction = (now, cfg) => ({
-  state: 'none',
-  since: now,
-  cooldownUntil: now + cfg.cooldownSeconds,
-});
-
-export function chooseReaction(fish, pointer, now, cfg) {
-  const { reaction, unit } = fish;
-
-  // A fish that is going to eat ignores the pointer. If it was reacting, the reaction just stops.
-  if (fish.hasFood) return reaction.state === 'none' ? reaction : endReaction(now, cfg);
-
-  const distance = pointer.present
-    ? hypot(pointer.x - fish.pos.x, pointer.y - fish.pos.y)
-    : Infinity;
-  const noticeRange = cfg.noticeDistance * unit;
-  const sinceMove = now - pointer.lastMove;
-
-  if (reaction.state === 'none') {
-    if (!pointer.present || now < reaction.cooldownUntil) return reaction;
-    if (distance >= noticeRange || sinceMove > cfg.movedRecentlySeconds) return reaction;
-    return {
-      state: fish.personality === 'curious' ? 'approach' : 'flee',
-      since: now,
-      cooldownUntil: reaction.cooldownUntil,
-    };
+export function stepGathering(gathering, dt, fishes, pointer, now, unit, cfg) {
+  if (gathering.kind !== 'call') stepRest(gathering, dt, fishes, pointer, now, unit, cfg);
+  if (gathering.kind === 'none') return;
+  let guests = 0;
+  for (const fish of fishes) {
+    const guest = fish.guest;
+    if (!guest) continue;
+    const angle = guest.turn + (now - gathering.since) * cfg.circle;
+    guest.x = gathering.x + Math.cos(angle) * guest.ring;
+    // Flatter than a circle: a fish is longer than it is tall.
+    guest.y = gathering.y + Math.sin(angle) * guest.ring * 0.6;
+    // A called fish stays a moment once it is there, then has its own way again.
+    if (gathering.kind === 'call') {
+      const near = hypot(fish.pos.x - gathering.x, fish.pos.y - gathering.y);
+      if (near <= guest.ring + cfg.arrived * unit) guest.stayed += dt;
+      if (guest.stayed >= cfg.callStaySeconds) {
+        fish.guest = null;
+        continue;
+      }
+    }
+    guests += 1;
   }
-
-  if (!pointer.present || now - reaction.since > cfg.giveUpSeconds) return endReaction(now, cfg);
-
-  if (reaction.state === 'flee') {
-    // A shy fish calms down once it is well away from the pointer, or when the pointer is still.
-    if (distance > noticeRange * cfg.fleeClearDistance || sinceMove > cfg.stillSeconds)
-      return endReaction(now, cfg);
-    return reaction;
-  }
-
-  // approach or follow: a curious fish loses interest when the pointer has been still for a while.
-  if (sinceMove > cfg.stillSeconds) return endReaction(now, cfg);
-  const state = distance <= cfg.followDistance * unit * 1.25 ? 'follow' : 'approach';
-  return state === reaction.state ? reaction : { ...reaction, state };
-}
-
-/**
- * The velocity a reacting fish wants, or null when it is not reacting. A curious fish swims gently towards the
- * pointer and hovers about 40 units away; a shy fish swims away, faster when the pointer is fast.
- * @returns {{x: number, y: number, maxSpeed: number}|null}
- */
-export function reactionVelocity(
-  reaction,
-  pos,
-  pointer,
-  baseSpeed,
-  unit,
-  cfg,
-  out = { x: 0, y: 0, maxSpeed: 0 },
-) {
-  if (reaction.state === 'none' || !pointer.present) return null;
-  const dx = pointer.x - pos.x;
-  const dy = pointer.y - pos.y;
-  const distance = hypot(dx, dy) || 1;
-  if (reaction.state === 'flee') {
-    const fast = Math.min(1, pointer.speed / (cfg.fastSpeed * unit));
-    const speed = baseSpeed * (cfg.fleeSpeed + (cfg.fleeFastBoost - cfg.fleeSpeed) * fast);
-    return setVelocity(out, (-dx / distance) * speed, (-dy / distance) * speed, speed);
-  }
-  const stop = cfg.followDistance * unit;
-  if (distance <= stop) return setVelocity(out, 0, 0, baseSpeed);
-  const speed = baseSpeed * cfg.seekSpeed * Math.min(1, 0.3 + (distance - stop) / (40 * unit));
-  return setVelocity(out, (dx / distance) * speed, (dy / distance) * speed, baseSpeed);
+  // A fish that never gets there (the stone is in its way) does not keep the call open for good.
+  if (gathering.kind === 'call' && (guests === 0 || now - gathering.since > cfg.callMostSeconds))
+    endGathering(gathering, fishes);
 }

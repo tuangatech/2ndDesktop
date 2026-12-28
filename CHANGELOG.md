@@ -6,6 +6,11 @@ What changed in each version, for the people who download it. The text under a v
 
 The farm house has new trees: six tall white birches, a cherry and a dogwood, with real branches, single leaves and flowers. They take the place of the redbud, the peach, the maples and the oak.
 
+**Fish Tank**
+
+- Click the water (on the desktop, double click it) and all the fish come to the spot, not only the one that eats.
+- Rest the pointer and they come to look, one by one. Move it slowly and they follow. No fish swims away from it any more.
+
 ## [0.4.1] - 2026-12-28
 
 A third scene, the lake, and a shorter tray menu. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.4.0 it is not signed, so each system warns once when it is first opened.

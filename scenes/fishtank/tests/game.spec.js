@@ -115,6 +115,42 @@ test('the tray protocol: the scene menu on request and an action from the menu',
   }
 });
 
+// DEC-227: every fish comes to a click on the water or a double click on the desktop.
+test('every fish comes to a click on the water, and to a double click on the desktop', async () => {
+  const { page, close } = await launch();
+  try {
+    const result = await page.evaluate(() => {
+      const { scene, fishtank, clock } = window.__scene;
+      clock.setSpeed(0);
+      const { width, height } = scene.layout;
+      const spot = { x: width * 0.5, y: height * 0.4 };
+      const visits = (bring) => {
+        for (const crab of scene.crabs.crabs) crab.view.node.x = -1000;
+        const fish = [...scene.fishes.values()];
+        fish.forEach((f, i) => f.placeAt(i % 2 ? width * 0.05 : width * 0.95, height * 0.6));
+        bring();
+        const called = fish.filter((f) => f.guest).length;
+        const near = new Set();
+        for (let t = 0; t < 30; t += 1 / 30) {
+          fishtank.update(1 / 30);
+          for (const f of fish)
+            if (Math.hypot(f.pos.x - spot.x, f.pos.y - spot.y) < 110 * scene.layout.unit)
+              near.add(f.id);
+        }
+        return { called, came: near.size, stillThere: fish.filter((f) => f.guest).length };
+      };
+      return {
+        click: visits(() => fishtank.click(spot.x, spot.y)),
+        double: visits(() => fishtank.drop(spot.x, spot.y)),
+      };
+    });
+    const all = { called: 6, came: 6, stillThere: 0 };
+    expect(result).toEqual({ click: all, double: all });
+  } finally {
+    await close();
+  }
+});
+
 test('a click goes to a fish first, then the water, and the sand drops nothing', async () => {
   const { page, close } = await launch();
   try {
