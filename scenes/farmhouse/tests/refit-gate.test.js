@@ -138,14 +138,16 @@ const recordsOf = (mode) => {
 const hashOf = (mode) =>
   sha(recordsOf(mode).map((r) => ({ ...r, motion: { ...r.motion, animals: null } })));
 
+// Re-taken when the redbud and the peach left the yard: the old code, cut down to the cherry and the dogwood, gave these same
+// six hashes, so no other number moved.
 /** The hashes taken before the refit (without the animals, see above), on the grid of `tests/host/fixtures/world-grid.js` (816 cases). */
 const BEFORE = {
-  calendar: '099124fd8477d9d2',
-  summer: '688e0e01dfd14dc0',
-  winter: '3eaa8d4e24b9abae',
-  rain: '312c9f0e2a12e9e3',
-  snow: 'f5be2e4f6f5932a6',
-  storm: 'f47c8db136e6ea35',
+  calendar: '4dd1903e1d71e248',
+  summer: 'ce6c9c15e79de97c',
+  winter: 'ba5eee9a7d596ce8',
+  rain: '3c35c45c4b36d6db',
+  snow: 'a331a16444f88cae',
+  storm: '0b75423d5a39b03f',
 };
 
 describe('the farm house gives the same numbers after the refit to host.world (V5b)', () => {

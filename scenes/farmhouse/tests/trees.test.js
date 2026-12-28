@@ -2,99 +2,124 @@ import { describe, expect, it } from 'vitest';
 import { seasonAt } from './world-helpers.js';
 import { floweringAt } from '../game/flowering.js';
 import {
-  BACK_TREES,
   FIELD_TOP,
-  FRONT_TREES,
-  backTreePicture,
+  TREES,
   fencePicture,
   fieldPicture,
-  frontTreePicture,
   grassColours,
   lawnGroundPicture,
+  perchOn,
+  stateOfTree,
   treeKey,
+  treePicture,
 } from '../art/trees.js';
 import { DESIGN } from '../layout.js';
 
 const ATLANTA = 33.7;
 const day = (d) => seasonAt(d, ATLANTA);
-const blobs = (picture) => picture.ops.filter((op) => op.t === 'ellipse');
 const OCT = 293;
 const JAN = 15;
+const APR = 100;
 const JUL = 196;
 
+const cherry = TREES.find((t) => t.id === 'cherry');
+const dogwood = TREES.find((t) => t.id === 'dogwood');
+const birches = TREES.filter((t) => !t.blossom);
+/** What a tree shows on day `d`, as the scene would ask. */
+const on = (tree, d) =>
+  stateOfTree(tree, {
+    season: day(d),
+    trees: { [tree.species]: tree.blossom && floweringAt(tree.species, d, ATLANTA) },
+  });
+const fills = (picture) => new Set(picture.ops.map((op) => op.fill));
+/** Every point the paths of a picture go through or bend towards, as "x y". */
+function points(picture) {
+  const found = [];
+  for (const { d } of picture.ops.filter((op) => op.t === 'path'))
+    for (const [, command, rest] of d.matchAll(/([MLQCAZ])([^MLQCAZ]*)/g)) {
+      const v = rest.trim().split(/\s+/).map(Number);
+      // of an arc only the end is a place; the rest is its radius and flags
+      const places = command === 'A' ? v.slice(-2) : command === 'Z' ? [] : v;
+      for (let i = 0; i < places.length; i += 2) found.push([places[i], places[i + 1]]);
+    }
+  return found;
+}
+const drawn = (picture) => points(picture).length;
+
 describe('the trees', () => {
+  it('are six white birches, a cherry and a dogwood', () => {
+    expect(birches).toHaveLength(6);
+    expect(birches.every((t) => t.species.startsWith('birch'))).toBe(true);
+    expect(TREES.filter((t) => t.blossom).map((t) => t.species)).toEqual(['cherry', 'dogwood']);
+    expect(new Set(TREES.map((t) => t.id)).size).toBe(TREES.length);
+  });
+
   it('are the same for the same inputs', () => {
-    for (const tree of BACK_TREES) {
-      expect(backTreePicture(tree, day(OCT))).toEqual(backTreePicture(tree, day(OCT)));
-    }
-    for (const tree of FRONT_TREES) {
-      const state = floweringAt(tree.id, OCT, ATLANTA);
-      expect(frontTreePicture(tree, state)).toEqual(frontTreePicture(tree, state));
+    for (const tree of TREES)
+      expect(treePicture(tree, on(tree, OCT))).toEqual(treePicture(tree, on(tree, OCT)));
+  });
+
+  it('have their leaves in summer and only their wood in winter', () => {
+    for (const tree of TREES) {
+      const summer = drawn(treePicture(tree, on(tree, JUL)));
+      expect(summer).toBeGreaterThan(1.5 * drawn(treePicture(tree, on(tree, JAN))));
     }
   });
 
-  it('have their leaves in summer and show their branches in winter', () => {
-    for (const tree of BACK_TREES) {
-      const summer = backTreePicture(tree, day(JUL));
-      const winter = backTreePicture(tree, day(JAN));
-      expect(blobs(summer).length).toBeGreaterThan(15);
-      expect(blobs(winter)).toHaveLength(0);
-      expect(winter.ops.filter((op) => op.t === 'path').length).toBeGreaterThan(
-        summer.ops.filter((op) => op.t === 'path').length,
+  it('keep each leaf in its place while the colours turn', () => {
+    for (const tree of TREES) {
+      const at = (turn) => treePicture(tree, { ...on(tree, JUL), turn });
+      const sorted = (picture) => points(picture).map(String).sort();
+      // up to 0.25 nothing has fallen yet, so the drawing is the same leaves
+      expect(sorted(at(0.25))).toEqual(sorted(at(0)));
+      // a birch that lags is still green there; by full autumn every tree has turned
+      expect(fills(at(1))).not.toEqual(fills(at(0)));
+    }
+  });
+
+  it('lose their leaves a few at a time', () => {
+    for (const tree of TREES) {
+      const at = (leaf) =>
+        drawn(treePicture(tree, { ...on(tree, OCT), leaf, turn: 1, berries: 0 }));
+      const amounts = [1, 0.6, 0.3, 0.1].map(at);
+      expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
+      expect(new Set(amounts).size).toBe(amounts.length);
+    }
+  });
+
+  it('flower in April, not in July, and the dogwood has red berries in October', () => {
+    const white = '#fbf8ef'; // a dogwood's bract
+    const pink = cherry.blossom[1];
+    expect(fills(treePicture(cherry, on(cherry, 95)))).toContain(pink);
+    expect(fills(treePicture(cherry, on(cherry, JUL)))).not.toContain(pink);
+    expect(fills(treePicture(dogwood, on(dogwood, 110)))).toContain(white);
+    expect(fills(treePicture(dogwood, on(dogwood, JUL)))).not.toContain(white);
+    expect(fills(treePicture(dogwood, on(dogwood, 300)))).toContain(dogwood.berry);
+    expect(fills(treePicture(dogwood, on(dogwood, JUL)))).not.toContain(dogwood.berry);
+  });
+
+  it('are drawn whole, inside their own picture', () => {
+    for (const tree of TREES)
+      for (const d of [JAN, APR, JUL, OCT]) {
+        const picture = treePicture(tree, on(tree, d), d === JAN ? 1 : 0);
+        const outside = points(picture).filter(
+          ([x, y]) =>
+            !(x >= picture.x && x <= picture.x + picture.width) ||
+            !(y >= picture.y && y <= picture.y + picture.height),
+        );
+        expect(outside, `${tree.id} on day ${d}`).toEqual([]);
+      }
+  });
+
+  it('give the owl a limb to sit on', () => {
+    for (const id of ['birch-5', 'birch-6']) {
+      const tree = TREES.find((t) => t.id === id);
+      const [x, y] = perchOn(tree);
+      const near = points(treePicture(tree, on(tree, JAN))).map(([px, py]) =>
+        Math.hypot(px - x, py - (y + 8)),
       );
+      expect(Math.min(...near)).toBeLessThan(5);
     }
-  });
-
-  it('keep each blob in its place while the colours move through the year', () => {
-    const tree = BACK_TREES[0];
-    const a = blobs(backTreePicture(tree, day(JUL)));
-    const b = blobs(backTreePicture(tree, day(OCT)));
-    expect(a.map((e) => [e.x, e.y])).toEqual(b.map((e) => [e.x, e.y]));
-    expect(a.map((e) => e.fill)).not.toEqual(b.map((e) => e.fill));
-  });
-
-  it('flower in their month: blossom colours in April, none in July, berries on the dogwood in October', () => {
-    const dogwood = FRONT_TREES.find((t) => t.id === 'dogwood');
-    const april = frontTreePicture(dogwood, floweringAt('dogwood', 110, ATLANTA));
-    const july = frontTreePicture(dogwood, floweringAt('dogwood', JUL, ATLANTA));
-    const october = frontTreePicture(dogwood, floweringAt('dogwood', 295, ATLANTA));
-    const fills = (pic) => new Set(blobs(pic).map((e) => e.fill));
-    expect(april.ops.length).toBeGreaterThan(0);
-    expect([...fills(april)].some((c) => c !== [...fills(july)][0])).toBe(true);
-    expect(blobs(october).some((e) => e.fill === dogwood.berry)).toBe(true);
-    expect(blobs(july).some((e) => e.fill === dogwood.berry)).toBe(false);
-  });
-
-  it('lose their last clumps of leaves small and faint, and have every clump full and solid in summer', () => {
-    for (const tree of BACK_TREES) {
-      const at = (leaf) => blobs(backTreePicture(tree, { ...day(OCT), leaf }));
-      const full = at(1);
-      expect(full.every((e) => e.alpha === undefined)).toBe(true);
-      const radii = new Set(full.map((e) => e.rx));
-      // Late autumn: a few clumps are left, and each is smaller than its full size, and see-through.
-      const last = at(0.1);
-      expect(last.length).toBeGreaterThan(0);
-      expect(last.length).toBeLessThan(full.length);
-      for (const e of last) {
-        expect(e.alpha).toBeLessThan(1);
-        expect(e.rx).toBeLessThan(Math.max(...radii));
-      }
-      // Fewer leaves never means more clumps, and none is left at leaf 0.
-      let before = Infinity;
-      for (const leaf of [1, 0.8, 0.5, 0.3, 0.1, 0.04, 0]) {
-        expect(at(leaf).length).toBeLessThanOrEqual(before);
-        before = at(leaf).length;
-      }
-      expect(at(0)).toHaveLength(0);
-    }
-  });
-
-  it('give a flowering tree the same fade for its last clumps', () => {
-    const tree = FRONT_TREES.find((t) => t.id === 'dogwood');
-    const state = { ...floweringAt('dogwood', 295, ATLANTA), blossom: 0, leaf: 0.08 };
-    const leaves = blobs(frontTreePicture(tree, state)).filter((e) => e.fill !== tree.berry);
-    expect(leaves.length).toBeGreaterThan(0);
-    expect(leaves.every((e) => e.alpha < 1)).toBe(true);
   });
 
   it('have a key that moves in steps of the look, not with every minute', () => {

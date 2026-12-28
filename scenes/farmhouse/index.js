@@ -30,14 +30,13 @@ import { createWeatherView } from './weatherView.js';
 import { createExtrasView } from './extrasView.js';
 import { paletteKey } from './art/palette.js';
 import {
-  BACK_TREES,
-  FRONT_TREES,
-  backTreePicture,
+  TREES,
   fencePicture,
   fieldPicture,
-  frontTreePicture,
+  stateOfTree,
   lawnGroundPicture,
   treeKey,
+  treePicture,
 } from './art/trees.js';
 import { hexNumber } from './art/draw.js';
 import { clipRect, visibleParts } from './game/cut.js';
@@ -442,10 +441,7 @@ export default async function create(host) {
     field: layers.field,
     fence: layers.fence,
   };
-  const trees = [
-    ...BACK_TREES.map((tree) => ({ tree, name: 'tree-' + tree.id, layer: layers['trees-back'] })),
-    ...FRONT_TREES.map((tree) => ({ tree, name: 'tree-' + tree.id, layer: layers['trees-front'] })),
-  ];
+  const trees = TREES.map((tree) => ({ tree, name: 'tree-' + tree.id, layer: layers[tree.layer] }));
   for (const t of trees) home[t.name] = t.layer;
   async function drawPiece(name, picture) {
     const texture = rasterize(picture, host.app.renderer);
@@ -455,7 +451,9 @@ export default async function create(host) {
     }
     const old = art.pieces[name];
     const sprite = spriteOf(picture, texture);
-    home[name].addChild(sprite);
+    // a picture drawn again keeps its place in the layer: the trees overlap
+    if (old?.parent === home[name]) home[name].addChildAt(sprite, home[name].getChildIndex(old));
+    else home[name].addChild(sprite);
     if (name === 'mid') home.mid.setChildIndex(sprite, home.mid.children.length - 1);
     if (name === 'sky' || name === 'drive' || name === 'house' || name === 'field')
       home[name].setChildIndex(sprite, 0); // under the truck, the lights, the placeholders
@@ -499,8 +497,8 @@ export default async function create(host) {
     const key = paletteKey(season, snowCover) + '|' + snowStep(snowCover);
     const keys = {};
     for (const { tree, name } of trees) {
-      const state = BACK_TREES.includes(tree) ? { ...season } : { ...slow.trees[tree.id] };
-      keys[name] = BACK_TREES.includes(tree) ? key : treeKey(state, snowCover);
+      // the birches follow the season, so their look moves with the palette
+      keys[name] = tree.blossom ? treeKey(stateOfTree(tree, slow), snowCover) : key;
     }
     const tod = timeOfDay(slow.ms, slow.sun, slow.nightness);
     return { key, keys, sky: skyKey(tod, slow.weather), tod };
@@ -531,12 +529,7 @@ export default async function create(host) {
     for (const { tree, name } of trees) {
       if (!all && art.treeKeys[name] === want.keys[name]) continue;
       art.treeKeys[name] = want.keys[name];
-      await drawPiece(
-        name,
-        BACK_TREES.includes(tree)
-          ? backTreePicture(tree, season, snowCover)
-          : frontTreePicture(tree, slow.trees[tree.id], snowCover),
-      );
+      await drawPiece(name, treePicture(tree, stateOfTree(tree, slow), snowCover));
     }
   }
   await drawLandscape(true);

@@ -67,13 +67,6 @@ describe('the flowering trees', () => {
   const at = (species, day, latitude) => floweringAt(species, day, latitude);
 
   it('each tree shows the states of table 4.2 in Atlanta', () => {
-    // Redbud: magenta blossom on bare branches in March to April, green leaves in May, yellow in October, bare in November.
-    expect(at('redbud', 90).blossom).toBeGreaterThan(0.9);
-    expect(at('redbud', 90).leaf).toBe(0);
-    expect(at('redbud', 140).leaf).toBe(1);
-    expect(at('redbud', 140).blossom).toBe(0);
-    expect(at('redbud', 290).turn).toBeGreaterThan(0.5);
-    expect(at('redbud', 330).leaf).toBe(0);
     // Cherry: blossom late March to April with petals falling, green summer leaves, orange-red autumn.
     expect(at('cherry', 95).blossom).toBeGreaterThan(0.9);
     expect(at('cherry', 115).petals).toBeGreaterThan(0);
@@ -83,13 +76,8 @@ describe('the flowering trees', () => {
     expect(at('dogwood', 110).blossom).toBeGreaterThan(0.9);
     expect(at('dogwood', 300).berries).toBeGreaterThan(0.9);
     expect(at('dogwood', 300).turn).toBeGreaterThan(0.5);
-    // Peach: blossom in March, small fruit in May, a few peaches in July, bare in winter.
-    expect(at('peach', 75).blossom).toBeGreaterThan(0.9);
-    expect(at('peach', 150).fruit).toBeGreaterThan(0.9);
-    expect(at('peach', 196).fruit).toBeGreaterThan(0.5);
-    expect(at('peach', 15).leaf).toBe(0);
     for (const species of SPECIES)
-      expect(at(species, 15)).toMatchObject({ blossom: 0, leaf: 0, fruit: 0, berries: 0 });
+      expect(at(species, 15)).toMatchObject({ blossom: 0, leaf: 0, berries: 0 });
   });
 
   it('every value stays between 0 and 1 and moves smoothly day by day', () => {
@@ -97,7 +85,7 @@ describe('the flowering trees', () => {
       let last = floweringAt(species, 1);
       for (let day = 2; day <= 365; day++) {
         const now = floweringAt(species, day);
-        for (const key of ['blossom', 'leaf', 'fruit', 'berries', 'petals']) {
+        for (const key of ['blossom', 'leaf', 'berries', 'petals']) {
           expect(now[key]).toBeGreaterThanOrEqual(0);
           expect(now[key]).toBeLessThanOrEqual(1);
           expect(Math.abs(now[key] - last[key])).toBeLessThan(0.25);

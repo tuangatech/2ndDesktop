@@ -2,7 +2,7 @@
 // barn's roof or a tree, the weathervane on the roof, and the breath of the horses and cows in the cold. The numbers come from the
 // pure rules (game/extras.js); this file only puts shapes where they say. Everything is a function of the clock (R1).
 import { Container, Graphics, GraphicsContext } from 'pixi.js';
-import { BACK_TREES } from './art/trees.js';
+import { TREES, perchOn } from './art/trees.js';
 import { HERD } from './game/animals.js';
 import {
   PLUME,
@@ -23,11 +23,8 @@ const NOSE = { horse: [86, -108 - HORSE_LIFT], cow: [68, -62] };
  * (the roof's edge is at y = -157 there). On a tree: a limb of its crown, in design units.
  */
 const ROOF_PERCH = [170, -166];
-const treePerch = (id) => {
-  const tree = BACK_TREES.find((t) => t.id === id);
-  return [tree.x + 34 * tree.scale, tree.base - 104 * tree.scale];
-};
-const TREE_PERCHES = { oak: treePerch('oak'), maple: treePerch('maple') };
+const treePerch = (id) => perchOn(TREES.find((t) => t.id === id));
+const TREE_PERCHES = { 'birch-5': treePerch('birch-5'), 'birch-6': treePerch('birch-6') };
 /** The top of the barn's roof, where the weathervane stands (the barn's own space). */
 const VANE_BASE = [125, -176];
 const EYES = 0xffe98a;

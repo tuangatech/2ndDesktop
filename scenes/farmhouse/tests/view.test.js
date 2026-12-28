@@ -33,7 +33,7 @@ describe('the view of a moment', () => {
   it('puts the rules together: season, weather, lights, smoke, truck, animals', () => {
     const { slow, motion } = make(at(10, 20, 12, 0, 30));
     expect(slow.season.name).toBe('autumn');
-    expect(Object.keys(slow.trees).sort()).toEqual(['cherry', 'dogwood', 'peach', 'redbud']);
+    expect(Object.keys(slow.trees).sort()).toEqual(['cherry', 'dogwood']);
     expect(Object.keys(slow.lights)).toHaveLength(6);
     expect(motion.animals).toHaveLength(7);
     expect(motion.truck.phase).toBe('parked');
