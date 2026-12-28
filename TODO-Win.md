@@ -33,8 +33,7 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 ### Open work
 
-- **B-58 (S, owner at the keyboard)** The hand checks never done, to do before the signed release (they replace B-30 and B-45, and the Mac's `W-141`): the v0.3 exit tests X2 to X5 on the Mac (a clean account, the real services, the 5-hour run, a real sleep and wake); Windows installed build: launch at login, a display unplugged or a new resolution in desktop mode, a scene on a screen that is not the main one; Mac: the way back after the desktop was covered, the `on-battery` event, no submenu in window mode in the real tray menu.
-- **B-47 (S, owner)** There is no `.github/dependabot.yml`, the CI actions are pinned by tag (not SHA), and a push on 2026-12-25 reported 16 vulnerabilities on the default branch (15 high, 1 moderate). Look at the alerts first; the file opens pull requests, so the owner says if they want it.
+- **B-47 (S, owner)** There is no `.github/dependabot.yml`, the CI actions are pinned by tag (not SHA), and a push on 2026-12-25 reported 16 vulnerabilities on the default branch (15 high, 1 moderate). Look at the alerts first; the file opens pull requests, so the owner says if they want it. **2026-12-28: another Windows session is working on it.**
 - **B-6 (S)** Small simplifications in the rules: `view.js` recomputes `dayIndexOf(parts)` every frame (it is `slow.when.dayIndex`) and `shelterAt` twice; `weather.js` and `flowering.js` call `seasonAt(...)` only to read `.name` (use `seasonName(northernDay(...))`), write `365` instead of `YEAR`, repeat the "no fog in the afternoon, no summer storm in the morning" rule twice, and `KINDS` repeats the keys of `LOOK`; `clockRules.js` `truckAt` has `1 - (1 - (1 - k) ** 2)` (it is `(1 - k) ** 2`) and `windowLights` calls `WINDOWS.indexOf(id)` inside a loop over `WINDOWS`; `extrasView.js` does `animals.find` per puff per frame. **Windows: will do, one PR.**
 - **B-57 (S)** `implementation-plan/v0.4.md` line 90 still gives the lake's crowns as 380 to 500 units across and about 2,600 leaves (`scenes/lake/DESIGN.md` wins); the feet of the far spruces are 27 to 43 units back, the notes say 22 (full text: `git show 3c75bda:TODO-Mac.md`).
 - **B-54 (M)** What is left of the move to `shared/` (items 1 to 4 are done): port the farm house birds and secondary events to `shared/events.js` (the golden hash proves it), and move the pooled weather view (`scenes/farmhouse/weatherView.js`) and the status-line wording if the lake can share them.
@@ -53,6 +52,7 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 - Lines removed on 2026-12-26 as done or overtaken (text in `git show ebb66b9:TODO-Win.md`): B-13 (the fuses are in `electron-builder.yml`, DEC-46; the pins are in B-47), B-21 and B-24 (memory: the limits are settled, DEC-144 and DEC-165), B-32 (tags `v0.3.1` and `v0.4.0` exist), B-33, B-46 (a `&` in a scene name is refused), B-48 (the shop street is not built, DEC-173), B-50 (DEC-169), B-55 (DEC-180), B-56 (DEC-181).
 - Lines dropped on the owner's word the same day, not done: B-2, B-3, B-22, B-49, B-51, B-53.
+- B-58 (the hand checks before the signed release): done by the owner, closed on their word 2026-12-28.
 
 ## Replies
 
