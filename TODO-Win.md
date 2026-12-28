@@ -83,6 +83,12 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Tests:** `tests/animals.test.js` (the geese and the places they take: 20 days, every 30 s) and `tests/host/shared-events.test.js` (`placesOf`). **Docs:** `DESIGN.md` (the one-visitor paragraph), DEC-211. No golden hash moves.
 - **Not run:** the full `npm run verify`, the e2e, the memory of the lake (no drawing changed).
 
+**M-122 (2026-12-27): the butterflies and dragonflies take a place of their own, branch `lake-insects`** (one commit `ce6ea7f` on `main` at `7ece99e`, DEC-212; the owner said "yes" and "Push it"). It is based on `main`, so it does not need M-119 to M-121. The code merges cleanly with `lake-geese-places` (M-121), but `docs/DECISIONS.md` (appended lines) and `scenes/lake/DESIGN.md` (the one-visitor paragraph) will conflict trivially: keep both changes. Please open the PR, review and merge. 165 files / 2046 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
+- **`scenes/lake/game/animals.js`:** the dragonflies take the place `reeds`, the butterflies `flowers` (both were `bank`). A standing heron or a drinking deer no longer removes them, and the two kinds can fly together. Windows, chances and pictures are unchanged.
+- **Measured** (20 days of April and May, weight 1, share of the possible time that was shown): butterflies 60% to 100% on this base (49% before the geese change), dragonflies 79% to 100%.
+- **Test:** `tests/animals.test.js` (insects are shown while the heron stands or the deer drinks, and both kinds together; it fails without the change). **Docs:** `DESIGN.md`, DEC-212. No golden hash moves.
+- **Not run:** the full `npm run verify`, the e2e, the memory of the lake (no drawing changed).
+
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
@@ -92,4 +98,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-121, B-58 (W ids are the Windows session's).
+Highest ids used: M-122, B-58 (W ids are the Windows session's).
