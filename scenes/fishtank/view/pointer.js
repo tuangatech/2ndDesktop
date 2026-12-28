@@ -54,6 +54,8 @@ export function createGathering() {
     since: 0,
     joinedAt: 0,
     joined: 0,
+    /** How long all the called fish have been there together. */
+    together: 0,
     /** The `movedAt` of a rest that is used up: the pointer has to move before it draws them again. */
     spent: null,
   };
@@ -67,7 +69,7 @@ export function endGathering(gathering, fishes) {
 
 function join(gathering, fish, cfg, unit) {
   const ring = (fish.personality === 'shy' ? cfg.shyRing : cfg.ring) * unit;
-  fish.guest = { x: gathering.x, y: gathering.y, turn: gathering.joined * SPREAD, ring, stayed: 0 };
+  fish.guest = { x: gathering.x, y: gathering.y, turn: gathering.joined * SPREAD, ring };
   gathering.joined += 1;
 }
 
@@ -79,6 +81,7 @@ function begin(gathering, kind, x, y, now, fishes) {
   gathering.since = now;
   gathering.joinedAt = now;
   gathering.joined = 0;
+  gathering.together = 0;
 }
 
 /** A click or a double click at (x, y): every fish comes. It also uses up a pointer that rests there. */
@@ -148,7 +151,7 @@ function stepRest(gathering, dt, fishes, pointer, now, unit, cfg) {
 export function stepGathering(gathering, dt, fishes, pointer, now, unit, cfg) {
   if (gathering.kind !== 'call') stepRest(gathering, dt, fishes, pointer, now, unit, cfg);
   if (gathering.kind === 'none') return;
-  let guests = 0;
+  let allThere = true;
   for (const fish of fishes) {
     const guest = fish.guest;
     if (!guest) continue;
@@ -156,18 +159,13 @@ export function stepGathering(gathering, dt, fishes, pointer, now, unit, cfg) {
     guest.x = gathering.x + Math.cos(angle) * guest.ring;
     // Flatter than a circle: a fish is longer than it is tall.
     guest.y = gathering.y + Math.sin(angle) * guest.ring * 0.6;
-    // A called fish stays a moment once it is there, then has its own way again.
-    if (gathering.kind === 'call') {
-      const near = hypot(fish.pos.x - gathering.x, fish.pos.y - gathering.y);
-      if (near <= guest.ring + cfg.arrived * unit) guest.stayed += dt;
-      if (guest.stayed >= cfg.callStaySeconds) {
-        fish.guest = null;
-        continue;
-      }
-    }
-    guests += 1;
+    const near = hypot(fish.pos.x - gathering.x, fish.pos.y - gathering.y);
+    if (near > guest.ring + cfg.arrived * unit) allThere = false;
   }
-  // A fish that never gets there (the stone is in its way) does not keep the call open for good.
-  if (gathering.kind === 'call' && (guests === 0 || now - gathering.since > cfg.callMostSeconds))
+  if (gathering.kind !== 'call') return;
+  // Called fish stay a moment once they are all there, then drift off together. One that never gets there (the stone
+  // is in its way) does not keep the call open for good.
+  if (allThere) gathering.together += dt;
+  if (gathering.together >= cfg.callStaySeconds || now - gathering.since > cfg.callMostSeconds)
     endGathering(gathering, fishes);
 }

@@ -165,7 +165,7 @@ export const visual = {
     staySeconds: 20, // after this long without a move they wander off
     followSpeed: 30, // how fast, a second, they can be led
     loseDistance: 90, // a pointer this far ahead of them has lost them
-    callStaySeconds: 5, // a called fish stays this long once it is there
+    callStaySeconds: 5, // called fish stay this long once all are there
     callMostSeconds: 30,
     ring: 50, // how far from the spot a fish circles
     shyRing: 75,

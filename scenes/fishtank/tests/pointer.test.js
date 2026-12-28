@@ -146,12 +146,14 @@ describe('a call (a click on the water)', () => {
     expect(places.size).toBe(3);
   });
 
-  it('lets each fish go a while after it has arrived, and keeps waiting for the others', () => {
+  it('keeps them until all have been there together a while, then lets them go at once', () => {
     const w = world([fishAt(210), fishAt(900)]);
     w.call(200);
-    w.run(cfg.callStaySeconds + 0.2);
-    expect(w.guests()).toEqual([w.fishes[1]]);
+    w.run(cfg.callStaySeconds * 2);
+    expect(w.guests()).toHaveLength(2);
     w.fishes[1].pos.x = 200;
+    w.run(cfg.callStaySeconds - 1);
+    expect(w.guests()).toHaveLength(2);
     w.run(cfg.callStaySeconds + 0.2);
     expect(w.guests()).toEqual([]);
     expect(w.gathering.kind).toBe('none');
