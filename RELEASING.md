@@ -1,6 +1,6 @@
 # Releasing 2ndDesktop
 
-How a version gets from `main` to a download. The design is in [`docs/platform/03`](docs/platform/03-distribution-and-roadmap.md) section 3. Until version 0.6 every release is an **unsigned preview** and a **pre-release** (DEC-87): the workflow has no signing step and holds no secret.
+How a version gets from `main` to a download. The design is in [`docs/platform/03`](docs/platform/03-distribution-and-roadmap.md) section 3. Until version 0.6 every release is an **unsigned preview** (DEC-87): the workflow has no signing step and holds no secret. From v0.4.1 it is published as a full release, marked "Latest" (DEC-224).
 
 ## Once, before the first release
 
@@ -15,7 +15,7 @@ How a version gets from `main` to a download. The design is in [`docs/platform/0
 2. **The tag, on `main`.** `git tag v<version> <that merge commit>` and `git push origin v<version>`. The tag must be `v` plus the version of `package.json` (`v0.3.0`); a suffix is for trial runs (`v0.3.0-test`, which may be on any branch, and `v0.3.0-beta.1`).
 3. **The build.** The workflow tests the commit, builds on a Windows and a macOS runner, checks the fuses and (macOS) `codesign --verify`, writes `SHA256SUMS.txt`, has GitHub attest every file, and waits at the environment `release`: approve the run ("Review deployments"). It then makes a **draft pre-release** with the two installers (`2ndDesktop-Setup-<version>-x64.exe`, `2ndDesktop-<version>-arm64.dmg`), the macOS zip, the two update feeds (`latest.yml`, `latest-mac.yml`) and the checksums.
 4. **Check the draft on clean machines** (a Windows machine or virtual machine, a Mac): download the files, `gh attestation verify <file> --repo tuangatech/2ndDesktop` and the checksum, install, first start, switch scene, restart, the error report window, uninstall. Open Anyway is expected on the Mac (twice) and "Run anyway" on Windows.
-5. **Publish** the draft in the Releases page (keep "pre-release" ticked). Nothing is public before this click.
+5. **Publish** the draft in the Releases page: untick "Set as a pre-release" (the workflow drafts one) and tick "Set as the latest release" (DEC-224). Nothing is public before this click.
 6. **A broken release** is made a draft again, and a patch version is tagged. The download page and the update feeds still offer the broken release until they are made again, so run the **Download page** workflow (Actions, Run workflow) with the tag of the previous good release. A tag that was pushed by mistake is deleted (`git push origin :refs/tags/<tag>`) together with its draft before the tag is made again: the workflow refuses to make a Release that exists.
 
 ## A trial run
