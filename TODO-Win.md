@@ -62,21 +62,40 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 ## Requests
 
-**M-118 (2026-12-27): the lake's sky, branch `lake-sky`** (two commits: `1c96bcc` and the merge of `main` into it, DEC-208; the owner asked for it and said "Push it"). Please open the PR, review and merge. I merged `main` in (DEC-206 and DEC-207 kept, DEC-208 after them); 165 files / 2044 unit, `lake.spec.js` 9 passed, lint and format clean.
-- **Clouds:** `art/weather.js` `cloudPicture(kind)`: six kinds (two cumulus and a great one, a puff, a stratus, a cirrus), lobes opaque and the picture sized to its lobes. `game/life.js`: `CLOUD_KINDS = 6`, `CLOUD_PICTURE` (the order the nine clouds come in: cirrus and puff first on a clear day) and `CLOUD_BAND` (a height and size for each kind); the low ones drift slower. `skyView.js` takes the texture of each cloud's kind.
-- **Golden hour:** `art/sky.js` `horizonGlow` (a wide pink band, an orange one and a hot core) drawn behind the ridges at the sun's side by `lightView.js` (a container, because a picture's sprite keeps its own offset); `LAKE_SKY.golden` deeper; `hazeTint` lights clouds and fog pink and orange at the golden hour. The stars have a tint (`c`: white, cool, warm).
-- **Docs and tests:** `DESIGN.md` ("The sky"), DEC-208, `tests/clouds.test.js` (6 tests: the kinds, nothing cut off, the placement, the glow, the pink tint, the star tints).
-- **No golden hash moves.** `shared/sky.js` (the farm house's sky) is unchanged.
-- **Checked on the Mac:** the lake in desktop mode, 30 s settle: 330.3 MB (limit 410), 14.9 fps, work 1.25 ms. Looked at a clear noon, a cloudy afternoon, a summer and an autumn sunset, a dawn and a night. Not run: the full `npm run verify` and the e2e.
-- **Look at:** a sunset (about 18:50 on 20 October, or 20:20 on 15 July) with a few clouds; a clear noon (a wisp of cirrus top right); an overcast day (the stratus over the ridges); the memory on Windows (six small cloud textures).
-- **Not in it:** twinkling stars, a Milky Way, sun rays. The lake baseline pictures in `docs/STATUS.md` will move.
+**M-119 (2026-12-27): the lake's composition, branch `lake-compose`** (one commit `64219f1` on `main` at `d76b9ba`, DEC-209; the owner chose it from two mock-ups, said "Build it" and then "Push it"). Please open the PR, review and merge. 166 files / 2051 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
+- **The peak:** `art/landscape.js` `FAR_RANGE`: the tall peak is at x 590 (the left third); right of the saddle the range is a low shoulder, nothing above y 380. The old peak stood right above the trees. `tests/landscape.test.js` and `tests/relief.test.js` say it; **the golden land hash moves** (`0be9f6191c945113` to `b1102ca8794d7ebc`, with a dated comment); the trees' hash does not.
+- **The near reeds:** a new layer `foreground` (between `litter` and `falling`, `LAYERS` and `lake.spec.js` know it). `foregroundView.js` makes nine clumps from `art/bank.js` `frontPicture` (full size, so not stretched); held to the right edge (`place('right')`), feet 14 units below the bottom edge, over the water only, not in the reflection, darker than the bank's reeds, a slow lean in the wind. The tint helper moved from `bankView.js` to `art/bank.js` (`bladeTint`). `tests/foreground.test.js` (6 tests).
+- **Docs:** `DESIGN.md` ("The composition", layer list), DEC-209, `mockups/lake-compose.png`.
+- **Checked on the Mac:** summer, autumn, winter and a 4:3 window by eye (nothing cut, the reeds stay in the corner); the lake in desktop mode, 30 s settle: 337.3 MB (limit 410), 14.9 fps, work 2.0 ms. About 7 MB more than before: the reeds are 7 textures at full size. Not run: the full `npm run verify` and the e2e.
+- **Look at:** the memory on Windows against 320 MB (this is the number to read); the corner at 21:9 and in desktop mode with a taskbar (the feet should be under it); the lean of the reeds in wind and with reduced motion (none).
+- **Not in it** (the owner chose against them): an island in the middle of the lake and a spruce bough from the top right corner. The peak's long dark shadow face is as it was in the mock-up; it may be softened later. The lake baseline pictures in `docs/STATUS.md` will move.
+
+**M-120 (2026-12-27): the lake's far shore and the mountain shadow, branch `lake-shore-peak`** (one commit `b207b54`, DEC-210; the owner said "yes" to both and "Push it"). **It is stacked on `lake-compose` (M-119): merge that one first**, then open this PR (or open it on `lake-compose` and retarget). Please review and merge. 166 files / 2051 unit, `lake.spec.js` 9 passed, lint and format clean.
+- **One far-shore line** (`Re M-111`): `waterView.js` no longer draws the pale 1.3-unit line at `FAR_SHORE`; the dark edge of the forest layer and its mirror are the shore.
+- **The shadow on the ranges' flanks:** `index.js` `shadowFills`: a gradient over each shadow's own height (the old strength at the top, two thirds in the middle, a tenth at the foot) instead of one flat tone; destroyed on dispose.
+- **Docs:** `DESIGN.md` ("Two fixes to the picture"), DEC-210. No golden hash moves. The lake baseline pictures in `docs/STATUS.md` will move.
+- **Checked on the Mac:** summer, autumn, winter and 4:3 by eye; the lake in desktop mode, 30 s settle: 340.3 MB (limit 410), 14.9 fps, work 1.9 ms. Not run: the full `npm run verify` and the e2e.
+- **Look at:** the far shore at 100% (one dark line, its mirror under it) in a window and on the desktop; the mountain face under the peak at dusk and in winter (the shadow should thin out toward the foot, not stop on an edge).
+
+**M-121 (2026-12-27): a flock of geese that only crosses does not block the water, branch `lake-geese-places`** (one commit `b54c76e` on `main` at `c10ff26`, DEC-211; the owner asked for it and said "Push it"). It is based on `main`, so it does not need M-119 or M-120, but the DEC-209, DEC-210 and DEC-211 lines all append to the end of `docs/DECISIONS.md`: expect a trivial conflict at the merge (keep all the lines, in order). Please open the PR, review and merge. 165 files / 2049 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
+- **`shared/events.js`:** an event spec may have `placesOf(u)`, the places this one event takes (`places` stays the most a kind can take, and is the prefilter). `visitorsAt` lets two events clash only where their own places overlap. Farm house: does not use this file.
+- **`scenes/lake/game/animals.js`:** geese: a flock that lands takes `['sky','water']`, a flock that only crosses takes `['sky']`. Windows, chances and pictures are as before, so ducks and the jumping fish are shown under a crossing flock.
+- **Tests:** `tests/animals.test.js` (the geese and the places they take: 20 days, every 30 s) and `tests/host/shared-events.test.js` (`placesOf`). **Docs:** `DESIGN.md` (the one-visitor paragraph), DEC-211. No golden hash moves.
+- **Not run:** the full `npm run verify`, the e2e, the memory of the lake (no drawing changed).
+
+**M-122 (2026-12-27): the butterflies and dragonflies take a place of their own, branch `lake-insects`** (one commit `ce6ea7f` on `main` at `7ece99e`, DEC-212; the owner said "yes" and "Push it"). It is based on `main`, so it does not need M-119 to M-121. The code merges cleanly with `lake-geese-places` (M-121), but `docs/DECISIONS.md` (appended lines) and `scenes/lake/DESIGN.md` (the one-visitor paragraph) will conflict trivially: keep both changes. Please open the PR, review and merge. 165 files / 2046 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
+- **`scenes/lake/game/animals.js`:** the dragonflies take the place `reeds`, the butterflies `flowers` (both were `bank`). A standing heron or a drinking deer no longer removes them, and the two kinds can fly together. Windows, chances and pictures are unchanged.
+- **Measured** (20 days of April and May, weight 1, share of the possible time that was shown): butterflies 60% to 100% on this base (49% before the geese change), dragonflies 79% to 100%.
+- **Test:** `tests/animals.test.js` (insects are shown while the heron stands or the deer drinks, and both kinds together; it fails without the change). **Docs:** `DESIGN.md`, DEC-212. No golden hash moves.
+- **Not run:** the full `npm run verify`, the e2e, the memory of the lake (no drawing changed).
 
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
 - M-112 and M-113 (2026-12-26: the lake's banks with form, then no bank on the left): merged as PRs 353 and 354 (decisions DEC-200 and DEC-201: Windows renumbered them, the Mac's DEC-197 and 198 were taken by the fish tank), answered in `Re M-112` and `Re M-113` (`TODO-Mac.md`). The Mac has not run the last head.
 - M-114 and M-115 (2026-12-27: the lake's leaf season, then its animal calendar): merged as PRs 358 and 359 (DEC-203 and DEC-204), answered in `Re M-114` and `Re M-115`; the memory of the lake in desktop mode was 282 MB.
+- M-118 (2026-12-27: the lake's sky): merged as PR 367 (DEC-208), answered in `Re M-118`; memory on Windows 285.9 MB.
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-118, B-58 (W ids are the Windows session's).
+Highest ids used: M-122, B-58 (W ids are the Windows session's).
