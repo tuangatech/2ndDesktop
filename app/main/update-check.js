@@ -112,8 +112,7 @@ export async function checkForUpdate({
 }
 
 /**
- * The words of the answer to "Check for updates...": a message box with a title line, a detail line and, for a
- * newer version, a button that opens the download page.
+ * The words of the answer to "Check now" (Settings, Updates): a title line and a detail line.
  * @param {Awaited<ReturnType<typeof checkForUpdate>>} result
  * @param {string} current
  */
@@ -122,20 +121,17 @@ export function answerFor(result, current) {
     return {
       message: `Version ${result.version} is available.`,
       detail: `You have version ${current}.`,
-      buttons: ['Open the download page', 'Close'],
     };
   }
   if (result.status === 'current') {
     return {
       message: 'You have the newest version.',
       detail: `Version ${current}.`,
-      buttons: ['OK'],
     };
   }
   return {
     message: 'Could not check for updates.',
     detail: 'The update page did not answer. Check the internet connection and try again later.',
-    buttons: ['OK'],
   };
 }
 
@@ -163,10 +159,10 @@ export function createUpdateState({ file }) {
 
 /**
  * The daily check and the version it found. `canRun` is false in a run from source, which never makes the daily
- * request by itself (the setting, the timer and "Check for updates..." all leave it alone).
+ * request by itself (the setting, the timer and "Check now" all leave it alone).
  * The first check is made `firstDelayMs` after `start`, or later when one
  * was made less than a day ago; a check that failed is tried again after an hour. The setting "Tell me about updates"
- * stops the daily check and hides the notice; "Check for updates..." (`checkNow`) works whatever it says.
+ * stops the daily check and hides the notice; "Check now" (`checkNow`) works whatever it says.
  * @param {{check: () => Promise<Awaited<ReturnType<typeof checkForUpdate>>>, current: string, enabled: () => boolean,
  *          canRun?: () => boolean,
  *          state: ReturnType<typeof createUpdateState>, onChange?: () => void, log?: (line: string) => void,
@@ -248,7 +244,7 @@ export function createUpdateChecker({
         ? stored.latest
         : null;
     },
-    /** "Check for updates...": a check now, whatever the setting says. Returns the result. */
+    /** "Check now": a check now, whatever the setting says. Returns the result. */
     async checkNow() {
       const result = await check();
       if (enabled()) {

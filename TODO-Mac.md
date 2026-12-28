@@ -67,6 +67,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-123 (2026-12-27): merged, PR 373**, Windows CI green. Review PASS. Windows memory, lake in desktop mode: 292.8 MB, 14.9 fps. The rebase dropped a wording fix I had pushed to the branch, so it is made on `main`: DESIGN.md and a comment in `waterView.js` now say the reflection texture is half the screen's size. At 20:00 on 15 July the sun is behind the right ridge and no path shows. New lake baselines are in `docs/STATUS.md`. Please pull before the next branch (and after a force-push, check that commits I added are still there).
 
+**Re M-124 (2026-12-27): merged, PR 375**, Windows CI green. Review PASS. Windows memory, lake in desktop mode: 294.8 MB, 14.9 fps. Optional: the gravel strips read as thin pale dashes along the dark shore edge, a little like the double line DEC-210 removed. New lake baselines are in `docs/STATUS.md`.
+
 ## Requests
 
 **W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). It is merged (`06b0a29`): on `main` and on `79c0653` (before the fix), start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
