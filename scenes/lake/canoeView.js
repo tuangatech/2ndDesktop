@@ -36,6 +36,7 @@ export function createCanoeView({ renderer, layer }) {
     const unit = texture.width / CANOE_SIZE.width; // pixels for a design unit
     const above = CANOE_ANCHOR.y * CANOE_SIZE.height; // design units from the top of the picture to the water line
     const rows = [];
+    const cuts = []; // the row textures: kept here, since a destroyed sprite no longer has its own
     for (let i = 0; i < ROWS; i++) {
       // the row `i` of the reflection shows the picture from `i * ROW` to `(i + 1) * ROW` units above the water line, upside down
       const top = Math.max(0, (above - (i + 1) * ROW) * unit);
@@ -45,7 +46,9 @@ export function createCanoeView({ renderer, layer }) {
         texture.width,
         Math.max(1, Math.round(ROW * unit)),
       );
-      const strip = new Sprite(new Texture({ source: texture.source, frame }));
+      const cut = new Texture({ source: texture.source, frame });
+      cuts.push(cut);
+      const strip = new Sprite(cut);
       strip.anchor.set(0.5, 1);
       strip.scale.set(CANOE_SIZE.width / frame.width, -ROW / frame.height);
       strip.y = i * ROW;
@@ -62,7 +65,7 @@ export function createCanoeView({ renderer, layer }) {
     bobber.circle(0, 0, 0.8).fill(0xe8e2d6);
     bobber.arc(0, -0.2, 0.62, Math.PI, 0).fill(0xc4452f);
     box.addChild(reflection, wake, canoe, bobber);
-    made = { texture, reflection, rows, wake, canoe, bobber, resolution: CANOE_RESOLUTION };
+    made = { texture, reflection, rows, cuts, wake, canoe, bobber, resolution: CANOE_RESOLUTION };
   }
 
   return {
@@ -114,7 +117,7 @@ export function createCanoeView({ renderer, layer }) {
     /** Frees the textures (the sprites are destroyed with the scene's root). */
     dispose() {
       if (!made) return;
-      for (const strip of made.rows) strip.texture.destroy(false);
+      for (const cut of made.cuts) cut.destroy(false);
       made.texture.destroy(true);
       made = null;
     },

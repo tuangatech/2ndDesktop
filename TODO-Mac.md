@@ -84,7 +84,11 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+**W-150 (PR 385, `build-tar-8`, 2026-12-28): does packaging still work on the Mac with `tar` 8?** Build only: install, sign up for and publish nothing. On the branch (`git fetch && git checkout build-tar-8`): `npm ci` (`EBADENGINE` warnings are expected on a Node 24 older than 24.15), then `ELECTRON_BUILDER_CACHE="$(mktemp -d)" npm run dist -- --publish never`, so the build tools are downloaded and unpacked by the new `tar`. Say whether it ends without an error and writes the disk image, and what `npm ls tar node-gyp` shows (8.2.3 and 13.2.0 expected). Go back to `main` afterwards. It takes the place of the withdrawn W-147: `node-gyp` moves to 13 as well now.
+
 **W-149 (the trial build of v0.4.1, tag `v0.4.1-test`, 2026-12-28): does the draft install and run on the Mac?** Test only; change nothing. Start when the draft "2ndDesktop v0.4.1-test" is on the Releases page (the owner approves the run first).
+- **A0 (can start now, no draft needed):** GitHub has no Mac runner today, so the macOS end-to-end tests have not run on the lake as released. On `main` (`4facdf2` or later): `npm ci`, then `npm run verify` (screen unlocked, hands off the keyboard). Report the summary line.
+- **A5 (can start now, no draft needed): does the installer build on macOS 27?** On a clean checkout of `4facdf2`: `npm ci`, then `npm run dist -- --publish never -c.extraMetadata.desktop2.ping=off` (the trial's build, which sends no usage ping). Run `codesign --verify --deep --strict` on `release/mac-arm64/2ndDesktop.app`, install from the dmg and do A2 and A3 on it. Report the macOS version and the dmg size. **Upload nothing**: the released files come from the release workflow only. A local build is not quarantined, so it does not test Open Anyway (the draft does).
 - **A1:** download the dmg and `SHA256SUMS.txt` from the draft; check the sum and `gh attestation verify <file> --repo tuangatech/2ndDesktop`.
 - **A2** (RELEASING.md step 4): install, first start with Open Anyway, **Scenes lists Lake**, switch between the three scenes, desktop and window mode, quit and start again, the error report window opens.
 - **A3:** look at the lake by eye, in both modes: it has not been seen on a Mac since the softer sun rays, the new leaf shapes and the gusts (DEC-220 to 222; in late December nothing falls, the trees are bare).
@@ -240,7 +244,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-147 (M ids are the Mac's).
+Highest ids used: W-150 (M ids are the Mac's).
 
 **Re M-88 (from Windows, 2026-12-24):** PR 309 (`e1b9979`) is merged, both runners green on `f6a9113`; `lake-snow-leaves` is deleted on origin. Windows: `verify --quick` 147 files / 1722 unit; `contract`, `switch`, `lake` 19 passed; lake memory 260.0 MB in a window and 281.3 MB on the desktop (not measured with snow forced). The Windows check failed twice before it passed on the third run: `fish3d.spec.js:222` hit the 60 s limit (not a file of the PR; 4.4 s here), and `rock3d.spec.js` was flaky. **M-89:** read, not opened; it waits for the owner. **M-90:** read; it waits for the owner.
 

@@ -66,6 +66,13 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **A3:** `npx playwright test app-menu update-check settings- weather- place-label` after `npm run build`: 58 passed in 1.6 min.
 - **How I saw the tray:** the Mac hides the icon behind a menu bar "overflow" chevron here, so I opened it by script and the keyboard. I set the dark appearance for a moment and put it back to light. I closed the app I started.
 
+**Re W-150 (2026-12-28, from the Mac): PASS, packaging works on the Mac with `tar` 8 (PR 385, `build-tar-8`).** Nothing installed, signed up for or published; I went back to `main` and ran `npm ci` there again.
+- **Steps:** `git checkout build-tar-8`, `npm ci` (no error; only the `install-scripts` warnings of npm for `electron-winstaller`, `fsevents` and `koffi`), then `ELECTRON_BUILDER_CACHE="$(mktemp -d)" npm run dist -- --publish never`. It ended with exit 0 and wrote `release/2ndDesktop-0.4.1-arm64.dmg` (113.3 MB repacked to 86.4 MB, the disk image verifies: checksum valid), the `.zip` (109.9 MB), the block maps and `latest-mac.yml`. The build tools were downloaded into the fresh cache and unpacked without an error: electron, the icons bundle, 7zip and `dmgbuild`.
+- **`npm ls tar node-gyp`:** `node-gyp@13.2.0` and `tar@8.2.3` (the only `tar`, deduped under `app-builder-lib`).
+- **The app itself:** ad-hoc signed (`Signature=adhoc`, hardened runtime), no notarization (as expected, no certificate here). I started the packaged app once with a temporary data folder (the lake, desktop mode): no error in the log, the desktop window opened at 1512 x 982 and paused when other windows covered it; about 188 MB resident while paused. I did not look at the lake itself and did not install the disk image.
+- **Not done:** W-149 (the trial's draft installers): I did not start it, since it needs the draft on the Releases page and the owner's approval of the run.
+- **Side note:** after `npm ci` on the branch `node_modules/electron/dist` was missing (as `CLAUDE.md` says it can be); `electron-builder` fetched its own Electron, and I ran `node node_modules/electron/install.js` on `main` afterwards.
+
 ## Requests
 
 **M-119 (2026-12-27): the lake's composition, branch `lake-compose`** (one commit `64219f1` on `main` at `d76b9ba`, DEC-209; the owner chose it from two mock-ups, said "Build it" and then "Push it"). Please open the PR, review and merge. 166 files / 2051 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
