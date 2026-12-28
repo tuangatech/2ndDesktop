@@ -149,9 +149,7 @@ describe('a simulated world and the weather', () => {
   it('says so in the tray and in Settings, and offers no live weather there', () => {
     const shown = shownWeather(settings, { live: true });
     expect(shown.state).toBe('chosen');
-    expect(weatherMenuItems(shown)).toEqual([
-      { label: 'Simulated time and weather', enabled: false },
-    ]);
+    expect(weatherMenuItems(shown)).toEqual([]); // nothing to say in the tray (DEC-214)
     expect(networkView(settings, { live: true })).toMatchObject({
       status: 'Time and weather are simulated, so nothing is asked.',
       liveWeather: true, // the player's yes is kept for real time

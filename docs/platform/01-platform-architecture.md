@@ -219,7 +219,7 @@ Learned in the Fish Tank project (its spike notes are in the git history, DEC-86
 - **Desktop mode.** A borderless window on the desktop: on Windows a child of the desktop window behind the icons (`koffi` calls to Win32; re-attached after Win+D, an Explorer restart or a wallpaper change); on macOS a window at desktop level on all Spaces, with no Dock icon. It never takes the keyboard, never covers a window and **receives no clicks**. It shows on one display, the one the window was on at "Show on desktop" (DEC-139).
 - **Window mode.** A small normal window, optionally "Always on top" (below full-screen apps on macOS). A scene may show HTML in `host.ui`, in this mode only. Treat it as a first-class mode: in desktop mode the scene is mostly covered.
 - **Fallback.** If desktop mode cannot attach or keeps failing, the app uses window mode and says so in a tray line. No pop-ups.
-- **Tray and menu bar.** One small monochrome icon, never flashing or badged (the menu: 10.1). **Everything the player does in desktop mode is a tray item.** On Windows 11 a new icon goes into the overflow (^), so the first-run hint says where it is and a second start of the app opens the window or Settings.
+- **Tray and menu bar.** One small monochrome icon, never flashing or badged (the menu: 10.1). **Everything the player does with the scene in desktop mode is a tray item.** On Windows 11 a new icon goes into the overflow (^), so the first-run hint says where it is and a second start of the app opens the window or Settings.
 - **Host windows** (Settings, error report, About, later the store and consent) open only after a player action, through one helper (`host-windows.js`). On macOS `show()` plus `focus()` makes the app the front app and closing does not give the focus back, so the helper also calls `app.hide()` (and retries the Dock icon). The macOS menu needs `{ role: 'editMenu' }`, or Cmd+C, Cmd+V and Cmd+A do nothing in text fields.
 - **Safe area.** Icons, taskbar, menu bar and Dock sit on top of the scene. `host.safeArea` gives the insets and the icon strip, and scenes keep focal points out of them. It is a hint: icons can be hidden or anywhere and the Dock can move, so it is read again when the screen changes. The notch is not reported.
 - **Layout** adapts to any shape; sizes are relative to the scene's height.
@@ -476,12 +476,10 @@ Host windows are not a service of a scene: see section 6.
   Show in a window / Show on desktop   host
   Sound                                host: the quick mute (checkbox)
   ---------------------------------
-  Settings...                          host: every other preference (11.1)
-  Help >                               Check for updates..., Send error report...,
-                                       Copy diagnostics, About 2ndDesktop
+  Settings                             host: every other preference, updates and support (11.1)
   Version x is available               host: only when a newer version is known
   ---------------------------------
-  Quit
+  Quit 2ndDesktop
 ```
 
 What each bundled scene adds:
@@ -493,11 +491,12 @@ What each bundled scene adds:
 | Lake | its own line | none |
 
 - **The host part is the same for every scene**: a scene cannot add to it, reorder it or hide it, and the host does not edit the scene's items.
-- **A scene that reads the weather** gets one host line under its items: "Use live weather..." while it is simulated, else a greyed line saying what is shown.
+- **A scene that reads the weather** gets one greyed host line under the status line while live weather is on, saying what is shown; while it is simulated there is none (the switch is in Settings, DEC-214).
+- **Icons** (DEC-214): a thin-line one on Scenes, the display mode, Settings and Quit (`assets/menu/`, `app/main/menu-icons.js`); Sound keeps only its check mark, and a scene's items have none.
 - **A host note** (for example, "could not attach to the desktop") is a greyed line under the status line.
 - **Limits:** at most 12 items, 60 characters a label, plain text. The main process asks the scene when the menu opens, waits at most 300 ms, else uses the last answer, and accepts only an id from the last menu it built.
 - **Store items** ("Get more scenes...", "Updates for 2 scenes") join the Scenes submenu with the store. Scenes is shown only with two or more scenes.
-- **macOS:** the menu bar icon has the same menu. In window mode the app menu bar has About and Settings... (Cmd+,), an Edit menu, a menu named after the scene (scenes, mode, Sound, Help) and a Window menu with Always on top.
+- **macOS:** the menu bar icon has the same menu. In window mode the app menu bar has About and Settings (Cmd+,), an Edit menu, a menu named after the scene (scenes, mode, Sound, and the update notice) and a Window menu with Always on top.
 
 ### 10.2 The world: season, weather and time of day as one snapshot (`host.world`; DEC-93)
 
@@ -598,7 +597,7 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 
 ### 11.1 The settings window, and what stays in the tray (DEC-89) [owner]
 
-**The rule.** The tray holds what a player does often: the status line, the scene's one-shot actions, "Use live weather...", Scenes, the display mode, Sound, Settings..., Help, Quit. **Every preference lives in one Settings window**, so the tray does not grow with every scene and version.
+**The rule.** The tray holds what a player does often: the status line, the scene's one-shot actions, Scenes, the display mode, Sound, Settings, Quit. **Every preference and the support actions live in one Settings window** (DEC-214), so the tray does not grow with every scene and version.
 
 **The window:** sections on the left, one shown on the right; changes apply at once; works with the keyboard alone (Esc closes); one window only; not resizable; destroyed when closed.
 
@@ -630,7 +629,7 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 
 **On macOS** (measured; `05`):
 
-- A host window opened from the menu takes the keyboard, but the menu bar stays the previous program's in desktop mode. Closing does not give the front back without `app.hide()` (section 6). The app is not in Cmd+Tab then, so "Settings..." focuses the open window.
+- A host window opened from the menu takes the keyboard, but the menu bar stays the previous program's in desktop mode. Closing does not give the front back without `app.hide()` (section 6). The app is not in Cmd+Tab then, so "Settings" focuses the open window.
 - Cmd+, works only while the app is in front; Cmd+W and Esc close; Tab goes through the controls in order. Spell check is off in the city and text fields.
 - Launch at login is read back from the system every time the window opens: the player can turn it off in System Settings, and an unsigned update may need it turned on again.
 

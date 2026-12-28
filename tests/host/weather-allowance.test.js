@@ -64,12 +64,9 @@ describe('the section "Time and weather"', () => {
 });
 
 describe('the tray lines for a scene that reads the weather', () => {
-  it('offers "Use live weather..." while it is simulated, and calls back when chosen', () => {
-    let asked = 0;
-    const items = weatherMenuItems({ state: 'simulated' }, () => (asked += 1));
-    expect(items.map((i) => i.label)).toEqual(['Use live weather...']);
-    items[0].click();
-    expect(asked).toBe(1);
+  it('has no line while the weather is simulated: the switch is in Settings (DEC-214)', () => {
+    expect(weatherMenuItems({ state: 'simulated' })).toEqual([]);
+    expect(weatherMenuItems({ state: 'chosen' })).toEqual([]);
   });
 
   it('says what is shown, in a line that is not a button, and not longer than a menu line', () => {

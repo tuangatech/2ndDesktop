@@ -3,7 +3,6 @@ import {
   Menu,
   app,
   clipboard,
-  dialog,
   ipcMain,
   nativeImage,
   protocol,
@@ -53,6 +52,7 @@ import { createPageWatch } from './page-watch.js';
 import { createFrameWatch } from './frame-watch.js';
 import { createPageGc } from './page-gc.js';
 import { restrictedFetch } from './restricted-session.js';
+import { menuIcons } from './menu-icons.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -80,7 +80,6 @@ import { createRecordStore, readJson } from './store.js';
 import { createTray } from './tray.js';
 import {
   DOWNLOAD_PAGE,
-  answerFor,
   checkForUpdate,
   createUpdateChecker,
   createUpdateState,
@@ -524,7 +523,7 @@ async function describeGpu() {
   }
 }
 
-// "Copy diagnostics": the text goes to the clipboard, and the menu item says "Copied" for a few seconds.
+// "Copy diagnostics" (Settings, About): the text goes to the clipboard.
 /** The facts about this build that a diagnostics text and an error report both start with. */
 const appInfo = () => ({
   version: app.getVersion(),
@@ -533,7 +532,6 @@ const appInfo = () => ({
   electron: process.versions.electron,
   chrome: process.versions.chrome,
 });
-let copiedAt = 0;
 async function copyDiagnostics() {
   let logLines = [];
   try {
@@ -571,10 +569,6 @@ async function copyDiagnostics() {
     who(),
   );
   clipboard.writeText(text);
-  copiedAt = Date.now();
-  // The macOS menu bar menu says "Copied" too, and goes back after 5 seconds (one timer, started by the click).
-  refreshAppMenu();
-  setTimeout(refreshAppMenu, 5100).unref();
 }
 
 // Every host window and host dialog (About, the box of "Check for updates...", later Settings and the error report)
@@ -653,32 +647,6 @@ const usagePing = pingAddress
     })
   : null;
 const OPEN_METEO_PAGE = 'https://open-meteo.com/';
-
-// "Check for updates...": a check now, and the answer in a message box (a newer version offers the download page).
-let checkingForUpdates = false;
-async function checkForUpdates() {
-  if (checkingForUpdates) return;
-  checkingForUpdates = true;
-  try {
-    const result = await updates.checkNow();
-    const answer = answerFor(result, app.getVersion());
-    const { response } = await hostWindows.dialog(() =>
-      dialog.showMessageBox({
-        type: 'info',
-        title: PRODUCT_NAME,
-        message: answer.message,
-        detail: answer.detail,
-        buttons: answer.buttons,
-        defaultId: 0,
-        cancelId: answer.buttons.length - 1,
-        noLink: true,
-      }),
-    );
-    if (result.status === 'newer' && response === 0) openDownloadPage();
-  } finally {
-    checkingForUpdates = false;
-  }
-}
 
 // Wide enough that no paragraph ends with a single word on a line of its own (at 520 the Mac font left "app." alone).
 const ABOUT_WIDTH = 560;
@@ -1330,9 +1298,8 @@ const menuSettings = () => ({
   mode: controller?.getMode(),
   alwaysOnTop: readSettings().alwaysOnTop,
   sound: readSettings().sound,
-  copied: Date.now() - copiedAt < 5000,
   updateVersion: updates.available(),
-  // Only for a scene that reads the weather: what it shows now, or the item that asks for the live weather.
+  // Only for a scene that reads the weather: what it shows now.
   weather: hasWeatherGrant(manifestOf(chosenScene()))
     ? shownWeather(settingsStore.get(), weatherInputs())
     : null,
@@ -1340,19 +1307,14 @@ const menuSettings = () => ({
 const menuHandlers = () => ({
   setMode: (mode) => controller.setMode(mode),
   setSetting,
-  copyDiagnostics,
   about: showAbout,
-  checkForUpdates: () => void checkForUpdates(),
-  sendErrorReport: showErrorReport,
   openSettings: () => void showSettings(),
-  // The tray item "Use live weather..." opens Settings at "Time and weather" (DEC-111): the city and the switch are there.
-  useLiveWeather: () => void showSettings('time'),
   openDownloadPage,
   switchScene: (id) => void switchScene(id),
 });
 
 async function buildMenuTemplate() {
-  return buildTrayTemplate(await requestSceneMenu(), menuSettings(), fallbackNote, {
+  const handlers = {
     ...menuHandlers(),
     action: (id) => {
       if (!allowedIds.has(id)) return;
@@ -1361,7 +1323,15 @@ async function buildMenuTemplate() {
       controller.getWindow()?.webContents.send('scene:action', id);
     },
     quit: () => app.quit(),
+  };
+  const icons = menuIcons({
+    dir: path.join(root, 'assets', 'menu'),
+    platform: process.platform,
+    dark: nativeTheme.shouldUseDarkColors,
+    createFromPath: (file) => nativeImage.createFromPath(file),
   });
+  const sceneMenu = await requestSceneMenu();
+  return buildTrayTemplate(sceneMenu, menuSettings(), fallbackNote, handlers, icons);
 }
 
 // The application menu (the macOS menu bar). Windows has none, and Electron's default menu is not used anywhere: it

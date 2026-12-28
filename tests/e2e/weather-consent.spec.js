@@ -47,14 +47,13 @@ const settingsWindows = (run) =>
       BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Settings').length,
   );
 
-test('the farm house offers "Use live weather...", the fish tank does not, and the section says what is sent', async () => {
+test('the tray has no weather line while it is simulated, and the section says what is sent', async () => {
   const farm = await start('farmhouse');
   try {
     expect(await source(farm)).toBe('simulated');
     const labels = await trayLabels(farm);
-    expect(labels).toContain('Use live weather...');
+    expect(labels.join('|')).not.toMatch(/live weather/i); // the switch is in Settings (DEC-214)
     expect(labels).not.toContain('Weather: simulated'); // the scene's own placeholder is gone: the host says it
-    // The tray item opens Settings at this section (weather-tray.spec.js); here the section itself.
     const page = await openSettings(farm.run);
     await page.locator('[data-key="section-time"]').click();
     await expect(page.locator('h1')).toHaveText('Time and weather');
@@ -120,7 +119,8 @@ test('the switch turned off stops the live weather at once; turned on again it b
     await expect.poll(() => saved(ctx).consent).toEqual({ weather: false });
     await expect.poll(() => source(ctx)).toBe('simulated');
     await expect(page.getByText('The scene shows simulated weather.')).toBeVisible();
-    expect(await trayLabels(ctx)).toContain('Use live weather...');
+    // Only the host's line: the scene rewrites its own first line at its next frame, and time here is manual.
+    expect(await trayLabels(ctx)).not.toContain('Live weather for Atlanta, GA');
     // The page is given no table either, so a scene loaded now starts simulated.
     expect(await ctx.run.page.evaluate(() => window.desktop2.getWeatherTable())).toBeNull();
 

@@ -34,7 +34,7 @@ test.describe('the application menu', () => {
 });
 
 // About is a small window, not a native message box (about.js): the version sits under the name, the text takes the
-// whole width. The menu item to click exists on macOS only (Windows has About in the tray menu).
+// whole width. The menu item to click exists on macOS only (On Windows, Settings has an About section; no menu item opens this window.)
 test.describe('the About window', () => {
   test.skip(process.platform !== 'darwin', 'the application menu is macOS only');
 
@@ -82,4 +82,20 @@ test.describe('the About window', () => {
       await app.close();
     }
   });
+});
+
+// The icons are files of the build (assets/menu/, electron-builder.yml): an item whose file is missing would have an empty one.
+test('the tray menu loads an icon for each of its own items', async () => {
+  const run = await launch();
+  try {
+    const icons = await run.app.evaluate(async () =>
+      (await globalThis.__desktop2Test.menuTemplate())
+        .filter((item) => item.icon)
+        .map((item) => [item.label, item.icon.isEmpty()]),
+    );
+    expect(icons.length).toBeGreaterThanOrEqual(3);
+    expect(icons.filter(([, empty]) => empty)).toEqual([]);
+  } finally {
+    await run.close();
+  }
 });

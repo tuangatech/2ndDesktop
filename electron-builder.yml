@@ -15,6 +15,7 @@ files:
   # source is bundled into the page by Vite and is not shipped.
   - scenes/*/scene.json
   - assets/tray/*.png
+  - assets/menu/*.png
   - assets/app-icon.png
   - package.json
   - '!**/*.map'

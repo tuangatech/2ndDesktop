@@ -193,13 +193,12 @@ describe('checkForUpdate', () => {
 });
 
 describe('answerFor', () => {
-  it('writes the words itself, and offers the download page only for a newer version', () => {
+  it('writes the words itself', () => {
     expect(answerFor({ status: 'newer', version: '0.4.0' }, '0.3.0')).toEqual({
       message: 'Version 0.4.0 is available.',
       detail: 'You have version 0.3.0.',
-      buttons: ['Open the download page', 'Close'],
     });
-    expect(answerFor({ status: 'current' }, '0.3.0').buttons).toEqual(['OK']);
+    expect(answerFor({ status: 'current' }, '0.3.0').message).toBe('You have the newest version.');
     expect(answerFor({ status: 'error', reason: 'network' }, '0.3.0').message).toBe(
       'Could not check for updates.',
     );

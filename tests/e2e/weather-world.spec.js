@@ -73,8 +73,7 @@ test('a chosen world reaches the scene, and real time comes back with the cached
       .toMatchObject({ season: 'summer', source: 'simulated', place: 'default', ownClock: true });
     expect((await shown(ctx)).dayHours).toBeGreaterThan(14);
     const labels = await trayLabels(ctx);
-    expect(labels).toContain('Simulated time and weather');
-    expect(labels).not.toContain('Use live weather...');
+    expect(labels.join('|')).not.toContain('Simulated time and weather'); // no line in the tray (DEC-214)
 
     expect(await change(ctx, { season: 'winter', weather: 'snow' })).toBe(true);
     await expect.poll(() => shown(ctx)).toMatchObject({ season: 'winter', kind: 'snow' });

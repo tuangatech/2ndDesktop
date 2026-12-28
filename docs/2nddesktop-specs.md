@@ -52,7 +52,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 | **Capability** | Something a scene must declare to use: network hosts, a data kind, the player's place. Denied by default. |
 | **Data kind and connector** | A named shape of data (`weather@1`) and the host-side code that fills it from a service. |
 | **Pack and catalog** | A scene as one signed file; the signed list of packs a player can install. Later (v1.2). |
-| **Desktop mode / window mode** | On the desktop behind the icons (takes no clicks, so every action also lives in the tray) / in a small window (clickable, may stay on top). |
+| **Desktop mode / window mode** | On the desktop behind the icons (takes no clicks, so the scene's actions also live in the tray) / in a small window (clickable, may stay on top). |
 
 ## 5. How people use it
 
@@ -62,7 +62,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 2. **Live with it.** Move the scene onto the desktop from the tray ("Show on desktop"). The scene follows the clock: the farm house changes with the season and the light. After Win+D or a meeting the scene has caught up. The player does nothing else, or spends about a minute a day.
 3. **Switch scenes.** Tray, "Scenes", pick one. Each keeps its own progress. The host keeps a fallback to the bundled copy if a scene fails to load.
 4. **Adjust.** "Settings" (one host window): display mode, always on top, launch at login, sound, "When the desktop is covered", reduce motion, real or simulated time and weather, live weather, place, "Tell me about updates", the options of the active scene.
-5. **Get help.** Tray, Help: check for updates, "Send error report" (a short sanitized text the player reads first; Open GitHub issue, Copy report, and a visible support address), About.
+5. **Get help.** Tray, Settings: check for updates (Updates), "Send error report" (a short sanitized text the player reads first; Open GitHub issue, Copy report, and a visible support address) and what About says (About).
 
 ### 5.2 A scene author
 

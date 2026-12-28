@@ -1,6 +1,5 @@
 // The one helper that opens and closes every host window and every host dialog (docs/platform/01 section 10 "Host
-// windows" and 11.1; v0.3 V4): About, the message box of "Check for updates...", and later Settings, consent and the
-// error report. It keeps the state (which windows are open, whether a dialog is up) and decides *when* to act; the
+// windows" and 11.1; v0.3 V4): About, Settings and the error report (no message box is shown today). It keeps the state (which windows are open, whether a dialog is up) and decides *when* to act; the
 // Electron calls that do the acting are passed in, so this file is plain Node and unit-tested.
 //
 // Why a helper (the Mac's measurements, `platform/05` 10 and the hand look at PR 132): on macOS the app has no Dock

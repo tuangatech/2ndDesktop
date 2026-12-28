@@ -704,7 +704,7 @@ export default async function create(host) {
             : 'Scatter hay (it is barn time)',
         enabled: hayReady(),
       },
-      // The weather line and "Use live weather..." are the host's items (V8): the host knows the player's answer.
+      // The weather line is the host's item (V8, DEC-214): the host knows the player's answer.
     ],
     onMenu(id) {
       if (id === 'hay') scatterHay(HAY.spot);
