@@ -5,8 +5,8 @@
 // its leaves move a step (`amount` is the share of the leaves that are there).
 //
 // The sizes are those of the mock-ups (`lake-spring.png`): a crown 120 to 200 units across, a few hundred leaves of 8 to 18
-// units. The plan had written 380 to 500 and 2,600 leaves: the pictures are far smaller. The maples (1d) are one ellipse of
-// leaves; the dogwood, birch and ginkgo (1e) are clusters (`clusters.js`).
+// units. The plan had written 380 to 500 and 2,600 leaves: the pictures are far smaller. The maples (1d) are nine puffs of
+// leaves (`PUFFS`, DEC-216); the dogwood, birch and ginkgo (1e) are clusters (`clusters.js`).
 import { n } from '../../../shared/draw-ops.js';
 import { clamp, lerp, unit } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
@@ -23,7 +23,7 @@ export const RESOLUTION = 1.5;
 
 /**
  * The species. A maple's crown is an ellipse of `rx` by `ry` around (0, `cy`); `egg` narrows its top; `leaves` is the number of
- * leaves at full leaf, `size` their length range, `clumps` the number of lighter and darker patches. The other species have a
+ * leaves at full leaf, `size` their length range. The other species have a
  * `cluster` crown instead (`clusters.js`): blobs of leaves (the dogwood's tiers, the birch's tufts) or clusters along the limbs
  * (the ginkgo). A trunk widens to `base` units at the ground, rises `top` units (`stems`: one or more, with `marks` on the
  * bark) and sends `limbs` into the crown: `[x, y, attach height, width]`, the last two optional. `bark` is the species' own.
@@ -33,14 +33,14 @@ export const SPECIES = Object.freeze({
     name: 'Sugar maple',
     leaf: 'sugar',
     colours: T.sugar,
-    crown: { rx: 100, ry: 78, cy: -125, egg: 0, leaves: 950, size: [11, 15], clumps: 7 },
+    crown: { rx: 100, ry: 78, cy: -125, egg: 0, leaves: 1090, size: [11, 15] },
     trunk: { base: 30, top: 70, width: 15, twigs: { depth: 3, curl: 0.5 }, limbs: [[-42, -112], [40, -120], [2, -158]] }, // prettier-ignore
   },
   red: {
     name: 'Red maple',
     leaf: 'red',
     colours: T.red,
-    crown: { rx: 64, ry: 92, cy: -165, egg: 1, leaves: 720, size: [10, 13], clumps: 6 },
+    crown: { rx: 64, ry: 92, cy: -165, egg: 1, leaves: 830, size: [10, 13] },
     trunk: { base: 22, top: 80, width: 11, twigs: { depth: 3, curl: 0.5 }, limbs: [[-22, -150], [24, -158], [0, -210]] }, // prettier-ignore
   },
   dogwood: {
@@ -176,13 +176,29 @@ function edgeOf(rng) {
     1 + 0.06 * Math.sin(3 * a + p1) + 0.04 * Math.sin(5 * a + p2) + 0.025 * Math.sin(9 * a + p3);
 }
 
-/** A point of the crown for the polar position (r, a): the ellipse, narrower at the top for an egg, flat below. */
-function crownPoint(c, r, a) {
-  const u = r * Math.cos(a);
-  const v = r * Math.sin(a);
-  const width = c.egg ? lerp(1, 0.62, (1 - v) / 2) : 1; // v = -1 is the top
-  return [u * c.rx * width, c.cy + v * c.ry * (v > 0 ? 0.86 : 1)];
-}
+/** The crown's width at height `v` (-1 is the top, 1 the bottom) as a share of `rx`: 1, or narrower toward the top for an egg. */
+const widthAt = (c, v) => (c.egg ? lerp(1, 0.62, (1 - v) / 2) : 1);
+
+/** A point of the crown for the position (u, v) in its ellipse (each from -1 to 1): narrower at the top for an egg, flat below. */
+const crownAt = (c, u, v) => [u * c.rx * widthAt(c, v), c.cy + v * c.ry * (v > 0 ? 0.86 : 1)];
+
+/**
+ * The puffs a maple's crown is made of: rounded masses of leaves, each `[u, v, r]` in the crown's ellipse (`r` a share of its
+ * radii), the upper ones first. Their union is the crown, with a scalloped edge and a dark gap where two meet.
+ */
+const PUFFS = Object.freeze(
+  [
+    [0, -0.56, 0.5],
+    [-0.52, -0.38, 0.44],
+    [0.5, -0.4, 0.44],
+    [-0.1, -0.1, 0.52],
+    [-0.66, 0.06, 0.38],
+    [0.64, 0.04, 0.4],
+    [-0.34, 0.5, 0.4],
+    [0.32, 0.52, 0.4],
+    [0, 0.62, 0.34],
+  ].map(([u, v, r]) => ({ u, v, r })),
+);
 
 /** The box a crown's picture covers (tree space): the ellipse and a leaf's length on every side. */
 export function crownBox(species, seed) {
@@ -213,50 +229,81 @@ export function crownPicture(species, seed, amount = 1, look, bloom = 0) {
   const rng = makeRng(seed);
   const edge = edgeOf(rng);
   const outline = leafOutline(leaf);
-  const clumps = Array.from({ length: c.clumps }, () => {
-    const a = rng.next() * Math.PI * 2;
-    const r = Math.sqrt(rng.next()) * 0.85;
-    return { u: r * Math.cos(a), v: r * Math.sin(a), light: (rng.next() - 0.5) * 0.7 };
+  const puffs = PUFFS.map((p) => {
+    const u = p.u + (rng.next() - 0.5) * 0.12;
+    const v = p.v + (rng.next() - 0.5) * 0.12;
+    const [cx, cy] = crownAt(c, u, v);
+    const r = p.r * (1 + (rng.next() - 0.5) * 0.14);
+    const width = widthAt(c, v);
+    return {
+      u,
+      v,
+      cx,
+      cy,
+      rx: r * c.rx * width,
+      ry: r * c.ry * 0.9,
+      light: (rng.next() - 0.5) * 0.4,
+      share: p.r * p.r,
+    };
   });
+  const total = puffs.reduce((sum, p) => sum + p.share, 0);
 
-  // the darker mass, a little inside the edge so that the leaves make the outline
+  // the darker mass: every puff's own, a little inside its edge, so the leaves make the outline and a dark gap lies between puffs
   let mass = '';
-  for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * Math.PI * 2;
-    const [x, y] = crownPoint(c, 0.84 * edge(a), a);
-    mass += `${i === 0 ? 'M' : 'L'}${n(x)} ${n(y)}`;
+  for (const p of puffs) {
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const r = 0.84 * edge(a + p.u * 4);
+      mass += `${i === 0 ? 'M' : 'L'}${n(p.cx + r * Math.cos(a) * p.rx)} ${n(p.cy + r * Math.sin(a) * p.ry)}`;
+    }
+    mass += 'Z';
   }
-  const ops = [{ t: 'path', d: mass + 'Z', fill: colours.mass, ...massFade(amount) }];
+  const ops = [{ t: 'path', d: mass, fill: colours.mass, ...massFade(amount) }];
 
-  const leaves = [];
-  for (let i = 0; i < c.leaves; i++) {
-    const a = rng.next() * Math.PI * 2;
-    const rim = rng.next() < 0.14; // a few leaves on the very edge: the outline is made of leaves
-    const r = (rim ? lerp(0.9, 1, rng.next()) : Math.sqrt(rng.next()) * 0.96) * edge(a);
-    const [x, y] = crownPoint(c, r, a);
-    const u = r * Math.cos(a);
-    const v = r * Math.sin(a);
-    const near = clumps.reduce((b, k) =>
-      Math.hypot(u - k.u, v - k.v) < Math.hypot(u - b.u, v - b.v) ? k : b,
-    );
-    const light = 0.5 - 0.3 * u - 0.36 * v + near.light + (rng.next() - 0.5) * 0.3;
-    leaves.push({
-      x,
-      y,
-      angle: rng.next() * Math.PI * 2,
-      size: lerp(c.size[0], c.size[1], rng.next()),
-      tone: clamp(Math.round(light * 4), 0, 4),
-      kept: unit(seed, i, 7) < amount, // the same leaves go first whatever the amount
-    });
-  }
-  leaves.sort((p, q) => p.y - q.y); // the lower leaves are drawn over the upper ones
-  for (const l of leaves) {
-    if (l.kept)
-      ops.push({
-        t: 'path',
-        d: leafPath(outline, l.x, l.y, l.size, l.angle),
-        fill: colours.leaves[l.tone],
+  // the leaves of one puff at a time, from the back (the upper puffs) to the front (the lower ones): each puff is a mound, lit on
+  // its upper side and dark under it, so the crown reads as a few rounded masses of leaves and not as one cloud of dots
+  const order = puffs
+    .map((p, k) => ({ p, k }))
+    .sort((q, r) => q.p.cy - r.p.cy)
+    .map(({ p }) => p);
+  let index = 0;
+  for (const [k, p] of order.entries()) {
+    // the leaves are shared among the puffs by their area, the last puff taking what the rounding left
+    const count =
+      k === order.length - 1 ? c.leaves - index : Math.round((c.leaves * p.share) / total);
+    const leaves = [];
+    for (let i = 0; i < count; i++, index++) {
+      const a = rng.next() * Math.PI * 2;
+      const rim = rng.next() < 0.16; // a few leaves on the very edge: the outline is made of leaves
+      const r = (rim ? lerp(0.9, 1, rng.next()) : Math.sqrt(rng.next()) * 0.96) * edge(a + p.u * 4);
+      const pu = r * Math.cos(a);
+      const pv = r * Math.sin(a);
+      const light =
+        0.5 -
+        0.14 * p.u -
+        0.14 * p.v -
+        0.55 * pv + // the top of a puff is lit, its underside is in shade
+        -0.1 * pu +
+        p.light +
+        (rng.next() - 0.5) * 0.3;
+      leaves.push({
+        x: p.cx + pu * p.rx,
+        y: p.cy + pv * p.ry,
+        angle: rng.next() * Math.PI * 2,
+        size: lerp(c.size[0], c.size[1], rng.next()),
+        tone: clamp(Math.round(light * 4), 0, 4),
+        kept: unit(seed, index, 7) < amount, // the same leaves go first whatever the amount
       });
+    }
+    leaves.sort((q, r) => q.y - r.y); // the lower leaves are drawn over the upper ones
+    for (const l of leaves) {
+      if (l.kept)
+        ops.push({
+          t: 'path',
+          d: leafPath(outline, l.x, l.y, l.size, l.angle),
+          fill: colours.leaves[l.tone],
+        });
+    }
   }
   const box = crownBox(species, seed);
   return makePicture({ ...box, resolution: RESOLUTION }, ops);

@@ -289,3 +289,14 @@ describe('the placed trees', () => {
     expect(new Set(keys).size).toBeLessThan(keys.length); // some pictures are shared
   });
 });
+
+describe('the maples’ puffs', () => {
+  for (const id of MAPLES) {
+    it(`of the ${id} maple are nine, in one dark mass, and share all the leaves`, () => {
+      const picture = crownPicture(id, 5);
+      expect(picture.ops[0].d.match(/Z/g)).toHaveLength(9); // one subpath for every puff
+      const leaves = picture.ops.slice(1);
+      expect(leaves).toHaveLength(shapeOf(id, 5).crown.leaves);
+    });
+  }
+});
