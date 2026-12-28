@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
-import { createHostWindows } from '../../app/main/host-windows.js';
+import { createHostWindow, createHostWindows } from '../../app/main/host-windows.js';
 
 /** A window that records what was asked of it, in order, and can be closed like a real one. */
 function fakeWindow(calls, name = 'win') {
@@ -265,5 +265,54 @@ describe('a host dialog', () => {
       await hosts.dialog(async () => calls.push('box'));
       expect(calls.filter((c) => c !== 'raise')).toEqual(['box']);
     }
+  });
+});
+
+describe('what every host window has', () => {
+  class FakeBrowserWindow {
+    constructor(options) {
+      this.options = options;
+      this.webContents = new EventEmitter();
+    }
+  }
+  const make = (extra = {}) =>
+    createHostWindow(FakeBrowserWindow, {
+      title: 'About',
+      width: 560,
+      height: 360,
+      icon: 'icon',
+      dark: false,
+      alwaysOnTop: false,
+      ...extra,
+    });
+
+  it('is made hidden, sandboxed, of one size and no document window', () => {
+    expect(make().options).toMatchObject({
+      show: false,
+      useContentSize: true,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      backgroundColor: '#ffffff',
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+    });
+  });
+
+  it('takes its own preload and theme, and cannot lose the sandbox', () => {
+    const { options } = make({
+      dark: true,
+      resizable: true,
+      webPreferences: { preload: 'p.cjs', sandbox: false },
+    });
+    expect(options.backgroundColor).toBe('#1e1e1e');
+    expect(options.resizable).toBe(true);
+    expect(options.webPreferences).toMatchObject({ preload: 'p.cjs', sandbox: true });
+  });
+
+  it('may go nowhere else', () => {
+    let prevented = false;
+    make().webContents.emit('will-navigate', { preventDefault: () => (prevented = true) });
+    expect(prevented).toBe(true);
   });
 });

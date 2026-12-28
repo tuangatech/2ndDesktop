@@ -13,6 +13,9 @@
 //
 // Every host window opens only after a player action, never at launch or on a timer: that is the callers' rule, and
 // this file never opens anything by itself.
+//
+// `createHostWindow` below makes such a window; Electron's `BrowserWindow` is passed in, like the other Electron calls.
+import { secureWebPreferences } from './web-preferences.js';
 
 /**
  * @param {object} options
@@ -126,4 +129,42 @@ export function createHostWindows({
     isOpen: (id) => alive(windows.get(id)),
     openCount: () => windows.size + dialogs,
   };
+}
+
+/**
+ * What every host window of the app has (About, the error report, Settings): made hidden, one size for its content, no
+ * document window (no minimize, maximize or full screen), sandboxed, and it may go nowhere else.
+ * @param {new (options: object) => any} BrowserWindow
+ * @param {object} options
+ * @param {string} options.title
+ * @param {number} options.width  of the content
+ * @param {number} options.height  of the content
+ * @param {boolean} [options.resizable]
+ * @param {unknown} options.icon
+ * @param {boolean} options.dark  the theme of the system now
+ * @param {boolean} options.alwaysOnTop
+ * @param {Record<string, unknown>} [options.webPreferences]  the window's own (`preload`, `spellcheck`)
+ */
+export function createHostWindow(
+  BrowserWindow,
+  { title, width, height, resizable = false, icon, dark, alwaysOnTop, webPreferences },
+) {
+  const win = new BrowserWindow({
+    width,
+    height,
+    useContentSize: true,
+    show: false,
+    title,
+    icon,
+    resizable,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop,
+    backgroundColor: dark ? '#1e1e1e' : '#ffffff',
+    webPreferences: secureWebPreferences(webPreferences),
+  });
+  // A page the host loads itself is not stopped by this: only the page going somewhere by itself.
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  return win;
 }
