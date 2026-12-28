@@ -197,6 +197,20 @@ export const ringPicture = () =>
 export const glintPicture = () =>
   centred(40, 8, 2, [glow(0, 0, 19, 3.6, '#fff1c8', 0.9), oval(0, 0, 8, 0.9, '#fffaee')]);
 
+/**
+ * The road of light under a low sun (the owner, 2026-12-27: a sun path on the water): a soft column from the far shore to the
+ * viewer, narrow at the top and wider toward the bottom, drawn once in a warm white and tinted by the scene. 480 by 380 units,
+ * its middle line at x 0; the scene stretches it over the water.
+ */
+export const roadPicture = () => {
+  const ops = [];
+  for (let i = 0; i < 9; i++) {
+    const d = i / 8;
+    ops.push(glow(0, -160 + d * 320, 22 + 150 * d, 54, '#fff0d0', 0.85));
+  }
+  return centred(480, 380, 1, ops);
+};
+
 /** A bird seen from far, in three poses of its wings: raised (0), level (1) and lowered (2). */
 export function birdPicture(pose) {
   const d = [

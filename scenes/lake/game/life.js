@@ -188,28 +188,31 @@ export const rainRingsFor = (weather) =>
   Math.round(RING_CAP * clamp01(weather.precipitation * (1 - (weather.snowShare ?? 0))) ** 0.8);
 
 /** How many glints the water can have at most. */
-export const GLINT_CAP = 36;
+export const GLINT_CAP = 64;
 
 /**
- * One glint of the sun (or the moon) on the water: the glints stand in a column under the body that widens toward the viewer,
- * each flickering at a rate of its own.
+ * One glint of the sun (or the moon) on the water: the glints stand in a column under the body that widens toward the viewer
+ * (a sun path, most of them in its middle), each flickering at a rate of its own. A low sun (`low`, 0 to 1, the golden hour)
+ * makes a narrower, longer path of wider dashes.
  * @param {number} i
  * @param {number} t  seconds
  * @param {number} bodyX  where the body is, in screen units
  * @param {boolean} still  reduced motion: they stand still, dimmer
+ * @param {number} [low]  how low the sun is, 0 to 1
  */
-export function glintAt(i, t, bodyX, still = false) {
-  const y = FAR_SHORE + 22 + unit(SEED, i, 101) ** 1.3 * 330;
+export function glintAt(i, t, bodyX, still = false, low = 0) {
+  const y = FAR_SHORE + 10 + unit(SEED, i, 101) ** 1.15 * 362;
   const depth = depthOf(y);
-  const wide = 26 + 150 * depth;
-  const side = (unit(SEED, i, 102) - 0.5) * 2;
+  const wide = (16 + 134 * depth) * (1 - 0.3 * low);
+  const raw = (unit(SEED, i, 102) - 0.5) * 2;
+  const side = Math.sign(raw) * Math.abs(raw) ** 1.4; // more of them in the middle of the path
   const flick = still
     ? 0.45
     : Math.sin(t * (1.1 + unit(SEED, i, 103) * 1.6) + unit(SEED, i, 104) * 40);
   return {
     x: bodyX + side * wide + (still ? 0 : Math.sin(t * 0.9 + i) * 2.5),
     y,
-    width: 0.5 + 0.9 * depth * (0.5 + unit(SEED, i, 105)),
+    width: (0.5 + 0.9 * depth * (0.5 + unit(SEED, i, 105))) * (1 + 0.7 * low),
     alpha: still
       ? 0.35 * (1 - Math.abs(side))
       : Math.max(0, flick) ** 3 * (1 - Math.abs(side) * 0.7),

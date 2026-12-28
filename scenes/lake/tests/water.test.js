@@ -11,21 +11,21 @@ import {
 
 describe('the water rows', () => {
   it('count the rows that cover a height', () => {
-    expect(rowCount(350)).toBe(88);
-    expect(rowCount(352)).toBe(88);
-    expect(rowCount(353)).toBe(89);
+    expect(rowCount(350)).toBe(175);
+    expect(rowCount(352)).toBe(176);
+    expect(rowCount(353)).toBe(177);
     expect(rowCount(10, 4)).toBe(3);
     expect(rowCount(0)).toBe(0);
   });
 
   it('do not slide at amplitude 0', () => {
-    for (let row = 0; row < 88; row++) expect(Math.abs(rowShift(row, 88, 12.3, 0))).toBe(0);
+    for (let row = 0; row < 176; row++) expect(Math.abs(rowShift(row, 176, 12.3, 0))).toBe(0);
   });
 
   it('slide by no more than the amplitude, and the margin covers it', () => {
     let top = 0;
-    for (let row = 0; row < 88; row++) {
-      for (let t = 0; t < 30; t += 0.07) top = Math.max(top, Math.abs(rowShift(row, 88, t)));
+    for (let row = 0; row < 176; row++) {
+      for (let t = 0; t < 30; t += 0.07) top = Math.max(top, Math.abs(rowShift(row, 176, t)));
     }
     expect(top).toBeLessThanOrEqual(AMPLITUDE);
     expect(top).toBeGreaterThan(AMPLITUDE * 0.95); // and does reach it
@@ -36,20 +36,30 @@ describe('the water rows', () => {
   it('slide more toward the viewer than at the water line', () => {
     const peak = (row) => {
       let best = 0;
-      for (let t = 0; t < 30; t += 0.05) best = Math.max(best, Math.abs(rowShift(row, 88, t)));
+      for (let t = 0; t < 30; t += 0.05) best = Math.max(best, Math.abs(rowShift(row, 176, t)));
       return best;
     };
     expect(peak(0)).toBeLessThanOrEqual(AMPLITUDE * 0.4 + 1e-9);
-    expect(peak(87)).toBeGreaterThan(peak(0) * 2);
+    expect(peak(175)).toBeGreaterThan(peak(0) * 2);
     expect(peak(60)).toBeGreaterThan(peak(20));
   });
 
   it('are a function of the time alone, and move with it', () => {
-    expect(rowShift(10, 88, 5)).toBe(rowShift(10, 88, 5));
-    expect(rowShift(10, 88, 5)).not.toBe(rowShift(10, 88, 5.5));
-    expect(rowShift(10, 88, 5)).not.toBe(rowShift(11, 88, 5)); // neighbours differ: a ripple, not a slab
+    expect(rowShift(10, 176, 5)).toBe(rowShift(10, 176, 5));
+    expect(rowShift(10, 176, 5)).not.toBe(rowShift(10, 176, 5.5));
+    expect(rowShift(10, 176, 5)).not.toBe(rowShift(11, 176, 5)); // neighbours differ: a ripple, not a slab
     expect(Number.isFinite(rowShift(0, 1, 1.7e9))).toBe(true); // an epoch time in seconds
     expect(Math.abs(rowShift(0, 0, 0))).toBe(0);
+  });
+
+  it('change little from one row to the next: a smooth ripple, not steps (the owner, 2026-12-27)', () => {
+    let step = 0;
+    for (let row = 0; row < 175; row++) {
+      for (let t = 0; t < 30; t += 0.1) {
+        step = Math.max(step, Math.abs(rowShift(row + 1, 176, t) - rowShift(row, 176, t)));
+      }
+    }
+    expect(step).toBeLessThan(0.7);
   });
 });
 

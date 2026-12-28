@@ -545,6 +545,8 @@ export default async function create(host) {
             Math.min(1, body.alpha * (body === light.sun ? 1 : 0.7)) *
             (1 - weather.cloud * 0.5) *
             (1 - weather.precipitation),
+          low: body === light.sun ? light.tod.golden * (1 - light.tod.night) : 0,
+          colour: body === light.sun ? hexNumber(light.sun.tint) : 0xdce6ff,
         },
         reduced,
       });
