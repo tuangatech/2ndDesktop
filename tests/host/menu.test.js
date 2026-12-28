@@ -85,7 +85,7 @@ describe('the host items of the tray (V6d: only Sound is a preference there)', (
     expect(names.indexOf('Settings') + 1).toBe(names.indexOf('Quit 2ndDesktop'));
   });
 
-  it('has no Help submenu: the support actions are in Settings (DEC-214)', () => {
+  it('has no Help submenu: the support actions are in Settings (DEC-216)', () => {
     const items = build({ mode: 'window' });
     expect(labels(items).join('|')).not.toMatch(/help|check for|error report|diagnostics|about/i);
     expect(items.some((item) => item.submenu)).toBe(false); // no scenes here, so no submenu at all
@@ -125,7 +125,7 @@ describe('the host items of the tray (V6d: only Sound is a preference there)', (
   });
 });
 
-describe('the look of the tray menu (DEC-214)', () => {
+describe('the look of the tray menu (DEC-216)', () => {
   const icons = { scenes: 'S', window: 'W', desktop: 'D', settings: 'G', quit: 'Q' };
   const scenes = [
     { id: 'fishtank', name: 'Fish tank' },
@@ -381,7 +381,7 @@ describe('the weather lines of the tray (V8)', () => {
     expect(items.join('|')).not.toMatch(/weather/i);
   });
 
-  it('has no line while the weather is simulated, by chance or by choice (DEC-214)', () => {
+  it('has no line while the weather is simulated, by chance or by choice (DEC-216)', () => {
     for (const state of ['simulated', 'chosen']) {
       expect(labels(withWeather(state)).join('|')).not.toMatch(/weather|simulated/i);
     }

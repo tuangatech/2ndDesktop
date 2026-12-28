@@ -52,7 +52,7 @@ test('the tray has no weather line while it is simulated, and the section says w
   try {
     expect(await source(farm)).toBe('simulated');
     const labels = await trayLabels(farm);
-    expect(labels.join('|')).not.toMatch(/live weather/i); // the switch is in Settings (DEC-214)
+    expect(labels.join('|')).not.toMatch(/live weather/i); // the switch is in Settings (DEC-216)
     expect(labels).not.toContain('Weather: simulated'); // the scene's own placeholder is gone: the host says it
     const page = await openSettings(farm.run);
     await page.locator('[data-key="section-time"]').click();

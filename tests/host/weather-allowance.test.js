@@ -64,7 +64,7 @@ describe('the section "Time and weather"', () => {
 });
 
 describe('the tray lines for a scene that reads the weather', () => {
-  it('has no line while the weather is simulated: the switch is in Settings (DEC-214)', () => {
+  it('has no line while the weather is simulated: the switch is in Settings (DEC-216)', () => {
     expect(weatherMenuItems({ state: 'simulated' })).toEqual([]);
     expect(weatherMenuItems({ state: 'chosen' })).toEqual([]);
   });

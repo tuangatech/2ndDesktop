@@ -141,7 +141,7 @@ export function networkView(settings, { shows = true, ...now }) {
 
 /**
  * The line of the tray for a scene that reads the weather: what it shows, while live weather is on. While the weather is
- * simulated there is none: the switch is in Settings, "Time and weather" (DEC-214).
+ * simulated there is none: the switch is in Settings, "Time and weather" (DEC-216).
  * @param {ReturnType<typeof shownWeather>} shown
  */
 export function weatherMenuItems(shown) {

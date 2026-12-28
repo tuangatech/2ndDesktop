@@ -2,7 +2,7 @@
 // updates in the background. Since v0.3 (V6d, docs/platform/01 sections 10.1 and 11.1) the tray holds no preference except
 // Sound (the quick mute): Always on top, Launch at login, When the desktop is covered and Tell me about updates are in the
 // Settings window, which the tray opens. So are the support actions, Check now, Send error report, Copy diagnostics and
-// what About says (DEC-214). `settingsItems` is the one list of the host's tail (Settings, the update notice) shared by
+// what About says (DEC-216). `settingsItems` is the one list of the host's tail (Settings, the update notice) shared by
 // the tray menu and the scene menu of the macOS menu bar.
 
 import { PRODUCT_NAME } from './product.js';
