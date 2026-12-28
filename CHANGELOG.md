@@ -4,6 +4,17 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
+A third scene, the lake, and a shorter tray menu. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.4.0 it is not signed, so each system warns once when it is first opened.
+
+**Lake (new)**
+
+- A still lake under mountains, with a wooded bank, that shows your time of day, season and weather. Choose it in the tray menu under Scenes. There is nothing to click, nothing to save and no sound.
+- The sun, the moon and twinkling stars, six kinds of cloud, rain, snow and fog, and a warm glow at sunrise and sunset.
+- The trees change with the year: fresh leaves and blossom in spring, gold and red in autumn, bare and snowy in winter. Leaves and petals come down in short gusts.
+- Animals visit now and then: a heron, deer, ducks and geese, fish that jump, butterflies and dragonflies, flocks of birds, fireflies on summer nights, a canoe, and a shooting star if you are lucky.
+
 **Tray menu**
 
 - The menu is shorter and has small icons. Checking for updates, error reports, diagnostics and About are in Settings.
@@ -26,7 +37,7 @@ What changed in each version, for the people who download it. The text under a v
 
 **Farm House**
 
-- The animals walk more briskly, and eat with their mouths in the hay.
+- The animals walk more briskly, curve into their turns, and eat with their mouths in the hay.
 - Hay can be scattered into the dusk, until the cows start heading to the barn.
 
 **Double-click the desktop (Windows)**
@@ -35,6 +46,7 @@ What changed in each version, for the people who download it. The text under a v
 
 **The app**
 
+- The Windows installer is smaller.
 - If a scene stops working, the app loads it again, and goes back to the fish tank if it keeps failing. Before, the window could stay frozen or blank.
 - Switching between the desktop and a window twice in quick succession no longer leaves the window stuck full screen behind the icons.
 
