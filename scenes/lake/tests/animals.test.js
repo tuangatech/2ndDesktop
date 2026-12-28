@@ -34,7 +34,6 @@ const NIGHT = { night: 1, golden: 0 };
 const JULY = 196;
 const JANUARY = 15;
 const WIDTH = 1920;
-const spec = (name) => VISITORS.find((v) => v.name === name);
 const ground = () => 690;
 
 /** The event of an animal with number `window`, found by looking for a window that has one. */
@@ -184,7 +183,7 @@ describe('when the animals come', () => {
       const going = Object.entries(now).filter(([, v]) => v);
       for (const [x] of going) {
         for (const [y] of going) {
-          if (x < y) expect(clash(spec(x), spec(y)), `${x} and ${y} at ${ms}`).toBe(false);
+          if (x < y) expect(clash(now[x], now[y]), `${x} and ${y} at ${ms}`).toBe(false);
         }
       }
       for (const [name] of going) seen.add(name);
@@ -212,6 +211,45 @@ describe('when the animals come', () => {
       if (now.ducks && (now.butterflies || now.dragonflies || now.deer || now.heron)) together++;
     }
     expect(together).toBeGreaterThan(5); // the ducks on the water and something on the bank
+  });
+});
+
+describe('the geese and the places they take', () => {
+  const start = Date.parse('2027-04-14T00:00:00-04:00');
+  /** Each moment of 20 days (every 30 s) with a flock going on and what else is on the sky or the water then. */
+  function seenWithGeese() {
+    const out = { crossing: [], landing: [] };
+    for (let ms = start; ms < start + 20 * 86_400_000; ms += 30_000) {
+      const now = visitorsNow(ms, () => 1);
+      if (!now.geese) continue;
+      (now.geese.u(2) < GEESE.lands ? out.landing : out.crossing).push(now);
+    }
+    return out;
+  }
+  const { crossing, landing } = seenWithGeese();
+
+  it('takes the sky for a flock that only crosses, the sky and the water for one that lands', () => {
+    expect(crossing.length).toBeGreaterThan(20);
+    expect(landing.length).toBeGreaterThan(20);
+    for (const now of crossing) expect(now.geese.places).toEqual(['sky']);
+    for (const now of landing) expect(now.geese.places).toEqual(['sky', 'water']);
+  });
+
+  it('lets the ducks and the jumping fish go on under a flock that only crosses, never under one that lands', () => {
+    expect(crossing.some((now) => now.ducks)).toBe(true);
+    expect(crossing.some((now) => now.fish)).toBe(true);
+    for (const now of landing) {
+      expect(now.ducks).toBeNull();
+      expect(now.fish).toBeNull();
+    }
+  });
+
+  it('still keeps the other things of the sky away from a crossing flock', () => {
+    for (const now of crossing) {
+      expect(now.flock).toBeNull();
+      expect(now.flurry).toBeNull();
+      expect(now.meteor).toBeNull();
+    }
   });
 });
 

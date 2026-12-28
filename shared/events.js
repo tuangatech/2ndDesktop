@@ -7,7 +7,9 @@
 // **One visitor at a time in a place.** Where the events of two kinds would overlap in time, the rarer kind keeps its event and
 // the other has none in that window, so the scene never fills with visitors (`visitorsAt`). A kind may name the `places` it
 // takes (the water, the bank, the sky): two kinds clash only where they share a place, so ducks on the water and a butterfly on
-// the bank can be there together. A kind with no `places` takes every place.
+// the bank can be there together. A kind with no `places` takes every place. A kind whose events differ may also give
+// `placesOf`: the places of one event, from its numbers (a flock of geese that only crosses takes the sky; one that lands takes
+// the water too), and `places` is then the most it takes; two events clash only where the places of these two events overlap.
 //
 // **A weather change does not remove an event halfway.** Whether a window has an event may depend on the world (a flock flies
 // in the daylight only): the caller gives a weight for the window and must give the same weight for the same window for as long
@@ -22,7 +24,9 @@ import { unit } from './math.js';
  * @property {number} chance  0 to 1, the share of windows that have the event (times the weight of the window)
  * @property {number} span    how long the event lasts, less than `period` (the longest it lasts, with `spanOf`)
  * @property {(u: (k: number) => number) => number} [spanOf]  how long this event lasts (seconds, up to `span`), from its numbers
- * @property {string[]} [places]  the places the event takes (see `visitorsAt`); none given: all of them
+ * @property {string[]} [places]  the places the event takes (see `visitorsAt`); none given: all of them. With `placesOf`: all it
+ *   can take
+ * @property {(u: (k: number) => number) => string[]} [placesOf]  the places this event takes (some of `places`), from its numbers
  * @property {number} salt    tells the hashes of this kind from those of another
  */
 
@@ -43,8 +47,9 @@ export const windowIndex = (ms, seed, spec) =>
  * @param {EventSpec} spec
  * @param {number} window
  * @param {number} [weight]
- * @returns {{window: number, start: number, end: number, u: (k: number) => number}|null}  `start` and `end` in ms; `u(k)`
- *   the k-th number, 0 to 1, that belongs to this event (its place, its size, its direction)
+ * @returns {{window: number, start: number, end: number, u: (k: number) => number, places?: string[]}|null}  `start` and
+ *   `end` in ms; `u(k)` the k-th number, 0 to 1, that belongs to this event (its place, its size, its direction); `places` the
+ *   places this event takes
  */
 export function windowEvent(seed, spec, window, weight = 1) {
   if (!(weight > 0) || unit(seed, spec.salt, 2, window) >= Math.min(1, spec.chance * weight)) {
@@ -54,7 +59,7 @@ export function windowEvent(seed, spec, window, weight = 1) {
   const start = (window * spec.period - offsetOf(seed, spec) + into) * 1000;
   const u = (k) => unit(seed, spec.salt, 10 + k, window);
   const lasts = spec.spanOf ? Math.min(spec.span, spec.spanOf(u)) : spec.span;
-  return { window, start, end: start + lasts * 1000, u };
+  return { window, start, end: start + lasts * 1000, u, places: spec.placesOf?.(u) ?? spec.places };
 }
 
 /**
@@ -82,7 +87,7 @@ const going = (event, ms) => ({
   seconds: (ms - event.start) / 1000,
 });
 
-/** Whether two kinds take a place in common (a kind with no `places` takes them all). */
+/** Whether two kinds, or two events (each has its `places`), take a place in common (none given: they take them all). */
 export const clash = (a, b) => !a.places || !b.places || a.places.some((p) => b.places.includes(p));
 
 /**
@@ -106,12 +111,14 @@ export function visitorsAt(ms, seed, specs, weightOf = () => 1) {
     const event = windowEvent(seed, spec, w, weightOf(spec.name, w));
     if (!event) return null;
     for (let j = 0; j < k; j++) {
-      if (!clash(spec, kinds[j])) continue;
+      if (!clash(spec, kinds[j])) continue; // the most the two kinds can share
       const first = windowIndex(event.start, seed, kinds[j]);
       const last = windowIndex(event.end - 1, seed, kinds[j]);
       for (let v = first; v <= last; v++) {
         const other = standing(j, v);
-        if (other && other.start < event.end && other.end > event.start) return null;
+        if (other && other.start < event.end && other.end > event.start && clash(event, other)) {
+          return null;
+        }
       }
     }
     return event;
