@@ -17,6 +17,8 @@ import {
   butterfliesAt,
   deerAt,
   dragonfliesAt,
+  nearDragonflyAt,
+  NEARFLY,
   ducksAt,
   geeseAt,
   heronAt,
@@ -66,6 +68,7 @@ describe('when the animals come', () => {
       'deer',
       'ducks',
       'dragonflies',
+      'nearfly',
       'butterflies',
       'geese',
       'meteor',
@@ -200,6 +203,7 @@ describe('when the animals come', () => {
       'geese',
       'heron',
       'meteor',
+      'nearfly',
     ]);
   });
 
@@ -226,6 +230,88 @@ describe('when the animals come', () => {
     expect(seen.heron).toBeGreaterThan(0);
     expect(seen.deer).toBeGreaterThan(0);
     expect(seen.both).toBeGreaterThan(0);
+  });
+});
+
+describe('the dragonfly of the near reeds', () => {
+  const event = eventOf('nearfly');
+  const tips = [0, 1, 2, 3].map((i) => ({
+    side: 'right',
+    x: 1700 + i * 60,
+    y: 760 + (i % 2) * 40,
+  }));
+  const fly = (e, s, list = tips) => nearDragonflyAt(at(e, s), WIDTH, list);
+
+  it('takes a place of its own, so it blocks nothing and nothing blocks it', () => {
+    const own = ANIMAL_VISITORS.find((v) => v.name === 'nearfly');
+    expect(own.places).toEqual(['corner']);
+    for (const other of VISITORS.filter((v) => v.name !== 'nearfly'))
+      for (const place of other.places ?? []) expect(place).not.toBe('corner');
+  });
+
+  it('is there with the others, and as often as the dragonflies of the bank: by day in their season, not at night', () => {
+    const noon = { night: 0, golden: 0 };
+    const calm = {
+      weather: { precipitation: 0, storminess: 0, wind: 0.1, cloud: 0 },
+      snowCover: 0,
+    };
+    expect(animalWeight('nearfly', calm, noon, 200)).toBe(
+      animalWeight('dragonflies', calm, noon, 200),
+    );
+    expect(animalWeight('nearfly', calm, noon, 200)).toBeGreaterThan(0);
+    expect(animalWeight('nearfly', calm, { night: 1, golden: 0 }, 200)).toBe(0);
+    expect(animalWeight('nearfly', calm, noon, 20)).toBe(0); // January
+  });
+
+  it('is one, not there before or after its visit and not where there is nothing to perch on', () => {
+    expect(fly(event, -1)).toEqual([]);
+    expect(fly(event, DRAGONFLIES.span)).toEqual([]);
+    expect(fly(event, 40, [])).toEqual([]);
+    for (let nth = 0; nth < 10; nth++) expect(fly(eventOf('nearfly', { nth }), 40)).toHaveLength(1);
+  });
+
+  it('flies in the corner, close to the viewer and big, and never in the reflection', () => {
+    const seen = new Set();
+    for (let nth = 0; nth < 20; nth++) {
+      const e = eventOf('nearfly', { nth });
+      for (let s = 3; s < DRAGONFLIES.span - 3; s += 1.5) {
+        const [f] = fly(e, s);
+        seen.add(f.species);
+        expect(f.mirror).toBe(0);
+        expect(f.scale).toBeGreaterThan(
+          dragonfliesAt(at(eventOf('dragonflies'), 40), WIDTH, [])[0]?.scale ?? 0,
+        );
+        const onScreen = NEARFLY.ground - f.h; // where it is drawn, down the screen
+        expect(onScreen).toBeGreaterThan(Math.min(NEARFLY.lo, ...tips.map((t) => t.y)) - 60);
+        expect(onScreen).toBeLessThan(NEARFLY.hi + 10);
+        expect(f.x).toBeGreaterThan(1700 - 150 - 260);
+        expect(f.x).toBeLessThan(WIDTH);
+      }
+    }
+    expect([...seen].sort()).toEqual(['blue', 'red']);
+  });
+
+  it('perches on the tip of a cattail with its wings at rest, and darts between the stops', () => {
+    let perched = 0;
+    let darting = 0;
+    for (let nth = 0; nth < 20; nth++) {
+      const e = eventOf('nearfly', { nth });
+      for (let s = 3; s < DRAGONFLIES.span - 3; s += 0.5) {
+        const [f] = fly(e, s);
+        if (f.settle > 0.95) {
+          perched++;
+          expect(
+            tips.some(
+              (t) =>
+                Math.abs(t.x - f.x) < 1 && Math.abs(NEARFLY.ground - f.h + 0.4 * f.scale - t.y) < 1,
+            ),
+          ).toBe(true);
+        }
+        if (f.blur === 1 && f.settle === 0) darting++;
+      }
+    }
+    expect(perched).toBeGreaterThan(0);
+    expect(darting).toBeGreaterThan(0);
   });
 });
 
