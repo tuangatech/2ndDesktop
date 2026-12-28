@@ -147,6 +147,23 @@ export default async function create(host) {
     ],
     textureSpace: 'local',
   });
+  // One gradient for each range's shadow ('local': it stretches over the shadow's own height; a gradient owns a texture).
+  const shadowFills = Object.fromEntries(
+    [0.6, 1, 0.7].map((k) => [
+      k,
+      new FillGradient({
+        type: 'linear',
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 1 },
+        colorStops: [
+          { offset: 0, color: `rgba(52,73,92,${0.3 * k})` },
+          { offset: 0.45, color: `rgba(52,73,92,${0.2 * k})` },
+          { offset: 1, color: `rgba(52,73,92,${0.03 * k})` },
+        ],
+        textureSpace: 'local',
+      }),
+    ]),
+  );
   const RELIEF_FOOT = FAR_SHORE + 10;
   const relief = {
     pale: faces(land.pale, { base: RELIEF_FOOT, seed: 61, rise: 26, gullies: 0.3 }),
@@ -357,7 +374,8 @@ export default async function create(host) {
     ]) {
       g.clear();
       const at = (poly) => poly.map((v, i) => (i % 2 ? v : v + middle));
-      for (const poly of form.shadow) g.poly(at(poly)).fill({ color: SHADE, alpha: 0.3 * k });
+      // the shadow is strongest under the summit and thins to nothing at the foot, where the air takes it (not one flat wedge)
+      for (const poly of form.shadow) g.poly(at(poly)).fill(shadowFills[k]);
       for (const poly of form.lit) g.poly(at(poly)).fill({ color: LIGHT, alpha: 0.26 * k });
       for (const poly of form.gullies) g.poly(at(poly)).fill({ color: SHADE, alpha: 0.12 * k });
     }
@@ -588,6 +606,7 @@ export default async function create(host) {
     serialize: () => ({}), // no record, no state
     dispose() {
       hazeFill.destroy();
+      for (const fill of Object.values(shadowFills)) fill.destroy();
       water.dispose();
       root.destroy({ children: true }); // the sprites; the textures are freed below
       lightView.dispose();

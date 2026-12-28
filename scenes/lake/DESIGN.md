@@ -110,6 +110,8 @@ An event is found from the hash of its time window, so there is no timer and no 
 
 ![The lake with the peak in the left third and the near reeds](mockups/lake-compose.png)
 
+**Two fixes to the picture** (the owner, 2026-12-27, DEC-210; `waterView.js`, `index.js` `shadowFills`). The far shore is **one line**: the dark edge of the forest layer, with its mirror under it; the pale line of the water's surface that lay right beside it (two lines, `Re M-111`) is gone. The **shadow on the far range's flank** (the face away from the sun) is strongest under the summit and thins to almost nothing at the foot, a gradient over each shadow's own height, so a tall face is no longer one flat dark wedge with a sharp tail.
+
 ### 4.4 The host's time, place and weather settings
 
 The lake uses the Settings section "Time and weather" as it is (DEC-108). It adds no setting and no code for one: everything arrives in `host.world`.
