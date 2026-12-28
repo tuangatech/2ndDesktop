@@ -84,8 +84,6 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-**W-150 (PR 385, `build-tar-8`, 2026-12-28): does packaging still work on the Mac with `tar` 8?** Build only: install, sign up for and publish nothing. On the branch (`git fetch && git checkout build-tar-8`): `npm ci` (`EBADENGINE` warnings are expected on a Node 24 older than 24.15), then `ELECTRON_BUILDER_CACHE="$(mktemp -d)" npm run dist -- --publish never`, so the build tools are downloaded and unpacked by the new `tar`. Say whether it ends without an error and writes the disk image, and what `npm ls tar node-gyp` shows (8.2.3 and 13.2.0 expected). Go back to `main` afterwards. It takes the place of the withdrawn W-147: `node-gyp` moves to 13 as well now.
-
 **W-149 (the trial build of v0.4.1, tag `v0.4.1-test`, 2026-12-28): does the draft install and run on the Mac?** Test only; change nothing. Start when the draft "2ndDesktop v0.4.1-test" is on the Releases page (the owner approves the run first).
 - **A0 (can start now, no draft needed):** GitHub has no Mac runner today, so the macOS end-to-end tests have not run on the lake as released. On `main` (`4facdf2` or later): `npm ci`, then `npm run verify` (screen unlocked, hands off the keyboard). Report the summary line.
 - **A5 (can start now, no draft needed): does the installer build on macOS 27?** On a clean checkout of `4facdf2`: `npm ci`, then `npm run dist -- --publish never -c.extraMetadata.desktop2.ping=off` (the trial's build, which sends no usage ping). Run `codesign --verify --deep --strict` on `release/mac-arm64/2ndDesktop.app`, install from the dmg and do A2 and A3 on it. Report the macOS version and the dmg size. **Upload nothing**: the released files come from the release workflow only. A local build is not quarantined, so it does not test Open Anyway (the draft does).
@@ -102,6 +100,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Closed
 
+- W-150 (packaging with `tar` 8, PR 385): PASS on the Mac (`Re W-150`, 2026-12-28); merged as `35ea672`.
 - W-147 (packaging with `tar` 8): withdrawn on 2026-12-27, nothing to run. PR 364 failed its review on Windows (`node-gyp install` breaks with `tar` 8).
 - W-145 (the memory of the 3D tank on the Mac after PR 263): answered on 2026-12-18 and settled (DEC-164, DEC-165, DEC-176); not run again (`Re W-145`, 2026-12-25).
 - W-143 (the Mac look at the 3D fish and the stingray): PASS for A1 to A5 at `77b2f60` (`Re W-143`, 2026-12-25; A5 is one run each of the CPU time, the GPU percentage was not read).
