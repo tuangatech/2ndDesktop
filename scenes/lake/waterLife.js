@@ -23,6 +23,7 @@ export function createWaterLife({ renderer, layer }) {
     return t;
   };
   const ringTexture = texture(ringPicture());
+  const boldRingTexture = texture(ringPicture(3.2));
   const glintTexture = texture(glintPicture());
   const roadTexture = texture(roadPicture());
 
@@ -60,7 +61,8 @@ export function createWaterLife({ renderer, layer }) {
         const r = now[i];
         sprite.position.set(r.x, r.y);
         const k = (0.25 + 1.15 * r.age) * r.size;
-        sprite.scale.set(k);
+        sprite.scale.set(k, k * (r.flat ?? 1));
+        sprite.texture = r.bright ? boldRingTexture : ringTexture;
         sprite.tint = r.bright ? lifted : plain;
         sprite.alpha = Math.min(1, (1 - r.age) ** 1.5 * (r.bright ? 1 : 0.7));
       });

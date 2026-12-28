@@ -4,7 +4,7 @@
 // and what it looks like is a function of the plan and the seconds since the throw. Nothing is saved.
 import { clamp01, lerp, unit } from '../../../shared/math.js';
 import { BANK_SPAN, DESIGN, FAR_SHORE, WATERLINE, bankScale } from '../layout.js';
-import { JUMP, SEED, depthOf, fishLeap, ringAt } from './life.js';
+import { JUMP, SEED, depthOf, fishLeap } from './life.js';
 
 /** How many throws can be on the water at once; a click while there are that many does nothing. */
 export const THROW_CAP = 3;
@@ -13,8 +13,8 @@ export const THROW_CAP = 3;
 export const PEBBLE_RINGS = THROW_CAP * 9;
 
 /** For each leg of the flight: its share of the way, how high it rises (units, near the viewer) and how long it takes (s). */
-const SHARE = [1, 0.55, 0.38, 0.27];
-const HEIGHT = [120, 70, 44, 28];
+const SHARE = [1, 0.45, 0.27, 0.17];
+const HEIGHT = [130, 90, 64, 46];
 const TIME = [0.55, 0.36, 0.29, 0.23];
 
 /** A click deeper down the water than this is close to the near shore, and gets two skips. */
@@ -24,8 +24,23 @@ const NEAR = 0.55;
 export const FISH_AFTER = 1.2;
 export const FISH_CHANCE = 0.2;
 
-/** How big a thing is at a height on the water: full near the viewer, about a third at the far shore. */
-const perspective = (y) => 0.35 + 0.65 * depthOf(y);
+/** Where the water would meet the sky without the far shore: the stone and its rings shrink toward it. */
+const HORIZON = 660;
+
+/** The smallest the stone and its rings are made, so that the far end of a throw can still be seen. */
+const FAR_SIZE = 0.16;
+
+/**
+ * How big a thing of a throw is at a height on the water: full near the viewer, and smaller in proportion to how near the
+ * horizon it is, down to `FAR_SIZE`. Stronger than the rain's and the fish's, so that a throw reads as going far.
+ */
+const perspective = (y) => Math.max(FAR_SIZE, clamp01((y - HORIZON) / (DESIGN.height - HORIZON)));
+
+/** A ring of a throw: `age` 0 to 1, `k` its size near the viewer. Far out it is also flatter (`flat`, its height's share). */
+const ringOf = (at, age, k) => {
+  const size = perspective(at.y);
+  return { x: at.x, y: at.y, age, size: size * k, flat: 0.6 + 0.4 * size };
+};
 
 /**
  * Whether a point of the design space is open water: below the far shore, and not on the bank that stands on the right.
@@ -91,7 +106,7 @@ function splash(at, age, big) {
     return {
       x: at.x + off * (big ? 20 : 24) * k * (0.35 + age),
       y: at.y - up * k * 4 * age * (1 - age),
-      size: k * (big ? 1.25 : 1),
+      size: Math.max(0.3, k) * (big ? 1.25 : 1),
       alpha: 1 - age * age,
     };
   });
@@ -110,10 +125,10 @@ export function pebbleAt(plan, s) {
   const ring = (at, from, span, k) => {
     const age = (s - from) / span;
     // `bright`: a ring the player made is drawn a little stronger than the rain's, so it shows at night too
-    if (age > 0 && age < 1) rings.push({ ...ringAt(at.x, at.y, age, k), bright: true });
+    if (age > 0 && age < 1) rings.push({ ...ringOf(at, age, k), bright: true });
   };
   if (plan.reduced) {
-    ring(plan, 0, plan.life, 0.5);
+    ring(plan, 0, plan.life, 0.7);
     return { stone: null, rings, drops, fish: null };
   }
   let stone = null;
@@ -126,19 +141,22 @@ export function pebbleAt(plan, s) {
       const y = lerp(leg.from.y, leg.to.y, p);
       // the first leg comes from the hand, so it starts in the air
       const air = leg.height * 4 * p * (1 - p) + (i === 0 ? 70 * (1 - p) : 0);
+      const size = perspective(y);
       stone = {
         x,
-        y: y - air * perspective(y),
-        size: perspective(y),
-        tilt: Math.sin(s * 23) * 0.22, // it spins flat, so it wobbles
+        y: y - air * size,
+        water: y + air * size, // where its reflection shows
+        size,
+        tilt: Math.sin(s * 23) * 0.12, // it wobbles as it flies
+        spin: s * 2.4, // turns made
       };
     }
     const landed = leg.start + leg.time;
     if (sinks) {
-      for (let j = 0; j < 3; j++) ring(leg.to, landed + j * 0.28, 2.3, 1.7);
+      for (let j = 0; j < 3; j++) ring(leg.to, landed + j * 0.28, 2.3, 1.25);
     } else {
-      ring(leg.to, landed, 1.6, 1.1);
-      ring(leg.to, landed + 0.18, 1.4, 0.6);
+      ring(leg.to, landed, 1.6, 0.85);
+      ring(leg.to, landed + 0.18, 1.4, 0.45);
     }
     const age = (s - landed) / (sinks ? 0.55 : 0.34);
     if (age > 0 && age < 1) drops.push(...splash(leg.to, clamp01(age), sinks));

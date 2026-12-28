@@ -3,11 +3,11 @@
 // own: the land's night tint would hide them.
 import { Container, Sprite } from 'pixi.js';
 import { rasterize } from '../../shared/picture/raster.js';
-import { dropPicture, pebblePicture } from './art/weather.js';
+import { STONE_FRAMES, dropPicture, pebblePicture } from './art/weather.js';
 import { createPool } from './pool.js';
 
 /** The pictures are drawn at three texture pixels a unit; these bring a sprite of size 1 (near the viewer) to its units. */
-const STONE = 0.48;
+const STONE = 0.38;
 const DROP = 0.4;
 
 /**
@@ -16,7 +16,9 @@ const DROP = 0.4;
  * @param {Container} args.layer  the `falling` layer, the front one
  */
 export function createPebbleView({ renderer, layer }) {
-  const stoneTexture = rasterize(pebblePicture(), renderer);
+  const stoneTextures = Array.from({ length: STONE_FRAMES }, (_, i) =>
+    rasterize(pebblePicture(i), renderer),
+  );
   const dropTexture = rasterize(dropPicture(), renderer);
   const root = new Container();
   layer.addChild(root);
@@ -26,11 +28,13 @@ export function createPebbleView({ renderer, layer }) {
     return sprite;
   };
   const drops = createPool(root, () => centred(dropTexture));
-  const stones = createPool(root, () => centred(stoneTexture));
+  const reflections = createPool(root, () => centred(stoneTextures[0]));
+  const stones = createPool(root, () => centred(stoneTextures[0]));
+  const frameOf = (spin) => stoneTextures[Math.floor(spin * STONE_FRAMES) % STONE_FRAMES];
 
   return {
     /**
-     * @param {object[]} nowStones  `{x, y, size, tilt}`
+     * @param {object[]} nowStones  `{x, y, water, size, tilt, spin}`
      * @param {object[]} nowDrops  `{x, y, size, alpha}`
      * @param {number} tint  the colour they are lit with
      */
@@ -42,8 +46,18 @@ export function createPebbleView({ renderer, layer }) {
         sprite.scale.set(d.size * DROP);
         sprite.alpha = d.alpha;
       });
+      // the stone's reflection, upside down and faint, under it on the water
+      reflections.show(nowStones.length, (sprite, i) => {
+        const s = nowStones[i];
+        sprite.texture = frameOf(s.spin);
+        sprite.position.set(s.x, s.water);
+        sprite.scale.set(s.size * STONE, -s.size * STONE);
+        sprite.rotation = -s.tilt;
+        sprite.alpha = 0.25;
+      });
       stones.show(nowStones.length, (sprite, i) => {
         const s = nowStones[i];
+        sprite.texture = frameOf(s.spin);
         sprite.position.set(s.x, s.y);
         sprite.scale.set(s.size * STONE);
         sprite.rotation = s.tilt;
@@ -51,7 +65,7 @@ export function createPebbleView({ renderer, layer }) {
     },
     debug: () => ({ stones: stones.shown(), drops: drops.shown() }),
     dispose() {
-      stoneTexture.destroy(true);
+      for (const texture of stoneTextures) texture.destroy(true);
       dropTexture.destroy(true);
     },
   };

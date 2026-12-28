@@ -73,6 +73,25 @@ describe('the skipping pebble', () => {
     expect(pebbleAt(p, p.sink - 0.01).stone).not.toBeNull();
   });
 
+  it('ends as a speck far out, with smaller and flatter rings the farther they are', () => {
+    const far = plan(400, 730);
+    const stones = frames(far)
+      .map((f) => f.stone)
+      .filter(Boolean);
+    expect(stones.at(-1).size).toBeLessThan(stones[0].size * 0.25);
+    expect(stones.at(-1).size).toBeGreaterThan(0.1); // still there to see
+    // the first ring of each place the stone touches
+    const rings = far.legs.map((leg) => {
+      const after = far.legs.indexOf(leg) === far.legs.length - 1 ? 0.2 : 0.05;
+      return pebbleAt(far, leg.start + leg.time + after).rings.find((r) => r.y === leg.to.y);
+    });
+    rings.slice(1, -1).forEach((r, i) => {
+      expect(r.size).toBeLessThan(rings[i].size);
+      expect(r.flat).toBeLessThan(rings[i].flat);
+    });
+    expect(rings.at(-1).size).toBeLessThan(rings[0].size * 0.5);
+  });
+
   it('leaves small rings and drops at each touch and wider rings where it sinks', () => {
     const p = plan(400, 800);
     const first = p.legs[0];

@@ -30,7 +30,7 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 
 ## 3. Interaction
 
-- **A skipping pebble (DEC-226).** Click the water and a flat stone flies in low from the near shore, skips two or three times with small rings and drops at each touch, and sinks where you clicked. It gets smaller as it goes. A place close to the near shore gets two skips, a farther one three. About one time in five a fish jumps there a moment later (not with snow lying). At most three stones at once; no sound, no score, nothing saved. A click on the sky, the far shore or the bank does nothing.
+- **A skipping pebble (DEC-226).** Click the water and a flat stone flies in low from the near shore, skips two or three times with small rings and drops at each touch, and sinks where you clicked. It turns as it flies, with a faint reflection under it, and shrinks strongly with distance, to a speck far out; its rings are smaller and flatter the farther they are. A place close to the near shore gets two skips, a farther one three. About one time in five a fish jumps there a moment later (not with snow lying). At most three stones at once; no sound, no score, nothing saved. A click on the sky, the far shore or the bank does nothing.
 - **Window mode:** one click. **Desktop mode:** on Windows a double click on the bare desktop over the water (DEC-188); on a Mac nothing, as the desktop gives a scene no clicks there.
 - **Tray:** the status line (for example "Lake: autumn evening, light rain") and the host's usual items. **No scene actions**, the pebble has none by the owner's choice.
 - **Options:** none in the first version, so Settings has no "This scene" section. The host's "Time and weather" section applies (4.4).
