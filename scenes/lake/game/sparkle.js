@@ -57,4 +57,4 @@ export function rayAt(ray, t, reduced = false) {
  * high sun, a little more under a low one (`glow`, the golden hour). They were stronger and looked painted on (the owner,
  * 2026-12-28).
  */
-export const raysStrength = (sunAlpha, glow) => clamp01(sunAlpha * (0.03 + 0.25 * clamp01(glow)));
+export const raysStrength = (sunAlpha, glow) => clamp01(sunAlpha * (0.021 + 0.175 * clamp01(glow)));
