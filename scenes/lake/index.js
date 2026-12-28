@@ -70,6 +70,8 @@ import { createWinter } from './snowView.js';
 import { createCanoeView } from './canoeView.js';
 import { canoeAt } from './game/canoe.js';
 import { createTrees } from './treeView.js';
+import { createShadows } from './shadowView.js';
+import { rimStrength } from './game/shade.js';
 import { createWater } from './waterView.js';
 import { createForeground } from './foregroundView.js';
 
@@ -239,6 +241,8 @@ export default async function create(host) {
   const trees = treeView.trees;
   treeView.snow(first.land.snow / WINTER_STEPS, true);
   treeView.tone(first.tones);
+  // The shadows of the trees on the bank, and (in `treeView`) the rim of a low sun on their crowns (`game/shade.js`).
+  const shadows = createShadows({ renderer: host.app.renderer, layer: layers.banks, trees });
   // The winter and the litter: the ice rim and its floes, the fallen leaves (`snowView.js`).
   const winter = createWinter({ layer: layers.litter, land });
   winter.look(winterOf(first.land));
@@ -320,6 +324,13 @@ export default async function create(host) {
     lightView.apply(light);
     for (const [name, colour] of Object.entries(light.tints)) layers[name].tint = hexNumber(colour);
     layers.foreground.tint = hexNumber(light.tints['trees-front']); // the near reeds stand in the light of the front trees
+    const sunX = place('centre', light.sun.x, current.width);
+    shadows.look(
+      { sun: { x: sunX, y: light.sun.y, alpha: light.sun.alpha } },
+      current.width / 2,
+      landSteps.snow / WINTER_STEPS,
+    );
+    treeView.rim(rimStrength(light.glow), hexNumber(mix(light.sun.tint, '#ffe6b8', 0.45)), sunX);
     water.tint(light.grade);
     winter.grade(hexNumber(light.tints.banks)); // the litter and the ice stand in the light of the banks
     sinceLight = 0;
@@ -521,6 +532,7 @@ export default async function create(host) {
       const { width } = current;
       const ripple = rippleOf(weather, reduced);
       water.shift(t, ripple.amp, ripple.rate); // the rows slide as a function of the clock
+      lightView.animate(t, reduced); // the stars twinkle and the rays of the sun breathe
       trees.forEach(({ stand }, i) => {
         stand.skew.x = swayAt(t, i, weather.wind, reduced);
       });
@@ -630,6 +642,7 @@ export default async function create(host) {
       water.dispose();
       root.destroy({ children: true }); // the sprites; the textures are freed below
       lightView.dispose();
+      shadows.dispose();
       treeView.dispose();
       bankLife.dispose();
       foreground.dispose();
@@ -660,6 +673,7 @@ export default async function create(host) {
         tints: light.tints,
         grade: light.grade,
       }),
+      shade: () => shadows.debug(),
       water: () => water.debug(),
       weather: () => ({
         sky: skyView.debug(),
