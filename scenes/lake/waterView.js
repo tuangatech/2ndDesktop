@@ -22,7 +22,7 @@ const REFLECTION = 0.9;
 /** A reflection is darker and a little bluer than the land itself (the water takes some of the light): a multiply on it. */
 const REFLECTION_TINT = 0xd0dbe0;
 /** How much smaller than the screen the reflection is drawn: a third, so it is softer than the land it shows. */
-const REFLECTION_SCALE = 3;
+const REFLECTION_SCALE = 2;
 /** Where the near banks end toward the water, in the design (their tips): the dark line under them runs from the edge to here. */
 const RIGHT_TIP = 1160;
 

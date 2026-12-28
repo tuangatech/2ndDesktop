@@ -285,6 +285,27 @@ describe('the glints and the wind', () => {
     expect(furthest).toBeGreaterThan(nearest);
   });
 
+  it('under a low sun the path is narrower and its dashes wider; most glints are in its middle (the owner, 2026-12-27)', () => {
+    const spread = (low) => {
+      let sum = 0;
+      let wide = 0;
+      for (let i = 0; i < GLINT_CAP; i++) {
+        const g = glintAt(i, 12.3, 900, false, low);
+        sum += Math.abs(g.x - 900);
+        wide += g.width;
+      }
+      return { sum, wide };
+    };
+    expect(spread(1).sum).toBeLessThan(spread(0).sum);
+    expect(spread(1).wide).toBeGreaterThan(spread(0).wide * 1.4);
+    let middle = 0;
+    for (let i = 0; i < GLINT_CAP; i++) {
+      const g = glintAt(i, 12.3, 900);
+      if (Math.abs(g.x - 900) < 16 + 134 * depthOf(g.y) * 0.5) middle++;
+    }
+    expect(middle).toBeGreaterThan(GLINT_CAP * 0.55);
+  });
+
   it('with reduced motion the glints stand still', () => {
     expect(glintAt(3, 1, 900, true)).toEqual(glintAt(3, 50, 900, true));
   });

@@ -3,8 +3,9 @@
 // The numbers come from `game/life.js`; this file puts sprites where they say. Nothing here reads the clock.
 import { Container, Sprite } from 'pixi.js';
 import { rasterize } from '../../shared/picture/raster.js';
-import { glintPicture, ringPicture } from './art/weather.js';
+import { glintPicture, ringPicture, roadPicture } from './art/weather.js';
 import { GLINT_CAP, RING_CAP, glintAt } from './game/life.js';
+import { DESIGN, FAR_SHORE } from './layout.js';
 import { createPool } from './pool.js';
 
 /**
@@ -21,10 +22,18 @@ export function createWaterLife({ renderer, layer }) {
   };
   const ringTexture = texture(ringPicture());
   const glintTexture = texture(glintPicture());
+  const roadTexture = texture(roadPicture());
 
   const surface = new Container(); // the rings: the colour of the water's light
   layer.addChild(surface);
   const rings = createPool(surface, () => new Sprite(ringTexture));
+  // the road of light under the body: a soft column over the water, under the glints
+  const road = new Sprite(roadTexture);
+  road.anchor.set(0.5, 0);
+  road.blendMode = 'add';
+  road.y = FAR_SHORE;
+  road.visible = false;
+  layer.addChild(road);
   const sparkle = createPool(layer, () => {
     const sprite = new Sprite(glintTexture);
     sprite.blendMode = 'add';
@@ -37,7 +46,8 @@ export function createWaterLife({ renderer, layer }) {
      * @param {number} frame.t  seconds on the clock
      * @param {object[]} frame.rings  the rings to show (`rainRings`, `fishAt().rings`): `{x, y, age, size}`
      * @param {number} frame.tint  the colour of the water's light (the grade)
-     * @param {{x: number, amount: number}} frame.glint  where the sun (or moon) is on the screen and how much it glitters, 0 to 1
+     * @param {{x: number, amount: number, low: number, colour: number}} frame.glint  where the sun (or moon) is on the screen,
+     *   how much it glitters (0 to 1), how low it is (0 to 1, the golden hour: a longer, warmer road) and its colour
      * @param {boolean} frame.reduced
      */
     update({ t, rings: now, tint, glint, reduced }) {
@@ -49,11 +59,20 @@ export function createWaterLife({ renderer, layer }) {
         sprite.scale.set(k);
         sprite.alpha = (1 - r.age) ** 1.5 * 0.7;
       });
-      sparkle.show(Math.round(GLINT_CAP * glint.amount), (sprite, i) => {
-        const g = glintAt(i, t, glint.x, reduced);
+      const low = glint.low ?? 0;
+      // the road: a faint one under a high sun, a warm one under a low sun; it breathes a little (not with reduced motion)
+      road.visible = glint.amount > 0.01;
+      road.x = glint.x;
+      road.tint = glint.colour ?? 0xffffff;
+      road.height = DESIGN.height - FAR_SHORE;
+      road.alpha =
+        glint.amount * (0.16 + 0.6 * low) * (reduced ? 1 : 0.92 + 0.08 * Math.sin(t * 0.7));
+      sparkle.show(Math.round(GLINT_CAP * glint.amount * (0.55 + 0.45 * low)), (sprite, i) => {
+        const g = glintAt(i, t, glint.x, reduced, low);
         sprite.position.set(g.x, g.y);
         sprite.scale.set(g.width, 1);
-        sprite.alpha = g.alpha * glint.amount;
+        sprite.tint = glint.colour ?? 0xffffff;
+        sprite.alpha = Math.min(1, g.alpha * glint.amount);
       });
     },
     debug: () => ({
@@ -61,6 +80,8 @@ export function createWaterLife({ renderer, layer }) {
       glints: sparkle.shown(),
     }),
     dispose() {
+      layer.removeChild(road);
+      road.destroy();
       for (const t of textures) t.destroy(true);
     },
   };

@@ -2,8 +2,8 @@
 // slides sideways by a little, a different amount each: a still lake that breathes. Pure: numbers in, numbers out, no Pixi, no
 // clock (the view gives `t`, in seconds, from `host.clock`).
 
-/** The height of a row, in design units. */
-export const ROW = 4;
+/** The height of a row, in design units (the owner, 2026-12-27: the reflection looked blocky; rows of 2, with half the phase step, make a finer, smoother ripple). */
+export const ROW = 2;
 /** The most a row slides on a calm day, in design units (a row near the water line slides less than one near the viewer). */
 export const AMPLITUDE = 3;
 /** The most a row ever slides (a storm's wind, `rippleOf`). */
@@ -22,7 +22,7 @@ export const rowCount = (units, rowUnits = ROW) => Math.ceil(units / rowUnits);
  */
 export function rowShift(row, rows, t, amp = AMPLITUDE) {
   const depth = rows > 1 ? row / rows : 0;
-  return Math.sin(t * 1.3 + row * 0.35) * amp * (0.4 + 0.6 * depth);
+  return Math.sin(t * 1.3 + row * 0.175) * amp * (0.4 + 0.6 * depth);
 }
 
 /**
