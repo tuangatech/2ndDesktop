@@ -355,4 +355,46 @@ test.describe('the lake scene', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('skips a pebble where the water is clicked, three at most, and nothing elsewhere', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      /** Sets the clock `ms` after a fixed moment, draws a frame and reads what the pebble shows. */
+      const frame = (ms) =>
+        run.page.evaluate((after) => {
+          const { clock, fishtank: scene } = window.__scene;
+          clock.setSpeed(0);
+          clock.set(new Date(2026, 9, 20, 12).getTime() + after);
+          scene.update(0);
+          return scene.debug.pebble();
+        }, ms);
+      /** A point of the design on the screen. */
+      const screen = (x, y) =>
+        run.page.evaluate(
+          ([dx, dy]) => {
+            const f = window.__scene.fishtank.debug.fit();
+            return [f.x + dx * f.scale, f.y + dy * f.scale];
+          },
+          [x, y],
+        );
+      await frame(0);
+      await run.page.mouse.click(...(await screen(600, 300))); // the sky
+      expect((await frame(0)).throws).toBe(0);
+      await run.page.mouse.click(...(await screen(600, 850))); // the water
+      expect(await frame(300)).toMatchObject({ throws: 1, stones: 1 });
+      expect((await frame(1000)).drops).toBeGreaterThan(0);
+      // a double click on the bare desktop comes in as `drop`; a fourth stone at once is not thrown
+      for (const x of [300, 500, 700]) {
+        const [px, py] = await screen(x, 900);
+        await run.page.evaluate(([a, b]) => window.__scene.fishtank.drop(a, b), [px, py]);
+      }
+      expect((await frame(1100)).throws).toBe(3);
+      expect(await frame(20_000)).toMatchObject({ throws: 0, stones: 0, drops: 0 });
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

@@ -239,6 +239,17 @@ export const ringPicture = () =>
     { t: 'ellipse', x: 0, y: 0, rx: 30, ry: 6.4, stroke: '#eef5f6', width: 1.5 },
   ]);
 
+/** The flat stone that is skipped (`game/pebble.js`): dark, lit along its top so it shows against the water. */
+export const pebblePicture = () =>
+  centred(36, 24, 3, [
+    oval(0, 1, 15, 8.5, '#333a40'),
+    oval(-0.5, -1, 12.5, 5.8, '#69727a'),
+    oval(-3, -3.2, 6, 2, '#d3dde2', 0.95),
+  ]);
+
+/** A drop of the splash it makes. */
+export const dropPicture = () => centred(10, 10, 3, [oval(0, 0, 3.4, 3.4, '#f4fafc')]);
+
 /** A glint of the sun (or the moon) on the water: a short bright dash with a soft end. */
 export const glintPicture = () =>
   centred(40, 8, 2, [glow(0, 0, 19, 3.6, '#fff1c8', 0.9), oval(0, 0, 8, 0.9, '#fffaee')]);

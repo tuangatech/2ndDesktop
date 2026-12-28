@@ -68,6 +68,8 @@ import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
 import { statusLine } from './game/words.js';
 import { createWinter } from './snowView.js';
 import { createCanoeView } from './canoeView.js';
+import { createPebbleView } from './pebbleView.js';
+import { THROW_CAP, pebbleAt, planThrow, waterAt } from './game/pebble.js';
 import { canoeAt } from './game/canoe.js';
 import { createTrees } from './treeView.js';
 import { createShadows } from './shadowView.js';
@@ -270,6 +272,11 @@ export default async function create(host) {
   const animalView = createAnimalView({ layer: layers.litter });
   const groundOf = (side, x) => bankTopAt(land[side], x);
   const fallView = createFallView({ renderer: host.app.renderer, layer: layers.falling });
+  // The skipping pebble (`game/pebble.js`): the throws on the water now. They are over in seconds and are not saved.
+  const pebbleView = createPebbleView({ renderer: host.app.renderer, layer: layers.falling });
+  const bankFrom = land.right.top[0][0];
+  let throws = [];
+  let thrown = 0;
   let reduced = host.settings?.reducedMotion === true;
   let slow = null;
   let visitors = noVisitors();
@@ -502,6 +509,22 @@ export default async function create(host) {
     }
   }
 
+  /** A stone thrown to where the player clicked (screen pixels), if that is open water and there is room for one more. */
+  function skip(px, py) {
+    const x = (px - current.x) / current.scale;
+    const y = (py - current.y) / current.scale;
+    const { width } = current;
+    if (!waterAt(x, y, width, bankFrom)) return;
+    const now = host.clock.now();
+    throws = throws.filter(({ start, plan }) => pebbleAt(plan, (now - start) / 1000));
+    if (throws.length >= THROW_CAP) return;
+    const fish = slow.snapshot.snowCover <= 0.3;
+    throws.push({
+      start: now,
+      plan: planThrow({ x, y, width, bankFrom, number: thrown++, fish, reduced }),
+    });
+  }
+
   return {
     id: 'lake',
     root,
@@ -545,6 +568,20 @@ export default async function create(host) {
       // The visitors of the clock: one at a time, none with reduced motion (`shared/events.js`).
       visitors = reduced ? noVisitors() : visitorsNow(ms, weightFor);
       const jump = visitors.fish ? fishAt(visitors.fish, width) : null;
+      const pebbles = [];
+      throws = throws.filter(({ start, plan }) => {
+        const frame = pebbleAt(plan, (ms - start) / 1000);
+        if (frame) pebbles.push(frame);
+        return frame !== null;
+      });
+      // one fish at a time: the visitor's, and only without one the fish that answers a stone
+      const answer = jump ? null : (pebbles.find((p) => p.fish)?.fish ?? null);
+      const splashRings = [...pebbles.flatMap((p) => p.rings), ...(answer?.rings ?? [])];
+      pebbleView.update(
+        pebbles.flatMap((p) => p.stone ?? []),
+        pebbles.flatMap((p) => p.drops),
+        hexNumber(mix(light.grade, '#ffffff', 0.45)), // lit like the water, but never lost in the dark
+      );
       skyView.update({
         t,
         width,
@@ -560,8 +597,10 @@ export default async function create(host) {
       waterLife.update({
         t,
         rings:
-          slow.rings || jump ? [...rainRings(t, slow.rings, width), ...(jump?.rings ?? [])] : NONE,
-        tint: hexNumber(light.grade),
+          slow.rings || jump || splashRings.length
+            ? [...splashRings, ...rainRings(t, slow.rings, width), ...(jump?.rings ?? [])]
+            : NONE,
+        tint: light.grade,
         glint: {
           x: place('centre', body.x, width),
           amount:
@@ -579,7 +618,7 @@ export default async function create(host) {
         tint: hexNumber(light.grade),
       });
       animalView.update({
-        fish: jump?.fish ?? null,
+        fish: jump?.fish ?? answer?.fish ?? null,
         heron: visitors.heron ? heronAt(visitors.heron, width) : null,
         deer: visitors.deer ? deerAt(visitors.deer, width, groundOf, slow.winter) : null,
         ducks: visitors.ducks ? ducksAt(visitors.ducks, width, slow.days.day) : NONE,
@@ -627,7 +666,10 @@ export default async function create(host) {
       }
     },
     pointer() {},
-    click() {}, // desktop mode takes no clicks, and the lake has nothing to click in window mode either (DESIGN.md section 3)
+    // A click on the water in window mode skips a pebble there (DEC-226); in desktop mode a double click on the bare
+    // desktop does (Windows, DEC-188).
+    click: skip,
+    drop: skip,
     status: () => {
       const snapshot = host.world.now();
       return {
@@ -654,6 +696,7 @@ export default async function create(host) {
       animalView.dispose();
       nearView.dispose();
       canoeView.dispose();
+      pebbleView.dispose();
       fallView.dispose();
     },
     debug: {
@@ -677,6 +720,7 @@ export default async function create(host) {
       }),
       shade: () => shadows.debug(),
       water: () => water.debug(),
+      pebble: () => ({ throws: throws.length, ...pebbleView.debug() }),
       weather: () => ({
         sky: skyView.debug(),
         fall: fallView.debug(),
