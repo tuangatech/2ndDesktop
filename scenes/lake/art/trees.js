@@ -6,7 +6,7 @@
 //
 // The sizes are those of the mock-ups (`lake-spring.png`): a crown 120 to 200 units across, a few hundred leaves of 8 to 18
 // units. The plan had written 380 to 500 and 2,600 leaves: the pictures are far smaller. The maples (1d) are nine puffs of
-// leaves (`PUFFS`, DEC-216); the dogwood, birch and ginkgo (1e) are clusters (`clusters.js`).
+// leaves (`PUFFS`, DEC-217); the dogwood, birch and ginkgo (1e) are clusters (`clusters.js`).
 import { n } from '../../../shared/draw-ops.js';
 import { clamp, lerp, unit } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';

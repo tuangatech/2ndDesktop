@@ -50,7 +50,7 @@ import { TREES, treePictures } from '../art/trees.js';
 // tall peak of the far range stands in the left third and the right of the range is a calm shoulder (DEC-209). The trees' hash did not
 // move (the near reeds are not trees and not land: `art/bank.js`).
 // 2026-12-28 (the owner: the trees' "look"): the trees' hash changed from 3508b61c48c325cf to e0c1bd079284cbe6 on purpose: a maple's crown
-// is nine puffs of leaves, each lit on top and dark beneath (DEC-216). The haze of the back trees is applied in `treeView.js`, not here.
+// is nine puffs of leaves, each lit on top and dark beneath (DEC-217). The haze of the back trees is applied in `treeView.js`, not here.
 const GOLDEN = {
   trees: 'e0c1bd079284cbe6',
   land: 'b1102ca8794d7ebc',
