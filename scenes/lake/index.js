@@ -9,7 +9,9 @@
 // screen shows changes (a resize to the same width draws nothing), never a texture the size of the screen.
 import { Container, FillGradient, Graphics } from 'pixi.js';
 import { hexNumber, mix, rgb01 } from '../../shared/colour.js';
-import { landscape, farTree, farSpruce, BANK_LIP, bankTopAt } from './art/landscape.js';
+import { landscape, farTree, farSpruce, BANK_LIP, bankTopAt, SEED } from './art/landscape.js';
+import { meadowOf } from './art/meadow.js';
+import { paintMeadow } from './meadowView.js';
 import { SUMMER_NOON as C, landColours } from './art/palette.js';
 import { FAR_SHORE, bankPlace, bankScale, fit, place } from './layout.js';
 import { TREES, sizeOf } from './art/trees.js';
@@ -104,6 +106,7 @@ const LIGHT_EVERY = 2;
  */
 export default async function create(host) {
   const land = landscape();
+  const meadow = meadowOf(SEED + 77); // the far shore's meadow
 
   const root = new Container();
   const world = new Container(); // the design space, scaled and placed by `resize`
@@ -431,12 +434,15 @@ export default async function create(host) {
     spruces(1);
     for (const tree of land.leafy) if (tree.front) leafyTree(tree);
     spruces(2);
+    const meadowArgs = { meadow, colours: L, snow, middle, width };
+    paintMeadow(forest, 'ground', meadowArgs);
     // the dark edge of the far shore at the water
     const shore = land.shore.filter(([x]) => seen(x + middle));
     const edge = shore.flatMap(([x, y]) => [x + middle, y]);
     forest
       .poly([...edge, shore.at(-1)[0] + middle, FAR_SHORE, shore[0][0] + middle, FAR_SHORE])
       .fill(hexNumber(mix(L.farForest[2], '#1c2a26', 0.55)));
+    paintMeadow(forest, 'edge', meadowArgs); // the fringe of grass and the gravel break that line
 
     banks.clear();
     banksBack.clear();
