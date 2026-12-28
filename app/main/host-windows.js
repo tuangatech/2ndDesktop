@@ -1,11 +1,11 @@
-// The one helper that opens and closes every host window and every host dialog (docs/platform/01 section 10 "Host
-// windows" and 11.1; v0.3 V4): About, Settings and the error report (no message box is shown today). It keeps the state (which windows are open, whether a dialog is up) and decides *when* to act; the
+// The one helper that opens and closes every host window (docs/platform/01 section 10 "Host windows" and 11.1; v0.3 V4):
+// About, Settings and the error report. It keeps the state (which windows are open) and decides *when* to act; the
 // Electron calls that do the acting are passed in, so this file is plain Node and unit-tested.
 //
 // Why a helper (the Mac's measurements, `platform/05` 10 and the hand look at PR 132): on macOS the app has no Dock
-// icon in desktop mode. A window or a box opened from the tray then does not take the keyboard unless the app is
+// icon in desktop mode. A window opened from the tray then does not take the keyboard unless the app is
 // brought to the front first (`app.focus({ steal: true })`), and closing it leaves no app active: the front is not
-// given back to the program the player was in. So on open the app is raised, and when the last host window or dialog
+// given back to the program the player was in. So on open the app is raised, and when the last host window
 // closes in desktop mode on a Mac the front is given back (`app.hide()` and the Dock-icon retry, in `giveBackFront`).
 // In window mode, and on Windows, nothing of that is needed: the tank's own window is the front app, or the system
 // puts the focus back itself.
@@ -38,7 +38,6 @@ export function createHostWindows({
   const isMac = platform === 'darwin';
   /** @type {Map<string, any>} id -> window */
   const windows = new Map();
-  let dialogs = 0;
 
   const alive = (win) => Boolean(win) && !(win.isDestroyed?.() ?? false);
   const raise = () => {
@@ -46,9 +45,9 @@ export function createHostWindows({
   };
   // A window that was made but never shown (its page did not load) holds nothing: only the ones in view count.
   const shown = () => [...windows.values()].filter((w) => alive(w) && (w.isVisible?.() ?? true));
-  /** After the last host window or dialog: give the front back, where it is lost (desktop mode on a Mac). */
+  /** After the last host window: give the front back, where it is lost (desktop mode on a Mac). */
   function release() {
-    if (shown().length > 0 || dialogs > 0) return;
+    if (shown().length > 0) return;
     if (isMac && mode() === 'desktop') {
       try {
         giveBackFront();
@@ -107,26 +106,9 @@ export function createHostWindows({
 
     present,
 
-    /**
-     * Runs one host dialog (a native message box): the app is raised first, and the front is given back after it closes.
-     * @template T
-     * @param {() => Promise<T>} run
-     * @returns {Promise<T>}
-     */
-    async dialog(run) {
-      raise();
-      dialogs += 1;
-      try {
-        return await run();
-      } finally {
-        dialogs -= 1;
-        release();
-      }
-    },
-
-    /** The open windows, for the dialog's parent and for tests. */
+    /** The open windows, for tests. */
     isOpen: (id) => alive(windows.get(id)),
-    openCount: () => windows.size + dialogs,
+    openCount: () => windows.size,
   };
 }
 
