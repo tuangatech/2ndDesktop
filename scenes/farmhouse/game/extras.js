@@ -13,7 +13,7 @@ export const OWL = Object.freeze({
 });
 
 /** Where the owl sits (DEC-75): on the barn's roof or on a limb of one of the two trees beside the house. */
-export const PERCHES = Object.freeze(['barn', 'oak', 'maple']);
+export const PERCHES = Object.freeze(['barn', 'birch-5', 'birch-6']);
 
 /**
  * The trees hold the owl only while their crowns are full: below this leaf amount (`season.leaf`, 0 to 1) a bare tree has no

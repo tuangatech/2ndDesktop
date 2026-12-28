@@ -1,91 +1,91 @@
-// The trees beside the house, the field and the fence (scenes/farmhouse/DESIGN.md section 5, items 5, 7 and 9, and section 4
-// for what each tree shows through the year). Pure: the day's season (and for the flowering trees what `floweringAt`
-// gives) in, drawing operations out (draw.js). Every tree has its own picture so that one tree can be drawn again alone
-// when its look has moved: `treeKey` says when.
+// The trees beside the house, the field and the fence (scenes/farmhouse/DESIGN.md section 5, items 4, 7 and 9, and section 4
+// for what each tree shows through the year). Pure: the day's state in, drawing operations out (draw.js). Every tree has
+// its own picture so that one tree can be drawn again alone when its look has moved: `treeKey` says when.
 //
-// Each tree has fixed blobs (a place, a size, a tone from the seed); the season decides which blobs are there (the leaves
-// come and go), what colour they are, and whether the branches under them show. So a tree is the same tree all year.
+// A tree is grown from the seed (treeSpecies.js says how each kind is built, treeWood.js grows the wood, treeCrown.js
+// hangs what the season gives on it), so it is the same tree all year.
 import { makeRng } from '../../../shared/rng.js';
 import { DESIGN } from '../layout.js';
-import { FOG, darker, lighter, mix, n } from './colour.js';
+import { FOG, mix, n } from './colour.js';
 import { gradient, makePicture } from './draw.js';
-import { SNOW, crownColour, snowy } from './palette.js';
+import { SNOW, snowy } from './palette.js';
+import {
+  berries,
+  blossoms,
+  catkins,
+  clusters,
+  fallen,
+  foliage,
+  ground,
+  winterThings,
+} from './treeCrown.js';
+import { SPECIES } from './treeSpecies.js';
+import { batch, drawWood, grow } from './treeWood.js';
 
 const W = DESIGN.width;
 const X = DESIGN.houseX - 810;
-const WOODS = ['#5d4a3b', '#5a4639', '#5b4440', '#54443a', '#5f4a3c'];
 
-/** The leafy trees behind the house: a position, a size, the tones of the forest palette they use (palette.js). */
-export const BACK_TREES = Object.freeze([
-  { id: 'birch', x: 80 + X, base: 590, scale: 0.85, tones: [1, 7, 0, 5] },
-  { id: 'maple', x: 1525 + X, base: 592, scale: 0.9, tones: [2, 3, 8, 5] },
-  { id: 'oak', x: 1405 + X, base: 592, scale: 1.0, tones: [0, 5, 2, 7] },
-  { id: 'far-maple', x: 90, base: 588, scale: 0.8, tones: [3, 8, 2, 1] },
-]);
-
-/** The flowering trees in front of the house: one species each (game/flowering.js). */
-export const FRONT_TREES = Object.freeze([
+/**
+ * The trees of the yard: six white birches, a cherry and a dogwood, from left to right. `species` is a key of SPECIES,
+ * `layer` whether the tree stands behind the house or before it. A tree with `blossom` colours is a flowering one.
+ */
+export const TREES = Object.freeze([
+  { id: 'birch-1', species: 'birch', x: 90, base: 588, scale: 0.82, layer: 'trees-back' },
   {
-    id: 'redbud',
-    x: 300 + X,
-    base: 600,
-    scale: 1.0,
-    crown: -102,
-    spread: 58,
-    rise: 40,
-    count: 22,
-    radius: [18, 28],
-    green: ['#5f8a48', '#6a9550', '#55803f'],
-    autumn: ['#e2c25a', '#d6b04a', '#c9a246', '#ecd075'],
-    blossom: ['#c4608e', '#d173a0', '#b3507f'],
-    twin: true,
+    id: 'birch-2',
+    species: 'birchMirrored',
+    x: 92 + X,
+    base: 590,
+    scale: 0.92,
+    layer: 'trees-back',
   },
+  { id: 'birch-3', species: 'birch', x: 306 + X, base: 600, scale: 1.02, layer: 'trees-front' },
   {
     id: 'cherry',
+    species: 'cherry',
     x: 480 + X,
     base: 602,
-    scale: 1.15,
-    crown: -138,
-    spread: 72,
-    rise: 52,
-    count: 28,
-    radius: [22, 34],
-    green: ['#58763f', '#63824a', '#4f6b39'],
-    autumn: ['#b9563a', '#c9683c', '#a6472f', '#d7894a'],
+    scale: 0.95,
+    layer: 'trees-front',
     blossom: ['#f3c9d4', '#efb7c8', '#f8dbe2'],
   },
   {
     id: 'dogwood',
+    species: 'dogwood',
     x: 1112 + X,
     base: 598,
-    scale: 1.0,
-    crown: -96,
-    spread: 64,
-    rise: 40,
-    count: 0,
-    radius: [],
-    green: ['#4f7a3c', '#5c8a44', '#456f36'],
-    autumn: ['#8f3a44', '#a8484a', '#7e3340', '#b95a4e'],
+    scale: 1.04,
+    layer: 'trees-front',
     blossom: ['#f4efe4', '#ebe5d6', '#f8f4ea'],
-    tiers: true,
     berry: '#c9453c',
   },
   {
-    id: 'peach',
-    x: 1262 + X,
+    id: 'birch-4',
+    species: 'birchMirrored',
+    x: 1300 + X,
     base: 598,
-    scale: 0.95,
-    crown: -108,
-    spread: 70,
-    rise: 34,
-    count: 24,
-    radius: [18, 28],
-    green: ['#5f8d46', '#6a9a4e', '#547f3d'],
-    autumn: ['#dcb04a', '#e0974a', '#c9983f', '#e6c35e'],
-    blossom: ['#ecaab6', '#e697a8', '#f2bfc8'],
-    fruit: '#e8a24c',
+    scale: 0.97,
+    layer: 'trees-front',
+  },
+  { id: 'birch-5', species: 'birch', x: 1388 + X, base: 591, scale: 1.02, layer: 'trees-back' },
+  {
+    id: 'birch-6',
+    species: 'birchMirrored',
+    x: 1532 + X,
+    base: 593,
+    scale: 0.88,
+    layer: 'trees-back',
   },
 ]);
+
+/** What a tree shows on the view's day: a flowering tree has its own dates, a birch follows the season. */
+export const stateOfTree = (tree, slow) => (tree.blossom ? slow.trees[tree.species] : slow.season);
+
+/** Where the owl can sit on a birch, as the middle of its body: on the lower side limb. */
+export function perchOn(tree) {
+  const [x, y] = SPECIES[tree.species].guides[3][1];
+  return [tree.x + x * tree.scale, tree.base + y * tree.scale - 8];
+}
 
 const step = (v) => Math.round(v / 0.05);
 /** The key of a tree's look: it changes when the tree needs drawing again (steps of 0.05 of each number). */
@@ -94,7 +94,6 @@ export const treeKey = (state, snowCover) =>
     state.leaf,
     state.turn ?? 0,
     state.blossom ?? 0,
-    state.fruit ?? 0,
     state.berries ?? 0,
     state.petals ?? 0,
     snowCover,
@@ -102,27 +101,87 @@ export const treeKey = (state, snowCover) =>
     .map(step)
     .join('.');
 
-const wood = (c, snowCover) => snowy(c, snowCover * 0.5);
+/** The picture's place: as far as the kind of tree reaches, and a little under its foot for what has fallen. */
+function frameOf({ x, base, scale }, { frame }) {
+  return {
+    x: Math.round(x - frame.half * scale),
+    y: Math.round(base - frame.top * scale),
+    width: Math.round(2 * frame.half * scale),
+    height: Math.round((frame.top + 22) * scale),
+    resolution: 1.5,
+  };
+}
 
-/** How far, in `leaf`, a clump of leaves shrinks and fades before it is gone (or after it comes), so the last ones do not stand as balls. */
-const FADE = 0.12;
-const SMALLEST = 0.4;
 /**
- * How much of a clump is there, 0 (none) to 1 (full): a clump whose `order` the leaf has just passed is small and faint, and it
- * grows to full and solid as the leaf goes on. The threshold is stretched by FADE, so every clump is full at leaf 1 (summer).
+ * One tree in the state of a day.
+ * @param {typeof TREES[number]} tree
+ * @param {{leaf: number, turn: number, blossom?: number, berries?: number, petals?: number, grass?: number}} state
+ *        what `stateOfTree` gives
+ * @param {number} snowCover
  */
-export const clumpAt = (order, leaf) =>
-  Math.min(1, Math.max(0, (leaf * (1 + FADE) - order) / FADE));
-/** The ellipse of a clump of leaves at `k` of its presence (clumpAt): smaller and fainter below 1. */
-const clump = (x, y, rx, ry, fill, k) =>
-  ellipse(
-    x,
-    y,
-    rx * (SMALLEST + (1 - SMALLEST) * k),
-    ry * (SMALLEST + (1 - SMALLEST) * k),
-    fill,
-    k < 1 ? { alpha: n(k) } : {},
-  );
+export function treePicture(tree, state, snowCover = 0, seed = tree.blossom ? 8 : 7) {
+  const { x, base, scale: sc, species } = tree;
+  const at = Math.round(x);
+  const grown = grow(species, x, base, sc, makeRng(seed + at));
+  const list = clusters(grown, sc, makeRng(seed + 57 + at));
+  const rng = makeRng(seed + 101 + at);
+  const out = batch();
+  const shadow = ground(x, base, sc, state, snowCover, out, rng);
+  // the snow has its own numbers, so that it does not move what is drawn after the wood
+  drawWood(grown, sc, snowCover, out, rng, makeRng(seed + 631 + at));
+
+  const { sp } = grown;
+  const birch = sp.texture === 'birch';
+  // one birch lags behind the next in autumn, and has let more of its leaves go
+  const mood = birch ? makeRng(seed + 7 + Math.round(x * 13)).next() : 0.5;
+  const lag = (mood - 0.5) * 0.7;
+  // the differences between clusters and between birches come in with the first colour, not all on its first day
+  const spread = Math.min(1, state.turn / 0.3);
+  const colourOf = (c) => {
+    const green = sp.green[Math.floor(c.pick * 997) % sp.green.length];
+    const autumn = sp.autumn[Math.floor(c.pick * 7919) % sp.autumn.length];
+    const turned =
+      state.turn <= 0 ? 0 : Math.max(0, Math.min(1, state.turn + (c.turnBy + lag) * spread));
+    const fresh = state.turn <= 0 && state.leaf < 0.95 ? 1 - state.leaf : 0;
+    return snowy(
+      mix(mix(green, sp.young, fresh), autumn, Math.min(1, turned * 1.15)),
+      snowCover * 0.6,
+    );
+  };
+  const thinned = birch ? 1 - mood * 0.22 * Math.max(0, Math.min(1, (state.turn - 0.5) / 0.3)) : 1;
+  const amount = Math.pow(state.leaf, state.turn ? 1 : 0.6) * thinned;
+  // leaf-out fills the crown early with small leaves
+  const size = state.leaf < 0.6 && !state.turn ? 0.55 + state.leaf * 0.75 : 1;
+  foliage(grown, list, sc, amount, size, colourOf, out, makeRng(seed + 211 + at));
+
+  const blossom = state.blossom ?? 0;
+  if (blossom > 0)
+    blossoms(
+      species,
+      grown,
+      list,
+      sc,
+      blossom,
+      tree.blossom,
+      snowCover,
+      out,
+      makeRng(seed + 331 + at),
+    );
+  if (state.leaf < 0.05 && blossom < 0.05)
+    winterThings(species, grown, sc, out, makeRng(seed + 419 + at));
+  if (tree.berry) berries(grown, sc, state.berries, tree.berry, out, rng);
+  if (birch && !state.turn && state.leaf > 0.05 && state.leaf < 0.97)
+    catkins(grown, sc, out, makeRng(seed + 523 + at));
+
+  const down = (110 * Math.max(0, state.turn - 0.25)) / 0.75;
+  if (down > 0) fallen(x, base, sc, down, sp.autumn, 6.5 * sc, out, rng);
+  // petals lie under the tree while it flowers and more as they fall
+  const petals = 45 * blossom + 110 * (state.petals ?? 0);
+  if (tree.blossom && petals > 0) fallen(x, base, sc, petals, tree.blossom, 4.2 * sc, out, rng);
+
+  return makePicture(frameOf(tree, sp), [...shadow, ...out.ops()]);
+}
+
 const ellipse = (x, y, rx, ry, fill, extra = {}) => ({
   t: 'ellipse',
   x: n(x),
@@ -132,213 +191,6 @@ const ellipse = (x, y, rx, ry, fill, extra = {}) => ({
   fill,
   ...extra,
 });
-const line = (x0, y0, x1, y1, stroke, width, extra = {}) => ({
-  t: 'path',
-  d: `M ${n(x0)} ${n(y0)} L ${n(x1)} ${n(y1)}`,
-  stroke,
-  width: n(width),
-  cap: 'round',
-  ...extra,
-});
-const trunk = (x, base, scale, top, colour) => ({
-  t: 'path',
-  d: `M ${n(x - 9 * scale)} ${n(base)} Q ${n(x - 5 * scale)} ${n(base - 50 * scale)} ${n(x - 4 * scale)} ${n(top)} L ${n(x + 4 * scale)} ${n(top)} Q ${n(x + 6 * scale)} ${n(base - 50 * scale)} ${n(x + 9 * scale)} ${n(base)} Z`,
-  fill: colour,
-});
-
-/** Bare branches that fork five times (they show when the leaves are few). */
-function limbs(rng, ops, x0, y0, ang, len, w, depth, colour) {
-  const x1 = x0 + Math.sin(ang) * len;
-  const y1 = y0 - Math.cos(ang) * len;
-  ops.push(line(x0, y0, x1, y1, colour, Math.max(1.4, w)));
-  if (depth <= 0) return;
-  limbs(
-    rng,
-    ops,
-    x1,
-    y1,
-    ang + rng.range(0.25, 0.6),
-    len * rng.range(0.62, 0.78),
-    w * 0.68,
-    depth - 1,
-    colour,
-  );
-  limbs(
-    rng,
-    ops,
-    x1,
-    y1,
-    ang - rng.range(0.25, 0.6),
-    len * rng.range(0.62, 0.78),
-    w * 0.68,
-    depth - 1,
-    colour,
-  );
-  if (rng.next() < 0.4)
-    limbs(rng, ops, x1, y1, ang + rng.range(-0.15, 0.15), len * 0.6, w * 0.6, depth - 1, colour);
-}
-
-const frame = (x, base, scale) => ({
-  x: Math.round(x - 140 * scale),
-  y: Math.round(base - 270 * scale),
-  width: Math.round(280 * scale),
-  height: Math.round(290 * scale),
-  resolution: 1,
-});
-
-/**
- * A leafy tree behind the house (a round crown of blobs on a trunk with branches): the blobs of the season's leaves, in
- * its own tones; bare branches show through while the leaves are few and in winter.
- * @param {typeof BACK_TREES[number]} tree
- * @param {{leaf: number, turn: number, day: number}} season  what the `season` of the view (`slowAt`) gives
- * @param {number} snowCover
- */
-export function backTreePicture(tree, season, snowCover = 0, seed = 7) {
-  const rng = makeRng(seed + Math.round(tree.x));
-  const { x, base, scale: sc } = tree;
-  const ops = [trunk(x, base, sc, base - 100 * sc, wood(WOODS[0], snowCover))];
-  // The branches show through only while the leaves are few: with a full crown they would stick out of it.
-  const branches = [];
-  limbs(rng, branches, x, base - 96 * sc, 0, 52 * sc, 7 * sc, 4, wood('#5c493b', snowCover));
-  if (season.leaf < 0.7) ops.push(...branches);
-  const blobs = [];
-  for (let i = 0; i < 26; i++) {
-    const a = rng.range(0, Math.PI * 2);
-    const rr = Math.sqrt(rng.next());
-    const bx = x + Math.cos(a) * rr * 62 * sc;
-    const by = base - 135 * sc + Math.sin(a) * rr * 50 * sc;
-    blobs.push({
-      bx,
-      by,
-      r: rng.range(20, 34) * sc,
-      tone: tree.tones[rng.int(0, tree.tones.length - 1)],
-      jitter: rng.range(-0.12, 0.12),
-      order: rng.next(),
-      up: (base - 135 * sc - by) / (50 * sc),
-    });
-  }
-  blobs.sort((p, q) => q.by - p.by);
-  const full = { ...season, leaf: 1 };
-  for (const b of blobs) {
-    const k = clumpAt(b.order, season.leaf);
-    if (k <= 0) continue; // this blob has no leaves yet (or no more)
-    const c = snowy(crownColour(full, b.tone, b.jitter), snowCover * 0.6);
-    const tone = b.up > 0 ? lighter(c, 0.18 * b.up) : darker(c, 0.22 * -b.up);
-    ops.push(clump(b.bx, b.by, b.r, b.r, tone, k));
-  }
-  return makePicture(frame(x, base, sc), ops);
-}
-
-/**
- * A flowering tree in front of the house, in the state of the day.
- * @param {typeof FRONT_TREES[number]} tree
- * @param {{leaf: number, turn: number, blossom: number, fruit: number, berries: number, petals: number}} state
- *        what `floweringAt()` gives
- * @param {number} snowCover
- */
-export function frontTreePicture(tree, state, snowCover = 0, seed = 8) {
-  const rng = makeRng(seed + Math.round(tree.x));
-  const { x, base, scale: sc } = tree;
-  const top = base + tree.crown * sc;
-  const ops = [];
-  const woodColour = wood(WOODS[Math.abs(Math.round(tree.x)) % WOODS.length], snowCover);
-  const stem = (dx, lean) => ({
-    t: 'path',
-    d: `M ${n(x + dx - 7 * sc)} ${n(base)} Q ${n(x + dx + lean * 0.5)} ${n(base - 50 * sc)} ${n(x + dx + lean - 4 * sc)} ${n(top + 20 * sc)} L ${n(x + dx + lean + 4 * sc)} ${n(top + 20 * sc)} Q ${n(x + dx + lean * 0.5 + 5 * sc)} ${n(base - 50 * sc)} ${n(x + dx + 7 * sc)} ${n(base)} Z`,
-    fill: woodColour,
-  });
-  if (tree.twin) ops.push(stem(-10 * sc, -12 * sc), stem(10 * sc, 14 * sc));
-  else ops.push(stem(0, 0));
-  const branches = [];
-  limbs(rng, branches, x, top + 21 * sc, 0, 40 * sc, 6 * sc, 3, woodColour);
-  if (state.leaf < 0.7) ops.push(...branches);
-
-  const blobs = [];
-  if (tree.tiers) {
-    for (let tier = 0; tier < 4; tier++) {
-      const w = (74 - tier * 11) * sc;
-      const ty = top + 34 * sc - tier * 24 * sc;
-      for (let k = 0; k < 6; k++) {
-        blobs.push({
-          bx: x + rng.range(-1, 1) * w * 0.75,
-          by: ty + rng.range(-4, 4) * sc,
-          rx: rng.range(26, 38) * sc,
-          ry: rng.range(10, 14) * sc,
-          up: tier / 3,
-        });
-      }
-    }
-  } else {
-    for (let i = 0; i < tree.count; i++) {
-      const a = rng.range(0, Math.PI * 2);
-      const rr = Math.sqrt(rng.next());
-      const r = rng.range(tree.radius[0], tree.radius[1]) * sc;
-      blobs.push({
-        bx: x + Math.cos(a) * rr * tree.spread * sc,
-        by: top + Math.sin(a) * rr * tree.rise * sc,
-        rx: r,
-        ry: r,
-        up: (top - (top + Math.sin(a) * rr * tree.rise * sc)) / (tree.rise * sc),
-      });
-    }
-  }
-  for (const b of blobs) {
-    b.pickLeaf = rng.int(0, 2);
-    b.order = rng.next();
-    b.mixBlossom = rng.next();
-    b.pickAutumn = rng.int(0, 3);
-  }
-  blobs.sort((p, q) => q.by - p.by);
-  const presence = Math.max(state.leaf, state.blossom);
-  const bloom = state.blossom * (1 - state.leaf * 0.6);
-  for (const b of blobs) {
-    const k = clumpAt(b.order, presence);
-    if (k <= 0) continue;
-    let c;
-    if (b.mixBlossom < bloom) {
-      c = tree.blossom[b.pickLeaf];
-    } else {
-      c = mix(tree.green[b.pickLeaf], tree.autumn[b.pickAutumn], state.turn);
-    }
-    c = snowy(c, snowCover * 0.6);
-    const tone = b.up > 0 ? lighter(c, 0.16 * b.up) : darker(c, 0.2 * -b.up);
-    ops.push(clump(b.bx, b.by, b.rx, b.ry, tone, k));
-  }
-  // Berries (dogwood) and fruit (peach) on the crown.
-  const dots = tree.berry
-    ? Math.round(16 * state.berries)
-    : tree.fruit
-      ? Math.round(10 * state.fruit)
-      : 0;
-  for (let i = 0; i < dots; i++) {
-    ops.push(
-      ellipse(
-        x + rng.range(-70, 70) * sc,
-        top + rng.range(-30, 34) * sc,
-        (tree.berry ? 2.6 : 3.4) * sc,
-        (tree.berry ? 2.6 : 3.4) * sc,
-        tree.berry ?? tree.fruit,
-      ),
-    );
-  }
-  // Petals on the ground while the blossom falls.
-  const petals = Math.round(30 * state.petals);
-  for (let i = 0; i < petals; i++) {
-    ops.push(
-      ellipse(
-        x + rng.range(-70, 70) * sc,
-        base + rng.range(-4, 12),
-        rng.range(2.5, 4),
-        1.6,
-        tree.blossom[i % 3],
-        {
-          alpha: 0.85,
-        },
-      ),
-    );
-  }
-  return makePicture(frame(x, base, sc), ops);
-}
 
 /**
  * The grass colours of a day: green in the growing season, straw in winter, with snow on top.
