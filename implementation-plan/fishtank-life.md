@@ -1,6 +1,6 @@
 # Fish tank: more life
 
-Plan, 2026-12-24. Steps 1 and 2 are built (2026-12-26, for v0.4.1); steps 3 to 5 are not. Working notes: `docs/` and the DEC log win where they differ.
+Plan, 2026-12-24. Steps 1 and 2 are built (2026-12-26, in v0.4.1) and step 3 (2026-12-28, for v0.4.2, DEC-228); steps 4 and 5 are not. Working notes: `docs/` and the DEC log win where they differ.
 
 ## Why
 

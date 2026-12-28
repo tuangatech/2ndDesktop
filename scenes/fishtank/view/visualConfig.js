@@ -89,8 +89,8 @@ export const visual = {
   },
   // The sand a peck raises (SandPuffs.js). Speeds in units a second.
   puff: {
-    pool: 48,
-    clouds: 6,
+    pool: 96, // the stingray shaking off takes five puffs at once (DEC-228)
+    clouds: 12,
     grains: 9,
     colour: 0xa8854c, // darker than the floor, or the grains are not seen against it
     alpha: 0.95,
@@ -153,6 +153,18 @@ export const visual = {
     arrive: 4,
     fleeRoom: 70, // a click sends it at least this far
     hitPadding: 6,
+    // What it does besides swimming (DEC-228), after a rest. Times are seconds of plain resting and swimming.
+    activityFirst: [8, 16],
+    activityWait: [35, 60],
+    rootShare: 0.6, // of them it noses along the sand; otherwise it digs itself in
+    rootSeconds: [6, 9],
+    rootSpeed: 5,
+    rootPitch: 0.24, // radians, the nose down
+    puffEvery: 1.2,
+    digSeconds: 2.8,
+    digEvery: 0.45,
+    lieSeconds: [10, 16], // under the sand, only the eyes showing
+    shakeSeconds: 0.5,
   },
   touch: {
     pokeSeconds: 0.5, // a click on a fish makes it wiggle this long (no label since DEC-71)
