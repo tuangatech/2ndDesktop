@@ -102,6 +102,12 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Checked on the Mac:** summer, autumn, winter, spring and a wide window by eye; the lake in desktop mode, 30 s settle: 340.4 MB (limit 410, no change), 14.9 fps, work 1.27 ms. No new texture (it is shapes on the forest layer, mirrored by the lake). Not run: the full `npm run verify` and the e2e.
 - **Look at:** the memory on Windows against 320 MB (the number to read); the band at 100% (a few gravel strips look like thin double lines at small size, they can be cut); a 21:9 screen (the meadow runs from x -1000 to 1500 about the middle, like the far forest).
 
+**M-125 (2026-12-27): the lake's sky has twinkling stars and rays of the sun, branch `lake-sky-life`** (one commit `35aad5b` on `main` at `6acff30`, DEC-215; the owner said "go with sky changes", asked to take the Milky Way out after a first draft ("hard to see by eye, especially with a moon"), then "Push it"). It is based on `main` before PR 375 (`lake-meadow`), so `docs/DECISIONS.md` (DEC-214 and DEC-215 both at the end) and `scenes/lake/DESIGN.md` (two new paragraphs side by side) conflict with `main`: keep both, trivial. Please open the PR, review and merge. 168 files / 2072 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
+- **What:** the 150 stars are sprites of one soft dot, each dimming and brightening at its own rate (period 2 to 9 s; none with reduced motion). The sun has a fan of 11 wedge rays (one picture, added over the sky, in the sun's layer under the mountains and trees) that turn a little and breathe over 13 to 40 s: a few at noon, a good many in the golden hour; still but present with reduced motion. `lightView.animate(t, reduced)` runs once a frame, called from `index.js`.
+- **Docs:** `DESIGN.md` ("The sky's small lights"), DEC-215. No golden hash moves.
+- **Checked on the Mac:** noon, the golden hours, several nights and four seasons by eye; the lake in desktop mode, 30 s settle, before the Milky Way was taken out: 341.3 MB (limit 410), 14.9 fps, work 1.40 ms (the animation each frame). Not re-measured after; it is one texture less. Not run: the full `npm run verify` and the e2e. The animation was seen only in stills.
+- **Look at:** the memory on Windows against 320 MB; the work per frame (150 star sprites and 11 rays, about 0.3 ms more on the Mac); the rays in the golden hour (not too strong over the trees); the twinkle in motion (not too busy for a desktop).
+
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
@@ -111,4 +117,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-124, B-58 (W ids are the Windows session's).
+Highest ids used: M-125, B-58 (W ids are the Windows session's).
