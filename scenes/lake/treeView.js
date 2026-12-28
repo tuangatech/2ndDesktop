@@ -11,6 +11,8 @@ import { CONIFERS } from './art/conifers.js';
 import { fromSteps } from './game/year.js';
 import { snowUnder } from './art/snow.js';
 import { bankTopAt } from './art/landscape.js';
+import { RIM_OFFSET, silhouetteOf } from './art/rim.js';
+import { rimSide } from './game/shade.js';
 
 /** The snow's copy of a tree is painted at this share of the tree's own resolution: a rim of white two units wide needs no more. */
 const SNOW_RESOLUTION = 0.45;
@@ -134,6 +136,52 @@ export function createTrees({ renderer, layers, land, looks }) {
     }
   }
 
+  // The rim of a low sun: a flat copy of a tree's silhouette behind it, a few units toward the sun, in the sun's warm colour
+  // (`art/rim.js`). Made when the golden hour comes and freed when it goes, one tree in a frame like the snow.
+  let rimWanted = 0;
+  let rimColour = 0xffe2b0;
+  let rimSun = 0; // the sun's x on the screen
+  const rimable = (item) => !item.tree.behind && (!item.leafy || item.key !== null);
+  const rimKey = (item) => {
+    if (rimWanted <= 0.03 || !rimable(item)) return null;
+    const { species, seed } = item.tree;
+    return item.leafy ? `rim:${species}:${seed}:${item.steps.leaf}` : `rim:${species}:${seed}`;
+  };
+  const rimDiffers = (item) => (item.rim?.key ?? null) !== rimKey(item);
+  function setRim(item) {
+    const { species, seed } = item.tree;
+    const key = rimKey(item);
+    if (item.rim) {
+      item.rim.sprite.destroy();
+      release(item.rim.key);
+      item.rim = null;
+    }
+    if (!key) return;
+    const picture = silhouetteOf(
+      item.leafy
+        ? crownPicture(species, seed, fromSteps(item.steps).leaf)
+        : treePictures(species, seed)[0],
+    );
+    const sprite = spriteOf(
+      picture,
+      hold(key, () => rasterize(picture, renderer)),
+    );
+    item.stand.addChildAt(sprite, 0);
+    item.rim = { key, sprite, x0: picture.x };
+  }
+  /** Moves every rim to its side of its tree, in the sun's colour and the strength asked. */
+  function placeRims() {
+    for (const item of trees) {
+      if (!item.rim) continue;
+      const { sprite, x0 } = item.rim;
+      const { stand } = item;
+      const side = rimSide(rimSun, stand.x);
+      sprite.x = x0 + (side * RIM_OFFSET) / (stand.scale.x || 1); // in the tree's own units, flipped with it
+      sprite.tint = rimColour;
+      sprite.alpha = rimWanted;
+    }
+  }
+
   let wanted = looks;
   const differs = (item, i) =>
     item.leafy &&
@@ -160,6 +208,14 @@ export function createTrees({ renderer, layers, land, looks }) {
       if (now)
         for (const item of trees) if (snowable(item) && lays(item) !== snowed(item)) setSnow(item);
     },
+    /** The rim light of a low sun: its strength (0 to 1), its colour (a number) and the sun's x on the screen; `now` makes every rim at once. */
+    rim(strength, colour, sunX, now = false) {
+      rimWanted = strength;
+      rimColour = colour;
+      rimSun = sunX;
+      if (now) for (const item of trees) if (rimDiffers(item)) setRim(item);
+      placeRims();
+    },
     /** Paints at most one crown whose look is not the wanted one, or lays or lifts the snow of one tree; true when it did. */
     pump() {
       const i = trees.findIndex(differs);
@@ -172,13 +228,20 @@ export function createTrees({ renderer, layers, land, looks }) {
         setSnow(trees[j]);
         return true;
       }
+      const r = trees.findIndex(rimDiffers);
+      if (r >= 0) {
+        setRim(trees[r]);
+        placeRims();
+        return true;
+      }
       for (const item of trees) if (item.snow) item.snow.alpha = Math.min(1, snowWanted * 1.25);
       return false;
     },
     /** How many trees still differ from the look (crowns) or the snow wanted. */
     pending: () =>
       trees.filter(differs).length +
-      trees.filter((item) => snowable(item) && lays(item) !== snowed(item)).length,
+      trees.filter((item) => snowable(item) && lays(item) !== snowed(item)).length +
+      trees.filter(rimDiffers).length,
     textures: () => counted.size,
     dispose() {
       for (const { texture } of counted.values()) texture.destroy(true);
