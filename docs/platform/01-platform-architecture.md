@@ -3,7 +3,7 @@
 Status: Draft v0.3, rewritten shorter on 2026-12-26 (first written 2026-11-23 from the Fish Tank project). The app is **2ndDesktop** **[owner]**; this document says "the platform" or "the app".
 Companion docs: `02-security-data-and-network.md` (what a scene may do, data, network, secrets), `03-distribution-and-roadmap.md` (packs, catalog, release, roadmap). Scene designs are with their scenes (appendix A).
 
-**Staging (owner).** 0.3 (the public preview: unsigned, with live weather, the app update check and the error report; DEC-87) and 0.4.0 are released as pre-releases. **0.4.1 is in development**: the lake, a third bundled scene, a development scene until it ships (`STATUS.md` has where it stands). Open contributions, connectors, secrets, session scenes, and the scene store and catalog (1.2) are **design notes**, not backlog, until their version starts (`03`, section 6.1).
+**Staging (owner).** 0.3 (the public preview: unsigned, with live weather, the app update check and the error report; DEC-87) and 0.4.0 are released as pre-releases. **0.4.1 adds the lake**, a third bundled scene (DEC-223; `STATUS.md` has where the release stands). Open contributions, connectors, secrets, session scenes, and the scene store and catalog (1.2) are **design notes**, not backlog, until their version starts (`03`, section 6.1).
 
 "v0" and "proposed" mean not yet built or not yet decided. Decisions the owner has made are marked **[owner]**.
 

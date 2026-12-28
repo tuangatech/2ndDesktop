@@ -14,6 +14,7 @@ The installers carry everything the app needs: there is nothing else to install.
 | --- | --- |
 | Farm house (`scenes/farmhouse/`) | A house under a forested mountain, with its animals, that shows the real day, season and weather, or a simulated world. |
 | Fish tank (`scenes/fishtank/`) | A small reef whose fish come to eat the flakes you drop. Calm and quiet by design. |
+| Lake (`scenes/lake/`) | A still lake with mountains behind and a wooded bank, that shows the real day, season and weather, with animals that visit now and then. Nothing to click or save. |
 
 More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the roadmap in [`docs/platform/03-distribution-and-roadmap.md`](docs/platform/03-distribution-and-roadmap.md).
 
