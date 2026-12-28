@@ -7,7 +7,7 @@
 import { Sprite } from 'pixi.js';
 import { mix } from '../../shared/colour.js';
 import { rasterize } from '../../shared/picture/raster.js';
-import { bladeTint, frontPicture } from './art/bank.js';
+import { bladeTint, frontPicture, frontStems } from './art/bank.js';
 import { tuftColour } from './art/palette.js';
 import { swayAt } from './game/life.js';
 import { DESIGN, place } from './layout.js';
@@ -56,14 +56,29 @@ export function createForeground({ renderer, layer }) {
     sprite.scale.set(flip ? -s : s, s);
     sprite.position.y = DESIGN.height + BELOW;
     layer.addChild(sprite);
-    return { sprite, x };
+    return { sprite, x, kind, variant, scale, flip };
   });
+  let perches = [];
 
   return {
     /** Holds every clump to the right edge of a screen `width` units wide. */
     layout(width) {
       for (const item of items) item.sprite.position.x = place('right', item.x, width);
+      // the tips of the tallest cattails of every clump, in design units, where a dragonfly perches
+      perches = items
+        .filter((item) => item.kind === 'reed')
+        .flatMap((item) =>
+          frontStems(item.kind, item.variant)
+            .filter((stem) => stem.head)
+            .map((stem) => ({
+              side: 'right',
+              x: item.sprite.position.x + (item.flip ? -1 : 1) * (stem.x + stem.lean) * item.scale,
+              y: DESIGN.height + BELOW - stem.h * item.scale * 0.97,
+            })),
+        );
     },
+    /** The tips of the cattails of the near reeds (`{side, x, y}`), for the dragonfly of the corner to perch on. */
+    perches: () => perches,
     /** The season: the reeds' colour, darkened (`grow`, `turn`: 0 to 1, as the bank's tufts). */
     look({ grow, turn }) {
       const tint = bladeTint(mix(tuftColour('reed', { grow, turn }), '#0d140a', DARK));

@@ -22,6 +22,8 @@ export const ANIMAL_VISITORS = Object.freeze([
   { name: 'deer', period: 600, chance: 1 / 4, span: 136, salt: 74, places: ['bank'] },
   { name: 'ducks', period: 600, chance: 1 / 3, span: 420, salt: 75, places: ['water'] },
   { name: 'dragonflies', period: 180, chance: 0.4, span: 90, salt: 76, places: ['reeds'] },
+  // one dragonfly close to the viewer in the near reeds of the corner: a place of its own, so nothing blocks it and it blocks nothing
+  { name: 'nearfly', period: 240, chance: 0.35, span: 90, salt: 79, places: ['corner'] },
   { name: 'butterflies', period: 180, chance: 0.4, span: 100, salt: 77, places: ['flowers'] },
   {
     name: 'geese',
@@ -53,7 +55,7 @@ export const BUTTERFLY_WIND = 0.6;
  * - the heron: mornings and evenings, a little by day, all year (rarer in winter), never in rain, at night or with snow on the ground;
  * - the deer: dawn and dusk, and in the cold by day too, all year, never in rain or at night;
  * - the ducks: by day, all year (rarer in winter), never in rain or with snow or ice on the shore;
- * - the dragonflies: by day from the middle of April to the middle of October, never in rain, in a strong wind or at night, a little less at dawn and dusk;
+ * - the dragonflies, and the one of the near reeds: by day from the middle of April to the middle of October, never in rain, in a strong wind or at night, a little less at dawn and dusk;
  * - the butterflies: by day from the end of March to the middle of October, the sunnier the more, never in rain, in a strong wind or at night;
  * - the geese: by day in spring and autumn, a few in winter, never in rain.
  * @param {string} name
@@ -66,7 +68,7 @@ export function animalWeight(name, snapshot, tod, days) {
   const { weather } = snapshot;
   const dry = weather.precipitation < 0.15 && weather.storminess < 0.3;
   const day = clamp01(1 - tod.night * 3);
-  const year = yearOf(name, days);
+  const year = yearOf(name === 'nearfly' ? 'dragonflies' : name, days); // the dragonfly of the corner keeps the dragonflies' year
   if (name === 'heron') {
     return dry && snapshot.snowCover < 0.1 ? day * (0.35 + 1.4 * tod.golden) * year : 0;
   }
@@ -76,7 +78,7 @@ export function animalWeight(name, snapshot, tod, days) {
     return dry ? clamp01(1 - tod.night * 1.5) * (byDay + 1.5 * tod.golden) * year : 0;
   }
   if (name === 'ducks') return dry && snapshot.snowCover < 0.1 ? day * year : 0;
-  if (name === 'dragonflies') {
+  if (name === 'dragonflies' || name === 'nearfly') {
     const calm = (weather.wind ?? 0) < DRAGONFLY_WIND;
     return dry && calm ? day * (1 - 0.5 * tod.golden) * year : 0;
   }
@@ -111,6 +113,7 @@ export const SIZE = Object.freeze({
   drake: 1.35,
   duckling: 1.7,
   dragonfly: 4,
+  nearfly: 15, // close to the viewer, over the near reeds
   butterfly: 4,
   goose: 1.3,
   fish: 2.6,
@@ -605,19 +608,65 @@ export function dragonfliesAt(event, width, perches = []) {
   return out;
 }
 
+/**
+ * The dragonfly of the near reeds (the owner, 2026-12-28): one, a blue darner or a red skimmer, close to the viewer, comes in from
+ * the left over the water, hovers and darts about the cattails of the corner and perches on the tip of one, then goes. It is the
+ * same flight as `dragonfliesAt` with the ground one line under the picture; `lo` and `hi` are the heights on the screen it flies
+ * between. The animal is drawn over the near reeds (`animalView.js` in the foreground layer).
+ */
+export const NEARFLY = Object.freeze({ ground: 1060, lo: 800, hi: 990, speed: 240 });
+
+/**
+ * @param {{u: (k: number) => number, seconds: number}} event
+ * @param {number} width  the screen's width in design units
+ * @param {{x: number, y: number}[]} perches  the tips of the cattails of the near reeds, on this screen
+ * @returns {object[]}  none or one frame (`kind: 'dragonfly'`)
+ */
+export function nearDragonflyAt(event, width, perches = []) {
+  const s = event.seconds;
+  if (s < 0 || s >= DRAGONFLIES.span || !perches.length) return [];
+  const xs = perches.map((p) => p.x);
+  const a = Math.min(...xs) - 150;
+  const b = Math.min(width - 60, Math.max(...xs));
+  const scale = CM * SIZE.nearfly;
+  const u = (k) => event.u(300 + k);
+  const species = u(0) < 0.6 ? 'blue' : 'red';
+  const path = dragonflyPath(u, { a, b, mine: perches, scale, near: NEARFLY });
+  const frame = dragonflyAt(path, s, u(1) * 6);
+  return [
+    {
+      kind: 'dragonfly',
+      species,
+      alpha: visible(s, DRAGONFLIES.span, DRAGONFLIES.fade, DRAGONFLIES.fade),
+      scale,
+      salt: u(1) * 6,
+      ...frame,
+      mirror: 0, // it flies over the near reeds, not over the water: no reflection
+      lift: frame.h / scale,
+    },
+  ];
+}
+
 /** The stops and darts of one dragonfly's visit: `[{kind: 'dart'|'hover'|'perch', t0, t1, ...}]`, from second 0 to the span. */
-function dragonflyPath(u, { a, b, mine, scale }) {
-  const { span, speed, exit } = DRAGONFLIES;
+function dragonflyPath(u, { a, b, mine, scale, near }) {
+  const { span, exit } = DRAGONFLIES;
+  const speed = near?.speed ?? DRAGONFLIES.speed;
+  // in the air at a height on the screen: over the water, `y` is the ground and `h` the height above it; in the near reeds the
+  // ground is one line under the picture and the height is how far above it the spot is drawn
+  const spot = (k, lo, hi) =>
+    near
+      ? { y: near.ground, h: near.ground - lerp(near.lo, near.hi, u(k + 1)) }
+      : { y: WATERLINE + lo + u(k + 1) * hi, h: 14 + u(k + 2) * 52 };
   const water = (k, low) => ({
     x: lerp(a, b, u(k)),
-    y: WATERLINE + 6 + u(k + 1) * 30,
-    h: low ? 6 * scale : 14 + u(k + 2) * 52,
+    ...spot(k, 6, 30),
+    ...(low ? { h: 6 * scale } : {}),
     ...(low ? STANCE.dip : STANCE.hover),
   });
   const far = (k) => ({
     x: a - 190 - u(k) * 60,
-    y: WATERLINE + 10 + u(k + 1) * 30,
-    h: 25 + u(k + 2) * 30,
+    ...spot(k, 10, 30),
+    ...(near ? {} : { h: 25 + u(k + 2) * 30 }),
     ...STANCE.hover,
   });
   const dart = (t0, from, to) => {
@@ -639,11 +688,12 @@ function dragonflyPath(u, { a, b, mine, scale }) {
   for (; k < 30; k++) {
     const base = 10 + k * 7;
     const perch = mine.length > 0 && at.kind !== 'perch' && u(base) < 0.3;
-    const dip = !perch && u(base + 1) < 0.18;
+    const dip = !near && !perch && u(base + 1) < 0.18;
     let next;
     if (perch) {
       const reed = mine[Math.floor(u(base + 2) * mine.length) % mine.length];
-      next = { x: reed.x, y: WATERLINE, h: WATERLINE - reed.y + 0.4 * scale, ...STANCE.perch };
+      const ground = near?.ground ?? WATERLINE;
+      next = { x: reed.x, y: ground, h: ground - reed.y + 0.4 * scale, ...STANCE.perch };
     } else next = water(base + 3, dip);
     if (!perch && Math.hypot(next.x - at.x, next.y - at.y) < 30) {
       next = { ...next, x: next.x + (next.x < (a + b) / 2 ? 60 : -60) }; // a dart is never a hop

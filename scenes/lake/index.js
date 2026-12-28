@@ -20,6 +20,7 @@ import {
   butterfliesAt,
   deerAt,
   dragonfliesAt,
+  nearDragonflyAt,
   ducksAt,
   geeseAt,
   heronAt,
@@ -232,6 +233,8 @@ export default async function create(host) {
   // The near reeds in the corner, in front of everything (DEC-209).
   const foreground = createForeground({ renderer: host.app.renderer, layer: layers.foreground });
   foreground.look(tufts(first.land));
+  // the one dragonfly of the near reeds, drawn over them (the animals of the shore are under them, in `litter`)
+  const nearView = createAnimalView({ layer: layers.foreground });
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
   const trees = treeView.trees;
   treeView.snow(first.land.snow / WINTER_STEPS, true);
@@ -575,6 +578,15 @@ export default async function create(host) {
         geese: visitors.geese ? geeseAt(visitors.geese, width) : NONE,
         light: slow.animalLight,
       });
+      nearView.update({
+        heron: null,
+        deer: null,
+        ducks: NONE,
+        flies: visitors.nearfly
+          ? nearDragonflyAt(visitors.nearfly, width, foreground.perches())
+          : NONE,
+        light: slow.animalLight,
+      });
       fallView.update({
         t,
         width,
@@ -625,6 +637,7 @@ export default async function create(host) {
       skyView.dispose();
       waterLife.dispose();
       animalView.dispose();
+      nearView.dispose();
       canoeView.dispose();
       fallView.dispose();
     },

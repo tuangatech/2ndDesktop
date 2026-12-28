@@ -90,17 +90,12 @@ export const FRONT_KINDS = Object.freeze({
  */
 export function frontPicture(kind, variant) {
   const k = FRONT_KINDS[kind];
-  const rng = makeRng(3100 + variant * 29 + kind.length);
-  const count = rng.int(...k.count);
   const ops = [];
   let top = 0;
-  for (let i = 0; i < count; i++) {
-    const x = lerp(-k.spread, k.spread, (i + rng.next() * 0.6) / count);
-    const h = lerp(k.height[0], k.height[1], rng.next()) * (1 - Math.abs(x) / (k.spread * 3));
-    const lean = (x / k.spread) * k.lean + (rng.next() - 0.5) * 14;
+  for (const { x, h, lean, head } of frontStems(kind, variant)) {
     ops.push({ t: 'path', d: blade(x, h, lean, k.width), fill: BLADE });
     top = Math.max(top, h);
-    if (k.head && i % 2 === 0) {
+    if (head) {
       // a cattail: a brown head on the stalk, a thin dark top
       const [rx, ry] = k.head;
       ops.push({ t: 'ellipse', x: n(x + lean), y: n(-h + ry * 0.9), rx, ry, fill: '#6b4b34' });
@@ -111,6 +106,28 @@ export function frontPicture(kind, variant) {
     { x: -reach, y: -top - 10, width: 2 * reach, height: top + 12, resolution: RESOLUTION },
     ops,
   );
+}
+
+/**
+ * The stems of a clump of the near reeds, in the clump's own space (x = 0 on its axis, up is `h`): the foot of a stem, its
+ * height, how far its tip leans and whether it carries a cattail. The picture is made from them, and so are the places where a
+ * dragonfly perches (`tip` of a stem is at `x + lean`, `h`).
+ * @param {keyof typeof FRONT_KINDS} kind
+ * @param {number} variant
+ * @returns {{x: number, h: number, lean: number, head: boolean}[]}
+ */
+export function frontStems(kind, variant) {
+  const k = FRONT_KINDS[kind];
+  const rng = makeRng(3100 + variant * 29 + kind.length);
+  const count = rng.int(...k.count);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const x = lerp(-k.spread, k.spread, (i + rng.next() * 0.6) / count);
+    const h = lerp(k.height[0], k.height[1], rng.next()) * (1 - Math.abs(x) / (k.spread * 3));
+    const lean = (x / k.spread) * k.lean + (rng.next() - 0.5) * 14;
+    out.push({ x, h, lean, head: Boolean(k.head) && i % 2 === 0 });
+  }
+  return out;
 }
 
 /**
