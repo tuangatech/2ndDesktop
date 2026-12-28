@@ -287,17 +287,9 @@ export class TankScene {
    */
   tap(x, y) {
     const { layout, time, pointer } = this;
-    if (layout)
-      callFish(
-        this.gathering,
-        x,
-        y,
-        time,
-        this.fishes.values(),
-        pointer,
-        layout.unit,
-        visual.pointer,
-      );
+    // An array: a call goes through the fish twice.
+    const fish = [...this.fishes.values()];
+    if (layout) callFish(this.gathering, x, y, time, fish, pointer, layout.unit, visual.pointer);
     return this.dropAt(x, y);
   }
 
