@@ -24,10 +24,6 @@ contextBridge.exposeInMainWorld('desktop2Settings', {
   // The page uses the Escape key itself while a town of the city list has the focus (it goes back to the box): the window stays.
   escapeIsMine: (yes) => ipcRenderer.send('settings-window:escape-mine', yes === true),
   // The state again, when something changed outside the window (the tray, the system's login item, a new mode).
-  // A section to show now, while the window is already open.
-  onSection: (callback) => {
-    ipcRenderer.on('settings-window:section', (_event, id) => callback(String(id)));
-  },
   onState: (callback) => {
     ipcRenderer.on('settings-window:changed', (_event, state) => callback(state));
   },

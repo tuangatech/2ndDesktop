@@ -19,7 +19,7 @@ More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the road
 
 ## What it does
 
-- **Desktop mode** shows the scene behind your icons and takes no clicks. **Window mode** is a small window you can move and resize. Everything you can do also lives in the tray menu.
+- **Desktop mode** shows the scene behind your icons and takes no clicks. **Window mode** is a small window you can move and resize. Everything you can do with the scene also lives in the tray menu; preferences, updates and error reports are in Settings, which the menu opens.
 - **Polite by default:** it pauses when the desktop is covered or hidden, runs at no more than 30 frames per second on the desktop, and stays within a memory budget.
 - **Private:** no account, no ads. A daily count of the scene in use, with a random number that changes each month. Your saved progress stays on your computer. A bug report is shown to you first and only you send it.
 - **Works offline.** The network is used for live weather (off until you turn it on), the city box and its guess of your city, a daily check for a newer version (you can turn it off) and the daily count. [`PRIVACY.md`](PRIVACY.md) lists each request.
