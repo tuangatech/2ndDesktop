@@ -218,21 +218,48 @@ test.describe('the lake scene', () => {
     let run;
     try {
       run = await launch({ dataDir: dir });
-      const out = await run.page.evaluate(() => {
-        const scene = window.__scene.fishtank;
-        scene.resize(1920, 1080);
-        const first = scene.debug.year();
-        for (let i = 0; i < 20; i++) scene.update(0.07);
-        return { first, later: scene.debug.year(), trees: scene.debug.trees().length };
+      // The test sets the clock itself, so it gives the same answer at any hour. A scene of its own is made at each moment
+      // (the page's own was made at the hour of the run): what it shows is its first look.
+      const out = await run.page.evaluate(async () => {
+        const { clock, host, create } = window.__scene;
+        clock.setSpeed(0);
+        const sun = host.time.sun(new Date(2026, 9, 20, 12).getTime()); // an October day, no snow
+        const open = async (at) => {
+          clock.set(at);
+          const scene = await create(host);
+          scene.resize(1920, 1080);
+          return scene;
+        };
+        const step = (scene) => {
+          for (let i = 0; i < 40; i++) scene.update(0.07); // more frames than there are trees
+          return scene.debug.year();
+        };
+
+        const noonScene = await open(sun.noon);
+        const noon = { first: noonScene.debug.year(), later: step(noonScene) };
+        const trees = noonScene.debug.trees().length;
+        noonScene.dispose();
+
+        const lowScene = await open(sun.sunset - 10 * 60_000); // a low sun: the trees have a rim
+        const low = { first: lowScene.debug.year(), later: step(lowScene) };
+        clock.set(sun.noon); // the rims go, a tree in a frame
+        lowScene.resume();
+        low.atNoon = step(lowScene);
+        lowScene.dispose();
+        return { noon, low, trees };
       });
-      expect(out.first.looks).toHaveLength(out.trees);
-      expect(out.first.pending).toBe(0);
-      expect(out.later.pending).toBe(0);
-      // a trunk or a conifer and a crown each: never more textures than that (a crown of the same look is shared)
-      expect(out.first.textures).toBeLessThanOrEqual(out.trees * 3); // with snow on the ground, a white copy of the wood too
-      expect(out.first.winter.snow).toBeGreaterThanOrEqual(0);
-      expect(out.first.winter.leaves).toBeGreaterThan(100);
-      expect(out.later.textures).toBe(out.first.textures);
+      for (const { first, later } of [out.noon, out.low]) {
+        expect(first.looks).toHaveLength(out.trees);
+        expect(first.pending).toBe(0);
+        expect(later.pending).toBe(0);
+        // a trunk or a conifer, a crown and a rim: never more textures than that (a crown of the same look is shared)
+        expect(first.textures).toBeLessThanOrEqual(out.trees * 3);
+        expect(first.winter.leaves).toBeGreaterThan(100);
+        expect(later.textures).toBe(first.textures);
+      }
+      expect(out.low.first.textures).toBeGreaterThan(out.noon.first.textures); // the rims are there
+      expect(out.low.atNoon.pending).toBe(0);
+      expect(out.low.atNoon.textures).toBe(out.noon.first.textures); // and are freed when the sun is high
     } finally {
       await run?.close();
       fs.rmSync(dir, { recursive: true, force: true });

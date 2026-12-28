@@ -303,6 +303,7 @@ export default async function create(host) {
 
   /** Reads the world and shows its light (the sky, the bodies, the grade over the land and the water) and its year. */
   function relight() {
+    const opening = slow === null; // the first reading: the rims of a low sun are made at once, like the crowns and the snow
     const snapshot = host.world.now();
     const year = yearOf(snapshot);
     treeView.look(year.looks);
@@ -330,7 +331,8 @@ export default async function create(host) {
       current.width / 2,
       landSteps.snow / WINTER_STEPS,
     );
-    treeView.rim(rimStrength(light.glow), hexNumber(mix(light.sun.tint, '#ffe6b8', 0.45)), sunX);
+    const rimColour = hexNumber(mix(light.sun.tint, '#ffe6b8', 0.45));
+    treeView.rim(rimStrength(light.glow), rimColour, sunX, opening);
     water.tint(light.grade);
     winter.grade(hexNumber(light.tints.banks)); // the litter and the ice stand in the light of the banks
     sinceLight = 0;
