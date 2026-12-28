@@ -4,7 +4,7 @@ Your desktop, alive, and quiet about it.
 
 2ndDesktop puts one living scene on the desktop of a Windows or macOS computer: behind the icons like a living wallpaper, or in a small window. A scene is a picture with its own rules and its own saved progress. The app does everything that is the same for every scene (attaching to the desktop, the tray menu, pausing, saving, settings), so that a scene is just a folder anyone can write.
 
-> **An early preview.** Downloads are on the [Releases page](https://github.com/tuangatech/2ndDesktop/releases); until version 0.6 every release is an unsigned pre-release. If the page is empty, the first one (0.3) is not out yet. What changed is in [`CHANGELOG.md`](CHANGELOG.md).
+> **An early preview.** **[Download it here](https://tuangatech.github.io/2ndDesktop/)**; every version is on the [Releases page](https://github.com/tuangatech/2ndDesktop/releases). Until version 0.6 every release is an unsigned pre-release. What changed is in [`CHANGELOG.md`](CHANGELOG.md).
 
 The installers carry everything the app needs: there is nothing else to install.
 
@@ -27,7 +27,7 @@ More scenes are ideas for later; see [`docs/scenes/`](docs/scenes/) and the road
 
 ## Install
 
-Until version 0.6 the app is not signed, so each system warns once, the first time it is opened. The warning is expected; it does not mean the file is damaged. Get the file from this repository's [Releases page](https://github.com/tuangatech/2ndDesktop/releases): the `.exe` for Windows, the `.dmg` for a Mac.
+Until version 0.6 the app is not signed, so each system warns once, the first time it is opened. The warning is expected; it does not mean the file is damaged. Get the file from the [download page](https://tuangatech.github.io/2ndDesktop/): the `.exe` for Windows, the `.dmg` for a Mac.
 
 **Windows 10 or 11.** Run the installer. If it says "Windows protected your PC", click **More info**, then **Run anyway**. The app installs for the current user (no administrator password), adds a Start menu entry and shows an icon in the tray. A computer with Windows 11 "Smart App Control" turned on may block an unsigned app with no way to allow it.
 
