@@ -413,8 +413,8 @@ describe('what falls', () => {
     for (const width of [1440, 1920, 2520]) {
       for (const kind of [KIND.leaves, KIND.petals]) {
         for (let i = 0; i < 50; i++) {
-          for (const t of [3, 99.5, 1_800_000_000]) {
-            const p = treeFallAt(kind, i, t, 0.3, width);
+          for (const age of [0, 3, 9.5]) {
+            const p = treeFallAt(kind, i, age, 0.3, width);
             expect(p.y).toBeGreaterThanOrEqual(CROWN.top - 40);
             expect(p.y).toBeLessThanOrEqual(CROWN.top + CROWN.span + 40);
             expect(p.alpha).toBeGreaterThanOrEqual(0);

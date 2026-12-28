@@ -21,6 +21,27 @@ export const MOTION = Object.freeze({
 
 const mod = (v, m) => ((v % m) + m) % m;
 
+// made once: `fallAt` runs for every drop and flake in every frame, so it makes no lists of its own
+const BY_KIND = new Map(Object.entries(KIND).map(([name, kind]) => [kind, MOTION[name]]));
+const motionOf = (kind) => BY_KIND.get(kind) ?? MOTION.leaves;
+
+const speedOf = (m, u3) => m.speed[0] + u3 * (m.speed[1] - m.speed[0]);
+
+/** The seconds thing `i` takes to fall the whole of the design space. */
+export function fallSeconds(design, seed, i, kind) {
+  return (design.height + 80) / speedOf(motionOf(kind), unit(seed, i, kind, 3));
+}
+
+/**
+ * Where a thing is that let go at the top `age` seconds ago, for a fall that happens once (`fallAt` goes round and round).
+ * The arguments are those of `fallAt`; `age` is under `fallSeconds`.
+ */
+export function fallFrom(design, seed, i, kind, age, wind) {
+  const speed = speedOf(motionOf(kind), unit(seed, i, kind, 3));
+  const behind = (unit(seed, i, kind, 2) * (design.height + 80)) / speed;
+  return fallAt(design, seed, i, kind, age - behind, wind);
+}
+
 /**
  * @param {{width: number, height: number}} design  the scene's design space (the layout it is drawn in)
  * @param {number} seed
@@ -37,15 +58,8 @@ export function fallAt(design, seed, i, kind, t, wind) {
   const u1 = unit(seed, i, kind, 1);
   const u2 = unit(seed, i, kind, 2);
   const u3 = unit(seed, i, kind, 3);
-  const m =
-    kind === KIND.rain
-      ? MOTION.rain
-      : kind === KIND.snow
-        ? MOTION.snow
-        : kind === KIND.petals
-          ? MOTION.petals
-          : MOTION.leaves;
-  const speed = m.speed[0] + u3 * (m.speed[1] - m.speed[0]);
+  const m = motionOf(kind);
+  const speed = speedOf(m, u3);
   const y = mod(u2 * (H + 80) + speed * t, H + 80) - 40;
   const sway = m.sway ? Math.sin(t * m.swayRate + i * m.swayPhase) * m.sway : 0;
   const lean = wind * m.lean;

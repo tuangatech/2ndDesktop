@@ -14,7 +14,15 @@ import {
   petalPicture,
   rainPicture,
 } from './art/weather.js';
-import { FIREFLIES, KIND, POOL, fireflyAt, skyFallAt, treeFallAt } from './game/life.js';
+import {
+  FIREFLIES,
+  KIND,
+  POOL,
+  fireflyAt,
+  skyFallAt,
+  treeFallAt,
+  treeLeavesAt,
+} from './game/life.js';
 import { createPool } from './pool.js';
 
 /**
@@ -45,8 +53,9 @@ export function createFallView({ renderer, layer }) {
   layer.addChild(weather);
   const rain = createPool(weather, () => new Sprite(rainTexture));
   const snow = createPool(weather, () => new Sprite(flakeTexture));
-  const leaves = createPool(weather, (i) => new Sprite(leafTextures[i % leafTextures.length]));
-  const petals = createPool(weather, (i) => new Sprite(petalTextures[i % petalTextures.length]));
+  // a sprite shows whichever leaf is its turn in the air, so it takes that leaf's picture each frame
+  const leaves = createPool(weather, () => new Sprite(leafTextures[0]));
+  const petals = createPool(weather, () => new Sprite(petalTextures[0]));
   const flies = createPool(layer, () => {
     const sprite = new Sprite(glowTexture);
     sprite.blendMode = 'add';
@@ -80,20 +89,21 @@ export function createFallView({ renderer, layer }) {
         sprite.scale.set(0.4 + p.u3 * 0.7);
         sprite.alpha = 0.6 + p.u2 * 0.4;
       });
-      for (const [pool, count, kind, grow] of [
-        [leaves, counts.leaves, KIND.leaves, 0.8],
-        [petals, counts.petals, KIND.petals, 0.7],
+      for (const [pool, pictures, count, kind, most, grow] of [
+        [leaves, leafTextures, counts.leaves, KIND.leaves, POOL.leaves, 0.8],
+        [petals, petalTextures, counts.petals, KIND.petals, POOL.petals, 0.7],
       ]) {
-        pool.show(
-          Math.min(count, POOL[kind === KIND.leaves ? 'leaves' : 'petals']),
-          (sprite, i) => {
-            const p = treeFallAt(kind, i, t, wind, width);
-            sprite.position.set(p.x, p.y);
-            sprite.rotation = t * (0.45 + p.u3 * 0.5) + i;
-            sprite.scale.set(grow + p.u3 * 0.7);
-            sprite.alpha = 0.9 * p.alpha;
-          },
-        );
+        const air = treeLeavesAt(kind, count, t, wind);
+        pool.show(Math.min(air.length, most), (sprite, i) => {
+          const { id, age } = air[i];
+          const p = treeFallAt(kind, id, age, wind, width);
+          // `u2` is free here (a fall that happens once does not use it), so it picks the shape and colour
+          sprite.texture = pictures[Math.floor(p.u2 * pictures.length)];
+          sprite.position.set(p.x, p.y);
+          sprite.rotation = age * (0.45 + p.u3 * 0.5) + id;
+          sprite.scale.set(grow + p.u3 * 0.7);
+          sprite.alpha = 0.9 * p.alpha;
+        });
       }
       flies.show(Math.round(FIREFLIES * glowing), (sprite, i) => {
         const p = fireflyAt(i, t, width, reduced);

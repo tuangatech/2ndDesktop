@@ -72,7 +72,7 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | Trees and reeds swaying | always, gently | `weather.wind` |
 | A fish jumps, rings spread | windows of 45 s, about 1 in 4; more at dawn and dusk; none with snow on the ground | the window's hash: whether, where, when |
 | A flock of birds crosses | windows of 3 min, about 1 in 3, in daylight without heavy rain or snow | the window's hash: size, height, direction |
-| Spring petals, autumn leaves fall and float | while blossom lasts; while leaves turn and drop | amount from the season day and the wind; a falling leaf is a maple, pointed oval or ginkgo leaf with its stalk and veins (DEC-221) |
+| Spring petals, autumn leaves fall and float | while blossom lasts; while leaves turn and drop | in gusts (below); how full from the season day and the rain, how often from the wind; a falling leaf is a maple, pointed oval or ginkgo leaf with its stalk and veins (DEC-221) |
 | Fireflies | summer nights without rain | seeded paths along the banks |
 | Rain rings, snow, fog, morning mist | by the weather; mist at dawn from spring to autumn | `precipitation`, `snowShare`, `fog` |
 | A heron stands in the shallows, then flies off | mornings and evenings, a little by day; all year, rarer in winter | windows of 10 min, up to 1 in 4; a visit of almost 4 min |
@@ -84,6 +84,16 @@ Colours blend day by day from `season.day` (the host has already shifted it for 
 | A shooting star | clear nights | windows of 5 min, about 1 in 6 |
 | A canoe with one fisher drifts over the far water, close to the far shore (the owner, 2026-12-27) | by day in fair weather, all year but rarer from mid-December to mid-February; never in rain, strong wind, at night or with snow lying | windows of 15 min, about 2 in 5; a visit of 6 min |
 | A light snow flurry | December to February under cloud, none when snow lies (the owner, 2026-12-27) | windows of 10 min, about 1 in 3; 2 to 3 min of up to 110 flakes |
+
+**The falling pattern** (the owner, 2026-12-28; DEC-222; `game/gusts.js`). Leaves and petals do not fall without a break:
+
+| When | What falls |
+| --- | --- |
+| Quiet, most of the time | one leaf or petal now and then: one lets go in every 22 s |
+| A gust, one in every 3 minutes, at irregular times | builds up, peaks and dies away in about 20 s; at most 12 leaves or 15 petals in the air |
+| Wind above 0.3 | a second gust in the same 3 minutes, growing to a whole one at 0.7 (about every 90 s); a gust carries a little more |
+
+The season (and the rain, which lowers it) says how full a gust is; with none to fall there is nothing. Each one lets go at the crown, falls once and is gone. Which are in the air is a function of the clock and the wind, so a pause or a jump makes no difference.
 
 An event is found from the hash of its time window, so there is no timer and no state: after a gap or a jump of the clock the scene is right at once, and a test can pin any moment. An event reads the world at the start of its window, so a weather change does not remove a flock halfway across.
 

@@ -5,7 +5,8 @@
 // a pause, a gap or a jump of the clock makes no difference (the farm house's rule R1), and every number is a function of its
 // arguments that a test can pin.
 import { clamp01, lerp, smooth, unit } from '../../../shared/math.js';
-import { KIND, fallAt } from '../../../shared/falling.js';
+import { KIND, fallAt, fallFrom } from '../../../shared/falling.js';
+import { inTheAir } from './gusts.js';
 import { blend, cloudStrengths, fallingAt, fogAt } from '../../../shared/sky.js';
 import { visitorsAt } from '../../../shared/events.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale } from '../layout.js';
@@ -385,8 +386,8 @@ export function mistAt(snapshot, grow) {
 export const fallingOf = (snapshot, land, petals) =>
   fallingAt(snapshot.weather, land, snapshot.snowCover, petals);
 
-/** The most of each there are (`fallingAt`'s caps). */
-export const POOL = Object.freeze({ rain: 420, snow: 360, leaves: 36, petals: 50 });
+/** The most of each in the air (rain and snow: `fallingAt`'s caps; leaves and petals: a gust and the single one, `gusts.js`). */
+export const POOL = Object.freeze({ rain: 420, snow: 360, leaves: 12, petals: 15 });
 
 /**
  * Where one rain drop or flake is, in screen units, from its number and the clock (`shared/falling.js`).
@@ -405,14 +406,22 @@ export function skyFallAt(kind, i, t, wind, width, top) {
 /** Where the leaves and petals fall: from the crowns (`CROWN`), over the bank each belongs to, to the water. */
 export const CROWN = Object.freeze({ top: 300, span: 430, reach: 700, fadeIn: 30, fadeOut: 60 });
 
+const UNDER_THE_CROWNS = Object.freeze({ width: CROWN.reach, height: CROWN.span });
+
+/** The leaves or petals in the air now (`gusts.js`): `count` is what the season asks for. */
+export const treeLeavesAt = (kind, count, t, wind) =>
+  inTheAir(UNDER_THE_CROWNS, SEED, kind, count, t, wind);
+
 /**
- * Where one falling leaf or petal is: it comes down under the trees of the bank (the lake has one bank, on the right, DEC-201),
- * leaning with the wind, and fades in under the crowns and out before it reaches the bank.
+ * Where one falling leaf or petal is: it comes down once under the trees of the bank (the lake has one bank, on the right,
+ * DEC-201), leaning with the wind, and fades in under the crowns and out before it reaches the bank.
  * @param {number} kind  `KIND.leaves` or `KIND.petals`
+ * @param {number} id    its number (`treeLeavesAt`)
+ * @param {number} age   the seconds since it let go
  * @returns {{x: number, y: number, alpha: number, u2: number, u3: number}}
  */
-export function treeFallAt(kind, i, t, wind, width) {
-  const p = fallAt({ width: CROWN.reach, height: CROWN.span }, SEED, i, kind, t, wind);
+export function treeFallAt(kind, id, age, wind, width) {
+  const p = fallFrom(UNDER_THE_CROWNS, SEED, id, kind, age, wind);
   const x = bankPlace('right', DESIGN.width - 40 - p.x, width);
   const y = CROWN.top + p.y;
   const bottom = CROWN.top + CROWN.span;
