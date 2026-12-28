@@ -53,7 +53,8 @@ export function rayAt(ray, t, reduced = false) {
 }
 
 /**
- * How strong all the rays are, 0 to 1: the sun's own brightness (cloud and the night have taken some) times a little under a
- * high sun and a good deal under a low one (`glow`, the golden hour).
+ * How strong all the rays are, 0 to 1: the sun's own brightness (cloud and the night have taken some), only a faint share of
+ * it: barely there under a high sun, a little more under a low one (`glow`, the golden hour). They were stronger and looked
+ * painted on (the owner, 2026-12-28).
  */
-export const raysStrength = (sunAlpha, glow) => clamp01(sunAlpha * (0.06 + 0.44 * clamp01(glow)));
+export const raysStrength = (sunAlpha, glow) => clamp01(sunAlpha * (0.021 + 0.175 * clamp01(glow)));
