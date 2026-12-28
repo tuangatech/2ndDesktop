@@ -16,7 +16,7 @@ const content = document.getElementById('content');
 const heading = document.getElementById('heading');
 
 let state = null;
-let section = params.get('section') || 'general';
+let section = 'general';
 // What the last "Check now" and "Copy diagnostics" said; shown in their section until the window closes.
 const notes = { check: '', checkOffer: false, checking: false, diagnostics: '' };
 // The city box: what is typed (and whether anything was), what was found, and the guess of the main process (from the IP address).
@@ -732,10 +732,6 @@ function render() {
   if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }
 
-api.onSection((id) => {
-  section = id;
-  render();
-});
 api.onState((next) => {
   state = next;
   // Do not draw over a text box that is being typed in: the typing would be lost.

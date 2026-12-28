@@ -140,20 +140,16 @@ export function networkView(settings, { shows = true, ...now }) {
 }
 
 /**
- * The lines of the tray for a scene that reads the weather: one disabled line saying what the scene shows, or the one item that
- * asks for the live weather.
+ * The line of the tray for a scene that reads the weather: what it shows, while live weather is on. While the weather is
+ * simulated there is none: the switch is in Settings, "Time and weather" (DEC-216).
  * @param {ReturnType<typeof shownWeather>} shown
- * @param {() => void} [onAsk]  chosen "Use live weather..."
  */
-export function weatherMenuItems(shown, onAsk) {
-  if (shown.state === 'simulated') {
-    return [{ label: 'Use live weather...', click: () => onAsk?.() }];
-  }
+export function weatherMenuItems(shown) {
+  if (shown.state === 'simulated' || shown.state === 'chosen') return [];
   return [{ label: trayLine(shown).slice(0, 60), enabled: false }];
 }
 
 function trayLine({ state, place, city, there }) {
-  if (state === 'chosen') return 'Simulated time and weather';
   if (state === 'live') {
     return there ? `Live weather for ${city}, ${there.time} there` : `Live weather for ${place}`;
   }

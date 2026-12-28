@@ -4,6 +4,11 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**Tray menu**
+
+- The menu is shorter and has small icons. Checking for updates, error reports, diagnostics and About are in Settings.
+- "Use live weather..." left the menu: the switch is in Settings, "Time and weather".
+
 **Privacy**
 
 - Once a day the app now sends a count to the project's server: the scene in use, the app version, Windows or macOS, desktop or window, and a random number that changes each month. The server notes the country and does not keep your IP address. It cannot be turned off; `PRIVACY.md` says more.

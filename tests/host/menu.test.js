@@ -24,9 +24,8 @@ describe('the tray template with the items of the tank', () => {
       'Feed fish',
       'Show in a window',
       'Sound',
-      'Settings...',
-      'Help',
-      'Quit',
+      'Settings',
+      'Quit 2ndDesktop',
     ]);
   });
 
@@ -35,7 +34,7 @@ describe('the tray template with the items of the tank', () => {
     const items = tray(tankMenu(), { mode: 'window' }, null, h);
     find(items, 'Feed fish').click();
     find(items, 'Show on desktop').click();
-    find(items, 'Quit').click();
+    find(items, 'Quit 2ndDesktop').click();
     expect(h.action.mock.calls.map((c) => c[0])).toEqual(['feed']);
     expect(h.setMode).toHaveBeenCalledWith('desktop');
     expect(h.quit).toHaveBeenCalled();
@@ -54,7 +53,7 @@ describe('the tray template with the items of the tank', () => {
   it('still has the mode switch and Quit when the scene has not answered', () => {
     const items = tray(null, { mode: 'window' }, null, handlers());
     expect(labels(items)).toContain('Show on desktop');
-    expect(labels(items)).toContain('Quit');
+    expect(labels(items)).toContain('Quit 2ndDesktop');
     expect(find(items, 'Feed fish')).toBeUndefined(); // nothing from the scene: the host's items only
     expect(labels(items)[0]).toBe('2ndDesktop');
   });
@@ -63,8 +62,6 @@ describe('the tray template with the items of the tank', () => {
 describe('the host items of the tray (V6d: only Sound is a preference there)', () => {
   const build = (settings, extra = {}) =>
     tray(tankMenu(), settings, null, { ...handlers(), ...extra });
-  const help = (items) => find(items, 'Help').submenu;
-
   it('has no preference but Sound: they are in the Settings window', () => {
     for (const mode of ['window', 'desktop']) {
       const names = labels(build({ mode, canLaunchAtLogin: true }));
@@ -77,16 +74,21 @@ describe('the host items of the tray (V6d: only Sound is a preference there)', (
         expect(names).not.toContain(gone);
       }
       expect(names).toContain('Sound');
-      expect(names).toContain('Settings...');
+      expect(names).toContain('Settings');
     }
   });
 
-  it('puts Sound with the mode switch, then Settings..., Help and Quit in that order', () => {
+  it('puts Sound with the mode switch, then Settings and Quit in that order', () => {
     const names = labels(build({ mode: 'window' }));
     expect(names.indexOf('Show on desktop') + 1).toBe(names.indexOf('Sound'));
-    expect(names.indexOf('Sound')).toBeLessThan(names.indexOf('Settings...'));
-    expect(names.indexOf('Settings...') + 1).toBe(names.indexOf('Help'));
-    expect(names.indexOf('Help') + 1).toBe(names.indexOf('Quit'));
+    expect(names.indexOf('Sound') + 1).toBe(names.indexOf('Settings'));
+    expect(names.indexOf('Settings') + 1).toBe(names.indexOf('Quit 2ndDesktop'));
+  });
+
+  it('has no Help submenu: the support actions are in Settings (DEC-216)', () => {
+    const items = build({ mode: 'window' });
+    expect(labels(items).join('|')).not.toMatch(/help|check for|error report|diagnostics|about/i);
+    expect(items.some((item) => item.submenu)).toBe(false); // no scenes here, so no submenu at all
   });
 
   it('shows Sound as a checkbox, on unless it was switched off, and sends the new value to setSetting', () => {
@@ -105,50 +107,55 @@ describe('the host items of the tray (V6d: only Sound is a preference there)', (
 
   it('opens the Settings window', () => {
     const open = vi.fn();
-    find(build({ mode: 'window' }, { openSettings: open }), 'Settings...').click();
+    find(build({ mode: 'window' }, { openSettings: open }), 'Settings').click();
     expect(open).toHaveBeenCalledOnce();
   });
 
-  it('has a Help submenu: Check for updates..., Send error report..., Copy diagnostics, About', () => {
-    const items = build({ mode: 'window' });
-    expect(help(items).map((i) => i.label)).toEqual([
-      'Check for updates...',
-      'Send error report...',
-      'Copy diagnostics',
-      'About 2ndDesktop',
-    ]);
-  });
-
-  it('calls the handlers of Help', () => {
-    const calls = [];
-    const items = build(
-      { mode: 'window' },
-      {
-        checkForUpdates: () => calls.push('check'),
-        sendErrorReport: () => calls.push('send'),
-        copyDiagnostics: () => calls.push('copy'),
-        about: () => calls.push('about'),
-      },
-    );
-    for (const item of help(items)) item.click();
-    expect(calls).toEqual(['check', 'send', 'copy', 'about']);
-  });
-
-  it('says Copied for a moment after Copy diagnostics', () => {
-    const names = help(build({ mode: 'window', copied: true })).map((i) => i.label);
-    expect(names).toContain('Copied');
-    expect(names).not.toContain('Copy diagnostics');
-  });
-
-  it('shows "Version x is available" only with a version, in words written here, after Help, and opens the download page', () => {
+  it('shows "Version x is available" only with a version, in words written here, after Settings, and opens the download page', () => {
     expect(labels(build({ mode: 'window' })).some((name) => /is available/.test(name))).toBe(false);
     const open = vi.fn();
     const items = build({ mode: 'window', updateVersion: '0.4.0' }, { openDownloadPage: open });
     find(items, 'Version 0.4.0 is available').click();
     expect(open).toHaveBeenCalledOnce();
     const names = labels(items);
-    expect(names.indexOf('Version 0.4.0 is available')).toBe(names.indexOf('Help') + 1);
-    expect(names.indexOf('Version 0.4.0 is available')).toBeLessThan(names.indexOf('Quit'));
+    expect(names.indexOf('Version 0.4.0 is available')).toBe(names.indexOf('Settings') + 1);
+    expect(names.indexOf('Version 0.4.0 is available')).toBeLessThan(
+      names.indexOf('Quit 2ndDesktop'),
+    );
+  });
+});
+
+describe('the look of the tray menu (DEC-216)', () => {
+  const icons = { scenes: 'S', window: 'W', desktop: 'D', settings: 'G', quit: 'Q' };
+  const scenes = [
+    { id: 'fishtank', name: 'Fish tank' },
+    { id: 'lake', name: 'Lake' },
+  ];
+  const build = (mode, scene = tankMenu(), extra = {}) =>
+    buildTrayTemplate(scene, { mode, scenes, ...extra }, null, handlers(), icons);
+
+  it("gives the host's own items an icon, and not Sound, the scene's items or the first line", () => {
+    const iconsOf = (items) => items.filter((i) => i.icon).map((i) => [i.label, i.icon]);
+    expect(iconsOf(build('desktop'))).toEqual([
+      ['Scenes', 'S'],
+      ['Show in a window', 'W'],
+      ['Settings', 'G'],
+      ['Quit 2ndDesktop', 'Q'],
+    ]);
+    expect(iconsOf(build('window'))[1]).toEqual(['Show on desktop', 'D']);
+    expect(build('window')[0].icon).toBeUndefined();
+  });
+
+  it('never has two separators together, with or without scene actions and a weather line', () => {
+    const lake = sanitizeSceneMenu({ line: 'Lake: winter night, rain', items: [] });
+    for (const scene of [null, lake, tankMenu()]) {
+      for (const state of ['simulated', 'live']) {
+        const items = build('desktop', scene, { weather: { state, place: 'Atlanta, GA' } });
+        const types = items.map((i) => i.type ?? 'item');
+        expect(types.join(' ')).not.toContain('separator separator');
+        expect([types[0], types.at(-1)]).toEqual(['item', 'item']);
+      }
+    }
   });
 });
 
@@ -193,13 +200,13 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
   it('gives the application menu About, Settings (Cmd+,), Hide and Quit (Cmd+Q comes from the quit role)', () => {
     const open = vi.fn();
     const items = menu(app({ mode: 'window' }, { openSettings: open }), '2ndDesktop');
-    const settings = items.find((i) => i.label === 'Settings...');
+    const settings = items.find((i) => i.label === 'Settings');
     expect(settings.accelerator).toBe('CommandOrControl+,');
     settings.click();
     expect(open).toHaveBeenCalledOnce();
     expect(items.map((i) => i.role ?? i.label).filter(Boolean)).toEqual([
       'About 2ndDesktop',
-      'Settings...',
+      'Settings',
       'hide',
       'hideOthers',
       'unhide',
@@ -230,36 +237,24 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
     expect(setSetting).toHaveBeenCalledWith('alwaysOnTop', true);
   });
 
-  it('puts the mode switch, Sound and Help in the scene menu, with About only once (in the application menu)', () => {
+  it('puts the mode switch and Sound in the scene menu, with the update notice when there is one', () => {
     const items = menu(app({ mode: 'window', sound: true }), 'Scene');
-    expect(labels(items)).toEqual(['Show on desktop', 'Sound', 'Help']);
-    expect(find(items, 'Help').submenu.map((i) => i.label)).toEqual([
-      'Check for updates...',
-      'Send error report...',
-      'Copy diagnostics',
-    ]);
+    expect(labels(items)).toEqual(['Show on desktop', 'Sound']);
+    expect(items.at(-1).type).toBe('checkbox'); // no separator left at the end
     expect(labels(menu(app({ mode: 'desktop' }), 'Scene'))[0]).toBe('Show in a window');
-    // No preference but Sound in the menu bar's scene menu; Always on top is in the Window menu.
-    const all = labels(items);
-    for (const gone of ['Always on top', 'Launch at login', 'Tell me about updates']) {
-      expect(all).not.toContain(gone);
-    }
+    const newer = menu(app({ mode: 'window', updateVersion: '0.5.0' }), 'Scene');
+    expect(labels(newer)).toEqual(['Show on desktop', 'Sound', 'Version 0.5.0 is available']);
   });
 
   it('calls the handlers', () => {
     const calls = [];
     const template = app(
       { mode: 'window' },
-      {
-        setMode: (mode) => calls.push(mode),
-        about: () => calls.push('about'),
-        copyDiagnostics: () => calls.push('copy'),
-      },
+      { setMode: (mode) => calls.push(mode), about: () => calls.push('about') },
     );
     find(menu(template, '2ndDesktop'), 'About 2ndDesktop').click();
     find(menu(template, 'Scene'), 'Show on desktop').click();
-    find(find(menu(template, 'Scene'), 'Help').submenu, 'Copy diagnostics').click();
-    expect(calls).toEqual(['about', 'desktop', 'copy']);
+    expect(calls).toEqual(['about', 'desktop']);
   });
 
   it('adds Reload and Developer Tools only in a development run', () => {
@@ -386,29 +381,22 @@ describe('the weather lines of the tray (V8)', () => {
     expect(items.join('|')).not.toMatch(/weather/i);
   });
 
-  it('offers "Use live weather..." while it is simulated, which calls the host back', () => {
-    const h = { ...handlers(), useLiveWeather: vi.fn() };
-    const items = tray(
-      tankMenu(),
-      { ...settings, weather: { state: 'simulated', place: 'x' } },
-      null,
-      h,
-    );
-    find(items, 'Use live weather...').click();
-    expect(h.useLiveWeather).toHaveBeenCalledTimes(1);
+  it('has no line while the weather is simulated, by chance or by choice (DEC-216)', () => {
+    for (const state of ['simulated', 'chosen']) {
+      expect(labels(withWeather(state)).join('|')).not.toMatch(/weather|simulated/i);
+    }
   });
 
   it('says what is shown once it is allowed, and offers no button to ask again', () => {
     expect(find(withWeather('live'), 'Live weather for Atlanta, GA')).toMatchObject({
       enabled: false,
     });
-    expect(find(withWeather('live'), 'Use live weather...')).toBeUndefined();
     expect(labels(withWeather('waiting')).join('|')).toMatch(/Live weather is on, no answer yet/);
   });
 
-  it('sits with the scene lines, before the scene switch and the mode item', () => {
-    const items = labels(withWeather('simulated'));
-    expect(items.indexOf('Use live weather...')).toBeLessThan(items.indexOf('Show on desktop'));
-    expect(items.indexOf('Use live weather...')).toBeGreaterThan(0);
+  it('sits under the first line, above the actions of the scene', () => {
+    const items = labels(withWeather('live'));
+    expect(items[1]).toBe('Live weather for Atlanta, GA');
+    expect(items[2]).toBe('Feed fish');
   });
 });

@@ -199,72 +199,19 @@ describe('giving the front back', () => {
 });
 
 describe('a window that was never shown', () => {
-  it('does not keep the front from being given back after a dialog', async () => {
+  it('does not keep the front from being given back when another window closes', () => {
     const { hosts, calls } = setup();
     const { win } = hosts.open('about', () => fakeWindow(calls));
     win.visible = false; // its page did not load, so it stayed hidden
-    await hosts.dialog(async () => {});
+    hosts.open('settings', () => fakeWindow(calls)).win.close();
     expect(calls.filter((c) => c === 'giveBack')).toHaveLength(1);
   });
 
-  it('still counts once it is shown', async () => {
+  it('still counts once it is shown', () => {
     const { hosts, calls } = setup();
-    const { win } = hosts.open('about', () => fakeWindow(calls));
-    await hosts.dialog(async () => {});
-    calls.length = 0;
-    win.visible = true;
-    await hosts.dialog(async () => {});
+    hosts.open('about', () => fakeWindow(calls));
+    hosts.open('settings', () => fakeWindow(calls)).win.close();
     expect(calls).not.toContain('giveBack'); // About is in view
-  });
-});
-
-describe('a host dialog', () => {
-  it('raises the app, runs, and gives the front back after it (desktop mode on a Mac)', async () => {
-    const { hosts, calls } = setup();
-    const answer = await hosts.dialog(async () => {
-      calls.push('box');
-      expect(hosts.openCount()).toBe(1);
-      return { response: 0 };
-    });
-    expect(answer).toEqual({ response: 0 });
-    expect(calls).toEqual(['raise', 'box', 'giveBack']);
-    expect(hosts.openCount()).toBe(0);
-  });
-
-  it('gives the front back after a dialog that threw, and passes the error on', async () => {
-    const { hosts, calls } = setup();
-    await expect(
-      hosts.dialog(async () => {
-        throw new Error('boom');
-      }),
-    ).rejects.toThrow('boom');
-    expect(calls).toEqual(['raise', 'giveBack']);
-  });
-
-  it('waits for a window that is still open, and for a second dialog', async () => {
-    const { hosts, calls } = setup();
-    const { win } = hosts.open('about', () => fakeWindow(calls));
-    await hosts.dialog(async () => {});
-    expect(calls).not.toContain('giveBack'); // About is still open
-    win.close();
-    expect(calls.filter((c) => c === 'giveBack')).toHaveLength(1);
-
-    calls.length = 0;
-    let finishFirst;
-    const first = hosts.dialog(() => new Promise((resolve) => (finishFirst = resolve)));
-    await hosts.dialog(async () => {});
-    expect(calls).not.toContain('giveBack'); // the first box is still up
-    finishFirst();
-    await first;
-    expect(calls.filter((c) => c === 'giveBack')).toHaveLength(1);
-  });
-
-  it('only runs the box on Windows, and in window mode', async () => {
-    for (const options of [{ platform: 'win32' }, { mode: 'window' }]) {
-      const { hosts, calls } = setup(options);
-      await hosts.dialog(async () => calls.push('box'));
-      expect(calls.filter((c) => c !== 'raise')).toEqual(['box']);
-    }
   });
 });
 
