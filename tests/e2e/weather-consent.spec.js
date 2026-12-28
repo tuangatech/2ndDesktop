@@ -64,10 +64,8 @@ test('the tray has no weather line while it is simulated, and the section says w
     await expect(page.getByText('The scene shows simulated weather.')).toBeVisible();
     // The words of what leaves the computer are next to the switch.
     await expect(page.getByText('Open-Meteo gets your city and your IP address.')).toBeVisible();
-    // The window is already open: asking for it again at another section makes no second window.
-    await page.locator('[data-key="section-general"]').click();
-    await expect(page.locator('h1')).toHaveText('General');
-    await farm.run.app.evaluate(() => globalThis.__desktop2Test.settings('time'));
+    // The window is already open: asking for it again makes no second window and leaves the section as it is.
+    await farm.run.app.evaluate(() => globalThis.__desktop2Test.settings());
     await expect(page.locator('h1')).toHaveText('Time and weather');
     expect(await settingsWindows(farm.run)).toBe(1);
     // Nothing was asked of a real provider: no stub, no yes.

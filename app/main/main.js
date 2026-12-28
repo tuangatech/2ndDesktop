@@ -20,7 +20,6 @@ import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
 import { errorReportHtml } from './error-report-page.js';
 import {
-  SECTIONS as SETTINGS_SECTIONS,
   applySetting,
   checkAnswer,
   sceneView,
@@ -1040,15 +1039,11 @@ function pushSettingsState() {
   settingsWindow.webContents.send('settings-window:changed', settingsState());
 }
 
-async function showSettings(sectionId = null) {
-  const section = SETTINGS_SECTIONS.some(({ id }) => id === sectionId) ? sectionId : null;
+async function showSettings() {
   const { win, isNew } = hostWindows.open('settings', makeSettingsWindow, {
     escapeCloses: () => !settingsEscapeIsMine,
   });
-  if (!isNew) {
-    if (section) win.webContents.send('settings-window:section', section);
-    return;
-  }
+  if (!isNew) return;
   settingsWindow = win;
   settingsEscapeIsMine = false;
   win.once('closed', () => {
@@ -1057,7 +1052,7 @@ async function showSettings(sectionId = null) {
   });
   // The system's login item can be changed outside the app: the state is read again when the window gets the focus.
   win.on('focus', pushSettingsState);
-  await loadHostPage(win, 'settings.html', section ? { section } : {}, 'settings window');
+  await loadHostPage(win, 'settings.html', {}, 'settings window');
 }
 
 /** Loads one of the built host pages with the theme, and presents it once it is there; a page that does not load closes. */

@@ -86,9 +86,10 @@ test('a simulated world says so when the selected scene does not show the season
     const run = await launch({ dataDir: dir });
     try {
       const opened = run.app.waitForEvent('window');
-      await run.app.evaluate(() => globalThis.__desktop2Test.settings('time'));
+      await run.app.evaluate(() => globalThis.__desktop2Test.settings());
       const settings = await opened;
       await settings.waitForLoadState('domcontentloaded');
+      await settings.locator('[data-key="section-time"]').click();
       await expect(settings.locator('[data-key="world-season"]')).toHaveValue('summer');
       await expect(settings.getByText(line)).toHaveCount(shown ? 1 : 0);
     } finally {
