@@ -202,6 +202,22 @@ describe('a crab and the stingray', () => {
     expect([crab.mode, crab.dir]).toEqual(['scuttle', -1]);
   });
 
+  it('runs past the stingray when it is trapped against a side', () => {
+    const crab = createCrab(3, 0, WIDTH);
+    for (const [at, rayX, way] of [
+      [cfg.margin, cfg.margin + 20, 1],
+      [WIDTH - cfg.margin, WIDTH - cfg.margin - 20, -1],
+    ]) {
+      crab.mode = 'rest';
+      crab.x = at;
+      for (let i = 0; i < 30 * 4; i++) {
+        keepOff(crab, rayX, WIDTH);
+        stepCrab(crab, 1 / 30, WIDTH);
+      }
+      expect((crab.x - rayX) * way).toBeGreaterThanOrEqual(cfg.rayGap);
+    }
+  });
+
   it('is hardly ever under a low stingray over a long watch', () => {
     const dt = 1 / 30;
     for (const [seed, width] of [
@@ -217,7 +233,7 @@ describe('a crab and the stingray', () => {
       const steps = 20 * 60 * 30;
       for (let i = 0; i < steps; i++) {
         const low = ray.lift < cfg.rayLift;
-        if (low) keepOff(crab, ray.x);
+        if (low) keepOff(crab, ray.x, width);
         stepCrab(crab, dt, width);
         stepRay(ray, dt, width, 200);
         // Overlapping: the two half widths are 22 (disc) and 12 (legs).
