@@ -4,7 +4,7 @@ Your desktop, alive, and quiet about it.
 
 2ndDesktop puts one living scene on the desktop of a Windows or macOS computer: behind the icons like a living wallpaper, or in a small window. A scene is a picture with its own rules and its own saved progress. The app does everything that is the same for every scene (attaching to the desktop, the tray menu, pausing, saving, settings), so that a scene is just a folder anyone can write.
 
-> **An early preview.** **[Download it here](https://tuangatech.github.io/2ndDesktop/)**; every version is on the [Releases page](https://github.com/tuangatech/2ndDesktop/releases). Until version 0.6 every release is an unsigned pre-release. What changed is in [`CHANGELOG.md`](CHANGELOG.md).
+> **An early preview.** **[Download it here](https://tuangatech.github.io/2ndDesktop/)**; every version is on the [Releases page](https://github.com/tuangatech/2ndDesktop/releases). Until version 0.6 every release is an unsigned preview. What changed is in [`CHANGELOG.md`](CHANGELOG.md).
 
 The installers carry everything the app needs: there is nothing else to install.
 
