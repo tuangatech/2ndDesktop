@@ -68,6 +68,7 @@ import { createCanoeView } from './canoeView.js';
 import { canoeAt } from './game/canoe.js';
 import { createTrees } from './treeView.js';
 import { createWater } from './waterView.js';
+import { createForeground } from './foregroundView.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
 export const LAYERS = [
@@ -85,6 +86,7 @@ export const LAYERS = [
   'trees-front',
   'banks',
   'litter',
+  'foreground',
   'falling',
 ];
 
@@ -145,6 +147,23 @@ export default async function create(host) {
     ],
     textureSpace: 'local',
   });
+  // One gradient for each range's shadow ('local': it stretches over the shadow's own height; a gradient owns a texture).
+  const shadowFills = Object.fromEntries(
+    [0.6, 1, 0.7].map((k) => [
+      k,
+      new FillGradient({
+        type: 'linear',
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 1 },
+        colorStops: [
+          { offset: 0, color: `rgba(52,73,92,${0.3 * k})` },
+          { offset: 0.45, color: `rgba(52,73,92,${0.2 * k})` },
+          { offset: 1, color: `rgba(52,73,92,${0.03 * k})` },
+        ],
+        textureSpace: 'local',
+      }),
+    ]),
+  );
   const RELIEF_FOOT = FAR_SHORE + 10;
   const relief = {
     pale: faces(land.pale, { base: RELIEF_FOOT, seed: 61, rise: 26, gullies: 0.3 }),
@@ -207,6 +226,9 @@ export default async function create(host) {
   // The trees: each a container of one to two sprites (trunk and crown, or one conifer); the foot stands on the front bank at its x.
   const bankLife = createBankLife({ renderer: host.app.renderer, layer: layers.banks, land });
   bankLife.look(tufts(first.land));
+  // The near reeds in the corner, in front of everything (DEC-209).
+  const foreground = createForeground({ renderer: host.app.renderer, layer: layers.foreground });
+  foreground.look(tufts(first.land));
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
   const trees = treeView.trees;
   treeView.snow(first.land.snow / WINTER_STEPS, true);
@@ -279,6 +301,7 @@ export default async function create(host) {
       landSteps = year.land;
       L = { ...C, ...landOf(landSteps) };
       bankLife.look(tufts(landSteps));
+      foreground.look(tufts(landSteps));
       treeView.snow(landSteps.snow / WINTER_STEPS);
       winter.look(winterOf(landSteps));
       if (drawnFor) {
@@ -290,6 +313,7 @@ export default async function create(host) {
     slow = slowOf(snapshot);
     lightView.apply(light);
     for (const [name, colour] of Object.entries(light.tints)) layers[name].tint = hexNumber(colour);
+    layers.foreground.tint = hexNumber(light.tints['trees-front']); // the near reeds stand in the light of the front trees
     water.tint(light.grade);
     winter.grade(hexNumber(light.tints.banks)); // the litter and the ice stand in the light of the banks
     sinceLight = 0;
@@ -350,7 +374,8 @@ export default async function create(host) {
     ]) {
       g.clear();
       const at = (poly) => poly.map((v, i) => (i % 2 ? v : v + middle));
-      for (const poly of form.shadow) g.poly(at(poly)).fill({ color: SHADE, alpha: 0.3 * k });
+      // the shadow is strongest under the summit and thins to nothing at the foot, where the air takes it (not one flat wedge)
+      for (const poly of form.shadow) g.poly(at(poly)).fill(shadowFills[k]);
       for (const poly of form.lit) g.poly(at(poly)).fill({ color: LIGHT, alpha: 0.26 * k });
       for (const poly of form.gullies) g.poly(at(poly)).fill({ color: SHADE, alpha: 0.12 * k });
     }
@@ -472,6 +497,7 @@ export default async function create(host) {
         );
       }
       bankLife.layout(current.width);
+      foreground.layout(current.width);
       winter.layout(current.width);
       relight();
       if (water.layout(current)) water.reflect();
@@ -490,6 +516,7 @@ export default async function create(host) {
         stand.skew.x = swayAt(t, i, weather.wind, reduced);
       });
       bankLife.sway(t, weather.wind, reduced);
+      foreground.sway(t, weather.wind, reduced);
       winter.drift(t, weather.wind, reduced); // the floes and the floating leaves
 
       // The visitors of the clock: one at a time, none with reduced motion (`shared/events.js`).
@@ -579,11 +606,13 @@ export default async function create(host) {
     serialize: () => ({}), // no record, no state
     dispose() {
       hazeFill.destroy();
+      for (const fill of Object.values(shadowFills)) fill.destroy();
       water.dispose();
       root.destroy({ children: true }); // the sprites; the textures are freed below
       lightView.dispose();
       treeView.dispose();
       bankLife.dispose();
+      foreground.dispose();
       winter.dispose();
       skyView.dispose();
       waterLife.dispose();

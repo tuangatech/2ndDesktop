@@ -79,12 +79,13 @@ describe('the lake landscape', () => {
     }
   });
 
-  it('has the peaks of the mock-up: one left of the middle, two right, a saddle between', () => {
+  it('has one tall peak in the left third, a saddle, and a calm low shoulder on the right (DEC-209)', () => {
     const near = (x) =>
       land.range.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best))[1];
-    expect(near(300)).toBeLessThan(near(800) - 100);
-    expect(near(1240)).toBeLessThan(near(800) - 100);
-    expect(near(1240)).toBeLessThan(near(1920));
+    expect(near(590)).toBeLessThan(near(860) - 150);
+    expect(near(590)).toBeLessThan(300);
+    // the sky behind the trees is quiet: nothing right of the saddle rises above 380
+    for (let x = 1000; x <= 1920; x += 40) expect(near(x)).toBeGreaterThan(380);
   });
 
   it('has one bank, on the right: it is held to the right edge and meets the water at the water line', () => {

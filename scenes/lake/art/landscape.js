@@ -83,14 +83,15 @@ const PALE_RANGE = [
   [1520, 392], [1610, 386], [1690, 358], [1740, 380], [1830, 396], [1960, 412], [2200, 384], [2500, 370],
   [2800, 392], [3020, 404],
 ]; // prettier-ignore
-// The far range: a broad massif on the left with several summits, a shoulder that steps down to a high saddle left of the
-// middle (not a V down to the forest), then a slope that climbs in steps (a tooth, a shoulder) to one tall peak right of the
-// middle, steep on both faces, and a long broken ridge to the right. Crags break every top (`crag` in `landscape`).
+// The far range: a broad massif on the left whose summits climb to one tall peak in the left third (the owner, 2026-12-27: the
+// peak stood right above the trees and fought with them), steep on both faces, then a high saddle left of the middle that rises
+// only to a low shoulder, and a long calm ridge to the right: the sky behind the trees is quiet. Crags break every top (`crag`
+// in `landscape`).
 const FAR_RANGE = [
   [-1100, 470], [-600, 444], [-300, 420], [-120, 412], [0, 404], [110, 400], [190, 386], [260, 372], [320, 392],
-  [370, 400], [430, 388], [500, 412], [560, 432], [610, 438], [660, 434], [720, 458], [780, 486], [830, 498],
-  [880, 494], [930, 466], [970, 452], [1010, 466], [1060, 430], [1110, 408], [1160, 402], [1200, 360],
-  [1236, 304], [1272, 336], [1310, 380], [1360, 372], [1420, 392], [1490, 384], [1560, 404], [1640, 414],
+  [370, 396], [430, 380], [470, 358], [515, 330], [560, 298], [592, 284], [630, 300], [675, 330], [725, 372], [775, 420],
+  [820, 466], [860, 496], [900, 492], [950, 470], [1010, 458], [1060, 446], [1110, 432], [1160, 420],
+  [1210, 408], [1250, 402], [1300, 410], [1360, 398], [1420, 404], [1490, 398], [1560, 410], [1640, 420],
   [1760, 438], [1920, 450], [2300, 470], [2700, 440], [3020, 470],
 ]; // prettier-ignore
 // The near ridge: a green hill on each side, low in the middle where the far forest stands.
