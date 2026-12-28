@@ -96,6 +96,12 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Checked on the Mac:** noon, sunset, autumn evening and night by eye; the lake in desktop mode, 30 s settle: 340.2 MB (limit 410), 14.9 fps, work 1.1 ms (no change against `lake-shore-peak`). Not run: the full `npm run verify` and the e2e.
 - **Look at:** the memory on Windows against 320 MB; the sun path at the golden hour in a window and on the desktop (it falls under the bank and the corner reeds, so it is subtle); the reflection of the hills at 100%.
 
+**M-124 (2026-12-27): the lake's far-shore meadow has form, branch `lake-meadow`** (one commit `6d45ed9` on `main` at `65661f9`, DEC-214; the owner chose option A of two mock-ups, "Build A only", then "Push it"). It is based on `main` and independent of other branches. Please open the PR, review and merge. 168 files / 2070 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
+- **What:** the flat band between the far forest and the water gets three swells (one shaded, two lit; warm in the growing season, white under snow), 26 patches of light and shade, a shade-to-light gradient, 420 grass blades in clumps (thicker and taller toward the water), a fringe of 90 taller blades along the water that breaks the dark shore line, and 14 strips of pale gravel (none under snow). `art/meadow.js` (pure shapes from a seed, `tests/meadow.test.js`, 5 tests), `meadowView.js` (painted on the forest layer's graphics before and after the dark shore edge), `index.js` (two calls and the seed). The shore line stays straight (the water starts there). Not built: the reeds, shrubs and boulders of the other option.
+- **Docs:** `DESIGN.md` ("The far shore's meadow"), DEC-214. No golden hash moves (the shapes are not in `landscape()`). The lake baseline pictures in `docs/STATUS.md` will move.
+- **Checked on the Mac:** summer, autumn, winter, spring and a wide window by eye; the lake in desktop mode, 30 s settle: 340.4 MB (limit 410, no change), 14.9 fps, work 1.27 ms. No new texture (it is shapes on the forest layer, mirrored by the lake). Not run: the full `npm run verify` and the e2e.
+- **Look at:** the memory on Windows against 320 MB (the number to read); the band at 100% (a few gravel strips look like thin double lines at small size, they can be cut); a 21:9 screen (the meadow runs from x -1000 to 1500 about the middle, like the far forest).
+
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
@@ -105,4 +111,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-123, B-58 (W ids are the Windows session's).
+Highest ids used: M-124, B-58 (W ids are the Windows session's).
