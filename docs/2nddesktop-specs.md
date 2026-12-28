@@ -12,7 +12,7 @@ The app is a **platform**: it does everything that is the same for every scene (
 
 - **Fish tank:** drop the fish a few flakes when you like; nothing dies, no scores. The project grew out of it.
 - **Farm house:** a stone house under a forested mountain that shows today's season, time of day and weather.
-- **Lake** (planned, v0.4.1): a still lake between wooded banks, with mountains behind, that shows today's season, time of day and weather.
+- **Lake** (v0.4.1): a still lake under mountains, with a wooded bank, that shows today's season, time of day and weather.
 
 **One sentence for a player:** "Your desktop, alive, and quiet about it."
 

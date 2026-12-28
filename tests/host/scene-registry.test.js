@@ -161,6 +161,15 @@ describe('readSceneManifests', () => {
     expect(scenes.map((s) => s.id)).toEqual(['empty', 'farmhouse', 'fishtank', 'lake', 'plain']);
   });
 
+  it('lists the three bundled scenes in an installed app, the lake among them (v0.4.1, DEC-223)', () => {
+    const { scenes } = readSceneManifests(scenesDir);
+    expect(listedScenes(scenes, { dev: false }).map((s) => s.id)).toEqual([
+      'farmhouse',
+      'fishtank',
+      'lake',
+    ]);
+  });
+
   it('lists the same scene ids as the page does (the page finds them with Vite at build time)', () => {
     const fromDisk = readSceneManifests(scenesDir).scenes.map((s) => s.id);
     const fromPage = listScenes()

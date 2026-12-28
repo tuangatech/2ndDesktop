@@ -8,7 +8,6 @@
   "schema": 1,
   "fps": 15,
   "atlas": null,
-  "dev": true,
   "capabilities": { "data": ["weather@1"], "place": "coarse", "net": null },
   "options": [],
   "budget": { "memoryMB": 40 }
