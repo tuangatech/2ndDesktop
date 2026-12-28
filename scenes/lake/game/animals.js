@@ -31,7 +31,9 @@ export const ANIMAL_VISITORS = Object.freeze([
     // a flock that crosses the sky is over in about a minute; one that lands floats for minutes
     spanOf: (u) => (u(2) < GEESE.lands ? GEESE.span : GEESE.cross),
     salt: 78,
+    // a flock that lands takes the water too; one that only crosses takes the sky and leaves the ducks and the fish alone
     places: ['sky', 'water'],
+    placesOf: (u) => (u(2) < GEESE.lands ? ['sky', 'water'] : ['sky']),
   },
 ]);
 

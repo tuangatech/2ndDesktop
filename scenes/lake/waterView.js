@@ -52,8 +52,8 @@ export function createWater({
   strips.alpha = REFLECTION;
   strips.tint = REFLECTION_TINT;
   const overlay = spriteOf(...overlayOf(colours, renderer));
-  // The surface over the reflection: faint wind streaks, the bright line where the far shore meets the water and the dark wet
-  // line under the near banks.
+  // The surface over the reflection: faint wind streaks and the dark wet line under the near banks (the far shore's own line is the
+  // dark edge of the forest layer: a pale line beside it made two, DEC-210).
   const streaks = new Graphics();
   const edges = new Graphics();
   const lines = streaksOf(20261225, FAR_SHORE, DESIGN.height);
@@ -99,8 +99,6 @@ export function createWater({
     const right = bankPlace('right', RIGHT_TIP, width); // the bank's tip: the lake has one bank, on the right (DEC-201)
     edges
       .clear()
-      .rect(0, FAR_SHORE - 0.4, width, 1.3)
-      .fill({ color: hexNumber(colours.skyHorizon), alpha: 0.55 })
       .rect(right, WATERLINE, width - right, 2.5)
       .fill({ color: 0x1c2a26, alpha: 0.35 })
       // the shadow of the bank on the water: two fainter, deeper bands under the wet line

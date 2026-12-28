@@ -134,6 +134,33 @@ describe('shared/events.js: things that happen now and then, found from the cloc
     expect(clash({ places: ['bank'] }, {})).toBe(true);
   });
 
+  it('an event of a kind with `placesOf` takes the places of its own numbers, and clashes only there', () => {
+    const geese = {
+      name: 'geese',
+      period: 300,
+      chance: 0.3,
+      span: 120,
+      salt: 94,
+      places: ['sky', 'water'],
+      placesOf: (u) => (u(2) < 0.5 ? ['sky', 'water'] : ['sky']),
+    };
+    const duck = { name: 'duck', period: 100, chance: 0.9, span: 80, salt: 91, places: ['water'] };
+    let crossing = 0;
+    let landing = 0;
+    for (let ms = NOW; ms < NOW + 3600e3 * 24; ms += 5000) {
+      const now = visitorsAt(ms, 8, [geese, duck]);
+      if (!now.geese) continue;
+      const lands = now.geese.u(2) < 0.5;
+      expect(now.geese.places).toEqual(lands ? ['sky', 'water'] : ['sky']);
+      if (lands)
+        expect(now.duck).toBeNull(); // the water has one
+      else if (now.duck) crossing++;
+      if (lands) landing++;
+    }
+    expect(landing).toBeGreaterThan(20);
+    expect(crossing).toBeGreaterThan(20); // a flock that only crosses leaves the water alone
+  });
+
   it('events of different places go on together, those of one place never', () => {
     const duck = { name: 'duck', period: 100, chance: 0.6, span: 80, salt: 91, places: ['water'] };
     const fly = { name: 'fly', period: 100, chance: 0.6, span: 80, salt: 92, places: ['bank'] };
