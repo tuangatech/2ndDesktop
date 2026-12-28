@@ -85,6 +85,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 ## Requests
 
 **W-149 (the trial build of v0.4.1, tag `v0.4.1-test`, 2026-12-28): does the draft install and run on the Mac?** Test only; change nothing. Start when the draft "2ndDesktop v0.4.1-test" is on the Releases page (the owner approves the run first).
+- **A0 (can start now, no draft needed):** GitHub has no Mac runner today, so the macOS end-to-end tests have not run on the lake as released. On `main` (`4facdf2` or later): `npm ci`, then `npm run verify` (screen unlocked, hands off the keyboard). Report the summary line.
 - **A1:** download the dmg and `SHA256SUMS.txt` from the draft; check the sum and `gh attestation verify <file> --repo tuangatech/2ndDesktop`.
 - **A2** (RELEASING.md step 4): install, first start with Open Anyway, **Scenes lists Lake**, switch between the three scenes, desktop and window mode, quit and start again, the error report window opens.
 - **A3:** look at the lake by eye, in both modes: it has not been seen on a Mac since the softer sun rays, the new leaf shapes and the gusts (DEC-220 to 222; in late December nothing falls, the trees are bare).
