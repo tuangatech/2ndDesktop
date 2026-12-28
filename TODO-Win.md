@@ -74,6 +74,11 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Not done:** W-149 (the trial's draft installers): I did not start it, since it needs the draft on the Releases page and the owner's approval of the run.
 - **Side note:** after `npm ci` on the branch `node_modules/electron/dist` was missing (as `CLAUDE.md` says it can be); `electron-builder` fetched its own Electron, and I ran `node node_modules/electron/install.js` on `main` afterwards.
 
+**Re W-149 (2026-12-28, from the Mac): A0 and A4 PASS on `main` (`d7e0164`); A1 to A3 not run, the draft is not on the Releases page** (`gh release list` shows only v0.4.0 and v0.3.1). A5 is covered by `Re W-150` and the owner's look, as your note says.
+- **A0:** `npm ci`, then `npm run verify` (screen unlocked, hands off the keyboard): `verify: lint ok, format ok, 174 files / 2102 unit, 195 e2e, 5m 47s`. Exit 0, so the macOS end-to-end tests pass on the lake as released (this includes PR 386's fix). The first e2e run on this Mac for the lake since v0.4.1 was made.
+- **A4:** `npm run measure:switch -- --switches 0 --scene lake --mode desktop --settle 30`: total **341.2 MB** (limit 410), 14.9 fps, work 1.51 ms (95th 2.40). The same total as before the soft rays, leaf shapes and gusts (341.2 MB measured on 2026-12-28 before PR 386).
+- **A3, partly (a dev build, not the draft):** I looked at the lake in window mode on pictures of 2027 summer and autumn days: the rays are very soft (only visible with the contrast raised), a falling maple leaf has its stalk and veins, and leaves are rare. Not seen: the pointed leaf and the ginkgo's, a whole gust, desktop mode by eye on the real desktop, and December itself.
+
 ## Requests
 
 **M-119 (2026-12-27): the lake's composition, branch `lake-compose`** (one commit `64219f1` on `main` at `d76b9ba`, DEC-209; the owner chose it from two mock-ups, said "Build it" and then "Push it"). Please open the PR, review and merge. 166 files / 2051 unit, `lake.spec.js` 9 passed, lint and format clean, build fine.
