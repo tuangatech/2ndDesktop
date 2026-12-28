@@ -30,7 +30,7 @@ import {
 } from './settings-window.js';
 import { shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
-import { createHostWindows } from './host-windows.js';
+import { createHostWindow, createHostWindows } from './host-windows.js';
 import { devSwitchesAllowed, removeDevSwitches } from './dev-switches.js';
 import {
   buildText,
@@ -52,7 +52,7 @@ import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
 import { createFrameWatch } from './frame-watch.js';
 import { createPageGc } from './page-gc.js';
-import { secureWebPreferences } from './web-preferences.js';
+import { restrictedFetch } from './restricted-session.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
@@ -606,18 +606,13 @@ const hostWindows = createHostWindows({
 // The request goes through a session of its own (in memory, no cookies kept) that lets this one address through and
 // nothing else, so it needs no hole in the page's request filter.
 const updateFeed = process.env.DESKTOP2_UPDATE_URL || feedUrl(process.platform);
-let updateSession = null;
-function updateFetch(url, init) {
-  if (!updateSession) {
-    updateSession = session.fromPartition('update-check');
-    // The headers are the app's name and version and a fixed language, the same for every player (docs/platform/02 6.5).
-    updateSession.setUserAgent(`${PRODUCT_NAME}/${app.getVersion()}`, 'en-US');
-    updateSession.webRequest.onBeforeRequest((details, callback) =>
-      callback({ cancel: details.url !== updateFeed }),
-    );
-  }
-  return updateSession.fetch(url, init);
-}
+const updateFetch = restrictedFetch({
+  fromPartition: (name) => session.fromPartition(name),
+  partition: 'update-check',
+  // The headers are the app's name and version and a fixed language, the same for every player (docs/platform/02 6.5).
+  userAgent: `${PRODUCT_NAME}/${app.getVersion()}`,
+  allow: (url) => url === updateFeed,
+});
 const updates = createUpdateChecker({
   check: () => checkForUpdate({ fetch: updateFetch, url: updateFeed, current: app.getVersion() }),
   current: app.getVersion(),
@@ -640,17 +635,12 @@ const pingAddress = pingUrl({
   ping: buildInfo?.ping,
   env: process.env,
 });
-let pingSession = null;
-function pingFetch(url, init) {
-  if (!pingSession) {
-    pingSession = session.fromPartition('usage-ping');
-    pingSession.setUserAgent(PRODUCT_NAME, 'en-US');
-    pingSession.webRequest.onBeforeRequest((details, callback) =>
-      callback({ cancel: details.url !== pingAddress }),
-    );
-  }
-  return pingSession.fetch(url, init);
-}
+const pingFetch = restrictedFetch({
+  fromPartition: (name) => session.fromPartition(name),
+  partition: 'usage-ping',
+  userAgent: PRODUCT_NAME,
+  allow: (url) => url === pingAddress,
+});
 const usagePing = pingAddress
   ? createUsagePing({
       send: (body) => sendPing({ fetch: pingFetch, url: pingAddress, body }),
@@ -733,26 +723,19 @@ function showAbout() {
   win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
 }
 
-function makeAboutWindow() {
-  const icon = nativeImage.createFromPath(appIconPath);
-  const dark = nativeTheme.shouldUseDarkColors;
-  return new BrowserWindow({
-    width: ABOUT_WIDTH,
-    height: 360,
-    useContentSize: true,
-    show: false,
-    title: `About ${PRODUCT_NAME}`,
-    icon,
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    // Above a tank window that is always on top, which would otherwise cover About (same level as the tank on a Mac).
+/** A host window (host-windows.js) with the app's icon and the system's theme, on top when another window of ours is. */
+function makeHostWindow(options) {
+  return createHostWindow(BrowserWindow, {
+    icon: nativeImage.createFromPath(appIconPath),
+    dark: nativeTheme.shouldUseDarkColors,
+    // Above a tank window that is always on top, which would otherwise cover it (same level as the tank on a Mac).
     alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
-    backgroundColor: dark ? '#1e1e1e' : '#ffffff',
-    webPreferences: secureWebPreferences(),
+    ...options,
   });
 }
+
+const makeAboutWindow = () =>
+  makeHostWindow({ title: `About ${PRODUCT_NAME}`, width: ABOUT_WIDTH, height: 360 });
 
 // "Send error report..." (docs/platform/02 section 12.1, app/main/error-report.js): a window that shows the exact text,
 // and the player decides: "Open GitHub issue" (the short facts go in the address, the whole report to the clipboard),
@@ -805,25 +788,14 @@ function showErrorReport() {
   win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
 }
 
-function makeReportWindow() {
-  const dark = nativeTheme.shouldUseDarkColors;
-  return new BrowserWindow({
+const makeReportWindow = () =>
+  makeHostWindow({
+    title: 'Send error report',
     width: REPORT_WIDTH,
     height: REPORT_HEIGHT,
-    useContentSize: true,
-    show: false,
-    title: 'Send error report',
-    icon: nativeImage.createFromPath(appIconPath),
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
-    backgroundColor: dark ? '#1e1e1e' : '#ffffff',
-    webPreferences: secureWebPreferences({
-      preload: path.join(import.meta.dirname, 'preload-report.cjs'),
-    }),
+    resizable: true, // the report is a text box the player may want larger
+    webPreferences: { preload: path.join(import.meta.dirname, 'preload-report.cjs') },
   });
-}
 
 // The calls of the report window; who may call them, and what they answer when refused, is in app/main/ipc-channels.js.
 const reportCalls = {
@@ -883,24 +855,14 @@ const weatherStub = process.env.DESKTOP2_WEATHER_URL || null;
 const manifestOf = (id) => sceneList.find((item) => item.id === id);
 // Its own session (in memory; a request sends and keeps no cookies), as for the update check: the page's filter refuses every address on the network,
 // and this session lets the forecast and the city search of the provider through and nothing else. The user agent is the same for every player.
-let weatherSession = null;
-function weatherFetch(url, init) {
-  if (!weatherSession) {
-    weatherSession = session.fromPartition('weather');
-    weatherSession.setUserAgent(`${PRODUCT_NAME}/${app.getVersion()}`, 'en-US');
-    const allowed = createWeatherFilter(weatherStub);
-    weatherSession.webRequest.onBeforeRequest((details, callback) =>
-      callback({ cancel: !allowed(details.url) }),
-    );
-  }
+const weatherFetch = restrictedFetch({
+  fromPartition: (name) => session.fromPartition(name),
+  partition: 'weather',
+  userAgent: `${PRODUCT_NAME}/${app.getVersion()}`,
+  allow: createWeatherFilter(weatherStub),
   // No cookies sent or kept, no redirect followed, nothing cached: the same rules as the update check.
-  return weatherSession.fetch(url, {
-    ...init,
-    redirect: 'error',
-    cache: 'no-store',
-    credentials: 'omit',
-  });
-}
+  fixed: { redirect: 'error', cache: 'no-store', credentials: 'omit' },
+});
 // Electron's own fetch (of the session above): the system's proxy settings and trusted certificates (the Mac's `Re W-91`).
 const providerFetch = (url, init) =>
   weatherFetch(
@@ -1146,38 +1108,15 @@ async function loadHostPage(win, file, extra, label) {
   }
 }
 
-/** A host window of one size for a built page with its own bridge: sandboxed, and it may go nowhere else. */
-function makePageWindow({ title, width, height, preload }) {
-  const dark = nativeTheme.shouldUseDarkColors;
-  const win = new BrowserWindow({
-    width,
-    height: settingsHeight(height, screen.getPrimaryDisplay().workAreaSize.height),
-    useContentSize: true,
-    show: false,
-    title,
-    icon: nativeImage.createFromPath(appIconPath),
-    // As a Mac settings window: one size, no minimize button.
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    alwaysOnTop: aboutStaysOnTop(BrowserWindow.getAllWindows()),
-    backgroundColor: dark ? '#1e1e1e' : '#ffffff',
-    webPreferences: secureWebPreferences({
-      spellcheck: false,
-      preload: path.join(import.meta.dirname, preload),
-    }),
-  });
-  win.webContents.on('will-navigate', (event) => event.preventDefault());
-  return win;
-}
-
 const makeSettingsWindow = () =>
-  makePageWindow({
+  makeHostWindow({
     title: 'Settings',
     width: SETTINGS_WIDTH,
-    height: SETTINGS_HEIGHT,
-    preload: 'preload-settings.cjs',
+    height: settingsHeight(SETTINGS_HEIGHT, screen.getPrimaryDisplay().workAreaSize.height),
+    webPreferences: {
+      spellcheck: false,
+      preload: path.join(import.meta.dirname, 'preload-settings.cjs'),
+    },
   });
 
 // The calls of the Settings window; who may call them is in app/main/ipc-channels.js (a refused call answers null).

@@ -56,3 +56,32 @@ test('About opens one window, a second request brings it forward, and Escape clo
     await run.close();
   }
 });
+
+test('About and the error report go nowhere else', async () => {
+  const run = await launch();
+  try {
+    for (const [hook, title] of [
+      ['about', 'About'],
+      ['errorReport', 'Send error report'],
+    ]) {
+      const opened = run.app.waitForEvent('window');
+      await run.app.evaluate((_, hook) => globalThis.__desktop2Test[hook](), hook);
+      const page = await opened;
+      await page.waitForLoadState('domcontentloaded');
+      // Listens after the window's own rule, so it sees what that rule did with the navigation.
+      await run.app.evaluate(({ BrowserWindow }, title) => {
+        const win = BrowserWindow.getAllWindows().find((w) => w.getTitle().startsWith(title));
+        win.webContents.on('will-navigate', (event) => {
+          globalThis.stopped = event.defaultPrevented;
+        });
+        globalThis.stopped = null;
+      }, title);
+      await page.evaluate(() => {
+        location.href = 'https://example.invalid/';
+      });
+      await expect.poll(() => run.app.evaluate(() => globalThis.stopped)).toBe(true);
+    }
+  } finally {
+    await run.close();
+  }
+});
