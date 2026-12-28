@@ -212,6 +212,21 @@ describe('when the animals come', () => {
     }
     expect(together).toBeGreaterThan(5); // the ducks on the water and something on the bank
   });
+
+  it('shows the insects while the heron stands or the deer drinks, and the two kinds together (the owner, 2026-12-27)', () => {
+    const start = Date.parse('2027-07-14T00:00:00-04:00');
+    const seen = { heron: 0, deer: 0, both: 0 };
+    for (let ms = start; ms < start + 20 * 86_400_000; ms += 20_000) {
+      const now = visitorsNow(ms, () => 1);
+      const insect = now.dragonflies || now.butterflies;
+      if (now.heron && insect) seen.heron++;
+      if (now.deer && insect) seen.deer++;
+      if (now.dragonflies && now.butterflies) seen.both++;
+    }
+    expect(seen.heron).toBeGreaterThan(0);
+    expect(seen.deer).toBeGreaterThan(0);
+    expect(seen.both).toBeGreaterThan(0);
+  });
 });
 
 describe('the geese and the places they take', () => {
