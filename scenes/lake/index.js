@@ -512,6 +512,7 @@ export default async function create(host) {
       const { width } = current;
       const ripple = rippleOf(weather, reduced);
       water.shift(t, ripple.amp, ripple.rate); // the rows slide as a function of the clock
+      lightView.animate(t, reduced); // the stars twinkle and the rays of the sun breathe
       trees.forEach(({ stand }, i) => {
         stand.skew.x = swayAt(t, i, weather.wind, reduced);
       });
