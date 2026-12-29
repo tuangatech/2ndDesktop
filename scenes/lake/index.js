@@ -67,10 +67,8 @@ import { bankForm as bankFormOf } from './art/bankform.js';
 import { WINTER_STEPS, winterAt, winterSteps } from './game/winter.js';
 import { statusLine } from './game/words.js';
 import { createWinter } from './snowView.js';
-import { createCanoeView } from './canoeView.js';
 import { createPebbleView } from './pebbleView.js';
 import { THROW_CAP, pebbleAt, planThrow, waterAt } from './game/pebble.js';
-import { canoeAt } from './game/canoe.js';
 import { createTrees } from './treeView.js';
 import { createShadows } from './shadowView.js';
 import { rimStrength } from './game/shade.js';
@@ -268,7 +266,6 @@ export default async function create(host) {
   const skyView = createSkyView({ renderer: host.app.renderer, layers, over: layers.water });
   const waterLife = createWaterLife({ renderer: host.app.renderer, layer: layers.water });
   // The animals of the shore (step 4a): the heron, the deer and the ducks, and the dragonflies, the butterflies and the geese (4b) stand over the banks and the water (`animalView.js`).
-  const canoeView = createCanoeView({ renderer: host.app.renderer, layer: layers.litter }); // under the animals
   const animalView = createAnimalView({ layer: layers.litter });
   const groundOf = (side, x) => bankTopAt(land[side], x);
   const fallView = createFallView({ renderer: host.app.renderer, layer: layers.falling });
@@ -612,11 +609,6 @@ export default async function create(host) {
         },
         reduced,
       });
-      canoeView.update({
-        canoe: visitors.canoe ? canoeAt(visitors.canoe, width) : null,
-        t,
-        tint: hexNumber(light.grade),
-      });
       animalView.update({
         fish: jump?.fish ?? answer?.fish ?? null,
         heron: visitors.heron ? heronAt(visitors.heron, width) : null,
@@ -695,7 +687,6 @@ export default async function create(host) {
       waterLife.dispose();
       animalView.dispose();
       nearView.dispose();
-      canoeView.dispose();
       pebbleView.dispose();
       fallView.dispose();
     },

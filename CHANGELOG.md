@@ -12,6 +12,8 @@ The farm house has new trees: six tall white birches, a cherry and a dogwood, wi
 
 The lake has a skipping pebble: click the water, or double-click it on the Windows desktop, and a stone skips across to that spot. Now and then a fish jumps where it sank.
 
+The canoe is gone from the lake, which is now all nature.
+
 On a second screen, the name of a place just chosen is drawn on the screen again, not off its edge.
 
 **Fish Tank**
