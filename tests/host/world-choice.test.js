@@ -5,10 +5,12 @@ import {
   chosenDay,
   chosenSunDay,
   halfDayElapsed,
+  halfDayWinter,
   heldKind,
   seasonFade,
 } from '../../app/page/world/choice.js';
 import { previewDay } from '../../app/page/world/preview.js';
+import { northernDay } from '../../shared/year.js';
 import { SEASONS } from '../../app/page/world/season.js';
 import { seasonKinds } from '../../app/page/world/weather.js';
 
@@ -252,6 +254,69 @@ describe('the year in 12 hours (DEC-230)', () => {
 
   it('holds no weather: it is simulated by the season showing', () => {
     expect(heldKind(halfday, 'summer')).toBeNull();
+  });
+});
+
+describe('the winter of the year in 12 hours (DEC-231)', () => {
+  const halfday = { season: 'halfday', weather: 'auto', startedAt: null };
+  const now = (h, mi = 0) => make({ choice: halfday, ms: local(2026, 11, 20, h, mi) }).world.now();
+
+  it('snows at the start and the end of each year, lies through January and is gone before March', () => {
+    for (const hour of [6, 18]) {
+      expect(now(hour)).toMatchObject({ snowCover: 1, weather: { kind: 'snow' } });
+      expect(now(hour).weather.precipitation).toBeGreaterThan(0);
+      expect(now(hour).weather.temperature).toBeLessThan(0);
+    }
+    expect(now(7).snowCover).toBe(1); // February at 7: the snow begins to melt
+    expect(now(7, 30).snowCover).toBeGreaterThan(0.2);
+    expect(now(7, 30).snowCover).toBeLessThan(0.8);
+    for (const hour of [8, 12, 15]) expect(now(hour).snowCover).toBe(0);
+    expect(now(17, 45).snowCover).toBeGreaterThan(0.9); // late December
+  });
+
+  it('comes and goes without a step, at any minute of the day', () => {
+    const { world, state } = make({ choice: halfday, ms: local(2026, 11, 20, 0, 0) });
+    let last = world.now();
+    for (let m = 1; m <= 24 * 60; m++) {
+      state.now = local(2026, 11, 20, 0, 0) + m * MINUTE;
+      const here = world.now();
+      expect(Math.abs(here.snowCover - last.snowCover)).toBeLessThan(0.08);
+      last = here;
+    }
+    // The snowfall itself, over the minutes it fades in (early December, about 17:00 to 17:40).
+    for (let day = 340; day < 348; day += 0.5) {
+      const step = halfDayWinter(day + 0.5, ATLANTA).falling - halfDayWinter(day, ATLANTA).falling;
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThan(0.1);
+    }
+  });
+
+  it('is in the summary of today too, for the whole of a winter day shown', () => {
+    const { today } = now(6, 10);
+    expect(today.lowC).toBeLessThanOrEqual(-1);
+    expect(today.highC).toBeLessThanOrEqual(-1);
+  });
+
+  it('is not in the summary of a day shown in another season', () => {
+    // The real day runs through two shown years, so its hours hold winters; a summer day shown has none.
+    for (const hour of [9, 13, 15]) expect(now(hour).today.lowC).toBeGreaterThan(0);
+  });
+
+  it('is half a year later in the south', () => {
+    expect(halfDayWinter(195, -33.9)).toEqual(halfDayWinter(northernDay(195, -33.9), 33.9));
+    expect(halfDayWinter(195, -33.9).cover).toBe(1);
+    expect(halfDayWinter(13, -33.9)).toEqual({ falling: 0, cover: 0 });
+  });
+
+  it('is of the year in 12 hours only, and gives way to a season the dev kit pins', () => {
+    const at = local(2026, 11, 20, 6, 0);
+    const other = make({ choice: { season: 'year', weather: 'auto', startedAt: at }, ms: at });
+    const pinned = make({ choice: halfday, ms: at });
+    pinned.world.preview.set({ season: 'summer' });
+    expect(pinned.world.now().snowCover).toBe(0);
+    expect(pinned.world.now().weather.kind).not.toBe('snow');
+    // The year in 12 days starts on the same day of January and keeps the weather the simulation draws.
+    expect(other.world.now().snowCover).toBe(0);
   });
 });
 

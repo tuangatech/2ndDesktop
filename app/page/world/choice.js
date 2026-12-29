@@ -40,6 +40,25 @@ export function halfDayElapsed(ms) {
 }
 
 /**
+ * The winter of the year in 12 hours (DEC-231). The simulated climate is Atlanta's, where snow hardly ever lies, so this year
+ * brings its own: on the northern curve snow falls from early December to mid January, lies from late December, and melts
+ * through February. Both numbers come and go over some days, never as a step.
+ * @param {number} day  the day of the year with its fraction (1 up to 366), as `chosenSunDay` gives it
+ * @param {number} latitude  a southern place has it half a year later
+ * @returns {{falling: number, cover: number}} 0 to 1: how much of a snowfall there is, and of the ground is white
+ */
+export function halfDayWinter(day, latitude) {
+  const whole = Math.floor(day);
+  const north = northernDay(wrapDay(whole), latitude) + (day - whole);
+  const d = north < YEAR / 2 ? north + YEAR : north; // one winter is in one piece: from July to June
+  const ramp = (from, to) => smooth((d - from) / (to - from));
+  return {
+    falling: ramp(340, 348) * (1 - ramp(376, 384)),
+    cover: ramp(342, 360) * (1 - ramp(397, 424)),
+  };
+}
+
+/**
  * The day of the year (1 to 365) the chosen world shows at `ms`: the season, the mean temperature, the snow and what grows
  * follow it. A held season is the middle of its first month, as a preview is.
  */

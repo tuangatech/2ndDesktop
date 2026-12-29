@@ -65,6 +65,21 @@ export function lookOf(kind) {
   return { ...amounts, storminess: storminess(amounts) };
 }
 
+/**
+ * The weather a share of the way to another kind, so that kind comes and goes without a step (the snow of the year in 12
+ * hours): under a full snowfall the air is below freezing.
+ * @param {object} base  a simulated weather
+ * @param {string} kind  one of `KINDS`
+ * @param {number} share  0 (the weather of `base`) to 1
+ * @param {number} seed
+ * @param {When} when
+ */
+export function towards(base, kind, share, seed, when) {
+  if (share <= 0) return base;
+  const temperature = kind === 'snow' ? Math.min(base.temperature, -1) : base.temperature;
+  return blendWeather(base, { ...base, ...lookOf(kind), temperature }, share, seed, when);
+}
+
 /** No fog after the early morning, and no summer storm in the morning or the night. */
 const noFogAt = (startHour) => startHour < 4 || startHour >= 12;
 const noStormAt = (season, startHour) => season === 'summer' && (startHour < 12 || startHour >= 20);
