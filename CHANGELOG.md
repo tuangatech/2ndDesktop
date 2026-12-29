@@ -8,6 +8,8 @@ The farm house has new trees: six tall white birches, a cherry and a dogwood, wi
 
 The lake has a skipping pebble: click the water, or double-click it on the Windows desktop, and a stone skips across to that spot. Now and then a fish jumps where it sank.
 
+On a second screen, the name of a place just chosen is drawn on the screen again, not off its edge.
+
 **Fish Tank**
 
 - Click the water (on Windows, double click the desktop) and all the fish come to the spot, not only the one that eats.

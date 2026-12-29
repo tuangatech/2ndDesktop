@@ -160,6 +160,13 @@ export function createDesktopController({
     return isWindows ? screen.dipToScreenRect(null, bounds) : { ...bounds };
   }
 
+  // The page cannot tell where its screen starts among all of them, and `screen.availLeft` counts from the main one. So
+  // it is told with its address (app/page/safeArea.js, DEC-229).
+  function screenOrigin() {
+    const { x, y } = desktopDisplay().bounds;
+    return { screenX: x, screenY: y };
+  }
+
   function baseWebPreferences() {
     // Sounds answer something the player did, also a tray action that came without a click in the window.
     return secureWebPreferences({
@@ -343,7 +350,8 @@ export function createDesktopController({
       }
     });
     try {
-      await loadRenderer(win, 'desktop', lab ? { lab: '1', variant: variantName, tag } : {});
+      const extra = lab ? { lab: '1', variant: variantName, tag } : {};
+      await loadRenderer(win, 'desktop', { ...screenOrigin(), ...extra });
     } catch (error) {
       if (win !== current) return; // the window went away while it was loading
       throw error;
@@ -712,7 +720,8 @@ export function createDesktopController({
       if (!win || win.isDestroyed()) return false;
       dropOldPicture();
       if (picture) holdOldPicture(win.webContents, picture);
-      await loadRenderer(win, mode, { switched: '1' });
+      const origin = mode === 'desktop' ? screenOrigin() : {};
+      await loadRenderer(win, mode, { switched: '1', ...origin });
       return true;
     },
     isPaused: () => pauseReasons.size > 0,
