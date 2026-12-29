@@ -1,5 +1,5 @@
 // The skipping pebble (DESIGN.md section 3, DEC-226): a click on the water (a double click on the bare desktop on Windows)
-// throws a flat stone from the near shore. It flies in low, skips two or three times with small rings, and sinks where the
+// throws a flat stone from the middle of the near shore. It flies in low, skips two or three times with small rings, and sinks where the
 // player clicked; now and then a fish jumps there afterwards. Pure: a throw is planned once from the place that was clicked,
 // and what it looks like is a function of the plan and the seconds since the throw. Nothing is saved.
 import { clamp01, lerp, unit } from '../../../shared/math.js';
@@ -69,11 +69,8 @@ export function waterAt(x, y, width, bankFrom) {
 export function planThrow({ x, y, width, bankFrom, number, fish = true, reduced = false }) {
   if (reduced) return { x, y, width, reduced: true, fish: false, legs: [], life: 2.3 };
   const skips = depthOf(y) > NEAR ? 2 : 3;
-  // The thrower stands about the middle of the near shore; a throw straight up the screen would not read as one, so it
-  // starts from a side then.
-  let fromX = lerp(width / 2, x, 0.4);
-  if (Math.abs(x - fromX) < 240) fromX = x > 300 ? x - 280 : x + 280;
-  const from = { x: fromX, y: DESIGN.height + 40 };
+  // The thrower stands in the middle of the near shore, so the stone always heads from there to the click.
+  const from = { x: width / 2, y: DESIGN.height + 40 };
   const shares = SHARE.slice(0, skips + 1);
   const total = shares.reduce((a, b) => a + b, 0);
   let gone = 0;

@@ -73,6 +73,24 @@ describe('the skipping pebble', () => {
     expect(pebbleAt(p, p.sink - 0.01).stone).not.toBeNull();
   });
 
+  it('is thrown from the bottom middle of the screen straight toward the place', () => {
+    for (const [x, y] of [
+      [200, 780],
+      [960, 800],
+      [1000, 730],
+      [1700, 1000],
+    ]) {
+      const p = plan(x, y);
+      const { from } = p.legs[0];
+      expect(from).toEqual({ x: width / 2, y: DESIGN.height + 40 });
+      // every touch lies on the line from the thrower to the place
+      for (const { to } of p.legs) {
+        const off = (to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x);
+        expect(Math.abs(off) / Math.hypot(x - from.x, y - from.y)).toBeLessThan(20);
+      }
+    }
+  });
+
   it('ends as a speck far out, with smaller and flatter rings the farther they are', () => {
     const far = plan(400, 730);
     const stones = frames(far)
