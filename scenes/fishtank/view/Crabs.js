@@ -107,7 +107,7 @@ export class Crabs {
     this.time += dt;
     const widthUnits = this.layout.width / this.layout.unit;
     for (const crab of this.crabs) {
-      if (ray && ray.lift < cfg.rayLift) keepOff(crab.state, ray.x);
+      if (ray && ray.lift < cfg.rayLift) keepOff(crab.state, ray.x, widthUnits);
       stepCrab(crab.state, dt, widthUnits);
       // The steps follow the ground it covers, so a foot that is down does not slide.
       crab.cycle = (crab.cycle + (crab.state.x - crab.lastX) / (4 * STRIDE * cfg.size)) % 1;

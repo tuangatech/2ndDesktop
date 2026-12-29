@@ -227,6 +227,52 @@ test('the stingray takes off when clicked and changes no game number', async () 
   }
 });
 
+test('the stingray digs into the sand, and a click brings it out in a cloud (DEC-228)', async () => {
+  const { page, close } = await launch();
+  try {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    // A shader that does not link throws nothing: the ray is just not drawn. It says so in the console as the page
+    // starts, so the page is started again.
+    page.on('console', (message) => {
+      if (/shader|program/i.test(message.text())) errors.push(message.text());
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.__ready === true);
+    const result = await page.evaluate(async () => {
+      const { scene, tank, fishtank, clock } = window.__scene;
+      clock.setSpeed(0);
+      tank.dev.setFish([]);
+      const ray = scene.ray.state;
+      const clouds = () => scene.puffs.clouds.filter((cloud) => cloud.life > 0).length;
+      let rooted = false;
+      let dug = 0;
+      for (let i = 0; i < 600 * 30 && ray.sunk < 1; i++) {
+        fishtank.update(1 / 30);
+        rooted ||= ray.mode === 'root';
+        if (ray.mode === 'bury') dug = Math.max(dug, clouds());
+      }
+      for (let i = 0; i < 3 * 30; i++) fishtank.update(1 / 30);
+      const sunk = scene.ray.shader.resources.ray.uniforms.uSunk;
+      const shadow = scene.ray.shadow.alpha;
+      const before = clouds();
+      const touched = scene.click(scene.ray.mesh.x, scene.ray.mesh.y).touched;
+      fishtank.update(1 / 30);
+      const shaken = clouds();
+      for (let i = 0; i < 30; i++) fishtank.update(1 / 30);
+      return { rooted, dug, sunk, shadow, before, touched, shaken, after: ray.sunk };
+    });
+    await page.waitForTimeout(500); // a few frames are drawn, which is when a shader fails
+    expect(result).toMatchObject({ sunk: 1, shadow: 0, before: 0, touched: 'stingray', after: 0 });
+    expect(result.rooted).toBe(true);
+    expect(result.dug).toBeGreaterThanOrEqual(2);
+    expect(result.shaken).toBeGreaterThanOrEqual(5);
+    expect(errors).toEqual([]);
+  } finally {
+    await close();
+  }
+});
+
 // A soft body (DEC-178): seen from the side a fish is not a plank. The sideways swing of its body shows as its tail half
 // getting shorter and longer, its tail fin fans out and closes, its other fins flutter, and a turn curls it. Measured on
 // the picture: the shape of the fish (the pixels that are the fish) changes between two moments of the beat.

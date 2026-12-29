@@ -98,7 +98,10 @@ const GOLDEN = {
   // hash did not move.
   // 2026-12-26 (DEC-199 on top of DEC-197 and DEC-198, the stingray branch merged in): the graph hash is 570be5177a90fca4, the same
   // three times on Windows; the state hash did not move.
-  graph: '570be5177a90fca4',
+  // 2026-12-28 (DEC-228, the stingray noses along the sand and digs itself in): the graph hash changed from
+  // 570be5177a90fca4 to f5bbbcf1b5bb8bf3 on purpose, the same three times on Windows, with the owner's yes: the
+  // stingray does other things and the sand puff pools are larger. The state is unchanged.
+  graph: 'f5bbbcf1b5bb8bf3',
 };
 
 const snapshot = `(steps) => {
