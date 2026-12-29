@@ -697,3 +697,23 @@ describe('one mode change at a time', () => {
     controller.dispose();
   });
 });
+
+describe('the page of the desktop is told where its screen starts (DEC-229)', () => {
+  it('on the second screen, also after a reload; a window is told nothing', async () => {
+    globalThis.__displays = [MAIN, RIGHT];
+    const loads = [];
+    const controller = makeController({
+      getDesktopDisplay: () => RIGHT.id,
+      loadRenderer: async (_win, mode, extra = {}) => loads.push([mode, extra]),
+    });
+    await controller.start('desktop');
+    await controller.reloadPage();
+    await controller.setMode('window');
+    expect(loads.map(([mode, { screenX, screenY }]) => [mode, screenX, screenY])).toEqual([
+      ['desktop', 1512, 0],
+      ['desktop', 1512, 0],
+      ['window', undefined, undefined],
+    ]);
+    controller.dispose();
+  });
+});

@@ -412,7 +412,7 @@ export class TankScene {
   }
 
   drawSand(layout) {
-    const { width, height, sandTop, unit } = layout;
+    const { width, height, sandTop, floor, unit } = layout;
     const sandHeight = height - sandTop;
     const container = this.water.sand;
 
@@ -444,7 +444,7 @@ export class TankScene {
     container.mask = mask;
 
     // The thin sand lip in front of the front decor.
-    const lipHeight = sandHeight * visual.sand.lipFraction;
+    const lipHeight = (floor - sandTop) * visual.sand.lipFraction;
     const lip = new Graphics();
     const lipTop = height - lipHeight;
     const lipEdge = this.sandEdge({ width, sandTop: lipTop, unit }, 0);
@@ -465,8 +465,8 @@ export class TankScene {
   }
 
   buildDecor(layout) {
-    const { width, height, sandTop, unit } = layout;
-    const sandHeight = height - sandTop;
+    const { width, sandTop, floor, unit } = layout;
+    const sandHeight = floor - sandTop;
     const widths = {};
     for (const [kind, data] of Object.entries(this.art.decor)) {
       widths[kind] = (this.art.textures[data.frame]?.width ?? 0) / ART_SCALE;

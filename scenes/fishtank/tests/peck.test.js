@@ -62,7 +62,7 @@ describe('where the mouth goes', () => {
   });
 
   it('is on the sand, lower on the screen for a fish nearer the front', () => {
-    const layout = { sandTop: 275, height: 320 };
+    const layout = { sandTop: 275, floor: 320, height: 320 };
     const back = sandY(layout, -1, cfg.sandRow);
     const front = sandY(layout, 1, cfg.sandRow);
     expect(back).toBeGreaterThan(layout.sandTop);

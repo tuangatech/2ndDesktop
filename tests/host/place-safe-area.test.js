@@ -125,6 +125,47 @@ describe('host.safeArea', () => {
     expect(area.right).toBe(0);
   });
 
+  // The page's `availLeft` and `availTop` count from the main screen: on another one they are far outside it (DEC-229).
+  it('a second screen: the insets count from that screen, not from the main one', () => {
+    const second = {
+      width: 1440,
+      height: 900,
+      availLeft: 1968,
+      availTop: 200,
+      availWidth: 1392,
+      availHeight: 810,
+    };
+    const at = { mode: 'desktop', platform: 'win32', width: 1440, height: 900 };
+    const area = computeSafeArea({ ...at, screen: second, origin: { x: 1920, y: 200 } });
+    expect(area).toMatchObject({ top: 0, right: 0, bottom: 90, left: 48 });
+    const above = {
+      ...second,
+      availLeft: -1440,
+      availTop: -875,
+      availWidth: 1440,
+      availHeight: 875,
+    };
+    const mac = computeSafeArea({ ...at, screen: above, origin: { x: -1440, y: -900 } });
+    expect(mac).toMatchObject({ top: 25, right: 0, bottom: 0, left: 0 });
+  });
+
+  it('a missing or stale origin cannot push the scene off its screen', () => {
+    const at = { mode: 'desktop', platform: 'win32', width: 1440, height: 900 };
+    const right = {
+      width: 1440,
+      height: 900,
+      availLeft: 1920,
+      availTop: 0,
+      availWidth: 1440,
+      availHeight: 810,
+    };
+    expect(computeSafeArea({ ...at, screen: right })).toMatchObject({ left: 0, bottom: 90 });
+    // The screen was unplugged and the window is on the main one, with the page still told of the other.
+    const main = { ...right, availLeft: 0 };
+    const area = computeSafeArea({ ...at, screen: main, origin: { x: 1920, y: 1080 } });
+    expect(area).toMatchObject({ top: 0, right: 0, bottom: 90, left: 0 });
+  });
+
   it('never gives negative or absurd numbers (a display that just changed)', () => {
     const odd = {
       width: 1920,
