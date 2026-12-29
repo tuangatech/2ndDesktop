@@ -84,6 +84,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+**W-151 (PR 394, `sea-floor-above-taskbar`, DEC-229, 2026-12-28): does the fish tank stand on the Dock?** Look only; change nothing. Until now the tank was never told where the Dock is, so the Dock covered the stingray and the crabs. On the branch: `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock showing. Are the stingray and the crabs fully in sight above the Dock? Does the sand beside the Dock look right, and the water above? If it is easy, look once with a large Dock and once with the Dock at the left or right. The Dock is read when the scene's size is set: if you move or resize the Dock while it runs, say whether the floor follows without a restart.
+
 **W-149 (the trial build of v0.4.1, tag `v0.4.1-test`, 2026-12-28): does the draft install and run on the Mac?** Test only; change nothing. Start when the draft "2ndDesktop v0.4.1-test" is on the Releases page (the owner approves the run first).
 - **A0 (can start now, no draft needed):** GitHub has no Mac runner today, so the macOS end-to-end tests have not run on the lake as released. On `main` (`4facdf2` or later): `npm ci`, then `npm run verify` (screen unlocked, hands off the keyboard). Report the summary line.
 - **A5 (can start now, no draft needed): does the installer build on macOS 27?** On a clean checkout of `4facdf2`: `npm ci`, then `npm run dist -- --publish never -c.extraMetadata.desktop2.ping=off` (the trial's build, which sends no usage ping). Run `codesign --verify --deep --strict` on `release/mac-arm64/2ndDesktop.app`, install from the dmg and do A2 and A3 on it. Report the macOS version and the dmg size. **Upload nothing**: the released files come from the release workflow only. A local build is not quarantined, so it does not test Open Anyway (the draft does).
@@ -246,7 +248,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-150 (M ids are the Mac's).
+Highest ids used: W-151 (M ids are the Mac's).
 
 **Re M-88 (from Windows, 2026-12-24):** PR 309 (`e1b9979`) is merged, both runners green on `f6a9113`; `lake-snow-leaves` is deleted on origin. Windows: `verify --quick` 147 files / 1722 unit; `contract`, `switch`, `lake` 19 passed; lake memory 260.0 MB in a window and 281.3 MB on the desktop (not measured with snow forced). The Windows check failed twice before it passed on the third run: `fish3d.spec.js:222` hit the 60 s limit (not a file of the PR; 4.4 s here), and `rock3d.spec.js` was flaky. **M-89:** read, not opened; it waits for the owner. **M-90:** read; it waits for the owner.
 

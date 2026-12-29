@@ -2,7 +2,7 @@
 
 Status: the first scene and the default one. Decision DEC-71 (2026-11-28): fish have no names and no fullness. Decision DEC-125 (2026-12-14): no growth, no meal limit and no hunger; feeding is for fun. Decision DEC-131 (2026-12-16): the tank is always the same six fish and saves nothing. This document is the master design of the scene. Platform documents: `docs/platform/01` to `03`. The contract gaps are in `docs/platform/01` section 13, point 4.
 
-> This page describes the tank as built (checked against the code on 2026-12-26). The reef (DEC-120), the 3D fish and stingray (DEC-121) and the 3D rock (DEC-123, DEC-150) were planned in `implementation-plan/fishtank-reef.md`, `fishtank-3d.md` and `fishtank-3d-rock.md`. Of section 12 only step 1 is built; steps 2 to 5 are **not built**.
+> This page describes the tank as built (checked against the code on 2026-12-26; the stingray on 2026-12-28). The reef (DEC-120), the 3D fish and stingray (DEC-121) and the 3D rock (DEC-123, DEC-150) were planned in `implementation-plan/fishtank-reef.md`, `fishtank-3d.md` and `fishtank-3d-rock.md`. Of section 12 steps 1 to 3 are built; steps 4 and 5 are **not built**.
 
 ## 1. Summary and vibe
 
@@ -39,7 +39,7 @@ There is no status line (the tray shows the product name) and the item is never 
 **Window mode only (clicks).** A click goes, in this fixed order, to a fish, the stingray, a crab, then the water.
 - A fish wiggles for half a second. Nothing else happens: no label, no name.
 - A crab scuttles three quick steps away from the click and stops at a wall if it reaches one (DEC-120); it changes no game number.
-- The stingray takes off from the sand, away from the click (DEC-121); it changes no game number.
+- The stingray takes off from the sand, away from the click (DEC-121), dug in or not; it changes no game number.
 - The water drops a flake, every fish comes to the spot (above), and the nearest one comes for the flake (the way it has to swim for flakes it already has queued counts, so the fish share); on the sand, or while 5 flakes are in the water, the fish come and nothing drops.
 - The window's HTML (`ui/hud.js`, mounted in `host.ui`) holds the first-launch hint.
 
@@ -80,7 +80,7 @@ The contents of the tank are in `game/tank.js` (pure data: the six fish and the 
 
 **Where the fish swim** (`view/steering.js`). A wandering fish heads for a point anywhere in the tank; 45% of the points lie in the outer 12% of the width or of the depth. It keeps the point until it arrives, or gives up after 1.6 times the time the swim should take plus 4 seconds. With the rock, it tries 8 points for one whose straight way misses the stone that reaches the front glass; if none does, it takes the last. The soft push off the edges, the surface and the sand starts 14 units inside the swimming area.
 
-**Stingray** (`view/Stingray.js`, `view/rayWalk.js`, DEC-121). One small blue-spotted stingray, a disc of 45 units, lies on the sand in front of the crabs' ground, above the taskbar or Dock, nearer the viewer than everything on the rock so that no coral cuts through it (DEC-198), rests for 4 to 12 seconds, then swims to another place with a wave along its wings, climbing and diving through the lower and middle water with its nose up or down (DEC-122), and comes down to rest again. It is scenery: not saved, fed or counted, and it changes no game numbers.
+**Stingray** (`view/Stingray.js`, `view/rayWalk.js`, DEC-121). One small blue-spotted stingray, a disc of 45 units, lies on the sand in front of the crabs' ground, above the taskbar or Dock, nearer the viewer than everything on the rock so that no coral cuts through it (DEC-198), rests for 4 to 12 seconds, then swims to another place with a wave along its wings, climbing and diving through the lower and middle water with its nose up or down (DEC-122), and comes down to rest again. Now and then, instead of swimming off after a rest, it creeps along the sand with its nose down, raising small puffs, or (less often) digs itself in until only its eyes and a faint outline show, lies there for 10 to 16 seconds, and shakes the sand off in a cloud as it swims away (DEC-228); 35 to 60 seconds of plain resting and swimming lie between two of these. It is scenery: not saved, fed or counted, and it changes no game numbers.
 
 **Feeding on the sand** (`view/peck.js`, DEC-197). Now and then one fish, one of the two lowest, swims to a spot a little ahead, tips its head down, dips gently to the sand once or twice and swims off; each dip raises a small puff of fine sand (`view/SandPuffs.js`, `view/sandMotion.js`). One fish at a time, with 34 to 52 seconds of plain swimming between two. It picks a spot in clear view, not in or behind the stone, and a flake or the pointer ends it at once. It changes nothing in the game.
 
@@ -90,7 +90,7 @@ The contents of the tank are in `game/tank.js` (pure data: the six fish and the 
 
 **Sound** (`sounds.js`): two short, quiet sounds in one key (D major pentatonic, 500 Hz to 1.5 kHz, since laptop speakers do not reproduce much below that), synthesized in code from recipes for the host's sound engine: a splash (food lands) and a pop (kept in the recipes, not played since DEC-120). They play only as an answer to a click, a double click or a menu action; the feed loop and the tick make no sound, and a test checks that.
 
-**Crabs (DEC-120).** One crab, or two (decided from the decor seed, so a tank has the same ones on every launch). It is drawn as a shape with depth, like the fish (DEC-122): a shell, eyes on stalks, two claws held low that open now and then, and eight jointed legs that step in turn as it walks, a foot that is down staying where it is on the sand (`view/fish3d/crabShape.js`). A crab is scenery: not saved, named, fed or counted, it ignores food, fish and the pointer and changes no game numbers; it scuttles out of the way of a stingray that is low (DEC-198). It walks sideways far back on the sand, below the foot of the rock, in front of it and behind the stingray and the fish, in bursts of 0.8 to 1.6 seconds with rests of 2 to 8 seconds, and turns round at the sides (`view/crabWalk.js`, pure; `view/Crabs.js`). Its claws are never raised (a walking crab does not raise them). A click on it (window mode) makes it scuttle three quick steps away from the click; it has no tray item, because it is not a game action. A click goes to a fish first, then the stingray, then a crab, then the water.
+**Crabs (DEC-120).** One crab, or two (decided from the decor seed, so a tank has the same ones on every launch). It is drawn as a shape with depth, like the fish (DEC-122): a shell, eyes on stalks, two claws held low that open now and then, and eight jointed legs that step in turn as it walks, a foot that is down staying where it is on the sand (`view/fish3d/crabShape.js`). A crab is scenery: not saved, named, fed or counted, it ignores food, fish and the pointer and changes no game numbers; it scuttles out of the way of a stingray that is low (DEC-198), and runs past under it when it is trapped against a side (DEC-228; on a tank too narrow to have room on either side it waits at the end of the sand). It walks sideways far back on the sand, below the foot of the rock, in front of it and behind the stingray and the fish, in bursts of 0.8 to 1.6 seconds with rests of 2 to 8 seconds, and turns round at the sides (`view/crabWalk.js`, pure; `view/Crabs.js`). Its claws are never raised (a walking crab does not raise them). A click on it (window mode) makes it scuttle three quick steps away from the click; it has no tray item, because it is not a game action. A click goes to a fish first, then the stingray, then a crab, then the water.
 
 ## 6. What it needs from the platform
 
@@ -173,9 +173,9 @@ ESLint keeps `game/tank.js` free of Pixi, the DOM and Node. The rule names that 
 - Open design questions: whether a species should change behaviour (fast, shy, schooling) or only looks (the pointer reactions use a per-fish character, not the species); whether the crabs should ever react to food or the pointer (section 12 proposes that they react to the stingray).
 - Out of scope for good: fish death, penalties, paid items, competition, trading, accounts, a server, naming fish.
 
-## 12. More life (steps 1 and 2 built, the rest planned)
+## 12. More life (steps 1 to 3 built, the rest planned)
 
-Asked for by the owner on 2026-12-24: the fish seem to stay in the middle, and the tank needs more going on. The plan, with the reasons and gates, is `implementation-plan/fishtank-life.md`. Steps 1 and 2 are built, for v0.4.1; steps 3 to 5 are not, and their version is not decided. Sections 1 to 11 say what the tank does today.
+Asked for by the owner on 2026-12-24: the fish seem to stay in the middle, and the tank needs more going on. The plan, with the reasons and gates, is `implementation-plan/fishtank-life.md`. Steps 1 and 2 are in v0.4.1 and step 3 is for v0.4.2; steps 4 and 5 are not built, and their version is not decided. Sections 1 to 11 say what the tank does today.
 
 **Rules for every new activity.** At most one special activity among the fish at a time, with plain swimming in between. Food comes first, then the pointer reaction, then the activity; every activity can be cut off. It is chosen from a seeded random number and the scene's own time. Nothing is saved or counted, and there is no new tray item or sound. Choosing and movement are pure functions with unit tests.
 
@@ -183,8 +183,8 @@ Asked for by the owner on 2026-12-24: the fish seem to stay in the middle, and t
 | --- | --- |
 | 1. Roam the whole tank (built) | Fish use the width and height up to the edges: a narrower edge margin, some targets near the edges, a target kept until the fish arrives |
 | 2. Feeding on the sand (built) | A fish tips head down, pecks once or twice, raises a small puff of sand, swims off |
-| 3. Stingray | It roots along the sand with its nose; it buries itself until only the eyes show, then shakes off in a cloud |
+| 3. Stingray (built) | It roots along the sand with its nose; it buries itself until only the eyes show, then shakes off in a cloud |
 | 4. Crabs | A crab picks at the sand (claws stay low), digs in, and ducks away when the stingray comes near |
 | 5. Fish together and at the rock | A short chase, two of a kind as a pair, a rest and a dart, pecking at rock and coral, the clownfish near one home spot |
 
-Steps 3 and 4 change what section 5 says about the stingray and the crabs, so each comes with a new line in `docs/DECISIONS.md`.
+Step 4 changes what section 5 says about the crabs, so it comes with a new line in `docs/DECISIONS.md` (step 3 has DEC-228).

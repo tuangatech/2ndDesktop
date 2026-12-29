@@ -44,12 +44,16 @@ export class SandPuffs {
     item.sprite.visible = false;
   }
 
-  /** One puff at (x, y) on the sand. When a pool is used up, what is left of the puff is skipped. */
-  emit(x, y) {
+  /**
+   * One puff at (x, y) on the sand, `size` times as wide as a peck's. When a pool is used up, what is left of the puff is
+   * skipped.
+   */
+  emit(x, y, size = 1) {
     const cloud = this.clouds.find((item) => item.life === 0);
     if (cloud) {
       cloud.age = 0;
       cloud.life = cfg.cloud.seconds;
+      cloud.size = size;
       cloud.sprite.position.set(x, y);
       cloud.sprite.visible = true;
       this.placeCloud(cloud);
@@ -59,6 +63,8 @@ export class SandPuffs {
       if (left === 0) break;
       if (grain.life !== 0) continue;
       startGrain(grain, this.rng, { x, y, unit: this.unit }, cfg);
+      grain.x = x + (grain.x - x) * size;
+      grain.vx *= size;
       grain.sprite.visible = true;
       grain.sprite.scale.set(grain.size);
       this.placeGrain(grain);
@@ -74,7 +80,7 @@ export class SandPuffs {
   /** The cloud spreads and thins out. */
   placeCloud(cloud) {
     const t = cloud.age / cloud.life;
-    const size = cfg.cloud.radius * this.unit * (1 + (cfg.cloud.grow - 1) * t);
+    const size = cfg.cloud.radius * cloud.size * this.unit * (1 + (cfg.cloud.grow - 1) * t);
     cloud.sprite.scale.set(size);
     cloud.sprite.alpha = cfg.cloud.alpha * (1 - t);
   }
