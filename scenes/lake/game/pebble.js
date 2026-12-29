@@ -65,8 +65,10 @@ export function waterAt(x, y, width, bankFrom) {
  * @param {number} at.number  which throw this is since the scene started (it decides the fish)
  * @param {boolean} [at.fish]  false when no fish can jump (snow lies)
  * @param {boolean} [at.reduced]  reduced motion: one faint ring and no flight
+ * @param {(x: number, y: number) => boolean} [at.blocked]  what stands in the water (the near corner): no skip lands there
  */
-export function planThrow({ x, y, width, bankFrom, number, fish = true, reduced = false }) {
+export function planThrow(at) {
+  const { x, y, width, bankFrom, number, fish = true, reduced = false, blocked } = at;
   if (reduced) return { x, y, width, reduced: true, fish: false, legs: [], life: 2.3 };
   const skips = depthOf(y) > NEAR ? 2 : 3;
   // The thrower stands in the middle of the near shore, so the stone always heads from there to the click.
@@ -82,6 +84,9 @@ export function planThrow({ x, y, width, bankFrom, number, fish = true, reduced 
     let to = { x: lerp(from.x, x, f), y: Math.min(lerp(from.y, y, f), DESIGN.height - 16) };
     if (i === skips) to = { x, y };
     else if (!waterAt(to.x, Math.max(to.y, FAR_SHORE + 6), width, bankFrom)) to = { x, y: to.y };
+    // a skip that would touch the corner touches the water behind it instead
+    while (i < skips && blocked?.(to.x, to.y) && to.y > FAR_SHORE + 6)
+      to = { x: to.x, y: to.y - 8 };
     const leg = { from: last, to, start: time, time: TIME[i], height: HEIGHT[i] };
     last = to;
     time += TIME[i];
