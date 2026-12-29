@@ -84,12 +84,14 @@ export function createAnimalView({ layer }) {
   const flies = { blue: [], red: [] };
   const flutterers = { monarch: [], sulphur: [] };
   const flock = []; // the geese: one body each, made when first needed
+  const herd = []; // the does of the far shore
   const fishes = {
     bass: slot(() => createAnimal3D({ shape: fishShape('bass'), pose: fishPose, parent: box })),
     trout: slot(() => createAnimal3D({ shape: fishShape('trout'), pose: fishPose, parent: box })),
   };
   let swimming = null;
   let shown = 0;
+  let does = 0;
   let flying = 0;
   let lastFly = null;
   let last = { heron: null, deer: null, first: null };
@@ -100,6 +102,7 @@ export function createAnimalView({ layer }) {
      * @param {object|null} [frame.fish]  `fishAt().fish`: a bass or a trout leaping or rising
      * @param {object|null} frame.heron  `heronAt`
      * @param {object|null} frame.deer  `deerAt`
+     * @param {object[]} [frame.farDeer]  `farDeerAt`
      * @param {object[]} frame.ducks  `ducksAt`
      * @param {object[]} [frame.flies]  `dragonfliesAt`
      * @param {object[]} [frame.butterflies]  `butterfliesAt`
@@ -110,6 +113,7 @@ export function createAnimalView({ layer }) {
       fish = null,
       heron: h,
       deer: d,
+      farDeer = [],
       ducks,
       flies: insects = [],
       butterflies = [],
@@ -125,6 +129,13 @@ export function createAnimalView({ layer }) {
       else heron.hide();
       if (d) deer.show(`${Math.round(d.winter * 2) / 2}:${d.buck ? 'b' : 'd'}`, d, light);
       else deer.hide();
+      farDeer.forEach((doe, i) => {
+        herd[i] ??= slot((k) =>
+          createAnimal3D({ shape: deerShape(Number(k), false), pose: deerPose, parent: box }),
+        );
+        herd[i].show(`${Math.round(doe.winter * 2) / 2}`, doe, light);
+      });
+      for (let i = farDeer.length; i < herd.length; i++) herd[i].hide();
       const used = { hen: 0, drake: 0, duckling: 0 };
       for (const duck of ducks) {
         const pool = pools[duck.kind];
@@ -141,6 +152,7 @@ export function createAnimalView({ layer }) {
         for (let i = used[kind]; i < pools[kind].length; i++) pools[kind][i].hide();
       }
       shown = ducks.length;
+      does = farDeer.length;
       const usedFlies = { blue: 0, red: 0 };
       for (const fly of insects) {
         const pool = flies[fly.species];
@@ -194,6 +206,7 @@ export function createAnimalView({ layer }) {
         heron: at(last.heron),
         deer: at(last.deer),
         ducks: shown,
+        farDeer: does,
         first: at(last.first),
         flies: flying,
         fish: swimming,
@@ -209,6 +222,7 @@ export function createAnimalView({ layer }) {
         ...Object.values(flies),
         ...Object.values(flutterers),
         flock,
+        herd,
       ]) {
         for (const p of pool) p.destroy();
       }

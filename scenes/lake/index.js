@@ -19,6 +19,7 @@ import { lightAt } from './game/light.js';
 import {
   butterfliesAt,
   deerAt,
+  farDeerAt,
   dragonfliesAt,
   nearDragonflyAt,
   nearButterfliesAt,
@@ -619,6 +620,7 @@ export default async function create(host) {
         fish: jump?.fish ?? answer?.fish ?? null,
         heron: visitors.heron ? heronAt(visitors.heron, width) : null,
         deer: visitors.deer ? deerAt(visitors.deer, width, groundOf, slow.winter) : null,
+        farDeer: visitors.fardeer ? farDeerAt(visitors.fardeer, width, slow.winter) : NONE,
         ducks: visitors.ducks ? ducksAt(visitors.ducks, width, slow.days.day) : NONE,
         flies: visitors.dragonflies
           ? dragonfliesAt(visitors.dragonflies, width, bankLife.perches())

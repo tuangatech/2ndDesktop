@@ -5,7 +5,7 @@
 // moves, in the centimetres of `animal3d/`), and `animalView.js` only poses a 3D body from them. Nothing is added up from frame
 // to frame, so a pause or a jump of the clock makes no difference, and a test can pin any second of a visit.
 import { clamp01, lerp, smooth, wrapPi } from '../../../shared/math.js';
-import { WATERLINE, bankPlace, bankScale } from '../layout.js';
+import { FAR_SHORE, WATERLINE, bankPlace, bankScale, place } from '../layout.js';
 import { yearOf } from './calendar.js';
 import { createRoute } from './route.js';
 
@@ -20,6 +20,8 @@ import { createRoute } from './route.js';
 export const ANIMAL_VISITORS = Object.freeze([
   { name: 'heron', period: 600, chance: 1 / 4, span: 230, salt: 73, places: ['bank'] },
   { name: 'deer', period: 600, chance: 1 / 4, span: 136, salt: 74, places: ['bank'] },
+  // the does across the lake, on the far shore (DEC-237): a place of their own
+  { name: 'fardeer', period: 600, chance: 1 / 4, span: 300, salt: 83, places: ['farshore'] },
   { name: 'ducks', period: 600, chance: 1 / 3, span: 420, salt: 75, places: ['water'] },
   { name: 'dragonflies', period: 180, chance: 0.4, span: 90, salt: 76, places: ['reeds'] },
   // one dragonfly close to the viewer in the near reeds of the corner: a place of its own, so nothing blocks it and it blocks nothing
@@ -55,7 +57,7 @@ export const BUTTERFLY_WIND = 0.6;
  * How much a window of an animal is wanted by the world it starts in (a weight for the chance): the year of the animal
  * (`game/calendar.js`), the hour and the weather.
  * - the heron: mornings and evenings, a little by day, all year (rarer in winter), never in rain, at night or with snow on the ground;
- * - the deer: dawn and dusk, and in the cold by day too, all year, never in rain or at night;
+ * - the deer, and the does of the far shore: dawn and dusk, and in the cold by day too, all year, never in rain or at night;
  * - the ducks: by day, all year (rarer in winter), never in rain or with snow or ice on the shore;
  * - the dragonflies, and the one of the near reeds: by day from the middle of April to the middle of October, never in rain, in a strong wind or at night, a little less at dawn and dusk;
  * - the butterflies, and those of the near corner: by day from the end of March to the middle of October, the sunnier the more, never in rain, in a strong wind or at night;
@@ -70,13 +72,13 @@ export function animalWeight(name, snapshot, tod, days) {
   const { weather } = snapshot;
   const dry = weather.precipitation < 0.15 && weather.storminess < 0.3;
   const day = clamp01(1 - tod.night * 3);
-  // the insects of the corner keep the year of their kind
-  const kind = { nearfly: 'dragonflies', nearwings: 'butterflies' }[name] ?? name;
+  // the insects of the corner and the does of the far shore keep the year of their kind
+  const kind = { nearfly: 'dragonflies', nearwings: 'butterflies', fardeer: 'deer' }[name] ?? name;
   const year = yearOf(kind, days);
   if (name === 'heron') {
     return dry && snapshot.snowCover < 0.1 ? day * (0.35 + 1.4 * tod.golden) * year : 0;
   }
-  if (name === 'deer') {
+  if (kind === 'deer') {
     // in the cold the deer feeds by day as well
     const byDay = 0.35 + 0.3 * winterCoat(days);
     return dry ? clamp01(1 - tod.night * 1.5) * (byDay + 1.5 * tod.golden) * year : 0;
@@ -464,6 +466,101 @@ export function deerAt(event, width, ground, winter = 0) {
     buck: event.u(8) < 0.35 && winter > 0.2,
     winter,
     mirror: clamp01(1 - Math.hypot(r.x, r.z) / 60),
+    water: 0,
+  };
+}
+
+/** The does of the far shore (DEC-237): they come out of the forest, graze, drink at the water and go back. */
+export const FARDEER = Object.freeze({
+  span: 300,
+  size: 0.5, // half the size of the deer of the near bank: they are across the water
+  speed: 30,
+  graze: [14, 22],
+  look: [3.5, 6],
+  drink: [11, 15],
+  /** Grazes before the water and after it. */
+  rounds: 3,
+});
+
+/**
+ * One doe, sometimes two. A head goes down on the grass side-on, and at the water only when the doe faces the lake, three
+ * quarters toward the viewer (the owner, 2026-12-29: a deer does not drink sideways).
+ * @param {{u: (k: number) => number, seconds: number}} event
+ * @param {number} width  the screen's width in design units
+ * @param {number} [winter]  0 (the summer coat) to 1 (the winter coat)
+ * @returns {object[]}  none, one or two frames (`kind: 'deer'`)
+ */
+export function farDeerAt(event, width, winter = 0) {
+  if (event.seconds < 0 || event.seconds >= FARDEER.span) return [];
+  const count = event.u(5) < 0.5 ? 2 : 1;
+  return Array.from({ length: count }, (_, i) => doeAt(event, width, winter, i)).filter(Boolean);
+}
+
+function doeAt(event, width, winter, i) {
+  const u = (k) => event.u(400 + i * 60 + k);
+  const late = i * (6 + u(0) * 6); // the second follows the first
+  const s = event.seconds - late;
+  if (s < 0) return null;
+  const scale = CM * FARDEER.size;
+  const dir = event.u(2) < 0.5 ? -1 : 1; // the side of the forest they come from
+  const ax = place('centre', 720 + event.u(1) * 320, width) + i * dir * (48 + u(1) * 20);
+  const ay = FAR_SHORE - 1; // the water's edge
+  const back = (y) => (y - ay) / (scale * DEPTH); // centimetres back from the water for a height on the screen
+  const along = dir * (220 + u(2) * 220);
+  const start = [along, back(680)];
+  const spots = [
+    [along * 0.55, back(685 + u(3) * 5)],
+    [along * 0.3, back(687 + u(4) * 5)],
+  ];
+  // at the water it faces the lake; on the grass it stands side-on, one way or the other
+  const face = Math.PI / 2 + dir * (0.45 + u(5) * 0.2);
+  const between = ([low, high], k) => low + u(k) * (high - low);
+  const walk = (to) => ({ walk: to, speed: FARDEER.speed, mode: 'walk' });
+  const grazing = (k) => {
+    const side = u(30 + k) < 0.5 ? 0.25 : Math.PI - 0.25;
+    return [
+      walk(spots[k % 2]),
+      { stay: between(FARDEER.graze, 10 + k), mode: 'graze', face: side },
+      { stay: between(FARDEER.look, 20 + k), mode: 'alert', face: side },
+    ];
+  };
+  const drinking = (k) => [
+    { stay: between(FARDEER.drink, 40 + k), mode: 'drink', face },
+    { stay: between(FARDEER.look, 42 + k), mode: 'alert', face },
+  ];
+  const rounds = Array.from({ length: FARDEER.rounds }, (_, k) => k);
+  const route = createRoute(start, dir > 0 ? Math.PI : 0, [
+    ...rounds.flatMap(grazing),
+    walk([0, 0]),
+    ...drinking(0),
+    ...drinking(1),
+    ...rounds.flatMap((k) => grazing(k + FARDEER.rounds)),
+    walk(start),
+  ]);
+  const end = Math.min(FARDEER.span - late, route.duration + 1);
+  if (s >= end) return null;
+  const r = route.at(s);
+  const y = ay + r.z * scale * DEPTH;
+  const down = r.mode === 'graze' || r.mode === 'drink';
+  return {
+    kind: 'deer',
+    mode: r.mode,
+    seconds: s,
+    salt: u(6) * 6,
+    x: ax + r.x * scale,
+    y,
+    scale,
+    alpha: visible(s, end, 4, 4),
+    heading: r.heading,
+    walked: r.walked,
+    gait: r.speed > 0.5 ? 1 : 0,
+    lower: down ? smooth(clamp01(r.local / 1.8)) * smooth(clamp01(r.left / 1.2)) : 0,
+    alert: r.mode === 'alert' ? 1 : down ? 0 : 0.3,
+    look: r.mode === 'alert' ? Math.sin(s * 0.9 + u(7) * 6) * 0.8 : 0,
+    turn: 0,
+    buck: false,
+    winter,
+    mirror: clamp01((y - 692) / 5), // only a doe near the water is seen in it
     water: 0,
   };
 }
