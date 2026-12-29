@@ -189,7 +189,7 @@ describe('DEC-64: solar noon by the longitude of the place when the player is in
   });
 });
 
-describe('the sun of the year in 12 hours keeps standard time (DEC-228)', () => {
+describe('the sun of the year in 12 hours keeps standard time (DEC-230)', () => {
   it('comes at the same wall-clock time whether the computer is on daylight saving or not', () => {
     // The same shown day, once on a winter and once on a summer date of the computer.
     const wall = (ms, offset) => localParts(ms, offset).minuteOfDay;

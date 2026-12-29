@@ -157,7 +157,7 @@ const records = createRecordStore({
 const DEFAULT_SCENE = 'fishtank';
 const settingsStore = createSettingsStore({ file: path.join(userData, 'settings.json') });
 // A new install starts in a simulated world with a year in 12 hours, so the seasons are seen to change on the first day
-// (DEC-228). Asked before anything is written. A test run, whose data folder is always new, only when it asks for it.
+// (DEC-230). Asked before anything is written. A test run, whose data folder is always new, only when it asks for it.
 if (
   isFirstRun(userData) &&
   (process.env.DESKTOP2_TEST !== '1' || process.env.DESKTOP2_TEST_FIRST_RUN === '1')

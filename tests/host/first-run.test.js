@@ -6,7 +6,7 @@ import { isFirstRun, LEFT_BY_A_RUN } from '../../app/main/first-run.js';
 import { createSettingsStore } from '../../app/main/settings.js';
 import { NEW_INSTALL_WORLD, pageWorld } from '../../app/main/world-choice.js';
 
-describe('a first start (DEC-228)', () => {
+describe('a first start (DEC-230)', () => {
   let dir;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fishtank-first-'));

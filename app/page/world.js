@@ -193,7 +193,7 @@ export function createWorld({
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
     let weather = weatherFor(ms, parts, when, latitude, season, rows, own);
-    // The year in 12 hours brings its own winter (DEC-229); a season the dev kit pins takes its place.
+    // The year in 12 hours brings its own winter (DEC-231); a season the dev kit pins takes its place.
     const winter =
       choice?.season === 'halfday' && pinned?.season === undefined
         ? halfDayWinter(chosenSunDay(choice, ms, latitude), latitude)
