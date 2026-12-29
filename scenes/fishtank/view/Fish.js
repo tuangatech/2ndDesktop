@@ -11,7 +11,7 @@ import {
 } from './fish3d/heading.js';
 import { paletteFor } from './palette.js';
 import { createPeck, liftOf, mouthDrop, sandY, stepPeck } from './peck.js';
-import { NO_REACTION, chooseReaction, personalityOf, reactionVelocity } from './pointer.js';
+import { personalityOf } from './pointer.js';
 import {
   chooseDepth,
   chaseSpeedFor,
@@ -48,7 +48,8 @@ export class Fish {
     this.species = species;
     this.seed = record.seed;
     this.personality = personalityOf(record.seed, visual.pointer.curiousShare);
-    this.reaction = NO_REACTION;
+    /** Its place with the player while it is called or drawn in (pointer.js), or null. */
+    this.guest = null;
     this.bubbles = bubbles;
     this.layout = layout;
     this.rng = makeRng(record.seed);
@@ -86,7 +87,6 @@ export class Fish {
       desired: { x: 0, y: 0 },
       walls: { x: 0, y: 0 },
       apart: { x: 0, y: 0 },
-      reacting: { x: 0, y: 0, maxSpeed: 0 },
       mouth: { x: 0, y: 0 },
       offset: { x: 0, y: 0 },
       virtualMouth: { x: 0, y: 0 },
@@ -99,13 +99,6 @@ export class Fish {
       depthOthers: [],
       stoneAt: { x: 0, y: 0, z: 0, radius: 0 },
       stone: { x: 0, y: 0 },
-      reactionInput: {
-        personality: this.personality,
-        pos: this.pos,
-        reaction: NO_REACTION,
-        hasFood: false,
-        unit: 1,
-      },
     };
     this.applyTransform();
   }
@@ -208,7 +201,7 @@ export class Fish {
   }
 
   /**
-   * Starts a peck at the sand ahead of it, if it is free for one (no food, no pointer) and the patch is in clear
+   * Starts a peck at the sand ahead of it, if it is free for one (no food, no player) and the patch is in clear
    * view: not in the stone and not behind it. Returns whether it started.
    */
   startPeck(rng) {
@@ -217,7 +210,7 @@ export class Fish {
     const u = layout.unit;
     const { swim, usable } = layout;
     const z = this.heading.z;
-    if (this.peck || this.currentFood() || this.reaction.state !== 'none') return false;
+    if (this.peck || this.currentFood() || this.guest) return false;
     if (z < how.minDepth) return false;
     const ground = sandY(layout, z, how.sandRow);
     // A taskbar or a Dock over the sand: nothing would be seen of it.
@@ -292,7 +285,6 @@ export class Fish {
   /**
    * @param {number} dt  seconds
    * @param {{layout: object, others: Array<{pos:{x:number,y:number}}>, eat: (fish: Fish, pellet: object) => void,
-   *          pointer?: import('./pointer.js').PointerTracker, time?: number,
    *          puff?: (x: number, y: number) => void}} env
    */
   update(dt, env) {
@@ -308,17 +300,8 @@ export class Fish {
     let maxSpeed = baseSpeed;
     let area = swim;
     const food = this.currentFood();
-    // The pointer: a curious fish comes over, a shy one swims off. Eating always comes first.
-    if (env.pointer) {
-      const input = s.reactionInput;
-      input.pos = this.pos;
-      input.reaction = this.reaction;
-      input.hasFood = Boolean(food);
-      input.unit = u;
-      this.reaction = chooseReaction(input, env.pointer, env.time ?? this.time, visual.pointer);
-    }
-    // Food comes first, then the pointer: either one ends a peck at once.
-    if (this.peck && (food || this.reaction.state !== 'none')) this.stopPeck();
+    // Food comes first, then the player: either one ends a peck at once.
+    if (this.peck && (food || this.guest)) this.stopPeck();
     if (this.peck && this.peck.phase !== 'go') {
       this.dip(dt, env, baseSpeed);
       return;
@@ -423,22 +406,17 @@ export class Fish {
 
     if (!desired) {
       area = this.reachingDown(swim);
-      const reacting = env.pointer
-        ? reactionVelocity(
-            this.reaction,
-            this.pos,
-            env.pointer,
-            baseSpeed,
-            u,
-            visual.pointer,
-            s.reacting,
-          )
-        : null;
       desired = s.desired;
-      if (reacting) {
-        desired.x = reacting.x;
-        desired.y = reacting.y;
-        maxSpeed = reacting.maxSpeed;
+      if (this.guest) {
+        // To its place with the player, slowing as it gets there.
+        const dx = this.guest.x - this.pos.x;
+        const dy = this.guest.y - this.pos.y;
+        const dist = hypot(dx, dy) || 1;
+        maxSpeed = baseSpeed * visual.pointer.speed;
+        const speed = maxSpeed * clamp(dist / (40 * u), 0, 1);
+        desired.x = (dx / dist) * speed;
+        desired.y = (dy / dist) * speed;
+        this.hopTimer = 0;
       } else {
         // Wander: swim to a random point of the tank, often near an edge, the surface or the sand, and choose the
         // next one on arrival, so the paths run sideways and diagonally across the whole tank.

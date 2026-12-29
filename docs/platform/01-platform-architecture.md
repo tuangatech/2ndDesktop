@@ -609,7 +609,7 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
   Time and weather     |    Bubbles    (•) Normal  ( ) Fewer  ( ) Off
   Updates              |               Rising from the rocks and corals.
   Privacy and About    |    [x] Fish follow the pointer
-                       |        Some fish come to look at the pointer; shy ones swim away.
+                       |        Rest the pointer and the fish come to look at it.
                        |    [ Reset to defaults ]      greyed while all are at the default
 ```
 

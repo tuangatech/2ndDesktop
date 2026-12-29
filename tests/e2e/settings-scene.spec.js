@@ -286,7 +286,7 @@ test('the fish tank has the Bubbles choice: it applies at once and "Reset to def
     await expect(marks(ctx)).toHaveCount(1);
     expect(saved(ctx)).toEqual({ fishtank: { bubbles: 'off' } });
     await expect(
-      settings.getByText('Some fish come to look at the pointer; shy ones swim away.'),
+      settings.getByText('Rest the pointer and the fish come to look at it.'),
     ).toBeVisible();
     const follows = () => ctx.run.page.evaluate(() => window.__scene.scene.followPointer);
     await expect(key(ctx, 'opt-followPointer')).toBeChecked();

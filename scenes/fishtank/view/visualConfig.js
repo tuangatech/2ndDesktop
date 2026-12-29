@@ -157,19 +157,22 @@ export const visual = {
   touch: {
     pokeSeconds: 0.5, // a click on a fish makes it wiggle this long (no label since DEC-71)
   },
-  // Fish react to the mouse pointer. Distances are in units.
+  // The fish come to a click and to a resting pointer (DEC-227, pointer.js). Distances are in units.
   pointer: {
-    noticeDistance: 120,
-    movedRecentlySeconds: 2, // the pointer must have moved this recently to be noticed
-    followDistance: 40, // a curious fish stops about this far away
-    giveUpSeconds: 8,
-    stillSeconds: 3, // a curious fish loses interest when the pointer rests this long
-    cooldownSeconds: 20,
+    jitter: 2, // a move this small is a hand at rest
+    restSeconds: 1, // rest this long and the first fish comes
+    everySeconds: 1.5, // then another this often
+    staySeconds: 20, // after this long without a move they wander off
+    followSpeed: 30, // how fast, a second, they can be led
+    loseDistance: 90, // a pointer this far ahead of them has lost them
+    callStaySeconds: 5, // called fish stay this long once all are there
+    callMostSeconds: 30,
+    callInset: 40, // they meet at least this far inside the water they swim in
+    ring: 50, // how far from the spot a fish circles
+    shyRing: 75,
+    circle: 0.2, // radians a second round the spot
+    arrived: 20, // this much outside its ring still counts as there
+    speed: 1.5, // times the swim speed, on the way
     curiousShare: 0.6,
-    seekSpeed: 0.85, // times the swim speed
-    fleeSpeed: 1.15,
-    fleeFastBoost: 1.6, // flee speed is scaled up to this when the pointer is fast
-    fastSpeed: 700, // units per second that counts as a fast pointer
-    fleeClearDistance: 1.5, // a shy fish is calm again at this many times the notice distance
   },
 };

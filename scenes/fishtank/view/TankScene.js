@@ -11,7 +11,14 @@ import { Light } from './Light.js';
 import { makeFarRocks } from './reef3d/farRocks.js';
 import { Bubbles3D } from './reef3d/Bubbles3D.js';
 import { Reef3D } from './reef3d/Reef3D.js';
-import { PointerTracker } from './pointer.js';
+import {
+  PointerTracker,
+  callFish,
+  createGathering,
+  endGathering,
+  meetingSpot,
+  stepGathering,
+} from './pointer.js';
 import { Stingray } from './Stingray.js';
 import { SwayMesh } from './SwayMesh.js';
 import { ART_SCALE, makeSandTexture } from './textures.js';
@@ -40,6 +47,8 @@ export class TankScene {
     /** False while nobody can see the tank: a drop then makes no sound, and its flake waits. */
     this.visible = true;
     this.pointer = new PointerTracker();
+    /** The fish that a click or a resting pointer has brought (DEC-227). */
+    this.gathering = createGathering();
     /** The player's "Fish follow the pointer" choice: when false the pointer is never given to the fish. */
     this.followPointer = true;
     /** @type {{play: (name: string) => unknown}|null} The host's sounds. Only player actions call it. */
@@ -56,8 +65,6 @@ export class TankScene {
       layout: null,
       others: this.fishList,
       restY: 0,
-      pointer: this.pointer,
-      time: 0,
       eat: (fish, pellet) => this.food.consume(pellet),
       puff: (x, y) => this.puffs.emit(x, y),
     };
@@ -181,7 +188,10 @@ export class TankScene {
     this.ray.setLayout(layout, this.seed);
     this.light.setLayout(layout);
     this.bubbles.setSize(layout.unit, layout.height * 0.025);
-    if (previous) for (const fish of this.fishes.values()) fish.rescale(previous, layout);
+    if (previous) {
+      endGathering(this.gathering, this.fishes.values());
+      for (const fish of this.fishes.values()) fish.rescale(previous, layout);
+    }
     this.food.setLayout(layout);
     this.puffs.setSize(layout.unit);
     this.syncFish();
@@ -222,7 +232,7 @@ export class TankScene {
   /** The pointer is over the tank at (x, y) (window mode: its events; desktop mode: read by the main process). */
   setPointer(x, y) {
     if (!this.followPointer) return;
-    this.pointer.move(x, y, this.time);
+    this.pointer.move(x, y, this.time, visual.pointer.jitter * (this.layout?.unit ?? 1));
   }
 
   /** The player's "Fish follow the pointer" choice. Off forgets the pointer at once, so the fish go back to wandering. */
@@ -252,7 +262,7 @@ export class TankScene {
 
   /**
    * A click at (x, y) in window mode. The order is fixed: a fish first, then the stingray (it takes
-   * off), then a crab behind it (it scuttles away), then the water, where the click drops a flake of food.
+   * off), then a crab behind it (it scuttles away), then the water (`tap`).
    */
   click(x, y) {
     const fish = this.fishAt(x, y);
@@ -268,6 +278,23 @@ export class TankScene {
     if (crab) {
       this.crabs.poke(crab, x);
       return { ok: true, touched: 'crab' };
+    }
+    return this.tap(x, y);
+  }
+
+  /**
+   * A click on the water or the sand, or a double click on the desktop, at (x, y): every fish comes there, and on the
+   * water a flake drops. Returns what `dropAt` does.
+   */
+  tap(x, y) {
+    const { layout, time, pointer } = this;
+    // An array: a call goes through the fish twice.
+    const fish = [...this.fishes.values()];
+    if (layout) {
+      const { unit, swim } = layout;
+      // Only the fish meet inside their water; the flake drops where the click was.
+      const spot = meetingSpot(x, y, swim, visual.pointer.callInset * unit);
+      callFish(this.gathering, spot.x, spot.y, time, fish, pointer, unit, visual.pointer);
     }
     return this.dropAt(x, y);
   }
@@ -503,7 +530,15 @@ export class TankScene {
     const env = this.env;
     env.layout = this.layout;
     env.restY = this.food.restY;
-    env.time = this.time;
+    stepGathering(
+      this.gathering,
+      dt,
+      fishList,
+      this.pointer,
+      this.time,
+      this.layout.unit,
+      visual.pointer,
+    );
     stepForager(this.forager, dt, fishList);
     for (let i = 0; i < fishList.length; i++) fishList[i].update(dt, env);
     this.orderFish();
