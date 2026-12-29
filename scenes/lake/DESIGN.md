@@ -30,10 +30,11 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 
 ## 3. Interaction
 
-- **Desktop mode: none.** The tray has the status line (for example "Lake: autumn evening, light rain") and the host's usual items. No scene actions.
-- **Window mode:** the same picture. No clicks.
+- **A skipping pebble (DEC-226).** Click the water and a flat stone flies in low from the middle of the near shore, skips two or three times with small rings and drops at each touch, and sinks where you clicked. It turns as it flies, with a faint reflection under it, and shrinks strongly with distance, to a speck far out; its rings are smaller and flatter the farther they are. A place close to the near shore gets two skips, a farther one three. About one time in five a fish jumps there a moment later (not with snow lying). At most three stones at once; no sound, no score, nothing saved. A click on the sky, the far shore or the bank does nothing.
+- **Window mode:** one click. **Desktop mode:** on Windows a double click on the bare desktop over the water (DEC-188); on a Mac nothing, as the desktop gives a scene no clicks there.
+- **Tray:** the status line (for example "Lake: autumn evening, light rain") and the host's usual items. **No scene actions**, the pebble has none by the owner's choice.
 - **Options:** none in the first version, so Settings has no "This scene" section. The host's "Time and weather" section applies (4.4).
-- **Reduce motion:** no sway or shimmer, slower ripples and clouds, no flocks, no jumping fish, none of the visiting animals and no shooting star. The picture still follows the day and the year.
+- **Reduce motion:** no sway or shimmer, slower ripples and clouds, no flocks, no jumping fish, none of the visiting animals and no shooting star; a click on the water makes one faint ring, with no stone. The picture still follows the day and the year.
 
 ## 4. Rules and state
 
@@ -218,4 +219,4 @@ The mock-ups were drawn by throw-away scripts that are not in the repository; th
 
 1. **Name** in the tray: "Lake" is a placeholder.
 
-**Out of scope:** more boats or people than the one far canoe with its fisher (a boat and people were tried in a first mock-up and removed by the owner; the owner asked for the canoe on 2026-12-27, DEC-206), clicks, sound, moon phases.
+**Out of scope:** more boats or people than the one far canoe with its fisher (a boat and people were tried in a first mock-up and removed by the owner; the owner asked for the canoe on 2026-12-27, DEC-206), any other click (only the pebble, DEC-226), sound, moon phases.

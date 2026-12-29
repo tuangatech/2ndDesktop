@@ -6,6 +6,8 @@ What changed in each version, for the people who download it. The text under a v
 
 The farm house has new trees: six tall white birches, a cherry and a dogwood, with real branches, single leaves and flowers. They take the place of the redbud, the peach, the maples and the oak.
 
+The lake has a skipping pebble: click the water, or double-click it on the Windows desktop, and a stone skips across to that spot. Now and then a fish jumps where it sank.
+
 **Fish Tank**
 
 - Click the water (on Windows, double click the desktop) and all the fish come to the spot, not only the one that eats.
