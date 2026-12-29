@@ -3,7 +3,15 @@
 // painted again. Nothing here reads the clock: `look` is given the numbers of the land's year.
 import { Sprite } from 'pixi.js';
 import { rasterize } from '../../shared/picture/raster.js';
-import { KINDS, bladeTint, clumpsOf, flowerPicture, tuftPicture } from './art/bank.js';
+import {
+  KINDS,
+  bladeTint,
+  clumpsOf,
+  flowerPicture,
+  reedHeadPicture,
+  reedTip,
+  tuftPicture,
+} from './art/bank.js';
 import { bankTopAt } from './art/landscape.js';
 import { tuftColour } from './art/palette.js';
 import { swayAt } from './game/life.js';
@@ -42,8 +50,10 @@ export function createBankLife({ renderer, layer, land }) {
   let spots = []; // the tops of the flowers that are open and of the tall grass, where a butterfly lands
   let k = 1; // how much the banks are shrunk on this screen (`bankScale`)
   /** A tuft's size: its own, times the banks' (flowers also rise with the bloom). */
-  const apply = ({ sprite, scale, flip, rise }) =>
+  const apply = ({ sprite, head, scale, flip, rise }) => {
     sprite.scale.set((flip ? -scale : scale) * k, scale * k * rise);
+    head?.scale.set(sprite.scale.x, sprite.scale.y);
+  };
   for (const { side, seed, reach, tipFrom } of BANKS) {
     const bank = land.right;
     for (const c of clumpsOf(seed, reach, tipFrom)) {
@@ -63,8 +73,19 @@ export function createBankLife({ renderer, layer, land }) {
       sprite.scale.set(c.flip ? -s : s, s);
       sprite.position.y = wet ? top + drop : top + 2 + drop;
       layer.addChild(sprite);
+      let head;
+      if (c.kind === 'reed') {
+        const top = textureOf(`head:${c.variant}`, () => reedHeadPicture(c.variant));
+        head = new Sprite(top.texture);
+        head.anchor.set(-top.box.x / top.box.width, -top.box.y / top.box.height);
+        head.scale.set(sprite.scale.x, sprite.scale.y);
+        head.position.y = sprite.position.y;
+        layer.addChild(head);
+      }
       items.push({
         sprite,
+        head,
+        variant: c.variant,
         side,
         x,
         kind: flower ? 'flower' : c.kind,
@@ -83,7 +104,18 @@ export function createBankLife({ renderer, layer, land }) {
       y: sprite.position.y - sprite.height * (flower ? 0.88 : 0.92),
       flower,
     });
-    perches = items.filter((item) => item.kind === 'reed').map((item) => top(item));
+    // on a reed they stand on the tip of the tallest head (the texture is RESOLUTION times the picture's units)
+    perches = items
+      .filter((item) => item.kind === 'reed')
+      .map(({ sprite, side, variant }) => {
+        const tip = reedTip(variant);
+        return {
+          side,
+          x: sprite.position.x + tip.x * sprite.scale.x * RESOLUTION,
+          y: sprite.position.y + tip.y * sprite.scale.y * RESOLUTION,
+          flower: false,
+        };
+      });
     spots = items
       .filter(
         (item) =>
@@ -99,6 +131,7 @@ export function createBankLife({ renderer, layer, land }) {
       k = bankScale(width) * TUFT_SIZE;
       for (const item of items) {
         item.sprite.position.x = bankPlace(item.side, item.x, width);
+        if (item.head) item.head.position.x = item.sprite.position.x;
         apply(item);
       }
       refresh();
@@ -129,6 +162,7 @@ export function createBankLife({ renderer, layer, land }) {
     sway(t, wind, reduced) {
       items.forEach((item, i) => {
         item.sprite.skew.x = swayAt(t, i, wind, reduced) * SWAY[item.kind];
+        if (item.head) item.head.skew.x = item.sprite.skew.x;
       });
     },
     /** The tufts that stand too low to be seen in the water: the small grass and the flowers (the tall grass and reeds are not). */

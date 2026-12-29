@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { shiftedDays } from '../../../shared/year.js';
-import { BLADE, FLOWERS, KINDS, clumpsOf, flowerPicture, tuftPicture } from '../art/bank.js';
+import {
+  BLADE,
+  FLOWERS,
+  KINDS,
+  clumpsOf,
+  flowerPicture,
+  reedHeadPicture,
+  reedStems,
+  reedTip,
+  tuftPicture,
+} from '../art/bank.js';
 import { landscape } from '../art/landscape.js';
 import { tuftColour } from '../art/palette.js';
 import { landLookAt } from '../game/year.js';
@@ -13,11 +23,12 @@ describe('the tufts along the banks', () => {
     }
   });
 
-  it('grow taller from grass to tall grass to reeds, which carry brown heads', () => {
+  it('grow taller from grass to tall grass to reeds, which are tinted by the season all over', () => {
     const height = (kind) => tuftPicture(kind, 0).height;
     expect(height('grass')).toBeLessThan(height('tall'));
     expect(height('tall')).toBeLessThan(height('reed'));
-    expect(tuftPicture('reed', 0).ops.some((op) => op.t === 'ellipse')).toBe(true);
+    // the brown heads are not in the tinted picture: a season's green would turn them near black
+    expect(JSON.stringify(tuftPicture('reed', 0).ops)).not.toContain('#56361f');
     expect(tuftPicture('grass', 0).ops.every((op) => op.t === 'path' && op.fill === BLADE)).toBe(
       true,
     );
@@ -99,11 +110,37 @@ describe('where the clumps stand', () => {
   });
 });
 
+describe('the cattails of the bank', () => {
+  it('have one to three heads of uneven heights, each with a spike, in their own picture', () => {
+    for (const v of [0, 1, 2]) {
+      const stems = reedStems(v);
+      expect(stems.length).toBe(3 - v);
+      for (let i = 1; i < stems.length; i++) expect(stems[i].h).toBeLessThan(stems[i - 1].h);
+      const spikes = reedHeadPicture(v).ops.filter((op) => op.stroke);
+      expect(spikes.length).toBe(stems.length);
+    }
+  });
+
+  it('give a dragonfly the tip of the tallest head to stand on, above every leaf', () => {
+    const numbers = (d) => d.match(/-?\d+(\.\d+)?/g).map(Number);
+    for (const v of [0, 1, 2]) {
+      const tip = reedTip(v);
+      const [x, y] = numbers(reedHeadPicture(v).ops.find((op) => op.stroke).d).slice(-2);
+      expect(Math.abs(tip.x - x)).toBeLessThan(0.1);
+      expect(Math.abs(tip.y - y)).toBeLessThan(0.1);
+      const leaves = tuftPicture('reed', v).ops.flatMap((op) =>
+        numbers(op.d).filter((_, i) => i % 2 === 1),
+      );
+      expect(tip.y).toBeLessThan(Math.min(...leaves));
+    }
+  });
+});
+
 describe('the size of the life along the banks', () => {
   it('keeps the reeds to about a fifth of a tree and the flowers small beside it', () => {
     // a tree of the lake stands 200 to 400 units high; a reed's tallest blade and a flower head are small beside that
     for (const v of [0, 1, 2]) {
-      expect(tuftPicture('reed', v).height).toBeLessThan(62);
+      expect(-reedTip(v).y).toBeLessThan(70);
       expect(tuftPicture('tall', v).height).toBeLessThan(44);
       expect(flowerPicture(0, v).height).toBeLessThan(22);
       expect(flowerPicture(0, v).width).toBeLessThan(18);
