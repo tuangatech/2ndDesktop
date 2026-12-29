@@ -158,6 +158,12 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Checked on the Mac:** hovering and perched on a cattail tip, by eye (it is a pale blue and white body, small against the dark reeds: about 65 units long); desktop mode, 30 s settle (no visit then): 341.3 MB (limit 410), 14.9 fps, work 1.37 ms. The 3D body is made when the first visit comes (a few small buffers). Not run: the full `npm run verify` and the e2e; not seen: the whole 90 s in motion, a red one, a 21:9 screen (the corner holds the right edge).
 - **Look at:** that it reads against the dark reeds (the size is `SIZE.nearfly`, one number, to change); that it never covers a desktop icon area (the corner is over water only); the memory when the visit is on.
 
+**M-129 (2026-12-29): a Dock that appears while the scene runs is not seen, bug (the owner's hand look of W-151, `main` at `0751082`)**
+- **What the owner saw:** the fish tank on desktop mode on a screen with no Dock; then the Dock was shown on that screen: the crab and the stingray were covered by it. (The first look, with the Dock already there at the start, was right.)
+- **Why (read in the code, not tried with a breakpoint):** `host.safeArea.get()` reads the screen each time, but the scene only calls it inside `scene.resize(...)` (`scenes/fishtank/index.js`), and the page calls that on the renderer's `resize` event (`app/page/main.js`). The main process, on `display-metrics-changed`, only does `win.setBounds(bounds)` (`app/main/desktop.js`, `onDisplayChange`); a Dock that appears, moves or grows changes the screen's work area and not its bounds, so the window keeps its size, no `resize` comes and the floor stays where it was. The log shows `display changed; resizing to 1512x982` for each change, with the same size every time. A resize of the screen itself (another screen, another resolution) does reach the scene, which is why a second screen looked right at the start.
+- **Idea (yours to decide):** after `setBounds`, tell the page that the work area changed (one message on the existing bridge), and let the page call `scene.resize(app.screen.width, app.screen.height)` again; every scene's `resize` must then accept the same size twice. The lake's corner (DEC-235) reads the safe area the same way, so it has the same gap. Alternative: re-read the safe area on a slow timer in the page, a few numbers a second at most.
+- **Not tried on Windows**, where the taskbar changes the work area the same way when it is hidden or shown (`autohide`).
+
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
@@ -167,4 +173,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-128, B-58 (W ids are the Windows session's).
+Highest ids used: M-129, B-58 (W ids are the Windows session's).
