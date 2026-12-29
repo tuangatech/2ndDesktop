@@ -2,6 +2,7 @@
 // follows the contract in app/page/host.js. Everything outside this folder talks to the tank through it: the host
 // knows nothing of pellets, fish or the tank's tuning.
 import { TankScene } from './view/TankScene.js';
+import { usableArea } from './view/layout.js';
 import { createTank } from './game/tank.js';
 import { createHud } from './ui/hud.js';
 import { createDevPanel } from './ui/devPanel.js';
@@ -60,7 +61,9 @@ export default async function create(host) {
   return {
     id: FISHTANK_ID,
     root: scene.root,
-    resize: (width, height) => scene.resize(width, height),
+    // Read at every size: in desktop mode the taskbar or Dock lies over the bottom of the tank (DEC-229).
+    resize: (width, height) =>
+      scene.resize(width, height, usableArea(host.safeArea?.get(), width, height)),
     update: (dt) => scene.update(dt),
     setVisible: (visible) => scene.setVisible(visible),
     // The pointer is over the scene at (x, y); `pointer(null)` says it left.

@@ -17,16 +17,22 @@ const ICON_STRIP_MAX = 140;
 const clean = (value, max) =>
   Number.isFinite(value) ? Math.max(0, Math.min(max, Math.round(value))) : 0;
 
+// `availLeft` and `availTop` count from the main screen, not from the one the page is on. The work area lies inside its
+// screen, so an inset is at most what the work area leaves: a missing or stale origin cannot push a scene off its screen.
+const offset = (avail, origin, most) =>
+  Math.max(0, Math.min(Math.max(0, most), (avail ?? 0) - (origin ?? 0)));
+
 /**
- * @param {{mode: 'window'|'desktop', platform: string, width: number, height: number,
+ * @param {{mode: 'window'|'desktop', platform: string, width: number, height: number, origin?: {x: number, y: number},
  *          screen?: {width: number, height: number, availLeft?: number, availTop?: number, availWidth: number, availHeight: number}}} input
- *        `width` and `height` are the scene's size; `screen` is the display the page is on
+ *        `width` and `height` are the scene's size; `screen` is the display the page is on; `origin` is where that display
+ *        starts among all of them
  * @returns {SafeArea}
  */
-export function computeSafeArea({ mode, platform, width, height, screen }) {
+export function computeSafeArea({ mode, platform, width, height, screen, origin }) {
   if (mode !== 'desktop' || !screen || !(width > 0) || !(height > 0)) return { ...ZERO };
-  const availLeft = screen.availLeft ?? 0;
-  const availTop = screen.availTop ?? 0;
+  const availLeft = offset(screen.availLeft, origin?.x, screen.width - screen.availWidth);
+  const availTop = offset(screen.availTop, origin?.y, screen.height - screen.availHeight);
   // The work area inside the screen, scaled to the scene (the scene covers the whole display in desktop mode).
   const sx = width / screen.width;
   const sy = height / screen.height;

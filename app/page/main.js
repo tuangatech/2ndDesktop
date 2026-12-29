@@ -217,6 +217,8 @@ async function boot() {
     platform: info.platform ?? '',
     width: innerWidth,
     height: innerHeight,
+    // Where the screen of the desktop starts, from the main process (app/main/desktop.js).
+    origin: { x: Number(params.get('screenX') ?? 0), y: Number(params.get('screenY') ?? 0) },
     screen: {
       width: screen.width,
       height: screen.height,

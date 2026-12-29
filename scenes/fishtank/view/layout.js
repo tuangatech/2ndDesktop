@@ -11,6 +11,22 @@ export const DEFAULT_ASPECT = 1.5;
 const SAND_FRACTION = 0.14;
 /** Pellets and fish stay out of the top and bottom margins (fractions of the height). */
 const WATER_MARGIN = 0.06;
+/** The most of the height that the floor gives up to a taskbar or Dock (DEC-229). */
+const MAX_HIDDEN = 0.25;
+
+/**
+ * The part of the tank in sight, from the host's safe area (`host.safeArea.get()`): all of it but the taskbar, menu bar
+ * and Dock. Undefined without one.
+ */
+export function usableArea(safe, width, height) {
+  if (!safe) return undefined;
+  return {
+    x: safe.left,
+    y: safe.top,
+    width: width - safe.left - safe.right,
+    height: height - safe.top - safe.bottom,
+  };
+}
 
 /**
  * @param {{width:number, height:number, usable?:{x:number,y:number,width:number,height:number}}} input
@@ -19,8 +35,10 @@ const WATER_MARGIN = 0.06;
 export function computeLayout({ width, height, usable }) {
   const unit = height / REFERENCE_HEIGHT;
   const area = usable ?? { x: 0, y: 0, width, height };
-  const sandHeight = height * SAND_FRACTION;
-  const sandTop = height - sandHeight;
+  // Where the sea floor ends in sight: the bottom of the tank, or the top of the taskbar or Dock. The whole floor, with
+  // the rock, the crabs and the stingray, stands on it; the sand goes on to the bottom, beside a Dock too (DEC-229).
+  const floor = Math.min(height, Math.max(height * (1 - MAX_HIDDEN), area.y + area.height));
+  const sandTop = floor - height * SAND_FRACTION;
   const margin = height * WATER_MARGIN;
   const swimTop = Math.max(area.y, 0) + margin;
   const swimBottom = Math.min(sandTop - margin * 0.5, area.y + area.height - margin);
@@ -30,8 +48,9 @@ export function computeLayout({ width, height, usable }) {
     unit,
     aspect: width / height,
     water: { x: 0, y: 0, width, height: sandTop },
-    sand: { x: 0, y: sandTop, width, height: sandHeight },
+    sand: { x: 0, y: sandTop, width, height: height - sandTop },
     sandTop,
+    floor,
     swim: {
       x: area.x + margin,
       y: swimTop,
@@ -49,13 +68,9 @@ export function computeLayout({ width, height, usable }) {
   };
 }
 
-/**
- * The height on the screen of a row of the sand that is in sight: 0 at the back edge of the sand, 1 at the bottom of
- * the tank, or at the taskbar or Dock where that covers the bottom (DEC-198).
- */
-export function sandRowY({ sandTop, height, usable }, row) {
-  const bottom = Math.max(sandTop, Math.min(height, usable.y + usable.height));
-  return sandTop + (bottom - sandTop) * row;
+/** The height on the screen of a row of the sand in sight: 0 at its back edge, 1 at the floor (DEC-198, DEC-229). */
+export function sandRowY({ sandTop, floor }, row) {
+  return sandTop + (floor - sandTop) * row;
 }
 
 /** How many decoration slots a tank of this shape has: about 6 at 3:2, up to 14 at 32:9. */

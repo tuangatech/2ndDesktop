@@ -151,6 +151,29 @@ test('every fish comes to a click on the water, and to a double click on the des
   }
 });
 
+// DEC-229: on the desktop the tank is told what the taskbar or Dock covers, and its floor stands on it.
+test('on the desktop the sea floor stands on the taskbar or Dock', async () => {
+  const { page, close } = await launch({ env: { DESKTOP2_MODE: 'desktop' } });
+  try {
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const { scene, host } = window.__scene;
+          const { floor, height } = scene.layout;
+          return Math.abs(height - host.safeArea.get().bottom - floor);
+        }),
+      )
+      .toBeLessThan(1);
+    // What the run saw, so a report shows whether there was anything to stand on.
+    console.log(
+      'safe area:',
+      await page.evaluate(() => JSON.stringify(window.__scene.host.safeArea.get())),
+    );
+  } finally {
+    await close();
+  }
+});
+
 // DEC-227: the fish meet inside the water they can swim in, not in a corner they never all reach.
 test('a click low in a corner calls the fish a little inside it', async () => {
   const { page, close } = await launch();
