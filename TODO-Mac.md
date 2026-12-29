@@ -84,6 +84,11 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+**W-152 (PR 401, DEC-235, 2026-12-29): does the lake's near corner stand above the Dock?** Look only; change nothing. The lake's bottom right corner is now a bank with flowers and cattails behind it, lifted by the Dock's height (at most 140 of the design's 1080 units). PRs 399 to 403 are merged: on `main` (`26935ba` or later), `npm ci`, `npm run build && npm start`, choose the Lake and show it on the desktop with the Dock at the bottom.
+- **A1:** are the flowers and the top of the bank fully in sight above the Dock? Beside the Dock, where the bank reaches down to the edge of the screen, is there a gap or a hard edge?
+- **A2:** with a large Dock, are they still in sight? If some of it is covered, say how much.
+- **A3 (if easy):** with the Dock on the right. Only a Dock at the bottom moves the corner, so say how much of the flowers it covers.
+
 **W-151 (PR 394, DEC-229, 2026-12-28): does the fish tank stand on the Dock?** Look only; change nothing. Until now the tank was never told where the Dock is, so the Dock covered the stingray and the crabs. PR 394 is merged (`0f6d3e1`) and its branch is gone: on `main`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock showing. Are the stingray and the crabs fully in sight above the Dock? Does the sand beside the Dock look right, and the water above? If it is easy, look once with a large Dock and once with the Dock at the left or right. The Dock is read when the scene's size is set: if you move or resize the Dock while it runs, say whether the floor follows without a restart. The review found that on a second screen the Dock and menu bar were measured from the main screen; that was fixed before the merge, so if a second screen is at hand, put the tank on it and check that the fish and the floor are where they should be. The desktop reference picture now depends on the Dock, so expect a new hash there.
 
 **W-149 (the trial build of v0.4.1, tag `v0.4.1-test`, 2026-12-28): does the draft install and run on the Mac?** Test only; change nothing. Start when the draft "2ndDesktop v0.4.1-test" is on the Releases page (the owner approves the run first).
@@ -248,7 +253,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-151 (M ids are the Mac's).
+Highest ids used: W-152 (M ids are the Mac's).
 
 **Re M-88 (from Windows, 2026-12-24):** PR 309 (`e1b9979`) is merged, both runners green on `f6a9113`; `lake-snow-leaves` is deleted on origin. Windows: `verify --quick` 147 files / 1722 unit; `contract`, `switch`, `lake` 19 passed; lake memory 260.0 MB in a window and 281.3 MB on the desktop (not measured with snow forced). The Windows check failed twice before it passed on the third run: `fish3d.spec.js:222` hit the 60 s limit (not a file of the PR; 4.4 s here), and `rock3d.spec.js` was flaky. **M-89:** read, not opened; it waits for the owner. **M-90:** read; it waits for the owner.
 
