@@ -14,8 +14,8 @@ export const PEBBLE_RINGS = THROW_CAP * 9;
 
 /** For each leg of the flight: its share of the way, how high it rises (units, near the viewer) and how long it takes (s). */
 const SHARE = [1, 0.45, 0.27, 0.17];
-const HEIGHT = [130, 90, 64, 46];
-const TIME = [0.55, 0.36, 0.29, 0.23];
+const HEIGHT = [130, 48, 32, 22];
+const TIME = [0.55, 0.3, 0.24, 0.2];
 
 /** A click deeper down the water than this is close to the near shore, and gets two skips. */
 const NEAR = 0.55;
