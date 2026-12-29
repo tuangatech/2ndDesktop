@@ -129,7 +129,7 @@ export class TankScene {
     // The order of the fish follows their depth.
     this.water.fish.sortableChildren = true;
     // The crabs walk far back on the sand; the stingray lies and swims in front of them.
-    this.ray = new Stingray();
+    this.ray = new Stingray((x, y, size) => this.puffs.emit(x, y, size));
     this.crabs = new Crabs();
     this.water.crabs.addChild(this.crabs.container, this.ray.container);
     /** The 3D rock in place of the flat decor, or null. */

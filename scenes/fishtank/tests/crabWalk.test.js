@@ -196,10 +196,48 @@ describe('a crab and the stingray', () => {
 
   it('scuttles off when it is in the way, and only then', () => {
     const crab = createCrab(3, 0, WIDTH);
-    keepOff(crab, crab.x + cfg.rayGap);
+    keepOff(crab, crab.x + cfg.rayGap, WIDTH);
     expect(crab.mode).toBe('rest');
-    keepOff(crab, crab.x + 10);
+    keepOff(crab, crab.x + 10, WIDTH);
     expect([crab.mode, crab.dir]).toEqual(['scuttle', -1]);
+  });
+
+  it('runs past the stingray when it is trapped against a side', () => {
+    const crab = createCrab(3, 0, WIDTH);
+    for (const [at, rayX, way] of [
+      [cfg.margin, cfg.margin + 20, 1],
+      [WIDTH - cfg.margin, WIDTH - cfg.margin - 20, -1],
+    ]) {
+      crab.mode = 'rest';
+      crab.x = at;
+      for (let i = 0; i < 30 * 4; i++) {
+        keepOff(crab, rayX, WIDTH);
+        stepCrab(crab, 1 / 30, WIDTH);
+      }
+      expect((crab.x - rayX) * way).toBeGreaterThanOrEqual(cfg.rayGap);
+    }
+  });
+
+  // A portrait screen or a tall window: the stingray can rest where neither side has room for a crab.
+  it('does not turn back and forth under the stingray on a narrow tank', () => {
+    for (const width of [180, 230]) {
+      for (let rayX = 44; rayX <= width - 44; rayX += 4) {
+        const crab = createCrab(3, 0, width);
+        let turns = 0;
+        let starts = 0;
+        let { dir, mode } = crab;
+        for (let i = 0; i < 30 * 16; i++) {
+          keepOff(crab, rayX, width);
+          if (crab.mode === 'scuttle' && mode !== 'scuttle') starts++;
+          if (crab.mode === 'scuttle' && crab.dir !== dir) turns++;
+          dir = crab.dir;
+          stepCrab(crab, 1 / 30, width);
+          mode = crab.mode;
+        }
+        expect(turns, `turns, ${width} wide, ray at ${rayX}`).toBeLessThanOrEqual(5);
+        expect(starts, `starts, ${width} wide, ray at ${rayX}`).toBeLessThanOrEqual(8);
+      }
+    }
   });
 
   it('is hardly ever under a low stingray over a long watch', () => {
@@ -217,7 +255,7 @@ describe('a crab and the stingray', () => {
       const steps = 20 * 60 * 30;
       for (let i = 0; i < steps; i++) {
         const low = ray.lift < cfg.rayLift;
-        if (low) keepOff(crab, ray.x);
+        if (low) keepOff(crab, ray.x, width);
         stepCrab(crab, dt, width);
         stepRay(ray, dt, width, 200);
         // Overlapping: the two half widths are 22 (disc) and 12 (legs).

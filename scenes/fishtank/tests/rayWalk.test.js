@@ -119,6 +119,97 @@ describe('the walk of the stingray', () => {
   });
 });
 
+describe('the stingray on the sand (DEC-228)', () => {
+  /** Runs until `done`, at most `seconds`; returns every puff it raised on the way. */
+  const until = (ray, done, seconds = 600) => {
+    const puffs = [];
+    for (let i = 0; i < seconds / DT && !done(ray); i++) {
+      stepRay(ray, DT, WIDTH);
+      if (ray.puff) puffs.push(ray.puff);
+    }
+    expect(done(ray)).toBeTruthy();
+    return puffs;
+  };
+
+  it('noses along the sand, slowly, its nose down, raising a puff now and then', () => {
+    const ray = createRay(6, WIDTH);
+    until(ray, (r) => r.mode === 'root');
+    const from = ray.x;
+    let highest = 0;
+    let lowestNose = 0;
+    let puffs = 0;
+    let seconds = 0;
+    while (ray.mode === 'root') {
+      stepRay(ray, DT, WIDTH);
+      seconds += DT;
+      highest = Math.max(highest, ray.lift);
+      lowestNose = Math.min(lowestNose, ray.pitch);
+      if (ray.puff === 'nose') puffs++;
+    }
+    expect(ray.mode).toBe('rest');
+    expect(seconds).toBeGreaterThanOrEqual(cfg.rootSeconds[0]);
+    expect(highest).toBeLessThan(1.5);
+    expect(lowestNose).toBeLessThan(-0.1);
+    expect(puffs).toBeGreaterThanOrEqual(4);
+    expect(Math.abs(ray.x - from)).toBeLessThanOrEqual(cfg.rootSpeed * seconds + 1);
+  });
+
+  it('digs itself in, lies still under the sand, and shakes it off as it swims away', () => {
+    const ray = createRay(6, WIDTH);
+    until(ray, (r) => r.mode === 'bury');
+    const dug = until(ray, (r) => r.sunk === 1);
+    expect(dug.filter((puff) => puff === 'dig').length).toBeGreaterThanOrEqual(4);
+    const at = ray.x;
+    until(ray, (r) => r.time > cfg.digSeconds + 4);
+    const still = ray.phase;
+    until(ray, (r) => r.time > cfg.digSeconds + 6);
+    expect(ray).toMatchObject({ mode: 'bury', sunk: 1, phase: still });
+    expect(ray.x).toBeCloseTo(at, 3);
+    const out = until(ray, (r) => r.mode === 'glide');
+    expect(out).toEqual(['shake']);
+    until(ray, (r) => r.sunk === 0, 2);
+  });
+
+  it('never stays buried after a click', () => {
+    // Clicked at the start of the digging, half way down and long after.
+    for (const after of [0.2, cfg.digSeconds / 2, cfg.digSeconds + 5]) {
+      const ray = createRay(6, WIDTH);
+      until(ray, (r) => r.mode === 'bury' && r.time > after);
+      const sunk = ray.sunk;
+      startle(ray, ray.x - 5, WIDTH);
+      const puffs = [];
+      for (let i = 0; i < 2 / DT; i++) {
+        stepRay(ray, DT, WIDTH);
+        if (ray.puff) puffs.push(ray.puff);
+      }
+      expect(ray.sunk, `clicked after ${after} s`).toBe(0);
+      expect(ray.mode).not.toBe('bury');
+      expect(puffs).toEqual(sunk > 0.2 ? ['shake'] : []);
+    }
+  });
+
+  it('does it now and then, with plain swimming in between, and both kinds come', () => {
+    const starts = [];
+    for (let seed = 1; seed <= 5; seed++) {
+      const ray = createRay(seed, WIDTH);
+      let plain = 0;
+      let mode = ray.mode;
+      for (let i = 0; i < 1800 / DT; i++) {
+        stepRay(ray, DT, WIDTH);
+        if (ray.mode !== mode && (ray.mode === 'root' || ray.mode === 'bury')) {
+          starts.push({ mode: ray.mode, plain });
+          plain = 0;
+        }
+        mode = ray.mode;
+        if (mode === 'rest' || mode === 'glide') plain += DT;
+      }
+    }
+    for (const { plain } of starts) expect(plain).toBeGreaterThanOrEqual(cfg.activityFirst[0] - 1);
+    expect(starts.filter((s) => s.mode === 'root').length).toBeGreaterThan(20);
+    expect(starts.filter((s) => s.mode === 'bury').length).toBeGreaterThan(20);
+  });
+});
+
 describe('the shape of the stingray', () => {
   it('is a disc about 1 long with a long tail, of finite numbers and whole triangles', () => {
     const shape = buildRayShape();
