@@ -12,6 +12,7 @@ The lake has a skipping pebble: click the water, or double-click it on the Windo
 
 - Click the water (on Windows, double click the desktop) and all the fish come to the spot, not only the one that eats.
 - Rest the pointer and they come to look, one by one. Move it slowly and they follow. No fish swims away from it any more.
+- On the desktop, the sea floor now stands on the taskbar or the Dock, so they no longer hide the stingray and the crabs.
 
 ## [0.4.1] - 2026-12-28
 

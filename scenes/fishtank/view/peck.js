@@ -60,7 +60,7 @@ export function mouthDrop(mouth, length, tip) {
 /** The height of the sand under a fish at depth `z` (-1 back, 1 front): nearer is lower on the screen. */
 export function sandY(layout, z, [back, front]) {
   const row = back + (front - back) * ((z + 1) / 2);
-  return layout.sandTop + (layout.height - layout.sandTop) * row;
+  return layout.sandTop + (layout.floor - layout.sandTop) * row;
 }
 
 /** Who pecks, and when. */
