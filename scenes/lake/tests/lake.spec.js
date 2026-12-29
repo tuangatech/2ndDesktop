@@ -328,6 +328,27 @@ test.describe('the lake scene', () => {
     }
   });
 
+  test('comes lively, and hears the choice of calm (DEC-234)', async () => {
+    const dir = lakeDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      const out = await run.page.evaluate(() => {
+        const scene = window.__scene.fishtank;
+        const odds = () => scene.debug.weather().odds;
+        const first = odds();
+        scene.onOption('animals', 'calm');
+        const calm = odds();
+        scene.onOption('animals', 'lively');
+        return { first, calm, back: odds() };
+      });
+      expect(out).toEqual({ first: 3.5, calm: 1, back: 3.5 });
+    } finally {
+      await run?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('holds each tree to its bank when the screen is wider', async () => {
     const dir = lakeDir();
     let run;
