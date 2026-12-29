@@ -521,7 +521,7 @@ What each bundled scene adds:
 - **Live or simulated.** With `weather@1` and a coarse place, the connector's hourly values answer for the hours they cover (`02` section 11). Otherwise the weather is simulated from the seed, date and place, the same on every machine.
 - **Amounts and units** are both given; one tested host function maps between them (the kind `fog` is a fog of 1).
 - **Rain.** An hourly value is the sum of the hour that *ends* at its time, so `precipMmH` is the **next** row's and steps on the hour, while the amount `precipitation` fades over the first 30 minutes of each hour. Wind direction turns the short way over the same time. A row with a non-finite number is a hole and is simulated.
-- **`today`** is of the day of `local` (23 or 25 hours at a time change): high and low from the hours held, the rest simulated, and the kind at noon.
+- **`today`** is of the day of `local` (23 or 25 hours at a time change): high and low from the hours held, the rest simulated, and the kind at noon. In the year in 12 hours every hour has the winter of the day shown, not of its clock time (DEC-231).
 - **No capability of its own.** A scene with no grant gets the simulated default place. So **a scene that draws weather declares `weather@1` and `place: "coarse"` from the start** (DEC-94), or a player with live weather would see two scenes disagree.
 
 **Preview** (`host.world.preview`: `set(patch)`, `clear()`, `active`) pins parts of a snapshot for the dev kit and tests; it is not saved.

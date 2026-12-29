@@ -291,9 +291,15 @@ describe('the winter of the year in 12 hours (DEC-231)', () => {
     }
   });
 
-  it('is in the summary of today too', () => {
+  it('is in the summary of today too, for the whole of a winter day shown', () => {
     const { today } = now(6, 10);
     expect(today.lowC).toBeLessThanOrEqual(-1);
+    expect(today.highC).toBeLessThanOrEqual(-1);
+  });
+
+  it('is not in the summary of a day shown in another season', () => {
+    // The real day runs through two shown years, so its hours hold winters; a summer day shown has none.
+    for (const hour of [9, 13, 15]) expect(now(hour).today.lowC).toBeGreaterThan(0);
   });
 
   it('is half a year later in the south', () => {
