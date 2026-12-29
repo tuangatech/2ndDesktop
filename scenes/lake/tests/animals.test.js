@@ -293,6 +293,15 @@ describe('the dragonfly of the near reeds', () => {
     expect([...seen].sort()).toEqual(['blue', 'red']);
   });
 
+  it('flies higher by the lift of the corner', () => {
+    const lifted = tips.map((t) => ({ ...t, y: t.y - 100 }));
+    for (let s = 3; s < DRAGONFLIES.span - 3; s += 2) {
+      const [low] = fly(event, s);
+      const [high] = nearDragonflyAt(at(event, s), WIDTH, lifted, 100);
+      expect(high.h).toBeCloseTo(low.h + 100, 6);
+    }
+  });
+
   it('perches on the tip of a cattail with its wings at rest, and darts between the stops', () => {
     let perched = 0;
     let darting = 0;
