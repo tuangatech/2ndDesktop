@@ -12,7 +12,7 @@ The lake has a skipping pebble: click the water, or double-click it on the Windo
 
 - Click the water (on Windows, double click the desktop) and all the fish come to the spot, not only the one that eats.
 - Rest the pointer and they come to look, one by one. Move it slowly and they follow. No fish swims away from it any more.
-- The stingray now and then noses along the sand, or digs itself in until only its eyes show and then shakes off in a cloud. A click brings it out.
+- The stingray now and then noses along the sand, or digs itself in until only its eyes show and then shakes off in a cloud. In the window, a click brings it out.
 
 ## [0.4.1] - 2026-12-28
 
