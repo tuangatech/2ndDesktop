@@ -5,7 +5,9 @@ import {
   layoutDecor,
   sandRowY,
   slotCountFor,
+  usableArea,
 } from '../view/layout.js';
+import { sandY } from '../view/peck.js';
 import { visual } from '../view/visualConfig.js';
 
 const kinds = {
@@ -178,5 +180,37 @@ describe('a row of the sand in sight', () => {
     expect(sandRowY(layout, visual.crab.sandRow)).toBeLessThan(
       sandRowY(layout, visual.ray.sandRow),
     );
+  });
+});
+
+// DEC-229: the taskbar or the Dock hides the bottom of the screen, so the whole sea floor stands on it.
+describe('the sea floor over a taskbar or Dock', () => {
+  const size = { width: 1920, height: 1080 };
+  const covered = (bottom) =>
+    computeLayout({ ...size, usable: { x: 0, y: 0, width: 1920, height: 1080 - bottom } });
+
+  it('rises by what is covered, with the same sand in sight and everything on it in the same place', () => {
+    const open = computeLayout(size);
+    const raised = covered(90);
+    expect(open.floor).toBe(1080);
+    expect(raised.floor).toBe(990);
+    expect(raised.floor - raised.sandTop).toBeCloseTo(open.floor - open.sandTop);
+    for (const row of [visual.crab.sandRow, visual.crab.beforeRock.sandRow, visual.ray.sandRow])
+      expect(sandRowY(raised, row)).toBeCloseTo(sandRowY(open, row) - 90);
+    expect(sandY(raised, 0, visual.peck.sandRow)).toBeCloseTo(
+      sandY(open, 0, visual.peck.sandRow) - 90,
+    );
+    // The sand is still drawn to the bottom of the screen: a Dock does not reach the corners.
+    expect(raised.sand.y + raised.sand.height).toBeCloseTo(1080);
+  });
+
+  it('does not rise by more than a quarter of the height', () => {
+    expect(covered(800).floor).toBe(810);
+  });
+
+  it('takes the area in sight from the host, and the whole tank without one', () => {
+    const safe = { top: 25, right: 0, bottom: 80, left: 60, iconStrip: null };
+    expect(usableArea(safe, 1440, 900)).toEqual({ x: 60, y: 25, width: 1380, height: 795 });
+    expect(usableArea(undefined, 1440, 900)).toBeUndefined();
   });
 });

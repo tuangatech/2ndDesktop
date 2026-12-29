@@ -9,13 +9,19 @@
 //   { ms, local, season, daylight, weather, snowCover, today }
 // see the typedef below. Palettes, the rules that use the numbers and every picture stay in the scene.
 
-import { chosenDay, chosenSunDay, halfDayWinter, heldKind } from './world/choice.js';
+import { chosenDay, chosenSunDay, halfDayWinter, heldKind, seasonFade } from './world/choice.js';
 import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
 import { checkPreview, previewDay, previewPlace } from './world/preview.js';
 import { seasonOf } from './world/season.js';
 import { liveSnowCover } from './world/snow.js';
-import { previewedWeather, simulatedWeather, snowCoverAt, towards } from './world/weather.js';
+import {
+  blendWeather,
+  previewedWeather,
+  simulatedWeather,
+  snowCoverAt,
+  towards,
+} from './world/weather.js';
 
 const MIN = 60_000;
 const HOUR = 3_600_000;
@@ -101,15 +107,24 @@ export function createWorld({
 
   /**
    * The weather at `ms`: live where the table covers it and no calendar of its own is asked for, simulated elsewhere; a
-   * weather the player holds is that kind's own look.
+   * weather the player holds is that kind's own look, and the year in 12 hours has its winter in it.
    */
   function weatherFor(ms, parts, when, latitude, season, rows, own) {
     const summer = season.name === 'summer';
     const weather =
       (!own && liveWeatherAt(rows, ms, summer)) || simulatedWeather(seed, when, latitude);
     const held = heldKind(choice, season.name);
-    if (!held) return weather;
-    return { ...previewedWeather(weather, { kind: held }, seed, when), source: 'simulated' };
+    if (held) {
+      return { ...previewedWeather(weather, { kind: held }, seed, when), source: 'simulated' };
+    }
+    const winter = winterAt(ms, latitude);
+    return winter ? towards(weather, 'snow', winter.falling, seed, when) : weather;
+  }
+
+  /** The winter of the year in 12 hours (DEC-231), or null: another choice, or a season the dev kit pins in its place. */
+  function winterAt(ms, latitude) {
+    if (choice?.season !== 'halfday' || pinned?.season !== undefined) return null;
+    return halfDayWinter(chosenSunDay(choice, ms, latitude), latitude);
   }
 
   /** The simulated snow cover at a moment (the start of a stretch of the log, and the fallback). */
@@ -139,7 +154,7 @@ export function createWorld({
 
   /** The highest and lowest temperature of the local day of `parts`, and the kind at its noon. */
   function todayOf(ms, parts, dayOfYear, latitude, rows, own) {
-    const key = `${dayIndexOf(parts)}|${dayOfYear}|${own}|${latitude}`;
+    const key = `${dayIndexOf(parts)}|${dayOfYear}|${own}|${latitude}|${pinned?.season}`;
     if (lastTodayKey === key && lastTodayRows === rows) return lastToday;
     // The hours of the local day by their wall date, not by an offset from `ms`: a day with a time change has 23 or 25 hours
     // and `minuteOfDay` counts wall minutes, so the walk starts early enough for either (an hour before the midnight at the
@@ -193,15 +208,18 @@ export function createWorld({
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
     let weather = weatherFor(ms, parts, when, latitude, season, rows, own);
-    // The year in 12 hours brings its own winter (DEC-231); a season the dev kit pins takes its place.
-    const winter =
-      choice?.season === 'halfday' && pinned?.season === undefined
-        ? halfDayWinter(chosenSunDay(choice, ms, latitude), latitude)
-        : null;
-    if (winter) weather = towards(weather, 'snow', winter.falling, seed, when);
-    // A calendar of its own keeps the simulated cover, as it keeps the simulated weather.
+    // Where a quick year has just changed season, the weather is still on its way from the last one's.
+    const fade = choice && pinned?.season === undefined ? seasonFade(choice, ms, latitude) : null;
+    if (fade) {
+      const last = { ...when, dayOfYear: fade.day };
+      const lastSeason = seasonOf(fade.day, latitude);
+      const before = weatherFor(ms, parts, last, latitude, lastSeason, rows, own);
+      weather = blendWeather(before, weather, fade.share, seed, when);
+    }
+    // A calendar of its own keeps the simulated cover, as it keeps the simulated weather; the winter of the year in 12 hours
+    // takes the place of both.
     let snowCover =
-      winter?.cover ??
+      winterAt(ms, latitude)?.cover ??
       (own ? null : liveCover(ms, latitude, snowLog())) ??
       snowCoverAt(seed, when, latitude);
     if (pinned) {

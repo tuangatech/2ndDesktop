@@ -7,6 +7,7 @@ import {
   halfDayElapsed,
   halfDayWinter,
   heldKind,
+  seasonFade,
 } from '../../app/page/world/choice.js';
 import { previewDay } from '../../app/page/world/preview.js';
 import { northernDay } from '../../shared/year.js';
@@ -290,6 +291,11 @@ describe('the winter of the year in 12 hours (DEC-231)', () => {
     }
   });
 
+  it('is in the summary of today too', () => {
+    const { today } = now(6, 10);
+    expect(today.lowC).toBeLessThanOrEqual(-1);
+  });
+
   it('is half a year later in the south', () => {
     expect(halfDayWinter(195, -33.9)).toEqual(halfDayWinter(northernDay(195, -33.9), 33.9));
     expect(halfDayWinter(195, -33.9).cover).toBe(1);
@@ -304,6 +310,39 @@ describe('the winter of the year in 12 hours (DEC-231)', () => {
     expect(pinned.world.now().snowCover).toBe(0);
     expect(pinned.world.now().weather.kind).not.toBe('snow');
     // The year in 12 days starts on the same day of January and keeps the weather the simulation draws.
-    expect(other.world.now().snowCover).not.toBe(1);
+    expect(other.world.now().snowCover).toBe(0);
+  });
+});
+
+describe('the weather where a quick year changes season (DEC-230)', () => {
+  const halfday = { season: 'halfday', weather: 'auto', startedAt: null };
+
+  it('never jumps from one minute to the next', () => {
+    const { world, state } = make({ choice: halfday });
+    const worst = { cloud: 0, precipitation: 0 };
+    let last = null;
+    const from = local(2026, 11, 1);
+    for (let m = 0; m <= 10 * 24 * 60; m++) {
+      state.now = from + m * MINUTE;
+      const { weather } = world.now();
+      for (const name of Object.keys(worst)) {
+        if (last) worst[name] = Math.max(worst[name], Math.abs(weather[name] - last[name]));
+      }
+      last = weather;
+    }
+    expect(worst.cloud).toBeLessThan(0.1);
+    expect(worst.precipitation).toBeLessThan(0.1);
+  });
+
+  it('fades for half an hour after a season starts, in either quick year', () => {
+    // Spring starts on day 60: in the year in 12 hours just before 8 o'clock, in the year in 12 days on the second day.
+    const spring = local(2026, 11, 20, 6) + (59 / 365) * 12 * HOUR;
+    expect(seasonFade(halfday, spring - MINUTE, ATLANTA)).toBeNull();
+    expect(seasonFade(halfday, spring + MINUTE, ATLANTA)).toMatchObject({ day: 59 });
+    expect(seasonFade(halfday, spring + 31 * MINUTE, ATLANTA)).toBeNull();
+    const slow = NOON + (59 / (365 / 12)) * DAY;
+    expect(seasonFade(year(), slow + 15 * MINUTE, ATLANTA).share).toBeCloseTo(0.5, 1);
+    expect(seasonFade(year(), slow + 31 * MINUTE, ATLANTA)).toBeNull();
+    expect(seasonFade(held('spring'), spring, ATLANTA)).toBeNull();
   });
 });

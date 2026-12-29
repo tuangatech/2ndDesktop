@@ -134,9 +134,9 @@ export class Reef3D {
     }
     for (const child of this.shadows.removeChildren()) child.destroy();
     this.balls = [];
-    const { width, height, sandTop, unit, swim } = layout;
+    const { width, sandTop, floor, unit, swim } = layout;
     const widthUnits = width / unit;
-    const foot = sandTop + (height - sandTop) * 0.42;
+    const foot = sandTop + (floor - sandTop) * 0.42;
     const main = this.data.main;
     const factor = Math.min(
       (widthUnits * 0.68) / main.width,
