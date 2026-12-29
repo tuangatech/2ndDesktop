@@ -48,12 +48,12 @@ test('"Time and weather" switches to a simulated world and back, and fits the wi
     await settings.locator('[data-key="world-mode-simulated"]').check();
     await expect(settings.getByText('Made up on this computer. Nothing is sent.')).toBeVisible();
     await expect(settings.locator('[data-key="liveWeather"]')).toHaveCount(0);
-    // A year in 12 days has no weather to pick; a held season has what fits it.
-    await expect(settings.locator('[data-key="world-weather"]')).toHaveCount(0);
-    // A year in a day (DEC-119) is a choice of the same list and has no weather to pick either.
+    // A year in 12 hours (DEC-228) is what the list starts at; it has no weather to pick, and nor has the year in 12 days.
     const seasons = settings.locator('[data-key="world-season"]');
-    await expect(seasons.locator('option').nth(1)).toHaveText('A year in a day');
-    await seasons.selectOption('yearday');
+    await expect(seasons).toHaveValue('halfday');
+    await expect(seasons.locator('option').nth(0)).toHaveText('A year in 12 hours');
+    await expect(settings.locator('[data-key="world-weather"]')).toHaveCount(0);
+    await seasons.selectOption('year');
     await expect(settings.locator('[data-key="world-weather"]')).toHaveCount(0);
     await settings.locator('[data-key="world-season"]').selectOption('winter');
     const weather = settings.locator('[data-key="world-weather"]');
@@ -92,6 +92,31 @@ test('a simulated world says so when the selected scene does not show the season
       await settings.locator('[data-key="section-time"]').click();
       await expect(settings.locator('[data-key="world-season"]')).toHaveValue('summer');
       await expect(settings.getByText(line)).toHaveCount(shown ? 1 : 0);
+    } finally {
+      await run.close();
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }
+});
+
+test('a new install starts in a year in 12 hours; an install that ran before keeps real time (DEC-228)', async () => {
+  for (const [before, world] of [
+    [null, { mode: 'simulated', season: 'halfday', weather: 'auto' }],
+    [{ activeScene: 'farmhouse' }, undefined],
+  ]) {
+    const dir = makeDataDir();
+    if (before) fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify(before));
+    const run = await launch({ dataDir: dir, env: { DESKTOP2_TEST_FIRST_RUN: '1' } });
+    try {
+      const saved = () => {
+        try {
+          return JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8'));
+        } catch {
+          return null; // not written yet
+        }
+      };
+      await expect.poll(() => saved() !== null).toBe(true);
+      expect(saved().world).toEqual(world && expect.objectContaining(world));
     } finally {
       await run.close();
       fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

@@ -24,7 +24,7 @@ import { seasonKinds } from '../../app/page/world/weather.js';
 // world asks for nothing.
 
 const NOW = 1_800_000_000_000;
-const simulated = (season = 'year', weather = 'auto', yearStartedAt = null) => ({
+const simulated = (season = 'halfday', weather = 'auto', yearStartedAt = null) => ({
   mode: 'simulated',
   season,
   weather,
@@ -33,18 +33,22 @@ const simulated = (season = 'year', weather = 'auto', yearStartedAt = null) => (
 
 describe('the lists of the main process', () => {
   it('are those of the page, which trusts what it is given', () => {
-    expect(SEASONS).toEqual(['year', 'yearday', ...PAGE_SEASONS]);
+    expect(SEASONS).toEqual(['halfday', 'year', ...PAGE_SEASONS]);
     for (const season of PAGE_SEASONS) {
       expect(weathersOf(season)).toEqual(['auto', ...seasonKinds(season)]);
     }
     expect(weathersOf('year')).toEqual(['auto']);
-    expect(weathersOf('yearday')).toEqual(['auto']);
+    expect(weathersOf('halfday')).toEqual(['auto']);
   });
 });
 
 describe('changedWorld', () => {
-  it('starts at the year in 12 days, from the moment it comes on', () => {
-    expect(changedWorld(undefined, { mode: 'simulated' }, NOW + 0.5)).toEqual(
+  it('starts at the year in 12 hours, which keeps no start moment', () => {
+    expect(changedWorld(undefined, { mode: 'simulated' }, NOW + 0.5)).toEqual(simulated());
+  });
+
+  it('starts the year in 12 days from the moment it comes on', () => {
+    expect(changedWorld(undefined, { mode: 'simulated', season: 'year' }, NOW + 0.5)).toEqual(
       simulated('year', 'auto', NOW),
     );
   });
@@ -87,7 +91,7 @@ describe('changedWorld', () => {
 describe('worldView', () => {
   it('offers every season, and the weather of a held one only, each with its words', () => {
     const fresh = worldView(undefined);
-    expect(fresh).toMatchObject({ mode: 'real', season: 'year', weather: 'auto', shows: true });
+    expect(fresh).toMatchObject({ mode: 'real', season: 'halfday', weather: 'auto', shows: true });
     expect(fresh.seasons.map((choice) => choice.value)).toEqual(SEASONS);
     expect(fresh.weathers).toEqual([]);
     for (const season of PAGE_SEASONS) {
@@ -95,8 +99,8 @@ describe('worldView', () => {
       expect(weathers.map((choice) => choice.value)).toEqual(weathersOf(season));
       expect(weathers.every((choice) => choice.label.length > 0)).toBe(true);
     }
-    expect(fresh.seasons[0].label).toBe('A year in 12 days');
-    expect(fresh.seasons[1].label).toBe('A year in a day');
+    expect(fresh.seasons[0].label).toBe('A year in 12 hours');
+    expect(fresh.seasons[1].label).toBe('A year in 12 days');
     expect(structuredClone(fresh)).toEqual(fresh);
   });
 });
@@ -130,6 +134,14 @@ describe('the saved world', () => {
     expect(normalizeSettings({ world: { mode: 'dream' } })).not.toHaveProperty('world');
     const odd = { mode: 'simulated', season: 'monsoon', weather: 'snow', yearStartedAt: 'now' };
     expect(normalizeSettings({ world: odd }).world).toEqual(simulated());
+  });
+
+  it('moves a saved year in a day to the year in 12 hours, and leaves every other choice (DEC-228)', () => {
+    const old = { mode: 'simulated', season: 'yearday', weather: 'auto' };
+    expect(normalizeSettings({ world: old }).world).toEqual(simulated('halfday'));
+    expect(normalizeSettings({ world: { ...old, season: 'year' } }).world.season).toBe('year');
+    expect(normalizeSettings({ world: { ...old, mode: 'real' } }).world.mode).toBe('real');
+    expect(normalizeSettings({})).not.toHaveProperty('world');
   });
 });
 

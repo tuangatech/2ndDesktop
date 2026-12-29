@@ -173,6 +173,8 @@ async function boot() {
     longitude: () => place.get().longitude,
     // The day length follows the shown season.
     sunDay: choice ? (ms) => chosenSunDay(choice, ms, place.get().latitude) : undefined,
+    // A year that passes twice a day has its own summer, so the computer's daylight saving does not move its sun (DEC-228).
+    standardSun: choice?.season === 'halfday',
   });
   // The live hourly table (v0.3, V7c): main makes the request and hands over the rows, only to a scene that declares `weather@1`
   // and a coarse place; null means the simulated weather. A new array comes with each answer (`createWorld` knows a change by it).

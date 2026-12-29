@@ -45,6 +45,7 @@ import { createLogFile } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
 import { createSoundGate } from './sound-gate.js';
 import { createDoubleClick } from './double-click.js';
+import { isFirstRun } from './first-run.js';
 import { createMouseReader } from './desktop-win.js';
 import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
@@ -72,7 +73,7 @@ import {
   weatherState,
 } from './weather/allowance.js';
 import { NOTICE_MS, createPlaceNotice, msToNextMinute } from './place-notice.js';
-import { isSimulated, pageWorld, worldView } from './world-choice.js';
+import { isSimulated, NEW_INSTALL_WORLD, pageWorld, worldView } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -155,6 +156,14 @@ const records = createRecordStore({
 });
 const DEFAULT_SCENE = 'fishtank';
 const settingsStore = createSettingsStore({ file: path.join(userData, 'settings.json') });
+// A new install starts in a simulated world with a year in 12 hours, so the seasons are seen to change on the first day
+// (DEC-228). Asked before anything is written. A test run, whose data folder is always new, only when it asks for it.
+if (
+  isFirstRun(userData) &&
+  (process.env.DESKTOP2_TEST !== '1' || process.env.DESKTOP2_TEST_FIRST_RUN === '1')
+) {
+  settingsStore.setWorld(NEW_INSTALL_WORLD, Date.now());
+}
 // The scenes of this build, read from their manifests without loading any scene code. An installed app ships each
 // scene.json but not the scenes' source (Vite has bundled it into the page), so it does not look for index.js.
 const sceneList = (() => {

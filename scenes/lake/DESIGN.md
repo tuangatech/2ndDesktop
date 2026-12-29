@@ -143,7 +143,7 @@ The lake uses the Settings section "Time and weather" as it is (DEC-108). It add
 | City | the length of the day and the hemisphere; with live weather on, also the city's time zone (DEC-105) |
 | Use live weather | real cloud, rain, snow, fog and wind; off, the host's simulated weather |
 | Simulated: a held season | one fixed day (below), with a held weather or one that changes by itself |
-| Simulated: a year in 12 days, or in a day | the season day runs, one every 48 minutes or every 4 minutes; the time of day still follows the computer's clock |
+| Simulated: a year in 12 days, or in 12 hours | the season day runs, one every 48 minutes or every 2 minutes; the time of day still follows the computer's clock |
 | The city, time and weather line | the host's (DEC-161) |
 
 A simulated world does not use the city, so its days are the northern ones: a held spring is 5 April, summer 15 July, autumn 20 October and winter 15 January. The table in 4.2 is chosen so that these days look like their season: on 5 April every leafy tree has young leaves and the dogwood and the banks are in flower; on 20 October every leafy tree still has most of its leaves and all but the ginkgo are in autumn colour; the ginkgo is only starting to turn, as real ones are then.
@@ -177,7 +177,7 @@ Nothing new from the host: `host.world`, `host.clock`, `host.safeArea` and `host
 
 ## 7. Budget and performance
 
-- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in a day all of autumn passes in under five hours, so step 2 measures the time one crown takes.
+- **The crowns are drawn once into textures**, not every frame: a few thousand leaf shapes a tree. A tree is redrawn when its colour or its amount of leaves moves a step (a few fixed steps for each change), one tree at a time and at most one in a frame. In real time that is a few redraws a day at most; with a year in 12 hours all of autumn passes in three hours, so step 2 measures the time one crown takes.
 - **Light** is a tint on the layers, so the hour does not redraw them.
 - **Water:** the reflection is the land drawn mirrored into a texture half the screen's size, drawn from the land layers (no full-size picture of the land), shown as 2-unit rows that shift sideways (DEC-213: rows of 4 made visible steps; the ripple's phase step is halved, so the wave is the same); the texture was a third before, and the small trees of the hills dotted; not a displacement filter (DEC-181). **The sun path** (DEC-213, `waterLife.js`, `game/life.js` `glintAt`, `art/weather.js` `roadPicture`): under the sun or the moon a soft road of light runs from the far shore to the viewer, narrow far away and wide near, with up to 64 flickering dashes in it, most in its middle; a low sun (the golden hour) makes the road warmer, stronger and narrower and the dashes wider and more of them, in the colour of the sun. Cloud and rain dim it as they dim the glints.
 - **Memory:** the aim is 40 MB over the empty host at 1080p, inside the app's 320 MB (Windows) and 410 MB (macOS). Full-screen textures are the risk on a 4K screen (about 33 MB each), so the sky and water are gradients and shapes, not screen-sized pictures.
