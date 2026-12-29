@@ -34,7 +34,7 @@ There is no status line (the tray shows the product name) and the item is never 
 
 **The fish come to the player, in both modes (DEC-227, `view/pointer.js`).** Nothing makes a fish flee, and going to eat comes first.
 - **A pointer at rest** draws them in: after a second the nearest fish comes, then another every 1.5 s, until all circle it loosely. They trail a pointer that moves slowly, lose interest in one that runs ahead of them (90 units), and wander off 20 s after its last move, until it moves again. A tremble of 2 units counts as rest; a moving pointer draws nobody. About 6 in 10 fish are curious, the others shy (from the seed): the shy ones arrive last and stay farther out. In desktop mode the host reads the pointer from the system about 10 times a second while drawing (`pointer(x, y)`); in window mode it comes from the window.
-- **A click on the water** (a double click on the bare desktop) calls them all at once. Once all are there they stay about 5 s, then drift off together (30 s at most).
+- **A click on the water** (a double click on the bare desktop) calls them all at once. They meet there, or 40 units inside their swim area when the click is in a corner or low on the sand (the flake still drops where it was clicked). Once all are there they stay about 5 s, then drift off together (30 s at most).
 
 **Window mode only (clicks).** A click goes, in this fixed order, to a fish, the stingray, a crab, then the water.
 - A fish wiggles for half a second. Nothing else happens: no label, no name.

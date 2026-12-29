@@ -167,6 +167,7 @@ export const visual = {
     loseDistance: 90, // a pointer this far ahead of them has lost them
     callStaySeconds: 5, // called fish stay this long once all are there
     callMostSeconds: 30,
+    callInset: 40, // they meet at least this far inside the water they swim in
     ring: 50, // how far from the spot a fish circles
     shyRing: 75,
     circle: 0.2, // radians a second round the spot

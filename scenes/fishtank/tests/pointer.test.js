@@ -3,6 +3,7 @@ import {
   PointerTracker,
   callFish,
   createGathering,
+  meetingSpot,
   personalityOf,
   stepGathering,
 } from '../view/pointer.js';
@@ -180,5 +181,16 @@ describe('a call (a click on the water)', () => {
     still.call(200);
     still.run(cfg.callStaySeconds + 3);
     expect(still.guests()).toEqual([]);
+  });
+});
+
+describe('meetingSpot', () => {
+  const swim = { x: 10, y: 20, width: 800, height: 400 };
+
+  it('keeps a spot in a corner or below the water inside it, and leaves the others alone', () => {
+    expect(meetingSpot(300, 200, swim, 40)).toEqual({ x: 300, y: 200 });
+    expect(meetingSpot(0, 0, swim, 40)).toEqual({ x: 50, y: 60 });
+    expect(meetingSpot(900, 999, swim, 40)).toEqual({ x: 770, y: 380 });
+    expect(meetingSpot(0, 0, { x: 0, y: 0, width: 50, height: 60 }, 40)).toEqual({ x: 25, y: 30 });
   });
 });

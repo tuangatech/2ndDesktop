@@ -5,6 +5,7 @@
 //
 // Times are in seconds of scene time, distances in pixels of the tank; `unit` is height / 320 (layout.js).
 import { makeRng } from '../../../shared/rng.js';
+import { clampToArea } from './steering.js';
 
 /** Like Math.hypot for two numbers, without its allocation (this runs in every frame). */
 const hypot = (x, y) => Math.sqrt(x * x + y * y);
@@ -82,6 +83,22 @@ function begin(gathering, kind, x, y, now, fishes) {
   gathering.joinedAt = now;
   gathering.joined = 0;
   gathering.together = 0;
+}
+
+/**
+ * Where the called fish meet: the clicked spot, or the nearest one `inset` inside the water they swim in. Lower, or in
+ * a corner, they are never all there at once, and the call runs to its longest.
+ */
+export function meetingSpot(x, y, swim, inset) {
+  const dx = Math.min(inset, swim.width / 2);
+  const dy = Math.min(inset, swim.height / 2);
+  const inner = {
+    x: swim.x + dx,
+    y: swim.y + dy,
+    width: swim.width - dx * 2,
+    height: swim.height - dy * 2,
+  };
+  return clampToArea({ x, y }, inner);
 }
 
 /** A click or a double click at (x, y): every fish comes. It also uses up a pointer that rests there. */

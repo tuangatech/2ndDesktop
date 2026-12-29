@@ -16,6 +16,7 @@ import {
   callFish,
   createGathering,
   endGathering,
+  meetingSpot,
   stepGathering,
 } from './pointer.js';
 import { Stingray } from './Stingray.js';
@@ -289,7 +290,12 @@ export class TankScene {
     const { layout, time, pointer } = this;
     // An array: a call goes through the fish twice.
     const fish = [...this.fishes.values()];
-    if (layout) callFish(this.gathering, x, y, time, fish, pointer, layout.unit, visual.pointer);
+    if (layout) {
+      const { unit, swim } = layout;
+      // Only the fish meet inside their water; the flake drops where the click was.
+      const spot = meetingSpot(x, y, swim, visual.pointer.callInset * unit);
+      callFish(this.gathering, spot.x, spot.y, time, fish, pointer, unit, visual.pointer);
+    }
     return this.dropAt(x, y);
   }
 

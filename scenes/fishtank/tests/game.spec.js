@@ -151,6 +151,27 @@ test('every fish comes to a click on the water, and to a double click on the des
   }
 });
 
+// DEC-227: the fish meet inside the water they can swim in, not in a corner they never all reach.
+test('a click low in a corner calls the fish a little inside it', async () => {
+  const { page, close } = await launch();
+  try {
+    const off = await page.evaluate(() => {
+      const { scene, fishtank, clock } = window.__scene;
+      clock.setSpeed(0);
+      const { width, height, swim, unit } = scene.layout;
+      fishtank.drop(width - 1, height - 1);
+      const inset = 40 * unit;
+      return {
+        x: scene.gathering.x - (swim.x + swim.width - inset),
+        y: scene.gathering.y - (swim.y + swim.height - inset),
+      };
+    });
+    expect(off).toEqual({ x: 0, y: 0 });
+  } finally {
+    await close();
+  }
+});
+
 test('a click goes to a fish first, then the water, and the sand drops nothing', async () => {
   const { page, close } = await launch();
   try {
