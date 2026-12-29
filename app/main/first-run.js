@@ -1,4 +1,4 @@
-// Tells a first start apart from every later one, so a new default can be for new installs only (DEC-228).
+// Tells a first start apart from every later one, so a new default can be for new installs only (DEC-230).
 
 import fs from 'node:fs';
 import path from 'node:path';

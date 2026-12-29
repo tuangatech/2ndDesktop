@@ -48,7 +48,7 @@ test('"Time and weather" switches to a simulated world and back, and fits the wi
     await settings.locator('[data-key="world-mode-simulated"]').check();
     await expect(settings.getByText('Made up on this computer. Nothing is sent.')).toBeVisible();
     await expect(settings.locator('[data-key="liveWeather"]')).toHaveCount(0);
-    // A year in 12 hours (DEC-228) is what the list starts at; it has no weather to pick, and nor has the year in 12 days.
+    // A year in 12 hours (DEC-230) is what the list starts at; it has no weather to pick, and nor has the year in 12 days.
     const seasons = settings.locator('[data-key="world-season"]');
     await expect(seasons).toHaveValue('halfday');
     await expect(seasons.locator('option').nth(0)).toHaveText('A year in 12 hours');
@@ -99,7 +99,7 @@ test('a simulated world says so when the selected scene does not show the season
   }
 });
 
-test('a new install starts in a year in 12 hours; an install that ran before keeps real time (DEC-228)', async () => {
+test('a new install starts in a year in 12 hours; an install that ran before keeps real time (DEC-230)', async () => {
   for (const [before, world] of [
     [null, { mode: 'simulated', season: 'halfday', weather: 'auto' }],
     [{ activeScene: 'farmhouse' }, undefined],

@@ -1,7 +1,7 @@
 // The simulated world the player chooses (DEC-108, docs/platform/01 section 10.2): which season is shown and, for a held
 // season, which weather. Pure, so `host.world`, `host.time` and their tests share it. Real time is no choice at all (null).
 //
-// A choice is `{ season, weather, startedAt }`: `season` is 'halfday' (a year in 12 hours, DEC-228), 'year' (a year in 12 days) or a season's name; `weather` is
+// A choice is `{ season, weather, startedAt }`: `season` is 'halfday' (a year in 12 hours, DEC-230), 'year' (a year in 12 days) or a season's name; `weather` is
 // 'auto' (it changes by itself) or a kind, for a held season only; `startedAt` is the moment (epoch ms) the year in 12 days
 // was chosen, which is its first of January. The year's numbers are those of the farm house's former Fast mode.
 

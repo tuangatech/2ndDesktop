@@ -165,7 +165,7 @@ describe('host.world in a simulated world', () => {
   });
 });
 
-describe('the year in 12 hours (DEC-228)', () => {
+describe('the year in 12 hours (DEC-230)', () => {
   const HALF = 12 * HOUR;
 
   it("starts on 1 January at 6 and again at 18 o'clock, a month about every hour", () => {

@@ -4,7 +4,7 @@
 // the same as the page's.
 
 export const MODES = Object.freeze(['real', 'simulated']);
-/** 'halfday' is a year in 12 hours (DEC-228), 'year' a year in 12 days; the others are one season held. */
+/** 'halfday' is a year in 12 hours (DEC-230), 'year' a year in 12 days; the others are one season held. */
 export const SEASONS = Object.freeze(['halfday', 'year', 'spring', 'summer', 'autumn', 'winter']);
 const KINDS = ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm'];
 
@@ -30,7 +30,7 @@ const quickYear = (world) => world.mode === 'simulated' && world.season === 'yea
  */
 export function normalizeWorld(raw) {
   if (!raw || typeof raw !== 'object' || !MODES.includes(raw.mode)) return null;
-  // 'yearday' was a year in a day, which the year in 12 hours replaced (DEC-228).
+  // 'yearday' was a year in a day, which the year in 12 hours replaced (DEC-230).
   const saved = raw.season === 'yearday' ? 'halfday' : raw.season;
   const season = SEASONS.includes(saved) ? saved : 'halfday';
   const world = {
@@ -43,7 +43,7 @@ export function normalizeWorld(raw) {
 }
 
 const NOTHING_CHOSEN = Object.freeze({ mode: 'real', season: 'halfday', weather: 'auto' });
-/** What a new install starts with (DEC-228); everyone else keeps what they have. */
+/** What a new install starts with (DEC-230); everyone else keeps what they have. */
 export const NEW_INSTALL_WORLD = Object.freeze({ mode: 'simulated', season: 'halfday' });
 
 /**

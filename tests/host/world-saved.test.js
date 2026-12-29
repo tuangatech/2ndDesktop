@@ -136,7 +136,7 @@ describe('the saved world', () => {
     expect(normalizeSettings({ world: odd }).world).toEqual(simulated());
   });
 
-  it('moves a saved year in a day to the year in 12 hours, and leaves every other choice (DEC-228)', () => {
+  it('moves a saved year in a day to the year in 12 hours, and leaves every other choice (DEC-230)', () => {
     const old = { mode: 'simulated', season: 'yearday', weather: 'auto' };
     expect(normalizeSettings({ world: old }).world).toEqual(simulated('halfday'));
     expect(normalizeSettings({ world: { ...old, season: 'year' } }).world.season).toBe('year');
