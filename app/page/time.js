@@ -117,8 +117,9 @@ export function sunPosition(dayOfYearValue, hour = 12) {
  * Sunrise, solar noon and sunset of the local day that contains `epochMs`.
  * @param {number} epochMs
  * @param {number} latitude  degrees, north positive (the place)
- * @param {{offsetMinutes: number, standardOffsetMinutes: number, own?: boolean}} zone  the clock's zone now and at standard
- *        time; `own`: it is the place's own zone
+ * @param {{offsetMinutes: number, standardOffsetMinutes: number, own?: boolean, standardSun?: boolean}} zone  the clock's
+ *        zone now and at standard time; `own`: it is the place's own zone; `standardSun`: the sun comes at its standard time
+ *        by the wall clock, also in summer (the year in 12 hours, whose summer is not the computer's)
  * @param {number|null} [longitude]  degrees, east positive (the place); moves solar noon when the place is in the region (DEC-64)
  * @param {number|null} [shownDay]  the day of the year the sun is worked out for when it is not the date's own (a simulated
  *        world, DEC-108); the date still places noon on the clock
@@ -134,7 +135,7 @@ export function sunTimes(epochMs, latitude, zone, longitude = null, shownDay = n
   const noonMinute =
     720 -
     equationOfTime +
-    (zone.offsetMinutes - zone.standardOffsetMinutes) +
+    (zone.standardSun ? 0 : zone.offsetMinutes - zone.standardOffsetMinutes) +
     longitudeNoonShiftMinutes(longitude, zone.standardOffsetMinutes, zone.own);
   const noon = midnight + noonMinute * MINUTE;
   const lat = Math.max(-89.9, Math.min(89.9, latitude)) * RAD;
@@ -210,7 +211,8 @@ function knownZone(name) {
  *        `readZone` gives the computer's IANA zone (Intl by default); it is read again at most once a minute of clock
  *        time, so a laptop that travels changes zone without a restart. `placeZone` is the chosen city's own zone while the
  *        clock follows it (DEC-105), else null; `isOwnPlace` says whether the place is still that city (the dev kit can move it);
- *        `sunDay` gives the day of the year the sun is worked out for in a simulated world, or null: the date's own
+ *        `sunDay` gives the day of the year the sun is worked out for in a simulated world, or null: the date's own;
+ *        `standardSun` keeps daylight saving out of the sun (see `sunTimes`)
  */
 export function createTime({
   clock,
@@ -220,6 +222,7 @@ export function createTime({
   latitude,
   longitude = () => null,
   sunDay = () => null,
+  standardSun = false,
 }) {
   const fixed = knownZone(placeZone) ? placeZone : null;
   let zone = null;
@@ -238,6 +241,7 @@ export function createTime({
       offsetMinutes: zoneOffsetMinutes(name, ms),
       standardOffsetMinutes: standardOffsetMinutes(name, ms),
       own: fixed !== null && isOwnPlace(),
+      standardSun,
     };
   };
   const sun = (ms) => {

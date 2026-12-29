@@ -189,6 +189,25 @@ describe('DEC-64: solar noon by the longitude of the place when the player is in
   });
 });
 
+describe('the sun of the year in 12 hours keeps standard time (DEC-230)', () => {
+  it('comes at the same wall-clock time whether the computer is on daylight saving or not', () => {
+    // The same shown day, once on a winter and once on a summer date of the computer.
+    const wall = (ms, offset) => localParts(ms, offset).minuteOfDay;
+    const of = (month, offset, standardSun) => {
+      const time = createTime({
+        clock: clockOf(at(2026, month, 10, 12, 0, offset)),
+        readZone: () => NY,
+        latitude: () => ATLANTA,
+        sunDay: () => 32,
+        standardSun,
+      });
+      return wall(time.sun().sunrise, offset);
+    };
+    expect(of(7, -240, true)).toBeCloseTo(of(1, -300, true), 6);
+    expect(of(7, -240, false) - of(1, -300, false)).toBeCloseTo(60, 6);
+  });
+});
+
 describe('nightness', () => {
   const sun = sunTimes(at(2026, 10, 20, 12, 0, -240), ATLANTA, {
     offsetMinutes: -240,

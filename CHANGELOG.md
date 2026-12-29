@@ -4,6 +4,8 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**A year in 12 hours.** Under Settings, Time and weather, Simulated, a new choice passes a month about every hour: a year from 6 in the morning to 6 in the evening, and another through the night. A new install starts in it, so switch to Real time for your own day and weather; if you already use the app, nothing changes for you. Its days are short ones: it gets dark at about 5 in the afternoon, in summer too. It takes the place of "A year in a day".
+
 The farm house has new trees: six tall white birches, a cherry and a dogwood, with real branches, single leaves and flowers. They take the place of the redbud, the peach, the maples and the oak.
 
 The lake has a skipping pebble: click the water, or double-click it on the Windows desktop, and a stone skips across to that spot. Now and then a fish jumps where it sank.

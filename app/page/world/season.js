@@ -42,6 +42,15 @@ const MEAN = [
   [365, 6.5],
 ];
 
+/** The northern days on which spring, summer, autumn and winter start. */
+const STARTS = [60, 152, 244, 335];
+
+/** How many days of its season lie behind a northern day: 0 on the season's first. */
+export function daysIntoSeason(northDay) {
+  const start = STARTS.findLast((day) => northDay >= day);
+  return start === undefined ? northDay + YEAR - STARTS.at(-1) : northDay - start;
+}
+
 /** The name of the season of a northern day (meteorological: March, June, September, December). */
 export function seasonName(northDay) {
   if (northDay >= 60 && northDay < 152) return 'spring';

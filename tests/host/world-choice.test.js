@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createTime } from '../../app/page/time.js';
 import { createWorld } from '../../app/page/world.js';
-import { chosenDay, chosenSunDay, dayYearElapsed, heldKind } from '../../app/page/world/choice.js';
+import {
+  chosenDay,
+  chosenSunDay,
+  halfDayElapsed,
+  heldKind,
+  seasonFade,
+} from '../../app/page/world/choice.js';
 import { previewDay } from '../../app/page/world/preview.js';
 import { SEASONS } from '../../app/page/world/season.js';
 import { seasonKinds } from '../../app/page/world/weather.js';
@@ -15,8 +21,8 @@ const NOON = Date.UTC(2026, 10, 20, 12, 0);
 
 const year = (startedAt = NOON) => ({ season: 'year', weather: 'auto', startedAt });
 const held = (season, weather = 'auto') => ({ season, weather, startedAt: null });
-const yearday = { season: 'yearday', weather: 'auto', startedAt: null };
-/** A moment on this computer's own wall clock (the year in a day follows it). */
+const halfday = { season: 'halfday', weather: 'auto', startedAt: null };
+/** A moment on this computer's own wall clock (the year in 12 hours follows it). */
 const local = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s).getTime();
 
 function make({ choice = null, ms = NOON, rows = null } = {}) {
@@ -165,30 +171,40 @@ describe('host.world in a simulated world', () => {
   });
 });
 
-describe('the year in a day (DEC-119)', () => {
-  it('starts on 1 January at midnight, changes month about every two hours and is bare winter again at the next midnight', () => {
-    expect(dayYearElapsed(local(2026, 11, 20, 0, 0))).toBe(0);
-    expect(chosenDay(yearday, local(2026, 11, 20, 0, 1), ATLANTA)).toBe(1);
-    expect(dayYearElapsed(local(2026, 11, 20, 12, 0))).toBeCloseTo(182.5, 6);
-    // The first day of each month is on the real clock about two hours apart: 1 February at about 2:02, 1 July at about 11:54.
-    const firstOf = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
-    firstOf.forEach((day, month) => {
-      const ms = local(2026, 11, 20, 0, 0) + ((day - 1) / 365) * DAY + 1;
-      expect(chosenDay(yearday, ms, ATLANTA)).toBe(day);
-      expect(month).toBeGreaterThanOrEqual(0);
-    });
-    expect(chosenDay(yearday, local(2026, 11, 20, 23, 59), ATLANTA)).toBe(365);
-    expect(chosenDay(yearday, local(2026, 11, 21, 0, 1), ATLANTA)).toBe(1);
+describe('the year in 12 hours (DEC-230)', () => {
+  const HALF = 12 * HOUR;
+
+  it("starts on 1 January at 6 and again at 18 o'clock, a month about every hour", () => {
+    for (const start of [local(2026, 11, 20, 6), local(2026, 11, 20, 18)]) {
+      expect(halfDayElapsed(start)).toBe(0);
+      expect(chosenDay(halfday, start + MINUTE, ATLANTA)).toBe(1);
+      expect(halfDayElapsed(start + HALF / 2)).toBeCloseTo(182.5, 6);
+      // The first day of each month is about an hour after the one before: 1 February at about 7, 1 July just before 12.
+      const firstOf = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+      for (const day of firstOf) {
+        const ms = start + ((day - 1) / 365) * HALF + 1;
+        expect(chosenDay(halfday, ms, ATLANTA)).toBe(day);
+      }
+      expect(chosenDay(halfday, start - MINUTE, ATLANTA)).toBe(365);
+    }
+    expect(chosenDay(halfday, local(2026, 11, 20, 7, 2), ATLANTA)).toBe(32); // February at 7
+  });
+
+  it('counts the hours after midnight as the night that began the evening before', () => {
+    expect(halfDayElapsed(local(2026, 11, 21, 0, 0))).toBeCloseTo(182.5, 6);
+    expect(halfDayElapsed(local(2026, 11, 21, 5, 59))).toBeGreaterThan(364);
     // The same on every real day, and the same whatever happened before.
-    expect(chosenDay(yearday, local(2027, 3, 3, 15, 0), ATLANTA)).toBe(
-      chosenDay(yearday, local(2026, 11, 20, 15, 0), ATLANTA),
+    expect(chosenDay(halfday, local(2027, 3, 3, 15), ATLANTA)).toBe(
+      chosenDay(halfday, local(2026, 11, 20, 15), ATLANTA),
+    );
+    expect(chosenDay(halfday, local(2026, 11, 20, 3), ATLANTA)).toBe(
+      chosenDay(halfday, local(2026, 11, 20, 15), ATLANTA),
     );
   });
 
-  it('shows the season of the real hour: winter at night, spring in the morning, summer at noon, autumn at dusk', () => {
-    const at = (h) =>
-      make({ choice: yearday, ms: local(2026, 11, 20, h, 0) }).world.now().season.name;
-    expect([at(1), at(7), at(13), at(19), at(23)]).toEqual([
+  it('shows the season of the hour: spring in the morning, summer at midday, autumn in the afternoon', () => {
+    const at = (h) => make({ choice: halfday, ms: local(2026, 11, 20, h) }).world.now().season.name;
+    expect([at(6), at(9), at(12), at(15), at(17)]).toEqual([
       'winter',
       'spring',
       'summer',
@@ -197,45 +213,77 @@ describe('the year in a day (DEC-119)', () => {
     ]);
   });
 
-  it('has no step in the sun at any minute of the day, and none at midnight where the year starts again', () => {
-    const { time } = make({ choice: yearday });
-    const midnight = local(2026, 11, 21, 0, 0);
+  it('has no step in the sun at any minute, and none where the year starts again', () => {
+    const { time } = make({ choice: halfday });
+    const evening = local(2026, 11, 20, 18);
     const length = (ms) => time.sun(ms).dayLengthMinutes;
-    // A day passes in five minutes here, so the day length changes most at the equinoxes (about half a minute of day length for each
-    // real minute); a step would be many times that.
-    let last = length(midnight - 12 * 60 * MINUTE);
+    // A day of the year passes in two minutes here, so the day length changes most at the equinoxes (about a minute and a
+    // half for each real minute); a step would be many times that.
+    let last = length(evening - HALF);
     let widest = 0;
     for (let m = 1; m <= 24 * 60; m++) {
-      const next = length(midnight - 12 * 60 * MINUTE + m * MINUTE);
+      const next = length(evening - HALF + m * MINUTE);
       widest = Math.max(widest, Math.abs(next - last));
       last = next;
     }
-    expect(widest).toBeLessThan(0.7);
-    // At the turn of the year, the solstice, the day length is nearly flat: no step where the year starts again.
-    expect(Math.abs(length(midnight + 1) - length(midnight - 1))).toBeLessThan(0.01);
-    expect(chosenSunDay(yearday, local(2026, 11, 20, 6, 0), ATLANTA)).toBeCloseTo(92.25, 6);
+    expect(widest).toBeLessThan(2);
+    expect(Math.abs(length(evening + 1) - length(evening - 1))).toBeLessThan(0.01);
+    expect(chosenSunDay(halfday, local(2026, 11, 20, 9), ATLANTA)).toBeCloseTo(92.25, 6);
   });
 
-  it('counts a day of 23 or 25 hours (the clocks changing) as one year with no step in it', () => {
-    // The days the clocks change in the computer's zone (a zone with no change gives two ordinary days: the test is the same).
+  it('counts a night of 11 or 13 hours (the clocks changing) as one year with no step in it', () => {
+    // The nights the clocks change in the computer's zone (a zone with no change gives two ordinary nights).
     for (const [y, mo, d] of [
-      [2026, 3, 8],
-      [2026, 11, 1],
+      [2026, 3, 7],
+      [2026, 10, 31],
     ]) {
-      const midnight = local(y, mo, d);
-      const next = local(y, mo, d + 1);
-      let last = dayYearElapsed(midnight);
-      for (let ms = midnight + 10 * MINUTE; ms < next; ms += 10 * MINUTE) {
-        const here = dayYearElapsed(ms);
+      const from = local(y, mo, d, 18);
+      const to = local(y, mo, d + 1, 6);
+      let last = halfDayElapsed(from);
+      for (let ms = from + 10 * MINUTE; ms < to; ms += 10 * MINUTE) {
+        const here = halfDayElapsed(ms);
         expect(here - last).toBeLessThan(365 / 20); // never more than a twentieth of a year in 10 minutes
         expect(here).toBeGreaterThanOrEqual(last);
         last = here;
       }
-      expect(dayYearElapsed(next - 1)).toBeGreaterThan(364.9);
+      expect(halfDayElapsed(to - 1)).toBeGreaterThan(364.9);
     }
   });
 
   it('holds no weather: it is simulated by the season showing', () => {
-    expect(heldKind(yearday, 'summer')).toBeNull();
+    expect(heldKind(halfday, 'summer')).toBeNull();
+  });
+});
+
+describe('the weather where a quick year changes season (DEC-230)', () => {
+  const halfday = { season: 'halfday', weather: 'auto', startedAt: null };
+
+  it('never jumps from one minute to the next', () => {
+    const { world, state } = make({ choice: halfday });
+    const worst = { cloud: 0, precipitation: 0 };
+    let last = null;
+    const from = local(2026, 11, 1);
+    for (let m = 0; m <= 10 * 24 * 60; m++) {
+      state.now = from + m * MINUTE;
+      const { weather } = world.now();
+      for (const name of Object.keys(worst)) {
+        if (last) worst[name] = Math.max(worst[name], Math.abs(weather[name] - last[name]));
+      }
+      last = weather;
+    }
+    expect(worst.cloud).toBeLessThan(0.1);
+    expect(worst.precipitation).toBeLessThan(0.1);
+  });
+
+  it('fades for half an hour after a season starts, in either quick year', () => {
+    // Spring starts on day 60: in the year in 12 hours just before 8 o'clock, in the year in 12 days on the second day.
+    const spring = local(2026, 11, 20, 6) + (59 / 365) * 12 * HOUR;
+    expect(seasonFade(halfday, spring - MINUTE, ATLANTA)).toBeNull();
+    expect(seasonFade(halfday, spring + MINUTE, ATLANTA)).toMatchObject({ day: 59 });
+    expect(seasonFade(halfday, spring + 31 * MINUTE, ATLANTA)).toBeNull();
+    const slow = NOON + (59 / (365 / 12)) * DAY;
+    expect(seasonFade(year(), slow + 15 * MINUTE, ATLANTA).share).toBeCloseTo(0.5, 1);
+    expect(seasonFade(year(), slow + 31 * MINUTE, ATLANTA)).toBeNull();
+    expect(seasonFade(held('spring'), spring, ATLANTA)).toBeNull();
   });
 });

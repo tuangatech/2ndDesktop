@@ -4,8 +4,8 @@
 // the same as the page's.
 
 export const MODES = Object.freeze(['real', 'simulated']);
-/** 'year' is a year in 12 days, 'yearday' a year in a day (DEC-119); the others are one season held. */
-export const SEASONS = Object.freeze(['year', 'yearday', 'spring', 'summer', 'autumn', 'winter']);
+/** 'halfday' is a year in 12 hours (DEC-230), 'year' a year in 12 days; the others are one season held. */
+export const SEASONS = Object.freeze(['halfday', 'year', 'spring', 'summer', 'autumn', 'winter']);
 const KINDS = ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm'];
 
 /**
@@ -19,9 +19,9 @@ export function weathersOf(season) {
   return ['auto', ...KINDS.filter(fits)];
 }
 
-/** A year that runs by itself (no season held): in 12 days or in a day. Its weather is always simulated. */
-const isQuickYear = (season) => season === 'year' || season === 'yearday';
-/** The year in 12 days is the one that starts at the moment it comes on (a year in a day starts at each midnight). */
+/** A year that runs by itself (no season held): in 12 hours or in 12 days. Its weather is always simulated. */
+const isQuickYear = (season) => season === 'halfday' || season === 'year';
+/** The year in 12 days is the one that starts at the moment it comes on (a year in 12 hours starts at 6 and at 18 o'clock). */
 const quickYear = (world) => world.mode === 'simulated' && world.season === 'year';
 
 /**
@@ -30,7 +30,9 @@ const quickYear = (world) => world.mode === 'simulated' && world.season === 'yea
  */
 export function normalizeWorld(raw) {
   if (!raw || typeof raw !== 'object' || !MODES.includes(raw.mode)) return null;
-  const season = SEASONS.includes(raw.season) ? raw.season : 'year';
+  // 'yearday' was a year in a day, which the year in 12 hours replaced (DEC-230).
+  const saved = raw.season === 'yearday' ? 'halfday' : raw.season;
+  const season = SEASONS.includes(saved) ? saved : 'halfday';
   const world = {
     mode: raw.mode,
     season,
@@ -40,7 +42,9 @@ export function normalizeWorld(raw) {
   return { ...world, yearStartedAt: quickYear(world) && started ? raw.yearStartedAt : null };
 }
 
-const NOTHING_CHOSEN = Object.freeze({ mode: 'real', season: 'year', weather: 'auto' });
+const NOTHING_CHOSEN = Object.freeze({ mode: 'real', season: 'halfday', weather: 'auto' });
+/** What a new install starts with (DEC-230); everyone else keeps what they have. */
+export const NEW_INSTALL_WORLD = Object.freeze({ mode: 'simulated', season: 'halfday' });
 
 /**
  * The choice after the player changed `mode`, `season` or `weather`, or null for anything else. A held weather that does
@@ -70,8 +74,8 @@ export function changedWorld(saved, patch, now) {
 }
 
 const SEASON_LABELS = {
+  halfday: 'A year in 12 hours',
   year: 'A year in 12 days',
-  yearday: 'A year in a day',
   spring: 'Spring',
   summer: 'Summer',
   autumn: 'Autumn',
@@ -92,7 +96,7 @@ const labelled = (values, labels) => values.map((value) => ({ value, label: labe
 
 /**
  * What the section "Time and weather" of the Settings window draws: the saved choice and what may be chosen. A year in
- * 12 days and a year in a day have no weather to pick (`weathers` is empty).
+ * 12 hours and a year in 12 days have no weather to pick (`weathers` is empty).
  * @param {object|undefined} saved  `settings.world`
  * @param {{shows?: boolean}} [options]  the scene selected now shows the season and the weather
  */
