@@ -19,6 +19,7 @@ import { chosenSunDay } from './world/choice.js';
 import { createSafeArea } from './safeArea.js';
 import { createFormat } from '../../shared/units.js';
 import { createPlaceLabel } from './placeLabel.js';
+import { createHint } from './hint.js';
 import { createMotion, frameCap } from './motion.js';
 import { createFaultGuard } from './faultGuard.js';
 
@@ -299,11 +300,24 @@ async function boot() {
     app.stage.addChild(big);
   }
 
+  // The first-launch hint, for every scene; the first click or tray action of the player answers it.
+  const hint =
+    mode === 'window'
+      ? createHint({
+          element: document.getElementById('hint'),
+          sceneLine: manifest.hint,
+          answered: info.hintAnswered === true,
+          onAnswer: () => api?.answerHint?.(),
+        })
+      : null;
+
   // Window mode: a click goes to the scene (the tank: a fish, then the stingray, then a crab, then the water) and the
   // pointer moves the fish. Desktop mode takes no clicks; the main process sends the pointer position.
   if (mode === 'window') {
     app.canvas.addEventListener('pointerdown', (event) => {
-      if (event.button === 0) scene.click(event.clientX, event.clientY);
+      if (event.button !== 0) return;
+      hint?.answer();
+      scene.click(event.clientX, event.clientY);
     });
     app.canvas.addEventListener('pointermove', (event) =>
       scene.pointer(event.clientX, event.clientY),
@@ -325,7 +339,10 @@ async function boot() {
       return null;
     }
   });
-  api?.onAction((id) => scene.onMenu(id));
+  api?.onAction((id) => {
+    hint?.answer();
+    scene.onMenu(id);
+  });
   // A scene switch: the main process asks for a last save and waits for the answer. A scene saves each change as it happens
   // (host.record.save; the farm house does it at once, and the fish tank saves nothing, DEC-131), and every save has already
   // been sent on this channel, so the answer says that main has them all. The host does not call serialize() here:

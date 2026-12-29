@@ -41,7 +41,7 @@ There is no status line (the tray shows the product name) and the item is never 
 - A crab scuttles three quick steps away from the click and stops at a wall if it reaches one (DEC-120); it changes no game number.
 - The stingray takes off from the sand, away from the click (DEC-121), dug in or not; it changes no game number.
 - The water drops a flake, every fish comes to the spot (above), and the nearest one comes for the flake (the way it has to swim for flakes it already has queued counts, so the fish share); on the sand, or while 5 flakes are in the water, the fish come and nothing drops.
-- The window's HTML (`ui/hud.js`, mounted in `host.ui`) holds the first-launch hint.
+- The first-launch hint is the host's (DEC-232); the tank gives its first line, "Click the water to feed the fish." (`hint` in `scene.json`).
 
 **Edit mode** (moving decorations) is a later platform feature and not part of the tank.
 
@@ -146,7 +146,7 @@ scenes/fishtank/
     reef3d/          the 3D rock, its corals and weeds, the far rocks, bubbles with depth, going round the stone
     layout.js backdrop.js Light.js options.js palette.js pointer.js steering.js textures.js visualConfig.js
   data/            species.json, decor.json
-  ui/              hud.js, hud.css, devPanel.js (window mode only; the dev panel needs the `dev` option)
+  ui/              devPanel.js, devPanel.css (window mode only; needs the `dev` option)
   art/             SVG sources of the flat scenery, the flake and the bubble
   art-gen/         makes the flat rocks, corals, weeds and far reef
   tests/           see section 10

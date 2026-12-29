@@ -82,6 +82,38 @@ html[data-mode='desktop'] #hud {
   display: none;
 }
 
+/* The first-launch hint (hint.js): window mode only, until the first click on the scene. It lets clicks through. */
+#hint {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: 82%;
+  max-width: 420px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(14, 47, 85, 0.62);
+  color: #f4fbff;
+  font-family: Nunito, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.6s ease;
+}
+#hint.show {
+  opacity: 1;
+}
+/* The label of a city has the bottom left: the hint stands above it, so neither hides the other in a small window. */
+#hint:has(~ #place-label.shown) {
+  bottom: 56px;
+}
+html[data-mode='desktop'] #hint {
+  display: none;
+}
+
 /* The label of a place just chosen (placeLabel.js, DEC-114): a line of text in both modes, for a minute. It takes no clicks. */
 #place-label {
   position: fixed;

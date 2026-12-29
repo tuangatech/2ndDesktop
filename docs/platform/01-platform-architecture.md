@@ -323,7 +323,7 @@ scenes/<id>/
 }
 ```
 
-The host reads manifests without loading any scene code. **What the host checks today** (`checkManifest`, `app/main/scene-registry.js`): `id`, `name`, `version`, `schema`, `license.code`, `fps`, `atlas`, `dev` and `options`, and the shape of `summary` and `authors` when present (DEC-109). The other rules are for the catalog's check, when the store exists. Start a new scene with `npm run new-scene` and `docs/writing-a-scene.md`.
+The host reads manifests without loading any scene code. **What the host checks today** (`checkManifest`, `app/main/scene-registry.js`): `id`, `name`, `version`, `schema`, `license.code`, `fps`, `atlas`, `dev` and `options`, and the shape of `summary`, `authors` (DEC-109) and `hint` (DEC-232) when present. The other rules are for the catalog's check, when the store exists. Start a new scene with `npm run new-scene` and `docs/writing-a-scene.md`.
 
 | Field | Required | Rule |
 | --- | --- | --- |
@@ -334,6 +334,7 @@ The host reads manifests without loading any scene code. **What the host checks 
 | `apiVersion`, `minHost` | yes | the contract version and the oldest app that runs it |
 | `authors`, `license` | yes | one to ten names of at most 40 characters; `code` and `assets` licenses from the allowed list (`03` section 5) |
 | `schema` | yes | version of the record format |
+| `hint` | no | one line of the scene in front of the first-launch hint of the host (window mode, until the first click or tray action of the scene), plain text of at most 100 characters |
 | `atlas` | no | the atlas name, the id by default; `null` for a scene drawn in code |
 | `dev` | no | `true`: listed only in a run from source and in the test build |
 | `fps` | no | 5 to 30, default 30 (7.3) |

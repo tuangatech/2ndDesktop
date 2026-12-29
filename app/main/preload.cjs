@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld('desktop2', {
   reportFailed: () => ipcRenderer.send('scene:failed', generation),
   // A click or key press in the window (the usage log counts minutes with activity).
   reportActivity: () => ipcRenderer.send('diag:activity'),
+  // The player used a scene: the first-launch hint is not shown again in this run (app/page/hint.js).
+  answerHint: () => ipcRenderer.send('hint:answered'),
   reportNote: (text) => ipcRenderer.send('diag:note', String(text).slice(0, 2000)),
   // The saved progress of the scene, one record per scene id. No call carries an
   // id: the records are always those of the scene the main process assigned to this page (docs/platform/02 section 4).

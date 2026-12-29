@@ -1,0 +1,25 @@
+/* The slice's development panel (DESKTOP2_DEV=1, window mode only). */
+#dev {
+  position: fixed;
+  left: 6px;
+  top: 28px;
+  z-index: 5;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(14, 47, 85, 0.55);
+  color: #f4fbff;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#dev button {
+  margin-right: 4px;
+  font: inherit;
+}
+
+#dev input[type='range'] {
+  width: 120px;
+  vertical-align: middle;
+}

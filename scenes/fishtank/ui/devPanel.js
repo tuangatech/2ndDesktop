@@ -1,5 +1,6 @@
 // The development panel: buttons for a tank of 2 or 8 fish and for feeding them. Shown only in window mode with
 // DESKTOP2_DEV=1. It is a tool and is not part of the product.
+import './devPanel.css';
 
 /**
  * @param {{scene: import('../view/TankScene.js').TankScene,

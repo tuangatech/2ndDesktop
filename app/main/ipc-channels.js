@@ -76,6 +76,9 @@ export const CHANNELS = Object.freeze({
   'diag:activity': row('on', 'sceneWindow', ARGS.asSent, {
     note: 'no argument; counts a minute of use',
   }),
+  'hint:answered': row('on', 'sceneWindow', ARGS.asSent, {
+    note: 'no argument; the first-launch hint stays away until the app is started again',
+  }),
   'diag:visibility': row('on', 'scene', ARGS.text(20), { perSecond: 20 }),
   'diag:fps': row('on', 'scene', ARGS.finite, { perSecond: 20 }),
   'diag:error': row('on', 'scene', ARGS.text(2000), { perSecond: 20 }),

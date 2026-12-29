@@ -155,6 +155,7 @@ describe('the table of channels', () => {
     const now = rows.filter(([, spec]) => spec.from === 'sceneWindow').map(([name]) => name);
     expect(now.sort()).toEqual([
       'diag:activity',
+      'hint:answered',
       'scene:failed',
       'scene:menu',
       'scene:ready',

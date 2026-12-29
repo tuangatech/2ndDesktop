@@ -20,7 +20,7 @@ export const startFish = (speciesIds) =>
 
 /**
  * @typedef {{id: string, species: string, seed: number}} Fish
- * @typedef {{type: 'hint'} | {type: 'dev'}} TankEvent  what changed, for a listener
+ * @typedef {{type: 'dev'}} TankEvent  what changed, for a listener
  *
  * @param {{speciesIds: string[], rng: {int: (lo: number, hi: number) => number, pick: (list: string[]) => string}}} options
  *   `rng` only gives the seeds of fish that the development helpers add
@@ -28,7 +28,6 @@ export const startFish = (speciesIds) =>
 export function createTank({ speciesIds, rng }) {
   let fish = startFish(speciesIds);
   let nextId = fish.length + 1;
-  let hintShown = false;
   const listeners = new Set();
   /** @param {TankEvent} event */
   const notify = (event) => listeners.forEach((listener) => listener(event));
@@ -44,14 +43,6 @@ export function createTank({ speciesIds, rng }) {
     seed: DECOR_SEED,
     /** @returns {Fish[]} */
     getFish: () => fish,
-
-    /** The first-launch hint is shown until the first flake is dropped (once for each start of the app). */
-    isHintShown: () => hintShown,
-    markHintShown() {
-      if (hintShown) return;
-      hintShown = true;
-      notify({ type: 'hint' });
-    },
 
     /** Fires once per change; returns the function that stops listening. */
     subscribe(listener) {

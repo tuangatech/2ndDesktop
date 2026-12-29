@@ -1354,6 +1354,8 @@ function refreshAppMenu() {
 // The calls of the scene's page (preload.cjs). Who may call each one, how its arguments are checked and how often, is the
 // table of app/main/ipc-channels.js; the handlers below get only calls that passed it.
 let startupLogged = false;
+// The player used a scene in this run: the first-launch hint is not shown again, whichever scene is loaded next.
+let hintAnswered = false;
 const pageCalls = {
   'app:info': (event) => ({
     name: app.getName(),
@@ -1366,6 +1368,7 @@ const pageCalls = {
     activeScene: sceneOf.get(event.sender) ?? chosenScene(),
     // The frame watchdog halved this scene's frame cap (DEC-163); a reload keeps it.
     frameSlowed,
+    hintAnswered,
     tuning: readTuning(),
     // Test runs only (DESKTOP2_TEST=1): a fixed random seed, and time that moves only when a test steps the scene.
     test:
@@ -1446,6 +1449,9 @@ const pageCalls = {
     if (id && id === chosenScene()) pageWatch.failed('the scene failed');
   },
   'diag:activity': () => usage.activity(),
+  'hint:answered': () => {
+    hintAnswered = true;
+  },
   // Lines from the page are limited to 20 a second each (docs/platform/02 section 4) and cut and cleaned by the table
   // (`pageLine`), whatever the preload did.
   'diag:visibility': (_event, state) => log(`renderer visibility: ${state}`),
