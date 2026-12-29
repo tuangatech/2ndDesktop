@@ -36,6 +36,15 @@ export const VISITORS = Object.freeze([
   FLURRY_VISITOR,
 ]);
 
+/** The setting "Animals" (DEC-234): how many times as often the living visitors come. */
+export const ANIMAL_ODDS = Object.freeze({ calm: 1, lively: 3.5 });
+
+/** The odds of the setting's value; lively, the default, for anything but `calm`. */
+export const oddsOf = (value) => (value === 'calm' ? ANIMAL_ODDS.calm : ANIMAL_ODDS.lively);
+
+/** The visitors the setting is about: not the shooting star, not the snow flurry. */
+const LIVING = new Set(['fish', 'flock', ...ANIMAL_VISITORS.map((v) => v.name)]);
+
 /**
  * How much a window of a kind is wanted by the world it starts in (a weight for the chance, `shared/events.js`): more fish
  * at dawn and dusk, none with snow lying or ice on the shore, no flock at night or in the heavy rain, nothing with reduced motion.
@@ -44,9 +53,16 @@ export const VISITORS = Object.freeze([
  * @param {{night: number, golden: number}} tod
  * @param {boolean} reduced
  * @param {number} days  the day of the year (`daysOf`), for the animals of the warm months
+ * @param {number} [odds]  what the setting "Animals" multiplies the living visitors by (`ANIMAL_ODDS`)
  */
-export function weightOf(name, snapshot, tod, reduced = false, days = 0) {
+export function weightOf(name, snapshot, tod, reduced = false, days = 0, odds = 1) {
   if (reduced) return 0;
+  const wanted = worldWeight(name, snapshot, tod, days);
+  return LIVING.has(name) ? wanted * odds : wanted;
+}
+
+/** The weight from the world alone, before the setting. */
+function worldWeight(name, snapshot, tod, days) {
   const { weather } = snapshot;
   if (name === 'fish')
     return snapshot.snowCover > 0.3 ? 0 : (1 + 1.4 * tod.golden) * (1 - 0.5 * tod.night);

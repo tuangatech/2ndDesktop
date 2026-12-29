@@ -9,6 +9,18 @@
   "fps": 15,
   "atlas": null,
   "capabilities": { "data": ["weather@1"], "place": "coarse", "net": null },
-  "options": [],
+  "options": [
+    {
+      "id": "animals",
+      "type": "choice",
+      "label": "Animals",
+      "description": "How often the animals, fish and birds come.",
+      "values": [
+        { "value": "calm", "label": "Calm" },
+        { "value": "lively", "label": "Lively" }
+      ],
+      "default": "lively"
+    }
+  ],
   "budget": { "memoryMB": 40 }
 }

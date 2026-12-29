@@ -9,6 +9,7 @@ import {
   JUMP,
   RING_CAP,
   RISE,
+  ANIMAL_ODDS,
   SEED,
   VISITORS,
   cloudsAt,
@@ -24,6 +25,7 @@ import {
   hazeTint,
   lightTint,
   mistAt,
+  oddsOf,
   rainRings,
   rainRingsFor,
   rippleOf,
@@ -490,5 +492,41 @@ describe('what floats', () => {
 
   it('with reduced motion nothing drifts', () => {
     expect(driftAt('leaf', 5, 321, 1, true)).toEqual({ dx: 0, dy: 0, turn: 0 });
+  });
+});
+
+describe('the setting "Animals" (DEC-234)', () => {
+  const snapshot = {
+    weather: { precipitation: 0, storminess: 0, wind: 0.2, cloud: 0.3, fog: 0 },
+    snowCover: 0,
+  };
+  const noon = { night: 0, golden: 0 };
+  const weight = (name, odds) => weightOf(name, snapshot, noon, false, 196, odds);
+
+  it('is lively unless it says calm', () => {
+    expect(oddsOf('calm')).toBe(1);
+    expect(oddsOf('lively')).toBe(ANIMAL_ODDS.lively);
+    expect(oddsOf(undefined)).toBe(ANIMAL_ODDS.lively);
+  });
+
+  it('brings the living visitors more often, and not the shooting star or the flurry', () => {
+    for (const { name } of VISITORS) {
+      const living = name !== 'meteor' && name !== 'flurry';
+      expect(weight(name, 3.5), name).toBeCloseTo(weight(name, 1) * (living ? 3.5 : 1));
+    }
+  });
+
+  it('shows a large animal much more of the time when it is lively', () => {
+    const share = (odds) => {
+      let seen = 0;
+      let n = 0;
+      for (let s = 0; s < 40 * 3600; s += 30, n++) {
+        const now = visitorsNow(NOW + s * 1000, (name) => weight(name, odds));
+        if (now.heron || now.deer || now.ducks || now.geese) seen++;
+      }
+      return seen / n;
+    };
+    expect(share(ANIMAL_ODDS.calm)).toBeLessThan(0.4);
+    expect(share(ANIMAL_ODDS.lively)).toBeGreaterThan(0.6);
   });
 });

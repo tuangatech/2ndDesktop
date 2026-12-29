@@ -41,6 +41,7 @@ import {
   rainRingsFor,
   rippleOf,
   swayAt,
+  oddsOf,
   visitorsNow,
   weightOf,
 } from './game/life.js';
@@ -275,6 +276,7 @@ export default async function create(host) {
   let throws = [];
   let thrown = 0;
   let reduced = host.settings?.reducedMotion === true;
+  let odds = oddsOf(host.settings?.options?.animals); // the setting "Animals" (DEC-234)
   let slow = null;
   let visitors = noVisitors();
   const weights = new Map(); // the weight a window of a visitor had when it was first seen: a weather change does not remove it
@@ -282,7 +284,7 @@ export default async function create(host) {
     const key = `${name}:${window}`;
     if (!weights.has(key)) {
       if (weights.size > 64) weights.delete(weights.keys().next().value);
-      weights.set(key, weightOf(name, slow.snapshot, light.tod, false, slow.days.day));
+      weights.set(key, weightOf(name, slow.snapshot, light.tod, false, slow.days.day, odds));
     }
     return weights.get(key);
   };
@@ -647,6 +649,12 @@ export default async function create(host) {
     onSettings(settings) {
       reduced = settings.reducedMotion === true;
     },
+    // A choice made in Settings applies at once: the windows going on are weighed again.
+    onOption(id, value) {
+      if (id !== 'animals') return;
+      odds = oddsOf(value);
+      weights.clear();
+    },
     // After a jump of the clock: read the world now, so no visitor is weighed by the weather of before the jump.
     resume() {
       relight();
@@ -721,6 +729,7 @@ export default async function create(host) {
         animals: animalView.debug(),
         visitors: Object.fromEntries(Object.entries(visitors).map(([k, v]) => [k, v !== null])),
         kinds: VISITORS.map((v) => v.name),
+        odds,
         reduced,
       }),
       trees: () =>

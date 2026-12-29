@@ -12,6 +12,8 @@ The lake has a skipping pebble: click the water, or double-click it on the Windo
 
 The canoe is gone from the lake, which is now all nature.
 
+The lake is livelier: its animals, fish and birds come much more often. For the quieter lake you had, choose Calm under Settings, This scene, Animals.
+
 On a second screen, the name of a place just chosen is drawn on the screen again, not off its edge.
 
 **Fish Tank**
