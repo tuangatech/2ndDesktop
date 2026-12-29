@@ -61,6 +61,27 @@ export function weightOf(name, snapshot, tod, reduced = false, days = 0, odds = 
   return LIVING.has(name) ? wanted * odds : wanted;
 }
 
+/**
+ * The weight each window of a visitor had when it was first asked for, kept so that a change of the weather or the hour does
+ * not remove a visit halfway (`shared/events.js`). The oldest is dropped beyond `cap`, which has to be far more than the
+ * windows that open while the longest one lasts (a flock of geese, half an hour: well over a hundred).
+ * @param {(name: string) => number} weigh  the weight by the world as it is now
+ * @returns {((name: string, window: number) => number) & {clear: () => void}}
+ */
+export function keptWeights(weigh, cap = 512) {
+  const kept = new Map();
+  const weightFor = (name, window) => {
+    const key = `${name}:${window}`;
+    if (!kept.has(key)) {
+      if (kept.size >= cap) kept.delete(kept.keys().next().value);
+      kept.set(key, weigh(name));
+    }
+    return kept.get(key);
+  };
+  weightFor.clear = () => kept.clear();
+  return weightFor;
+}
+
 /** The weight from the world alone, before the setting. */
 function worldWeight(name, snapshot, tod, days) {
   const { weather } = snapshot;

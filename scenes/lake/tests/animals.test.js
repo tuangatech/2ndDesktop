@@ -18,6 +18,8 @@ import {
   deerAt,
   dragonfliesAt,
   nearDragonflyAt,
+  farDeerAt,
+  FARDEER,
   nearButterfliesAt,
   NEARWINGS,
   NEARFLY,
@@ -68,6 +70,7 @@ describe('when the animals come', () => {
       'flock',
       'heron',
       'deer',
+      'fardeer',
       'ducks',
       'dragonflies',
       'nearfly',
@@ -198,6 +201,7 @@ describe('when the animals come', () => {
       'deer',
       'dragonflies',
       'ducks',
+      'fardeer',
       'fish',
       'flock',
       'flurry',
@@ -1185,5 +1189,77 @@ describe('the butterflies of the near corner', () => {
         animalWeight('butterflies', fair, NOON, days),
       );
     }
+  });
+});
+
+// The does of the far shore (DEC-237).
+describe('the does of the far shore', () => {
+  const visits = () => Array.from({ length: 12 }, (_, nth) => eventOf('fardeer', { nth }));
+  const frames = (e, width = 1920) =>
+    Array.from({ length: FARDEER.span }, (_, seconds) => farDeerAt({ ...e, seconds }, width));
+
+  it('are one or two, half the size of the near deer, on the strip of the far shore', () => {
+    const counts = new Set();
+    for (const e of visits()) {
+      const all = frames(e);
+      counts.add(Math.max(...all.map((f) => f.length)));
+      for (const doe of all.flat()) {
+        expect(doe.scale).toBeCloseTo(CM * FARDEER.size, 6);
+        expect(doe.y).toBeGreaterThanOrEqual(679);
+        expect(doe.y).toBeLessThanOrEqual(700);
+        expect(doe.buck).toBe(false);
+      }
+    }
+    expect([...counts].sort()).toEqual([1, 2]);
+  });
+
+  it('put their heads down at the water only facing the lake, never sideways', () => {
+    for (const e of visits()) {
+      for (const doe of frames(e).flat()) {
+        if (doe.mode !== 'drink' || doe.lower < 0.5) continue;
+        expect(doe.y).toBeCloseTo(699, 0);
+        expect(Math.sin(doe.heading)).toBeGreaterThan(0.75); // toward the viewer, where the water is
+      }
+    }
+  });
+
+  it('come out of the trees, drink, and are gone again before the window ends', () => {
+    for (const e of visits()) {
+      const all = frames(e);
+      expect(all[1][0].alpha).toBeLessThan(0.3);
+      expect(all[1][0].y).toBeLessThan(682);
+      expect(all.flat().some((d) => d.mode === 'drink')).toBe(true);
+      expect(all[FARDEER.span - 1]).toEqual([]);
+    }
+  });
+
+  it('are each back among the trees when they are last seen', () => {
+    for (let nth = 0; nth < 40; nth++) {
+      const last = new Map(); // by the doe's own number: its last frame
+      for (const doe of frames(eventOf('fardeer', { nth })).flat()) last.set(doe.salt, doe);
+      for (const doe of last.values()) expect(doe.y).toBeLessThan(682);
+    }
+  });
+
+  it('keep clear of the bank on a narrow screen, and reflect only near the water', () => {
+    for (const e of visits()) {
+      for (const doe of frames(e, 1440).flat()) {
+        expect(doe.x).toBeGreaterThan(250);
+        expect(doe.x).toBeLessThan(1000);
+        if (doe.y < 690) expect(doe.mirror).toBe(0);
+      }
+    }
+  });
+
+  it('keep the year and the hours of the deer, and are not there outside their visit', () => {
+    const fair = snap({ ...DRY });
+    for (const days of [20, 100, 200, 320]) {
+      expect(animalWeight('fardeer', fair, DAWN, days)).toBe(
+        animalWeight('deer', fair, DAWN, days),
+      );
+    }
+    const e = eventOf('fardeer');
+    expect(farDeerAt({ ...e, seconds: -1 }, 1920)).toEqual([]);
+    expect(farDeerAt({ ...e, seconds: FARDEER.span }, 1920)).toEqual([]);
   });
 });
