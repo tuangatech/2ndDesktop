@@ -7,6 +7,7 @@
   "license": { "code": "MIT", "art": "MIT" },
   "schema": 1,
   "atlas": "fishtank",
+  "hint": "Click the water to feed the fish.",
   "options": [
     {
       "id": "bubbles",

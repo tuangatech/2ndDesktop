@@ -38,23 +38,12 @@ describe('the starting fish (DEC-131)', () => {
 describe('the tank', () => {
   const make = () => createTank({ speciesIds: SPECIES, rng: makeRng(7) });
 
-  it('shows the hint until the first flake, and says so once', () => {
-    const tank = make();
-    const events = [];
-    tank.subscribe((event) => events.push(event.type));
-    expect(tank.isHintShown()).toBe(false);
-    tank.markHintShown();
-    tank.markHintShown();
-    expect(tank.isHintShown()).toBe(true);
-    expect(events).toEqual(['hint']);
-  });
-
   it('stops telling a listener that unsubscribed', () => {
     const tank = make();
     const events = [];
     const stop = tank.subscribe((event) => events.push(event.type));
     stop();
-    tank.markHintShown();
+    tank.dev.addFish();
     expect(events).toEqual([]);
   });
 

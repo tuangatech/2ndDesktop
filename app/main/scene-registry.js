@@ -12,6 +12,7 @@ import { SCENE_ID_PATTERN } from './scene-id.js';
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const MAX_NAME = 40;
 const MAX_SUMMARY = 100;
+const MAX_HINT = 100;
 const MAX_AUTHORS = 10;
 
 const isPlainText = (value) =>
@@ -63,6 +64,13 @@ export function checkManifest(raw, folder) {
     ) {
       problems.push(`summary must be plain text of 1 to ${MAX_SUMMARY} characters, without &`);
     }
+  }
+  // The scene's line of the first-launch hint (app/page/hint.js): shown as text, never as markup.
+  if (
+    'hint' in raw &&
+    (!isPlainText(raw.hint) || raw.hint.trim() === '' || raw.hint.length > MAX_HINT)
+  ) {
+    problems.push(`hint must be plain text of 1 to ${MAX_HINT} characters`);
   }
   if ('authors' in raw) {
     if (

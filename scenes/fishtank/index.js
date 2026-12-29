@@ -4,7 +4,6 @@
 import { TankScene } from './view/TankScene.js';
 import { usableArea } from './view/layout.js';
 import { createTank } from './game/tank.js';
-import { createHud } from './ui/hud.js';
 import { createDevPanel } from './ui/devPanel.js';
 import { menuItems } from './menu.js';
 import { defineSounds } from './sounds.js';
@@ -47,12 +46,9 @@ export default async function create(host) {
     );
   }
 
-  // Window mode has HTML over the canvas; desktop mode shows none.
-  if (host.mode === 'window' && host.ui?.root) {
-    createHud({ tank, root: host.ui.root });
-    if (host.options?.dev) {
-      createDevPanel({ scene, tank, speciesIds });
-    }
+  // The development panel: HTML over the canvas in window mode; desktop mode shows none.
+  if (host.mode === 'window' && host.ui?.root && host.options?.dev) {
+    createDevPanel({ scene, tank, speciesIds });
   }
 
   // The tray menu's action: it ends in the same drop as a click.

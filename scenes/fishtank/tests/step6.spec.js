@@ -7,49 +7,6 @@ const stepScene = `(seconds) => {
   for (let t = 0; t < seconds; t += 1 / 30) fishtank.update(1 / 30);
 }`;
 
-test.describe('the first-launch hint', () => {
-  test('shows at the start and goes after the first flake', async () => {
-    const { page, close } = await launch();
-    try {
-      const hint = page.locator('#hint');
-      await expect(hint).toHaveClass(/show/);
-      await expect(hint).toContainText('Click the water to feed the fish');
-      await expect(hint).toContainText('Launch at login');
-
-      // Only a first flake ends it.
-      await page.evaluate(() => window.__scene.scene.feedFish());
-      await expect(hint).not.toHaveClass(/show/);
-    } finally {
-      await close();
-    }
-  });
-
-  test('a flake from the tray ends it too', async () => {
-    const { page, close } = await launch();
-    try {
-      await expect(page.locator('#hint')).toHaveClass(/show/);
-      await page.evaluate(() => {
-        window.__scene.fishtank.onMenu('feed');
-      });
-      await expect(page.locator('#hint')).not.toHaveClass(/show/);
-    } finally {
-      await close();
-    }
-  });
-
-  test('a hint never blocks a click on the tank', async () => {
-    const { page, close } = await launch();
-    try {
-      const pointerEvents = await page.evaluate(
-        () => getComputedStyle(document.getElementById('hint')).pointerEvents,
-      );
-      expect(pointerEvents).toBe('none');
-    } finally {
-      await close();
-    }
-  });
-});
-
 test.describe('sounds', () => {
   test('play for the player’s own actions only: one splash for Feed fish, none for a drop that does not fit', async () => {
     const { page, close } = await launch();
