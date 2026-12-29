@@ -74,63 +74,6 @@ export function tuftPicture(kind, variant) {
 }
 
 /**
- * The kinds of the near reeds (DEC-209), the same shapes as `KINDS` at the size of something close to the viewer: a clump of
- * cattails a quarter of the screen high, and a lower clump of tall grass. Drawn once at full size, so they are not stretched.
- */
-export const FRONT_KINDS = Object.freeze({
-  reed: { count: [5, 7], height: [210, 330], spread: 46, lean: 24, width: 7, head: [10, 28] },
-  tall: { count: [6, 9], height: [100, 170], spread: 50, lean: 30, width: 6 },
-});
-
-/**
- * A clump of the near reeds, around x = 0 on the ground (y = 0, up is negative): blades in the pale colour (a tint makes them
- * dark in the light of the day), and on a reed the brown heads of the cattails, taller blades in the middle.
- * @param {keyof typeof FRONT_KINDS} kind
- * @param {number} variant
- */
-export function frontPicture(kind, variant) {
-  const k = FRONT_KINDS[kind];
-  const ops = [];
-  let top = 0;
-  for (const { x, h, lean, head } of frontStems(kind, variant)) {
-    ops.push({ t: 'path', d: blade(x, h, lean, k.width), fill: BLADE });
-    top = Math.max(top, h);
-    if (head) {
-      // a cattail: a brown head on the stalk, a thin dark top
-      const [rx, ry] = k.head;
-      ops.push({ t: 'ellipse', x: n(x + lean), y: n(-h + ry * 0.9), rx, ry, fill: '#6b4b34' });
-    }
-  }
-  const reach = k.spread + k.lean + 24;
-  return makePicture(
-    { x: -reach, y: -top - 10, width: 2 * reach, height: top + 12, resolution: RESOLUTION },
-    ops,
-  );
-}
-
-/**
- * The stems of a clump of the near reeds, in the clump's own space (x = 0 on its axis, up is `h`): the foot of a stem, its
- * height, how far its tip leans and whether it carries a cattail. The picture is made from them, and so are the places where a
- * dragonfly perches (`tip` of a stem is at `x + lean`, `h`).
- * @param {keyof typeof FRONT_KINDS} kind
- * @param {number} variant
- * @returns {{x: number, h: number, lean: number, head: boolean}[]}
- */
-export function frontStems(kind, variant) {
-  const k = FRONT_KINDS[kind];
-  const rng = makeRng(3100 + variant * 29 + kind.length);
-  const count = rng.int(...k.count);
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const x = lerp(-k.spread, k.spread, (i + rng.next() * 0.6) / count);
-    const h = lerp(k.height[0], k.height[1], rng.next()) * (1 - Math.abs(x) / (k.spread * 3));
-    const lean = (x / k.spread) * k.lean + (rng.next() - 0.5) * 14;
-    out.push({ x, h, lean, head: Boolean(k.head) && i % 2 === 0 });
-  }
-  return out;
-}
-
-/**
  * A small flower on a stalk: a stalk in the pale blade colour and a head of five petals around a yellow eye (a lavender one is a
  * spike of three).
  * @param {number} colour  an index of `FLOWERS`

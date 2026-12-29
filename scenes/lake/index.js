@@ -75,6 +75,7 @@ import { createShadows } from './shadowView.js';
 import { rimStrength } from './game/shade.js';
 import { createWater } from './waterView.js';
 import { createForeground } from './foregroundView.js';
+import { liftOf, onCorner } from './art/corner.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
 export const LAYERS = [
@@ -233,9 +234,10 @@ export default async function create(host) {
   // The trees: each a container of one to two sprites (trunk and crown, or one conifer); the foot stands on the front bank at its x.
   const bankLife = createBankLife({ renderer: host.app.renderer, layer: layers.banks, land });
   bankLife.look(tufts(first.land));
-  // The near reeds in the corner, in front of everything (DEC-209).
+  // The near corner, cattails and flowers, in front of everything (DEC-209, DEC-235).
   const foreground = createForeground({ renderer: host.app.renderer, layer: layers.foreground });
   foreground.look(tufts(first.land));
+  let lift = 0; // how far the corner stands up from the bottom, over a taskbar or a Dock
   // the one dragonfly of the near reeds, drawn over them (the animals of the shore are under them, in `litter`)
   const nearView = createAnimalView({ layer: layers.foreground });
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
@@ -508,19 +510,28 @@ export default async function create(host) {
     }
   }
 
-  /** A stone thrown to where the player clicked (screen pixels), if that is open water and there is room for one more. */
+  /** A stone thrown to where the player clicked (screen pixels), if that is open water (not a bank, not the near corner) and there is room for one more. */
   function skip(px, py) {
     const x = (px - current.x) / current.scale;
     const y = (py - current.y) / current.scale;
     const { width } = current;
-    if (!waterAt(x, y, width, bankFrom)) return;
+    if (!waterAt(x, y, width, bankFrom) || onCorner(x, y, width, lift)) return;
     const now = host.clock.now();
     throws = throws.filter(({ start, plan }) => pebbleAt(plan, (now - start) / 1000));
     if (throws.length >= THROW_CAP) return;
     const fish = slow.snapshot.snowCover <= 0.3;
     throws.push({
       start: now,
-      plan: planThrow({ x, y, width, bankFrom, number: thrown++, fish, reduced }),
+      plan: planThrow({
+        x,
+        y,
+        width,
+        bankFrom,
+        number: thrown++,
+        fish,
+        reduced,
+        blocked: (bx, by) => onCorner(bx, by, width, lift),
+      }),
     });
   }
 
@@ -541,7 +552,8 @@ export default async function create(host) {
         );
       }
       bankLife.layout(current.width);
-      foreground.layout(current.width);
+      lift = liftOf(host.safeArea?.get().bottom, current.scale);
+      foreground.layout(current.width, lift);
       winter.layout(current.width);
       relight();
       if (water.layout(current)) water.reflect();
@@ -630,7 +642,7 @@ export default async function create(host) {
         deer: null,
         ducks: NONE,
         flies: visitors.nearfly
-          ? nearDragonflyAt(visitors.nearfly, width, foreground.perches())
+          ? nearDragonflyAt(visitors.nearfly, width, foreground.perches(), lift)
           : NONE,
         light: slow.animalLight,
       });

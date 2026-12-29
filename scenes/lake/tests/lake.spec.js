@@ -401,6 +401,9 @@ test.describe('the lake scene', () => {
       await frame(0);
       await run.page.mouse.click(...(await screen(600, 300))); // the sky
       expect((await frame(0)).throws).toBe(0);
+      const wide = await run.page.evaluate(() => window.__scene.fishtank.debug.fit().width);
+      await run.page.mouse.click(...(await screen(wide - 160, 1010))); // the flower bank of the corner
+      expect((await frame(0)).throws).toBe(0);
       await run.page.mouse.click(...(await screen(600, 850))); // the water
       expect(await frame(300)).toMatchObject({ throws: 1, stones: 1 });
       expect((await frame(1000)).drops).toBeGreaterThan(0);
