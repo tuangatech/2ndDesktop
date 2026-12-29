@@ -98,10 +98,16 @@ export function scuttle(crab, fromX) {
 /** The stingray is low at `rayX` (units): a crab in its way scuttles off, so the two do not overlap (DEC-198). */
 export function keepOff(crab, rayX, widthUnits) {
   if (Math.abs(crab.x - rayX) >= cfg.rayGap) return;
+  const right = widthUnits - cfg.margin;
+  const hasRoom = (side) => {
+    const clear = rayX + side * cfg.rayGap;
+    return clear >= cfg.margin && clear <= right;
+  };
   let dir = crab.x >= rayX ? 1 : -1;
   // With no room for it between the stingray and that side, it would stay under it: it runs past, to the open sand.
-  const clear = rayX + dir * cfg.rayGap;
-  if (clear < cfg.margin || clear > widthUnits - cfg.margin) dir = -dir;
+  // On a narrow tank neither side may have room: it keeps to its own side and waits at the end of the sand.
+  if (!hasRoom(dir) && hasRoom(-dir)) dir = -dir;
+  if (dir > 0 ? crab.x >= right : crab.x <= cfg.margin) return;
   if (crab.mode === 'scuttle' && crab.dir === dir) return;
   scuttle(crab, crab.x - dir);
 }

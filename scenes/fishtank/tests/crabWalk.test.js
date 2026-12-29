@@ -196,9 +196,9 @@ describe('a crab and the stingray', () => {
 
   it('scuttles off when it is in the way, and only then', () => {
     const crab = createCrab(3, 0, WIDTH);
-    keepOff(crab, crab.x + cfg.rayGap);
+    keepOff(crab, crab.x + cfg.rayGap, WIDTH);
     expect(crab.mode).toBe('rest');
-    keepOff(crab, crab.x + 10);
+    keepOff(crab, crab.x + 10, WIDTH);
     expect([crab.mode, crab.dir]).toEqual(['scuttle', -1]);
   });
 
@@ -215,6 +215,28 @@ describe('a crab and the stingray', () => {
         stepCrab(crab, 1 / 30, WIDTH);
       }
       expect((crab.x - rayX) * way).toBeGreaterThanOrEqual(cfg.rayGap);
+    }
+  });
+
+  // A portrait screen or a tall window: the stingray can rest where neither side has room for a crab.
+  it('does not turn back and forth under the stingray on a narrow tank', () => {
+    for (const width of [180, 230]) {
+      for (let rayX = 44; rayX <= width - 44; rayX += 4) {
+        const crab = createCrab(3, 0, width);
+        let turns = 0;
+        let starts = 0;
+        let { dir, mode } = crab;
+        for (let i = 0; i < 30 * 16; i++) {
+          keepOff(crab, rayX, width);
+          if (crab.mode === 'scuttle' && mode !== 'scuttle') starts++;
+          if (crab.mode === 'scuttle' && crab.dir !== dir) turns++;
+          dir = crab.dir;
+          stepCrab(crab, 1 / 30, width);
+          mode = crab.mode;
+        }
+        expect(turns, `turns, ${width} wide, ray at ${rayX}`).toBeLessThanOrEqual(5);
+        expect(starts, `starts, ${width} wide, ray at ${rayX}`).toBeLessThanOrEqual(8);
+      }
     }
   });
 
