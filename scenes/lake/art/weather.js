@@ -4,7 +4,7 @@
 // anchor in the middle can be put at a point. Pure: no Pixi, no clock; the colours are the light's (the scene tints them).
 import { lerp } from '../../../shared/math.js';
 import { makeRng } from '../../../shared/rng.js';
-import { n } from '../../../shared/draw-ops.js';
+import { gradient, n } from '../../../shared/draw-ops.js';
 import { darker } from '../../../shared/colour.js';
 import { leafOutline, leafPath } from './leaves.js';
 import { makePicture } from '../../../shared/picture/paint.js';
@@ -233,11 +233,70 @@ export const PETAL_COLOURS = ['#f7f3ea', '#f0b3c3', '#f6dde4'];
 /** A petal: a small pale oval. */
 export const petalPicture = (colour) => centred(7, 5, 2, [oval(0, 0, 3.2, 1.9, colour)]);
 
-/** A ring on the water: a thin ellipse, scaled as it spreads (its alpha fades with its age). */
-export const ringPicture = () =>
-  centred(64, 16, 2, [
-    { t: 'ellipse', x: 0, y: 0, rx: 30, ry: 6.4, stroke: '#eef5f6', width: 1.5 },
+/**
+ * A ring on the water: a thin ellipse, scaled as it spreads (its alpha fades with its age). `width` is its line: a thrown
+ * stone's rings are made small, so theirs is heavier.
+ */
+export const ringPicture = (width = 1.5) =>
+  centred(64, 16, 2, [{ t: 'ellipse', x: 0, y: 0, rx: 30, ry: 6.4, stroke: '#eef5f6', width }]);
+
+/** How many pictures the thrown stone has, one for each step of a turn. */
+export const STONE_FRAMES = 8;
+
+/** How far the stone's edge is from its middle, going round it: no river stone is a true oval. */
+const STONE_EDGE = [15.5, 14, 13, 14.5, 16, 14, 11.5, 13, 14.5, 12.5];
+
+/** Its speckles: the angle round the stone, the distance from the middle, the size and the colour. */
+const SPECKLES = [
+  [0.6, 8, 1.5, '#d6d0c0'],
+  [1.5, 4, 1.2, '#45413a'],
+  [2.3, 10, 1, '#45413a'],
+  [3.4, 6, 2, '#c4beae'],
+  [4.3, 10, 1.2, '#38352f'],
+  [5.4, 7, 0.9, '#e2ddce'],
+];
+
+/**
+ * The flat stone that is skipped (`game/pebble.js`), `frame` steps into a turn: seen at a slant, with a thick dark edge and a
+ * mottled face. The stone turns under a light that stays at the upper left.
+ */
+export function pebblePicture(frame = 0) {
+  const turn = (frame / STONE_FRAMES) * Math.PI * 2;
+  const at = (angle, r) => [n(Math.cos(angle + turn) * r), n(Math.sin(angle + turn) * r * 0.52)];
+  const edge = STONE_EDGE.map((r, i) => at((i / STONE_EDGE.length) * Math.PI * 2, r));
+  // a smooth closed line round the edge, `down` units lower
+  const round = (down) => {
+    const mid = (a, b) => [n((a[0] + b[0]) / 2), n((a[1] + b[1]) / 2 + down)];
+    const from = mid(edge.at(-1), edge[0]);
+    const curves = edge.map((p, i) => {
+      const to = mid(p, edge[(i + 1) % edge.length]);
+      return `Q ${p[0]} ${n(p[1] + down)} ${to[0]} ${to[1]}`;
+    });
+    return `M ${from[0]} ${from[1]} ${curves.join(' ')} Z`;
+  };
+  const vein = [at(2.7, 11), at(0.9, 3), at(5.8, 12)];
+  return centred(40, 28, 3, [
+    { t: 'path', d: round(3.2), fill: '#2b2925' },
+    { t: 'path', d: round(1.6), fill: '#46423b' },
+    { t: 'path', d: round(0), fill: gradient(-8, 8, '#aaa494', '#5d584e') },
+    ...SPECKLES.map(([a, r, size, colour]) => {
+      const [x, y] = at(a, r);
+      return oval(x, y, size, size * 0.55, colour, 0.85);
+    }),
+    {
+      t: 'path',
+      d: `M ${vein[0]} Q ${vein[1]} ${vein[2]}`,
+      stroke: '#e6e1d2',
+      width: 0.8,
+      alpha: 0.6,
+    },
+    glow(-3, -1.8, 7.5, 2.8, '#ffffff', 0.7),
+    { t: 'path', d: round(0), stroke: '#35322c', width: 0.7, alpha: 0.8 },
   ]);
+}
+
+/** A drop of the splash it makes. */
+export const dropPicture = () => centred(10, 10, 3, [oval(0, 0, 3.4, 3.4, '#f4fafc')]);
 
 /** A glint of the sun (or the moon) on the water: a short bright dash with a soft end. */
 export const glintPicture = () =>

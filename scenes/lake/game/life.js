@@ -69,7 +69,7 @@ export const visitorsNow = (ms, weightFor) => visitorsAt(ms, SEED, VISITORS, wei
 export const depthOf = (y) => clamp01((y - FAR_SHORE) / (DESIGN.height - FAR_SHORE));
 
 /** A ring on the water: its centre, how far it has spread (`age` 0 to 1) and the size of the ring in its place. */
-const ringAt = (x, y, age, k = 1) => ({ x, y, age, size: (0.35 + 0.65 * depthOf(y)) * k });
+export const ringAt = (x, y, age, k = 1) => ({ x, y, age, size: (0.35 + 0.65 * depthOf(y)) * k });
 
 /** How long the fish is in the air, in seconds, and how long a fish that rises to a fly takes to come up and go down. */
 export const JUMP = 1.2;
@@ -92,11 +92,19 @@ export function fishAt(event, width) {
   const x = FISH_MARGIN + event.u(0) * (width - 2 * FISH_MARGIN); // anywhere on the open water of the lake
   const y = FAR_SHORE + 50 + event.u(1) * 230;
   const flip = event.u(2) < 0.5;
-  const dir = flip ? -1 : 1;
   const rises = event.u(3) < 0.33;
   const kind = event.u(4) < 0.5 ? 'bass' : 'trout';
+  return fishLeap({ x, y, flip, rises, kind, seconds: event.seconds, width });
+}
+
+/**
+ * The same leap (or rise) at a place and a moment that are given: `fishAt` takes them from its window, the skipping pebble
+ * from where it sank (`game/pebble.js`).
+ * @returns {{fish: object|null, rings: object[]}}
+ */
+export function fishLeap({ x, y, flip, rises, kind, seconds: s, width }) {
+  const dir = flip ? -1 : 1;
   const scale = CM * bankScale(width) * SIZE.fish * (0.55 + depthOf(y) * 0.95);
-  const s = event.seconds;
   const reach = (rises ? 14 : 40) * scale; // how far along the water it goes, in design units
   const length = rises ? RISE : JUMP;
   let fish = null;
