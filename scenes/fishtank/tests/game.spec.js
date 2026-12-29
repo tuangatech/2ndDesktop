@@ -109,7 +109,8 @@ test('the tray protocol: the scene menu on request and an action from the menu',
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.send('scene:action', 'feed'),
     );
-    await page.waitForFunction(() => window.__scene.tank.isHintShown());
+    // The tray's action reached the host too: it answers the first-launch hint.
+    await expect(page.locator('#hint')).not.toHaveClass(/show/);
   } finally {
     await close();
   }

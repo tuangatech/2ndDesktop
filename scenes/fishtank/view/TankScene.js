@@ -313,8 +313,6 @@ export class TankScene {
     const fish = this.food.nearestFish(x, y, [...this.fishes.values()]);
     this.food.drop(x, y, fish);
     if (!quiet && this.visible) this.sound?.play('splash');
-    // The first-launch hint has been answered, whichever way the flake was dropped.
-    this.tank.markHintShown();
     return { ok: true, fish: fish.id };
   }
 

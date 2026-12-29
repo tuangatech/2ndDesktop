@@ -4,6 +4,8 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**The first hint is in every scene.** The note at the bottom of a new window, about putting the scene on your desktop and keeping it there, now shows in the farm house and the lake as well as the fish tank, and points to the “2” icon. It goes once you click the scene or use it from the tray.
+
 **A year in 12 hours.** Under Settings, Time and weather, Simulated, a new choice passes a month about every hour: a year from 6 in the morning to 6 in the evening, and another through the night. A new install starts in it, so switch to Real time for your own day and weather; if you already use the app, nothing changes for you. Its days are short ones: it gets dark at about 5 in the afternoon, in summer too. Every winter in it snows. It takes the place of "A year in a day".
 
 The farm house has new trees: six tall white birches, a cherry and a dogwood, with real branches, single leaves and flowers. They take the place of the redbud, the peach, the maples and the oak.

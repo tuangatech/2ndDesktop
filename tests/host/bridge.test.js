@@ -6,6 +6,7 @@ import { CHANNELS } from '../../app/main/ipc-channels.js';
 // The bridge is what a page can call (docs/platform/02 section 4: "a bridge that is harmless when abused"). A new
 // function here is a decision, so it has to be added to this list on purpose, with a review.
 const BRIDGE = [
+  'answerHint', // the first-launch hint only: it can hide it for the rest of the run
   'getAppInfo',
   'getSettings',
   'getWeatherTable',
