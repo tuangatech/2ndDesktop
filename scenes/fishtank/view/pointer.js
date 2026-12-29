@@ -128,7 +128,8 @@ function nextGuest(gathering, fishes) {
 function stepRest(gathering, dt, fishes, pointer, now, unit, cfg) {
   const still = now - pointer.movedAt;
   if (gathering.kind === 'none') {
-    if (!pointer.present || still < cfg.restSeconds || pointer.movedAt === gathering.spent) return;
+    if (!pointer.present || pointer.movedAt === gathering.spent) return;
+    if (still < cfg.restSeconds || still >= cfg.staySeconds) return;
     begin(gathering, 'rest', pointer.x, pointer.y, now, fishes);
     const first = nextGuest(gathering, fishes);
     if (first) join(gathering, first, cfg, unit);

@@ -127,6 +127,13 @@ describe('a resting pointer', () => {
     expect(w.guests()).toEqual([]);
   });
 
+  it('does not begin for a pointer that has already rested too long (after a call or a resize)', () => {
+    const w = world();
+    w.pointer.move(100, 100, 10, cfg.jitter);
+    stepGathering(w.gathering, DT, w.fishes, w.pointer, 10 + cfg.staySeconds, unit, cfg);
+    expect(w.guests()).toEqual([]);
+  });
+
   it('ends when the pointer leaves', () => {
     const w = world();
     w.move(100);
