@@ -75,7 +75,7 @@ import { createShadows } from './shadowView.js';
 import { rimStrength } from './game/shade.js';
 import { createWater } from './waterView.js';
 import { createForeground } from './foregroundView.js';
-import { liftOf } from './art/corner.js';
+import { liftOf, onCorner } from './art/corner.js';
 
 /** The layers, back to front (DESIGN.md section 5). The order does not change without a note. */
 export const LAYERS = [
@@ -510,19 +510,28 @@ export default async function create(host) {
     }
   }
 
-  /** A stone thrown to where the player clicked (screen pixels), if that is open water and there is room for one more. */
+  /** A stone thrown to where the player clicked (screen pixels), if that is open water (not a bank, not the near corner) and there is room for one more. */
   function skip(px, py) {
     const x = (px - current.x) / current.scale;
     const y = (py - current.y) / current.scale;
     const { width } = current;
-    if (!waterAt(x, y, width, bankFrom)) return;
+    if (!waterAt(x, y, width, bankFrom) || onCorner(x, y, width, lift)) return;
     const now = host.clock.now();
     throws = throws.filter(({ start, plan }) => pebbleAt(plan, (now - start) / 1000));
     if (throws.length >= THROW_CAP) return;
     const fish = slow.snapshot.snowCover <= 0.3;
     throws.push({
       start: now,
-      plan: planThrow({ x, y, width, bankFrom, number: thrown++, fish, reduced }),
+      plan: planThrow({
+        x,
+        y,
+        width,
+        bankFrom,
+        number: thrown++,
+        fish,
+        reduced,
+        blocked: (bx, by) => onCorner(bx, by, width, lift),
+      }),
     });
   }
 

@@ -6,6 +6,7 @@ import { n } from '../../../shared/draw-ops.js';
 import { clamp01 } from '../../../shared/math.js';
 import { makePicture } from '../../../shared/picture/paint.js';
 import { makeRng } from '../../../shared/rng.js';
+import { DESIGN } from '../layout.js';
 import { BLADE, bladeTint } from './bank.js';
 import { tuftColour } from './palette.js';
 
@@ -536,6 +537,24 @@ export function snowPicture() {
     { x: 1490, y: 780, width: 520, height: low - 780, resolution: RESOLUTION },
     ops,
   );
+}
+
+/**
+ * Whether a point of the screen is on the corner, on its bank or among the flowers (or dry heads) that stand on it: no stone
+ * is thrown there (DEC-226: a click on a bank does nothing). The cattails above are not: they stand up out of the water.
+ * @param {number} x  design units from the left of the screen
+ * @param {number} y  design units from the top of the design
+ * @param {number} width  the screen's width in design units
+ * @param {number} [lift]  how far the corner stands up from the bottom (`liftOf`)
+ */
+export function onCorner(x, y, width, lift = 0) {
+  const at = x - (width - DESIGN.width);
+  if (at < 1525) return false;
+  const top = flowerPlan().reduce(
+    (high, f) => (Math.abs(at - f.x) <= 24 ? Math.min(high, f.y - 16) : high),
+    bankTop(at) - 8,
+  );
+  return y + lift >= top;
 }
 
 // ---- The year and the screen --------------------------------------------------------------------------------------------------

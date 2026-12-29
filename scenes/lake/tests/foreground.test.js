@@ -1,3 +1,4 @@
+import { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_LIFT,
@@ -8,12 +9,15 @@ import {
   flowerPlan,
   flowersPicture,
   liftOf,
+  onCorner,
   reedLeavesPicture,
   seedsPicture,
   snowPicture,
 } from '../art/corner.js';
 import { bladeTint } from '../art/bank.js';
+import { createForeground } from '../foregroundView.js';
 import { NEARFLY } from '../game/animals.js';
+import { planThrow, waterAt } from '../game/pebble.js';
 import { DESIGN } from '../layout.js';
 import { LAYERS } from '../index.js';
 
@@ -87,6 +91,49 @@ describe('the near corner', () => {
     expect(liftOf(400, 1)).toBe(MAX_LIFT);
     expect(liftOf(undefined, 1)).toBe(0);
     expect(liftOf(48, 0)).toBe(0);
+  });
+
+  it('takes no stone on its bank or among its flowers, wherever the screen and the lift put it', () => {
+    for (const [width, lift] of [
+      [1440, 0],
+      [1920, 0],
+      [2520, 140],
+    ]) {
+      const dx = width - DESIGN.width;
+      const on = (x, y) => onCorner(x + dx, y - lift, width, lift);
+      for (const f of flowerPlan()) expect(on(f.x, f.y)).toBe(true);
+      expect(on(1760, 1010)).toBe(true); // in the grass
+      expect(on(1900, 1070)).toBe(true);
+      expect(on(1760, 700)).toBe(false); // the water behind the cattails
+      expect(on(1500, 1060)).toBe(false); // the water left of the bank
+      expect(on(900, 850)).toBe(false);
+    }
+  });
+
+  it('lets no skip of a stone land on it either', () => {
+    for (const [width, lift] of [
+      [1440, 0],
+      [1920, 48],
+    ]) {
+      const blocked = (x, y) => onCorner(x, y, width, lift);
+      let throws = 0;
+      for (let x = 0; x <= width; x += 16)
+        for (let y = 750; y <= 1074; y += 12) {
+          if (!waterAt(x, y, width, 1200) || blocked(x, y)) continue;
+          throws++;
+          const plan = planThrow({ x, y, width, bankFrom: 1200, number: 0, blocked });
+          expect(plan.legs.some((leg) => blocked(leg.to.x, leg.to.y))).toBe(false);
+        }
+      expect(throws).toBeGreaterThan(1000);
+    }
+  });
+
+  it('stands its cattails up by the lift, for the dragonfly too', () => {
+    const corner = createForeground({ renderer: null, layer: new Container() });
+    corner.layout(1920, 0);
+    const low = corner.perches();
+    corner.layout(2520, 48);
+    expect(corner.perches()).toEqual(low.map((p) => ({ ...p, x: p.x + 600, y: p.y - 48 })));
   });
 
   it('tints only darken: every channel is held to 255', () => {
