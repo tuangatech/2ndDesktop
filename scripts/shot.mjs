@@ -11,7 +11,8 @@
 // Another scene, at a chosen moment (environment variables, the tank is the default and nothing else changes):
 //   SHOT_SCENE=farmhouse SHOT_AT=2026-10-20T18:30 npm run shot -- farmhouse-dusk 1600x900 window 2
 // SHOT_SCENE is a scene id (written to the shot's own settings.json); SHOT_AT is a local time the manual clock is set to
-// and frozen at (the scene settles as after a jump of the dev kit: resume(gap) and an update).
+// and frozen at (the scene settles as after a jump of the dev kit: resume(gap) and an update). With SHOT_SCENE the
+// picture is without the first-launch hint.
 import { _electron as electron } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -80,6 +81,10 @@ try {
       scene.update(0);
     }, Date.parse(shotAt));
   }
+  // A picture of a chosen scene is for looking at its art: the first-launch hint would lie over its lower middle. The
+  // two baseline pictures choose no scene and keep it.
+  if (shotScene)
+    await page.evaluate(() => document.getElementById('hint').classList.remove('show'));
   // An optional script runs in the page first, for example: "__scene.tank.dev.setFish([{ species: 'angelfish' }])"
   if (script) {
     const result = await page.evaluate(script);
