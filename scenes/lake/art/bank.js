@@ -40,15 +40,17 @@ export const KINDS = Object.freeze({
   sprig: { count: [4, 6], height: [6, 12], spread: 7, lean: 5, width: 1.1 },
   grass: { count: [6, 9], height: [11, 20], spread: 11, lean: 8, width: 1.2 },
   tall: { count: [5, 8], height: [22, 36], spread: 13, lean: 10, width: 1.4 },
-  reed: { count: [4, 6], height: [34, 52], spread: 12, lean: 6, width: 1.5 },
+  reed: { count: [8, 8], height: [26, 52], spread: 7, lean: 12, width: 1.9 },
 });
 
 /**
- * A tuft of blades (and, for a reed, the brown heads), around x = 0 on the ground (y = 0, up is negative).
+ * A tuft of blades around x = 0 on the ground (y = 0, up is negative). A reed is the leaves and stalks of a clump of cattails;
+ * their heads are a picture of their own (`reedHeadPicture`), since the season tints this one.
  * @param {keyof typeof KINDS} kind
  * @param {number} variant
  */
 export function tuftPicture(kind, variant) {
+  if (kind === 'reed') return reedPicture(variant);
   const k = KINDS[kind];
   const rng = makeRng(900 + variant * 17 + kind.length);
   const count = rng.int(...k.count);
@@ -60,17 +62,103 @@ export function tuftPicture(kind, variant) {
     const lean = (x / k.spread) * k.lean + (rng.next() - 0.5) * 6;
     ops.push({ t: 'path', d: blade(x, h, lean, k.width), fill: BLADE });
     top = Math.max(top, h);
-    if (kind === 'reed' && i % 2 === 0) {
-      // a cattail: a brown head on the stalk
-      const cx = x + lean;
-      ops.push({ t: 'ellipse', x: n(cx), y: n(-h + 5), rx: 1.8, ry: 5.5, fill: '#6b4b34' });
-    }
   }
   const reach = k.spread + k.lean + 6;
   return makePicture(
     { x: -reach, y: -top - 4, width: 2 * reach, height: top + 6, resolution: RESOLUTION },
     ops,
   );
+}
+
+// ---- The bank's cattails (DEC-238): the shape of the corner's, small and plain, as they are far off -------------------------
+
+/** How many heads each variant of a clump holds. */
+const HEADS = [3, 2, 1];
+/** A head is this long, and its spike rises this far above it, in the picture's units. */
+const HEAD = 10;
+const SPIKE = 8;
+const SHADES = [BLADE, '#cfccb4', '#aeac97'];
+const REED_BOX = { x: -30, y: -72, width: 60, height: 74, resolution: RESOLUTION };
+
+/** Where the stalks of a variant go: the tallest first, each with its foot's `x`, the height under its head and its lean. */
+export function reedStems(variant) {
+  const rng = makeRng(3100 + variant * 29);
+  const heads = HEADS[variant];
+  return Array.from({ length: heads }, (_, k) => ({
+    x: (heads === 1 ? 0 : [-5, 6, 0][k]) + rng.range(-2, 2),
+    h: rng.range(40, 48) * [1, 0.72, 0.56][k],
+    lean: rng.range(-6, 5),
+  }));
+}
+
+/** The tip of the tallest head's spike, where a dragonfly perches, in the picture's units from the clump's foot. */
+export function reedTip(variant) {
+  const [{ x, h, lean }] = reedStems(variant);
+  return { x: x + lean + (lean / h) * HEAD + lean * 0.12, y: -h - HEAD - SPIKE };
+}
+
+function reedPicture(variant) {
+  const k = KINDS.reed;
+  const rng = makeRng(950 + variant * 17);
+  const ops = [];
+  for (let i = rng.int(...k.count); i > 0; i--) {
+    const x = rng.range(-k.spread, k.spread);
+    const h = rng.range(...k.height);
+    const lean = x * 1.7 + rng.range(-k.lean, k.lean - 2);
+    const w = rng.range(1.2, k.width);
+    const fill = SHADES[rng.int(0, 2)];
+    const mx = x + lean * 0.12;
+    const my = -h * 0.68;
+    ops.push({
+      t: 'path',
+      d: `M${n(x - w)} 0Q${n(mx - w)} ${n(my)} ${n(x + lean)} ${n(-h)}Q${n(mx + w)} ${n(my + 3)} ${n(x + w)} 0Z`,
+      fill,
+    });
+    // now and then the tip is broken and hangs
+    if (rng.next() < 0.25) {
+      const side = Math.sign(lean) || 1;
+      const tx = x + lean;
+      ops.push({
+        t: 'path',
+        d: `M${n(tx - side * 0.6)} ${n(-h + 1)}Q${n(tx + side * 6)} ${n(-h - 2)} ${n(tx + side * 10)} ${n(-h + rng.range(7, 13))}Q${n(tx + side * 5)} ${n(-h + 1)} ${n(tx)} ${n(-h + 3)}Z`,
+        fill,
+      });
+    }
+  }
+  for (const s of reedStems(variant))
+    ops.push({
+      t: 'path',
+      d: `M${n(s.x)} 0Q${n(s.x + s.lean * 0.15)} ${n(-s.h * 0.6)} ${n(s.x + s.lean)} ${n(-s.h)}`,
+      stroke: '#cfccb4',
+      width: 1.3,
+      cap: 'round',
+    });
+  return makePicture(REED_BOX, ops);
+}
+
+/** The velvet brown heads and their spikes, in their own colours (not tinted by the season). */
+export function reedHeadPicture(variant) {
+  const ops = [];
+  for (const { x, h, lean } of reedStems(variant)) {
+    const r = 2.3;
+    const tx = x + lean;
+    const topX = tx + (lean / h) * HEAD;
+    const capsule = (dx, wide) =>
+      `M${n(tx + dx - wide)} ${n(-h)}C${n(tx + dx - wide)} ${n(-h + r)} ${n(tx + dx + wide)} ${n(-h + r)} ${n(tx + dx + wide)} ${n(-h)}` +
+      `L${n(topX + dx + wide)} ${n(-h - HEAD)}C${n(topX + dx + wide)} ${n(-h - HEAD - r)} ${n(topX + dx - wide)} ${n(-h - HEAD - r)} ${n(topX + dx - wide)} ${n(-h - HEAD)}Z`;
+    ops.push(
+      { t: 'path', d: capsule(0, r), fill: '#56361f' },
+      { t: 'path', d: capsule(-r * 0.3, r * 0.45), fill: '#85603f' },
+      {
+        t: 'path',
+        d: `M${n(topX)} ${n(-h - HEAD - 1)}L${n(topX + lean * 0.12)} ${n(-h - HEAD - SPIKE)}`,
+        stroke: '#b7a066',
+        width: 1,
+        cap: 'round',
+      },
+    );
+  }
+  return makePicture(REED_BOX, ops);
 }
 
 /**
@@ -119,7 +207,7 @@ export function flowerPicture(colour, variant) {
  * x (from the bank's edge) and `drop` units below its top edge, nothing past `reach`, the lowest (nearest the viewer) last.
  * Short sprigs dot the whole face of the bank; clumps of grass and a few of tall grass stand along its top; flowers come in a
  * handful of small drifts of one or two colours with single ones between (only here and there, and small beside a tree); the
- * tip of the bank (the last `tipFrom` units before `reach`), at the water, has the reeds.
+ * tip of the bank (from `tipFrom` to `reach`), at the water, has the reeds.
  * @param {number} seed
  * @param {number} reach  how far from its edge the bank goes
  * @param {number} tipFrom  where the reeds start
@@ -164,8 +252,8 @@ export function clumpsOf(seed, reach, tipFrom) {
   }
   // the reeds in the shallows: a few clumps standing in the water past the tip of the bank, their feet a little below the water
   // line (`wet`, and `drop` is how far below it), as a cattail stands at the edge of a lake
-  for (let x = reach - 36; x < reach + 80; x += rng.range(24, 44)) {
-    for (let i = rng.int(1, 3); i > 0; i--) {
+  for (let x = reach - 36; x < reach + 80; x += rng.range(40, 64)) {
+    for (let i = rng.int(1, 2); i > 0; i--) {
       add(x + rng.range(-8, 8), rng.range(4, 12), 'reed', { wet: true });
     }
   }
