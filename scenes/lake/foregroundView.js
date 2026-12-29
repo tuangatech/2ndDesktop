@@ -12,6 +12,7 @@ import {
   cattailPicture,
   cattailTips,
   cornerLook,
+  cornerSpots,
   flowersPicture,
   reedLeavesPicture,
   seedsPicture,
@@ -65,16 +66,27 @@ export function createForeground({ renderer, layer }) {
   };
   const tips = cattailTips();
   let perches = [];
+  let open = []; // the heads of the flowers that are out, in the design
+  let spots = []; // and where they are on this screen
+  let dx = 0;
+  let up = 0;
+  const place = () => {
+    spots = open.map(({ x, y }) => ({ side: 'right', x: x + dx, y: y - up, flower: true }));
+  };
 
   return {
     /** Holds the corner to the right edge of a screen `width` units wide, `lift` units up from its bottom (`liftOf`). */
     layout(width, lift = 0) {
-      const dx = width - DESIGN.width;
+      dx = width - DESIGN.width;
+      up = lift;
       for (const item of items) item.sprite.position.set(item.foot + dx, FOOT - lift);
       perches = tips.map(({ x, y }) => ({ side: 'right', x: x + dx, y: y - lift }));
+      place();
     },
     /** The tips of the cattails (`{side, x, y}`), for the dragonfly of the corner to perch on. */
     perches: () => perches,
+    /** The heads of the open flowers, for the butterflies of the corner to land on. */
+    spots: () => spots,
     /** The season (`grow`, `turn`, `bloom`, `snow`: 0 to 1). */
     look(season) {
       const look = cornerLook(season);
@@ -85,6 +97,8 @@ export function createForeground({ renderer, layer }) {
         if (item.tint) item.sprite.tint = look[item.tint];
         if (item.sprite.visible) painted(item);
       }
+      open = cornerSpots(look);
+      place();
     },
     /** The wind: every clump leans a little, each in its own phase (nothing at all with reduced motion). */
     sway(t, wind, reduced) {

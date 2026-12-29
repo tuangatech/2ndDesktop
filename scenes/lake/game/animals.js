@@ -25,6 +25,8 @@ export const ANIMAL_VISITORS = Object.freeze([
   // one dragonfly close to the viewer in the near reeds of the corner: a place of its own, so nothing blocks it and it blocks nothing
   { name: 'nearfly', period: 240, chance: 0.35, span: 90, salt: 79, places: ['corner'] },
   { name: 'butterflies', period: 180, chance: 0.4, span: 100, salt: 77, places: ['flowers'] },
+  // and close to the viewer, over the flowers of the near corner (DEC-236): a place of their own, like the dragonfly of the corner
+  { name: 'nearwings', period: 240, chance: 0.4, span: 100, salt: 82, places: ['nearflowers'] },
   {
     name: 'geese',
     period: 1800,
@@ -56,7 +58,7 @@ export const BUTTERFLY_WIND = 0.6;
  * - the deer: dawn and dusk, and in the cold by day too, all year, never in rain or at night;
  * - the ducks: by day, all year (rarer in winter), never in rain or with snow or ice on the shore;
  * - the dragonflies, and the one of the near reeds: by day from the middle of April to the middle of October, never in rain, in a strong wind or at night, a little less at dawn and dusk;
- * - the butterflies: by day from the end of March to the middle of October, the sunnier the more, never in rain, in a strong wind or at night;
+ * - the butterflies, and those of the near corner: by day from the end of March to the middle of October, the sunnier the more, never in rain, in a strong wind or at night;
  * - the geese: by day in spring and autumn, a few in winter, never in rain.
  * @param {string} name
  * @param {{weather: object, snowCover: number}} snapshot
@@ -68,7 +70,9 @@ export function animalWeight(name, snapshot, tod, days) {
   const { weather } = snapshot;
   const dry = weather.precipitation < 0.15 && weather.storminess < 0.3;
   const day = clamp01(1 - tod.night * 3);
-  const year = yearOf(name === 'nearfly' ? 'dragonflies' : name, days); // the dragonfly of the corner keeps the dragonflies' year
+  // the insects of the corner keep the year of their kind
+  const kind = { nearfly: 'dragonflies', nearwings: 'butterflies' }[name] ?? name;
+  const year = yearOf(kind, days);
   if (name === 'heron') {
     return dry && snapshot.snowCover < 0.1 ? day * (0.35 + 1.4 * tod.golden) * year : 0;
   }
@@ -82,7 +86,7 @@ export function animalWeight(name, snapshot, tod, days) {
     const calm = (weather.wind ?? 0) < DRAGONFLY_WIND;
     return dry && calm ? day * (1 - 0.5 * tod.golden) * year : 0;
   }
-  if (name === 'butterflies') {
+  if (kind === 'butterflies') {
     const calm = (weather.wind ?? 0) < BUTTERFLY_WIND;
     return dry && calm ? day * (1 - 0.6 * (weather.cloud ?? 0)) * (1 - 0.4 * tod.golden) * year : 0;
   }
@@ -115,6 +119,7 @@ export const SIZE = Object.freeze({
   dragonfly: 4,
   nearfly: 15, // close to the viewer, over the near reeds
   butterfly: 4,
+  nearwings: 14, // close to the viewer, over the flowers of the corner
   goose: 1.3,
   fish: 2.6,
 });
@@ -812,6 +817,9 @@ export const BUTTERFLIES = Object.freeze({
 /** What the thorax is above the feet of a butterfly standing on a spot, in cm of the monarch (the legs reach 0.5 cm down). */
 const LEGS = 0.5;
 
+/** The near ones: how fast they fly (units a second) and how much wider they range about the flowers than the far ones. */
+export const NEARWINGS = Object.freeze({ speed: 75, reach: 2 });
+
 /**
  * The butterflies of one visit. Each flies its own path, found from the event: a list of spots (a place to land: the top of an
  * open flower or of a tall grass; or a place in the air above the bank) and flights between them; at second `s` it is somewhere
@@ -823,20 +831,34 @@ const LEGS = 0.5;
  * @returns {object[]}  one frame for each: `species` is `monarch` or `sulphur`; none where there is nothing to land on
  */
 export function butterfliesAt(event, width, spots = []) {
-  const s = event.seconds;
-  if (s < 0 || s >= BUTTERFLIES.span) return [];
   const side = sideOf(event);
   const mine = spots.filter((p) => p.side === side);
-  if (!mine.length) return [];
   const count = 1 + Math.floor(event.u(1) * 3);
-  const scale = CM * bankScale(width) * SIZE.butterfly;
+  return flutter(event, mine, { count, scale: CM * bankScale(width) * SIZE.butterfly });
+}
+
+/**
+ * The butterflies close to the viewer, over the flowers of the near corner: one or two, much larger, the same flight. They are
+ * drawn over the corner (`animalView.js` in the foreground layer) and have no reflection.
+ * @param {{u: (k: number) => number, seconds: number}} event
+ * @param {{x: number, y: number, flower: boolean}[]} spots  the heads of the corner's open flowers, on this screen
+ */
+export function nearButterfliesAt(event, spots = []) {
+  const count = 1 + Math.floor(event.u(1) * 2);
+  const frames = flutter(event, spots, { count, scale: CM * SIZE.nearwings, ...NEARWINGS });
+  return frames.map((frame) => ({ ...frame, mirror: 0 }));
+}
+
+function flutter(event, mine, { count, scale, speed = BUTTERFLIES.speed, reach = 1 }) {
+  const s = event.seconds;
+  if (s < 0 || s >= BUTTERFLIES.span || !mine.length) return [];
   const alpha = visible(s, BUTTERFLIES.span, BUTTERFLIES.fade, BUTTERFLIES.fade);
   const out = [];
   for (let i = 0; i < count; i++) {
     const u = (k) => event.u(200 + i * 70 + k);
     const species = u(0) < 0.55 ? 'monarch' : 'sulphur';
     const k = species === 'monarch' ? 1 : 0.62;
-    const path = butterflyPath(u, { mine, feet: scale * k * LEGS });
+    const path = butterflyPath(u, { mine, feet: scale * k * LEGS, speed, reach });
     out.push({
       kind: 'butterfly',
       species,
@@ -850,19 +872,20 @@ export function butterfliesAt(event, width, spots = []) {
 }
 
 /** The stops and flights of one butterfly: `[{kind: 'fly'|'stay', t0, t1, ...}]` from second 0 to the span. */
-function butterflyPath(u, { mine, feet }) {
-  const { span, speed, exit } = BUTTERFLIES;
+function butterflyPath(u, { mine, feet, speed, reach }) {
+  const { span, exit } = BUTTERFLIES;
   const xs = mine.map((p) => p.x);
   const high = Math.min(...mine.map((p) => p.y));
   const air = (k) => {
     // a place in the air above the flowers: over one of them, up to a hand's breadth above its top
     const p = mine[Math.floor(u(k) * mine.length) % mine.length];
-    return { x: p.x + (u(k + 1) - 0.5) * 70, y: p.y - 8 - u(k + 2) * 40, spot: null };
+    const dx = (u(k + 1) - 0.5) * 70 * reach;
+    return { x: p.x + dx, y: p.y - (8 + u(k + 2) * 40) * reach, spot: null };
   };
   const away = (k) => ({
     // far out over the water, where it came from and goes
-    x: Math.min(...xs) - 160 - u(k) * 80,
-    y: high - 20 - u(k + 1) * 60,
+    x: Math.min(...xs) - (160 + u(k) * 80) * reach,
+    y: high - (20 + u(k + 1) * 60) * reach,
     spot: null,
   });
   const fly = (t0, from, to) => {

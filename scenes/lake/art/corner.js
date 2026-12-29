@@ -540,6 +540,15 @@ export function snowPicture() {
 }
 
 /**
+ * Where a butterfly can land in the corner: the heads of the flowers that are out, those that are on the screen.
+ * @param {{flowers: number, summer: number}} look  `cornerLook`
+ */
+export const cornerSpots = ({ flowers, summer }) =>
+  flowerPlan()
+    .filter((f) => (SUMMER_KINDS.has(f.kind) ? summer : flowers) > 0.6 && f.x < 1895)
+    .map(({ x, y }) => ({ x, y }));
+
+/**
  * Whether a point of the screen is on the corner, on its bank or among the flowers (or dry heads) that stand on it: no stone
  * is thrown there (DEC-226: a click on a bank does nothing). The cattails above are not: they stand up out of the water.
  * @param {number} x  design units from the left of the screen

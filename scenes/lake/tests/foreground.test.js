@@ -6,6 +6,7 @@ import {
   cattailPicture,
   cattailTips,
   cornerLook,
+  cornerSpots,
   flowerPlan,
   flowersPicture,
   liftOf,
@@ -82,6 +83,15 @@ describe('the near corner', () => {
   it('keeps the flowers of high summer for after the blossom of spring', () => {
     expect(cornerLook({ grow: 1, turn: 0, bloom: 1 })).toMatchObject({ flowers: 1, summer: 0 });
     expect(cornerLook({ grow: 1, turn: 0, bloom: 0 })).toMatchObject({ flowers: 1, summer: 1 });
+  });
+
+  it('offers the heads of the open flowers to the butterflies, on the screen only', () => {
+    const summer = cornerSpots({ flowers: 1, summer: 1 });
+    const spring = cornerSpots({ flowers: 1, summer: 0 });
+    expect(spring.length).toBeGreaterThan(5);
+    expect(summer.length).toBeGreaterThan(spring.length);
+    expect(cornerSpots({ flowers: 0, summer: 0 })).toEqual([]);
+    for (const spot of summer) expect(spot.x).toBeLessThan(1895);
   });
 
   it('is lifted over a taskbar or a Dock, never more than its ground is deep', () => {

@@ -21,6 +21,7 @@ import {
   deerAt,
   dragonfliesAt,
   nearDragonflyAt,
+  nearButterfliesAt,
   ducksAt,
   geeseAt,
   heronAt,
@@ -238,7 +239,7 @@ export default async function create(host) {
   const foreground = createForeground({ renderer: host.app.renderer, layer: layers.foreground });
   foreground.look(tufts(first.land));
   let lift = 0; // how far the corner stands up from the bottom, over a taskbar or a Dock
-  // the one dragonfly of the near reeds, drawn over them (the animals of the shore are under them, in `litter`)
+  // the dragonfly and the butterflies of the near corner, drawn over it (the animals of the shore are under them, in `litter`)
   const nearView = createAnimalView({ layer: layers.foreground });
   const treeView = createTrees({ renderer: host.app.renderer, layers, land, looks: first.looks });
   const trees = treeView.trees;
@@ -643,6 +644,9 @@ export default async function create(host) {
         ducks: NONE,
         flies: visitors.nearfly
           ? nearDragonflyAt(visitors.nearfly, width, foreground.perches(), lift)
+          : NONE,
+        butterflies: visitors.nearwings
+          ? nearButterfliesAt(visitors.nearwings, foreground.spots())
           : NONE,
         light: slow.animalLight,
       });
