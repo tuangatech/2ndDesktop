@@ -9,13 +9,13 @@
 //   { ms, local, season, daylight, weather, snowCover, today }
 // see the typedef below. Palettes, the rules that use the numbers and every picture stay in the scene.
 
-import { chosenDay, heldKind } from './world/choice.js';
+import { chosenDay, chosenSunDay, halfDayWinter, heldKind } from './world/choice.js';
 import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
 import { checkPreview, previewDay, previewPlace } from './world/preview.js';
 import { seasonOf } from './world/season.js';
 import { liveSnowCover } from './world/snow.js';
-import { previewedWeather, simulatedWeather, snowCoverAt } from './world/weather.js';
+import { previewedWeather, simulatedWeather, snowCoverAt, towards } from './world/weather.js';
 
 const MIN = 60_000;
 const HOUR = 3_600_000;
@@ -193,9 +193,17 @@ export function createWorld({
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
     let weather = weatherFor(ms, parts, when, latitude, season, rows, own);
+    // The year in 12 hours brings its own winter (DEC-229); a season the dev kit pins takes its place.
+    const winter =
+      choice?.season === 'halfday' && pinned?.season === undefined
+        ? halfDayWinter(chosenSunDay(choice, ms, latitude), latitude)
+        : null;
+    if (winter) weather = towards(weather, 'snow', winter.falling, seed, when);
     // A calendar of its own keeps the simulated cover, as it keeps the simulated weather.
     let snowCover =
-      (own ? null : liveCover(ms, latitude, snowLog())) ?? snowCoverAt(seed, when, latitude);
+      winter?.cover ??
+      (own ? null : liveCover(ms, latitude, snowLog())) ??
+      snowCoverAt(seed, when, latitude);
     if (pinned) {
       weather = previewedWeather(weather, pinned, seed, when);
     }

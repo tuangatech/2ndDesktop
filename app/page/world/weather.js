@@ -63,6 +63,40 @@ export function lookOf(kind) {
   return { ...amounts, storminess: storminess(amounts) };
 }
 
+/**
+ * The weather a share of the way to another kind, so that kind comes and goes without a step (the snow of the year in 12
+ * hours): the amounts move from those of `base` to the look of the kind, the air is below freezing under a full snowfall,
+ * and the name and the units follow.
+ * @param {object} base  a simulated weather
+ * @param {string} kind  one of `KINDS`
+ * @param {number} share  0 (the weather of `base`) to 1
+ * @param {number} seed
+ * @param {When} when
+ */
+export function towards(base, kind, share, seed, when) {
+  if (share <= 0) return base;
+  const look = lookOf(kind);
+  const mix = (name) => lerp(base[name], look[name], share);
+  const amounts = {
+    kind: share >= 0.5 ? kind : base.kind,
+    cloud: mix('cloud'),
+    precipitation: mix('precipitation'),
+    fog: mix('fog'),
+    wind: mix('wind'),
+    snowShare: mix('snowShare'),
+    temperature:
+      kind === 'snow'
+        ? lerp(base.temperature, Math.min(base.temperature, -1), share)
+        : base.temperature,
+  };
+  return {
+    ...base,
+    ...amounts,
+    ...unitsOf(amounts, seed, when),
+    storminess: storminess(amounts),
+  };
+}
+
 /** No fog after the early morning, and no summer storm in the morning or the night. */
 const noFogAt = (startHour) => startHour < 4 || startHour >= 12;
 const noStormAt = (season, startHour) => season === 'summer' && (startHour < 12 || startHour >= 20);
