@@ -11,7 +11,6 @@ import { blend, cloudStrengths, fallingAt, fogAt } from '../../../shared/sky.js'
 import { visitorsAt } from '../../../shared/events.js';
 import { DESIGN, FAR_SHORE, bankPlace, bankScale } from '../layout.js';
 import { leapAt, riseAt } from '../animal3d/fish.js';
-import { CANOE_VISITOR, canoeWeight } from './canoe.js';
 import { FLURRY_VISITOR, flurryWeight } from './flurry.js';
 import { ANIMAL_VISITORS, CM, SIZE, animalWeight } from './animals.js';
 import { METEOR_VISITOR, meteorWeight } from './meteor.js';
@@ -35,7 +34,6 @@ export const VISITORS = Object.freeze([
   ...ANIMAL_VISITORS,
   METEOR_VISITOR,
   FLURRY_VISITOR,
-  CANOE_VISITOR,
 ]);
 
 /**
@@ -58,7 +56,6 @@ export function weightOf(name, snapshot, tod, reduced = false, days = 0) {
   }
   if (name === 'meteor') return meteorWeight(snapshot, tod);
   if (name === 'flurry') return flurryWeight(snapshot, tod, days);
-  if (name === 'canoe') return canoeWeight(snapshot, tod, days);
   return animalWeight(name, snapshot, tod, days);
 }
 

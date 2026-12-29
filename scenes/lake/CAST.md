@@ -66,10 +66,6 @@ One mesh and one skin each (`fishShape(kind)`, `fishPose`, about 2,400 vertices)
 
 A fish is small: at the scale of the other animals (0.44 units a centimetre) a bass is 17 units long, where the flat sprite it replaced was 44 units times 0.55 to 1.5 for the depth. It is drawn 2.6 times life size (`SIZE.fish`) and by the depth of its place (0.55 at the far shore to 1.5 at the bottom of the screen), so a bass near the front is about 65 units and one far up the lake about 24.
 
-## The canoe (K1)
-
-Not a mesh: one picture, `art/canoe.js` (a hull with a tan gunwale, a pale stripe and a wet line at the water, a pack and a coat in the bow, a paddle across; the fisher in a mustard vest and a broad hat, a bent rod over the bow, a line to a red and white float), drawn by `canoeView.js` with a reflection in rows, a wake and the rings of the float. Its bow points to the left as drawn and it is mirrored to go the other way. About 92 units long at the far shore (a hen at that depth is about 33). The mock-up is `mockups/lake-canoe.png`.
-
 ## Sizes
 
 All of them are small in the picture of the lake, as they would be: a design unit of the lake's picture is about 0.44 cm of the animal (`CM` in `game/animals.js`), multiplied by `SIZE` (heron 1.08, deer 1, hen and drake 1.35, duckling 1.7: a little more for the ducks so they can be seen; dragonflies 4, so that a darner is about 15 units long, a skimmer 11, and a reed 30 to 50: a dragonfly is a little less than half as tall as a reed and a third as long as a duck; butterflies 4, so that a monarch is about 16 units across and a sulphur 10, a flower head 5) and by the distance of the place, so an animal is smaller the farther up the lake it stands.

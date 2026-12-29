@@ -73,7 +73,6 @@ describe('when the animals come', () => {
       'geese',
       'meteor',
       'flurry',
-      'canoe',
     ]);
     const rate = (v) => v.chance / v.period;
     for (const animal of ANIMAL_VISITORS) {
@@ -193,7 +192,6 @@ describe('when the animals come', () => {
     }
     expect([...seen].sort()).toEqual([
       'butterflies',
-      'canoe',
       'deer',
       'dragonflies',
       'ducks',
