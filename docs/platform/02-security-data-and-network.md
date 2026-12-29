@@ -86,7 +86,7 @@ All of it lives behind `host` in the scene page (document 1, section 8). Each ca
 
 Nothing in the bridge reaches the operating system, a file outside the scene's folder, or a token.
 
-**As built (work package 8.5, checked against the code).** The table is the API a scene sees (`host`); the page of the host reaches the main process through `window.desktop2` (`app/main/preload.cjs`), the functions that `tests/host/bridge.test.js` pins by name (26 today), so a new one needs a deliberate edit of that list. What is true today:
+**As built (work package 8.5, checked against the code).** The table is the API a scene sees (`host`); the page of the host reaches the main process through `window.desktop2` (`app/main/preload.cjs`), the functions that `tests/host/bridge.test.js` pins by name (27 today), so a new one needs a deliberate edit of that list. What is true today:
 
 - **The mouse button (DEC-188, Windows):** while a scene is drawn in desktop mode, the main process reads the main mouse button, wherever the pointer is, about 50 times a second (no hook is set). It keeps only the time and place of the last press on the bare desktop, sends nothing off the computer, and gives the page only the point of a double click there.
 - **No call names a scene.** Records, `app:info` and the scene's lines are answered for the scene the main process assigned to the page (`scene-binding.js`); a page cannot read or write another scene's record. `getSettings` gives what the page may see of the settings: the sound switch, its scene's options, the simulated world and, for a scene with the grant, the saved place.

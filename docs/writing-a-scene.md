@@ -22,10 +22,11 @@ The host reads it without running your code (`platform/01` section 8.2 has the f
 | `version`, `schema` | `0.1.0`; and the version of your record's format (`1`) |
 | `authors`, `license` | a list of one to ten names of at most 40 characters; `{ "code": "MIT" }` |
 | `fps`, `atlas` | optional: a frame-rate hint from 5 to 30; `null` for a scene drawn in code |
+| `hint` | optional: one line in front of the first-launch hint in window mode, for example how to play; plain text, at most 100 characters |
 | `capabilities` | what you ask for (section 4 below) |
 | `options` | your preferences (section 3 below) |
 
-The host checks `id`, `name`, `version`, `schema`, `license.code`, `fps`, `atlas`, `dev` and `options`, and the shape of `summary` and `authors` when they are there. A unit test asks for `summary` and `authors` of every scene in this repository, the template included. The other rows of the table (`apiVersion`, `minHost`, `thumbnail`, `budget`) are the catalog's, for when scenes come through the store; nothing in the app draws a scene's picture yet (DEC-109).
+The host checks `id`, `name`, `version`, `schema`, `license.code`, `fps`, `atlas`, `dev` and `options`, and the shape of `summary`, `authors` and `hint` when they are there. A unit test asks for `summary` and `authors` of every scene in this repository, the template included. The other rows of the table (`apiVersion`, `minHost`, `thumbnail`, `budget`) are the catalog's, for when scenes come through the store; nothing in the app draws a scene's picture yet (DEC-109).
 
 ## 3. Options: your page in Settings
 
