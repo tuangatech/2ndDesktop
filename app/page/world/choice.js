@@ -5,9 +5,10 @@
 // 'auto' (it changes by itself) or a kind, for a held season only; `startedAt` is the moment (epoch ms) the year in 12 days
 // was chosen, which is its first of January. The year's numbers are those of the farm house's former Fast mode.
 
+import { smooth } from '../../../shared/math.js';
 import { previewDay } from './preview.js';
-import { YEAR, wrapDay } from './season.js';
-import { seasonKinds } from './weather.js';
+import { YEAR, daysIntoSeason, northernDay, wrapDay } from './season.js';
+import { FADE_MINUTES, seasonKinds } from './weather.js';
 
 const DAY_MS = 86_400_000;
 /** Days of the year that pass in one real day of the year in 12 days: a twelfth of a year. */
@@ -53,6 +54,29 @@ export function chosenSunDay(choice, ms, latitude) {
   if (choice.season === 'halfday') return 1 + halfDayElapsed(ms);
   if (choice.season !== 'year') return previewDay(choice.season, latitude);
   return 1 + (yearElapsed(ms, choice.startedAt ?? 0) % YEAR);
+}
+
+/** How many days of the chosen year pass in a real minute, or null: its season does not change by itself. */
+function daysPerMinute(choice) {
+  if (choice.season === 'halfday') return YEAR / (12 * 60);
+  return choice.season === 'year' ? YEAR_DAYS_PER_DAY / (24 * 60) : null;
+}
+
+/**
+ * A quick year changes season in the middle of a block of weather, and the kind of a block is drawn by the season, so a storm
+ * would come or go in one frame. For the half hour after a season starts the weather is still on its way from the last one's.
+ * @returns {{day: number, share: number}|null}  `day` is the last day of the season before and `share` (0 to 1) how far the
+ *          change has come; null when no season has just started
+ */
+export function seasonFade(choice, ms, latitude) {
+  const perMinute = daysPerMinute(choice);
+  if (!perMinute) return null;
+  const sunDay = chosenSunDay(choice, ms, latitude);
+  const today = chosenDay(choice, ms, latitude);
+  const into = daysIntoSeason(northernDay(today, latitude));
+  const minutes = (into + (sunDay - Math.floor(sunDay))) / perMinute;
+  if (minutes >= FADE_MINUTES) return null;
+  return { day: wrapDay(today - into - 1), share: smooth(minutes / FADE_MINUTES) };
 }
 
 /** The weather the player holds in a season of this name, or null: it changes by itself (or the kind does not fit). */

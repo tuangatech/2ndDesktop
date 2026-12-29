@@ -9,13 +9,13 @@
 //   { ms, local, season, daylight, weather, snowCover, today }
 // see the typedef below. Palettes, the rules that use the numbers and every picture stay in the scene.
 
-import { chosenDay, heldKind } from './world/choice.js';
+import { chosenDay, heldKind, seasonFade } from './world/choice.js';
 import { daylightOf } from './world/daylight.js';
 import { liveWeatherAt } from './world/live.js';
 import { checkPreview, previewDay, previewPlace } from './world/preview.js';
 import { seasonOf } from './world/season.js';
 import { liveSnowCover } from './world/snow.js';
-import { previewedWeather, simulatedWeather, snowCoverAt } from './world/weather.js';
+import { blendWeather, previewedWeather, simulatedWeather, snowCoverAt } from './world/weather.js';
 
 const MIN = 60_000;
 const HOUR = 3_600_000;
@@ -193,6 +193,14 @@ export function createWorld({
     const season = seasonOf(dayOfYear, latitude);
     const rows = table();
     let weather = weatherFor(ms, parts, when, latitude, season, rows, own);
+    // Where a quick year has just changed season, the weather is still on its way from the last one's.
+    const fade = choice && pinned?.season === undefined ? seasonFade(choice, ms, latitude) : null;
+    if (fade) {
+      const last = { ...when, dayOfYear: fade.day };
+      const lastSeason = seasonOf(fade.day, latitude);
+      const before = weatherFor(ms, parts, last, latitude, lastSeason, rows, own);
+      weather = blendWeather(before, weather, fade.share, seed, when);
+    }
     // A calendar of its own keeps the simulated cover, as it keeps the simulated weather.
     let snowCover =
       (own ? null : liveCover(ms, latitude, snowLog())) ?? snowCoverAt(seed, when, latitude);

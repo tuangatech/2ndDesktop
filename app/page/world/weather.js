@@ -2,7 +2,8 @@
 // the same numbers: it answers wherever no live data covers a moment (no network, no consent, no grant, a jump of the clock).
 // Pure and deterministic: the weather at a moment is a function of the seed, the date and time and the place, never of how
 // many frames ran, so two machines show the same sky and a pause or a jump of the clock settles at once. It changes a few
-// times a day (a block is 4 hours); the amounts cross-fade over the first 30 minutes of a block, so the sky never jumps.
+// times a day (a block is 4 hours); the amounts cross-fade over the first 30 minutes of a block, and over the 30 after a
+// quick year of the player's changes season (the kinds are drawn by season), so the sky never jumps.
 //
 // `kinds` are those of the `weather@1` data kind: clear, partly, cloudy, fog, drizzle, rain, snow, storm. The weather carries
 // two descriptions of the same sky side by side: the **amounts** (0 to 1: `cloud`, `precipitation`, `fog`, `wind`, `snowShare`)
@@ -14,7 +15,8 @@ import { clamp01, lerp, lerpBearing, smooth, unit } from './math.js';
 
 export const BLOCK_HOURS = 4;
 const BLOCKS_PER_DAY = 24 / BLOCK_HOURS;
-const FADE_MINUTES = 30;
+/** The minutes a change of the weather takes, so that the sky never jumps. */
+export const FADE_MINUTES = 30;
 /** Snow falls only at or below this temperature (degrees C), and never in a summer month. */
 export const SNOW_BELOW = 1.5;
 
@@ -307,6 +309,33 @@ export function simulatedWeather(seed, when, latitude = HOME_LATITUDE) {
     ...unitsOf(amounts, seed, when),
     storminess: storminess(amounts),
     source: 'simulated',
+  };
+}
+
+/**
+ * The weather a share of the way from one weather to another, so that the change has no step.
+ * @param {object} from  a simulated weather
+ * @param {object} to  another; what is not an amount (its source) is taken from it
+ * @param {number} share  0 (the weather of `from`) to 1
+ * @param {number} seed
+ * @param {When} when
+ */
+export function blendWeather(from, to, share, seed, when) {
+  const mix = (name) => lerp(from[name], to[name], share);
+  const amounts = {
+    kind: share >= 0.5 ? to.kind : from.kind,
+    cloud: mix('cloud'),
+    precipitation: mix('precipitation'),
+    fog: mix('fog'),
+    wind: mix('wind'),
+    snowShare: mix('snowShare'),
+    temperature: mix('temperature'),
+  };
+  return {
+    ...to,
+    ...amounts,
+    ...unitsOf(amounts, seed, when),
+    storminess: storminess(amounts),
   };
 }
 
