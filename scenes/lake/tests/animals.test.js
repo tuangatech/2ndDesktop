@@ -1233,6 +1233,14 @@ describe('the does of the far shore', () => {
     }
   });
 
+  it('are each back among the trees when they are last seen', () => {
+    for (let nth = 0; nth < 40; nth++) {
+      const last = new Map(); // by the doe's own number: its last frame
+      for (const doe of frames(eventOf('fardeer', { nth })).flat()) last.set(doe.salt, doe);
+      for (const doe of last.values()) expect(doe.y).toBeLessThan(682);
+    }
+  });
+
   it('keep clear of the bank on a narrow screen, and reflect only near the water', () => {
     for (const e of visits()) {
       for (const doe of frames(e, 1440).flat()) {
