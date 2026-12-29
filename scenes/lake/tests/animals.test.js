@@ -18,6 +18,8 @@ import {
   deerAt,
   dragonfliesAt,
   nearDragonflyAt,
+  nearButterfliesAt,
+  NEARWINGS,
   NEARFLY,
   ducksAt,
   geeseAt,
@@ -70,6 +72,7 @@ describe('when the animals come', () => {
       'dragonflies',
       'nearfly',
       'butterflies',
+      'nearwings',
       'geese',
       'meteor',
       'flurry',
@@ -202,6 +205,7 @@ describe('when the animals come', () => {
       'heron',
       'meteor',
       'nearfly',
+      'nearwings',
     ]);
   });
 
@@ -1121,6 +1125,56 @@ describe('the geese', () => {
           expect(Number.isFinite(g.x + g.y + g.scale + g.beat + g.heading)).toBe(true);
         }
       }
+    }
+  });
+});
+
+// The butterflies close to the viewer, over the flowers of the near corner (DEC-236).
+describe('the butterflies of the near corner', () => {
+  const spots = [
+    { x: 1700, y: 950, flower: true },
+    { x: 1800, y: 900, flower: true },
+    { x: 1870, y: 890, flower: true },
+  ];
+  const all = () =>
+    Array.from({ length: 12 }, (_, nth) => eventOf('nearwings', { nth })).map((e) =>
+      [5, 20, 40, 60, 80, 95].flatMap((seconds) => nearButterfliesAt({ ...e, seconds }, spots)),
+    );
+
+  it('has one or two, much larger than the far ones, with no reflection', () => {
+    for (const frames of all()) {
+      expect(frames.length).toBeGreaterThan(0);
+      expect(frames.length).toBeLessThanOrEqual(12);
+      for (const f of frames) {
+        expect(f.scale).toBeCloseTo(CM * SIZE.nearwings, 6);
+        expect(f.mirror).toBe(0);
+        expect([f.x, f.y].every(Number.isFinite)).toBe(true);
+      }
+    }
+  });
+
+  it('stays about the flowers, and comes and goes over the water to their left', () => {
+    for (const f of all().flat()) {
+      expect(f.x).toBeGreaterThan(1700 - 250 * NEARWINGS.reach);
+      expect(f.x).toBeLessThan(1870 + 40 * NEARWINGS.reach + 20);
+      expect(f.y).toBeGreaterThan(890 - 120 * NEARWINGS.reach);
+      expect(f.y).toBeLessThan(960);
+    }
+  });
+
+  it('does not come where no flower is out, nor before or after its visit', () => {
+    const e = eventOf('nearwings');
+    expect(nearButterfliesAt({ ...e, seconds: 20 }, [])).toEqual([]);
+    expect(nearButterfliesAt({ ...e, seconds: -1 }, spots)).toEqual([]);
+    expect(nearButterfliesAt({ ...e, seconds: 101 }, spots)).toEqual([]);
+  });
+
+  it('keeps the year and the weather of the butterflies', () => {
+    for (const days of [20, 90, 200, 330]) {
+      const fair = snap({ ...DRY, wind: 0.1 });
+      expect(animalWeight('nearwings', fair, NOON, days)).toBe(
+        animalWeight('butterflies', fair, NOON, days),
+      );
     }
   });
 });

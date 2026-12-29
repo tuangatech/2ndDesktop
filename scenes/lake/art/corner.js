@@ -538,6 +538,15 @@ export function snowPicture() {
   );
 }
 
+/**
+ * Where a butterfly can land in the corner: the heads of the flowers that are out, those that are on the screen.
+ * @param {{flowers: number, summer: number}} look  `cornerLook`
+ */
+export const cornerSpots = ({ flowers, summer }) =>
+  flowerPlan()
+    .filter((f) => (SUMMER_KINDS.has(f.kind) ? summer : flowers) > 0.6 && f.x < 1895)
+    .map(({ x, y }) => ({ x, y }));
+
 // ---- The year and the screen --------------------------------------------------------------------------------------------------
 
 /**

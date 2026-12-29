@@ -12,7 +12,7 @@ The lake has a skipping pebble: click the water, or double-click it on the Windo
 
 The canoe is gone from the lake, which is now all nature.
 
-The near corner of the lake is a flower bank with cattails behind it: daisies from spring, coneflowers and black-eyed Susans in summer, dry heads in autumn and snow in winter. It stands above the taskbar or the Dock.
+The near corner of the lake is a flower bank with cattails behind it: daisies from spring, coneflowers and black-eyed Susans in summer, dry heads in autumn and snow in winter. It stands above the taskbar or the Dock, and large butterflies come to its flowers.
 
 The lake is livelier: its animals, fish and birds come much more often. For the quieter lake you had, choose Calm under Settings, This scene, Animals.
 
