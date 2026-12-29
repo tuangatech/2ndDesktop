@@ -3,9 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { launch, makeDataDir } from './helpers.js';
 
-// A killed renderer and a page stuck in a loop are recovered (docs/platform/01 section 4, DEC-74). The watch asks the page
-// every 400 ms here instead of every 10 s (DESKTOP2_TEST_WATCH_MS, tests only).
-const env = { DESKTOP2_TEST_WATCH_MS: '400' };
+// A killed renderer and a page stuck in a loop are recovered (docs/platform/01 section 4, DEC-74).
+
+// Only the hung page needs the watch: the other failures are reported at once, and keep the normal 10 s. Here the watch
+// asks every 1.5 s and waits 1.5 s (DESKTOP2_TEST_WATCH_MS, tests only). A starting page does not answer while it builds
+// its scene and draws its first frame, so a shorter wait ends a healthy renderer on a slow or busy machine: at 400 ms,
+// about 2 s of starting was enough. Three silent questions now take about 8 s.
+const hangEnv = { DESKTOP2_TEST_WATCH_MS: '1500' };
 
 const tabPid = (app) =>
   app.evaluate(
@@ -38,7 +42,7 @@ async function recovered(app, oldPid) {
 }
 
 test('a killed renderer is replaced: the page is loaded again', async () => {
-  const run = await launch({ env });
+  const run = await launch();
   try {
     const old = await tabPid(run.app);
     expect(old).not.toBeNull();
@@ -51,7 +55,7 @@ test('a killed renderer is replaced: the page is loaded again', async () => {
 });
 
 test('a page stuck in a loop is found and replaced', async () => {
-  const run = await launch({ env });
+  const run = await launch({ env: hangEnv });
   try {
     const old = await tabPid(run.app);
     run.page
@@ -70,7 +74,7 @@ test('a page stuck in a loop is found and replaced', async () => {
 test('a scene that dies three times gives way to the bundled one', async () => {
   const dir = makeDataDir();
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'farmhouse' }));
-  const run = await launch({ dataDir: dir, env });
+  const run = await launch({ dataDir: dir });
   try {
     expect(await activeScene(run.app)).toBe('farmhouse');
     for (let i = 0; i < 3; i++) {
@@ -91,7 +95,7 @@ test('a scene that dies three times gives way to the bundled one', async () => {
 // A page that is alive but whose scene does not work (DEC-205): the page says so, and it counts like a page that died.
 for (const what of ['update', 'drawing']) {
   test(`a scene whose ${what} keeps throwing is loaded again`, async () => {
-    const run = await launch({ env: { ...env, DESKTOP2_MANUAL_TIME: '0' } });
+    const run = await launch({ env: { DESKTOP2_MANUAL_TIME: '0' } });
     try {
       await run.page.evaluate((part) => {
         const fail = () => {
