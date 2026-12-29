@@ -8,7 +8,7 @@ The farm house has new trees: six tall white birches, a cherry and a dogwood, wi
 
 **Fish Tank**
 
-- Click the water (on the desktop, double click it) and all the fish come to the spot, not only the one that eats.
+- Click the water (on Windows, double click the desktop) and all the fish come to the spot, not only the one that eats.
 - Rest the pointer and they come to look, one by one. Move it slowly and they follow. No fish swims away from it any more.
 
 ## [0.4.1] - 2026-12-28
