@@ -1,7 +1,8 @@
 // The first-launch hint: how to put the scene on the desktop and keep it there, at the bottom of the window. The host
 // shows it for every scene; a scene may give one line of its own in front (`hint` in scene.json), written as plain text.
-// Window mode only: desktop mode shows no HTML and the tray menu carries the same. It stays until the first click on the
-// scene or the first action of the scene in the tray, and then does not come back for this run of the app. The main
+// Window mode only: desktop mode shows no HTML and the tray menu carries the same. It stays until the player first uses
+// the scene (a click, an action of the scene in the tray, a double click on the desktop) and then does not come back for
+// this run of the app. The main
 // process remembers that: every scene is a page of an origin of its own, so the page's storage would forget it at a switch.
 
 export const TRAY_HINT =

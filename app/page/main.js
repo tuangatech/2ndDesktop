@@ -300,7 +300,7 @@ async function boot() {
     app.stage.addChild(big);
   }
 
-  // The first-launch hint, for every scene; the first click or tray action of the player answers it.
+  // The first-launch hint, for every scene; the first use of the scene by the player answers it.
   const hint =
     mode === 'window'
       ? createHint({
@@ -310,13 +310,15 @@ async function boot() {
           onAnswer: () => api?.answerHint?.(),
         })
       : null;
+  // Desktop mode shows no hint, but a tray action or a double click there is a use of the scene all the same.
+  const sceneUsed = () => (hint ? hint.answer() : api?.answerHint?.());
 
   // Window mode: a click goes to the scene (the tank: a fish, then the stingray, then a crab, then the water) and the
   // pointer moves the fish. Desktop mode takes no clicks; the main process sends the pointer position.
   if (mode === 'window') {
     app.canvas.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
-      hint?.answer();
+      sceneUsed();
       scene.click(event.clientX, event.clientY);
     });
     app.canvas.addEventListener('pointermove', (event) =>
@@ -326,7 +328,10 @@ async function boot() {
     addEventListener('blur', () => scene.pointer(null));
   } else {
     api?.onPointer?.((point) => (point ? scene.pointer(point.x, point.y) : scene.pointer(null)));
-    api?.onDrop?.((point) => scene.drop?.(point.x, point.y));
+    api?.onDrop?.((point) => {
+      sceneUsed();
+      scene.drop?.(point.x, point.y);
+    });
   }
   // The tray menu: the main process asks for the scene's lines and items when the menu opens, and sends
   // back the id of the item that was chosen.
@@ -340,7 +345,7 @@ async function boot() {
     }
   });
   api?.onAction((id) => {
-    hint?.answer();
+    sceneUsed();
     scene.onMenu(id);
   });
   // A scene switch: the main process asks for a last save and waits for the answer. A scene saves each change as it happens

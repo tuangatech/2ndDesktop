@@ -58,10 +58,42 @@ test.describe('the first-launch hint', () => {
         label.classList.add('shown', 'always');
       });
       const label = await page.locator('#place-label').boundingBox();
-      const hint = await page.locator('#hint').boundingBox();
-      expect(hint.y + hint.height).toBeLessThanOrEqual(label.y);
+      // It moves there (and back when the label goes) instead of jumping.
+      const hint = page.locator('#hint');
+      expect(await hint.evaluate((el) => getComputedStyle(el).transitionProperty)).toContain(
+        'bottom',
+      );
+      await expect
+        .poll(async () => {
+          const box = await hint.boundingBox();
+          return box.y + box.height;
+        })
+        .toBeLessThanOrEqual(label.y);
     });
   });
+
+  for (const [use, channel, payload] of [
+    ['an action in the tray', 'scene:action', 'feed'],
+    ['a double click on the desktop', 'pointer:drop', { x: 100, y: 100 }],
+  ]) {
+    test(`${use} in desktop mode answers it, so a window shown later has none`, async () => {
+      await inDataDir(
+        'fishtank',
+        async ({ app, page }) => {
+          const answered = () =>
+            page.evaluate(async () => (await window.desktop2.getAppInfo()).hintAnswered);
+          expect(await answered()).toBe(false);
+          await app.evaluate(
+            ({ BrowserWindow }, [name, value]) =>
+              BrowserWindow.getAllWindows()[0].webContents.send(name, value),
+            [channel, payload],
+          );
+          await expect.poll(answered).toBe(true);
+        },
+        { DESKTOP2_TEST_RENDER_MODE: 'desktop' },
+      );
+    });
+  }
 
   test('desktop mode shows none', async () => {
     await inDataDir(

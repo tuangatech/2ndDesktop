@@ -334,7 +334,7 @@ The host reads manifests without loading any scene code. **What the host checks 
 | `apiVersion`, `minHost` | yes | the contract version and the oldest app that runs it |
 | `authors`, `license` | yes | one to ten names of at most 40 characters; `code` and `assets` licenses from the allowed list (`03` section 5) |
 | `schema` | yes | version of the record format |
-| `hint` | no | one line of the scene in front of the first-launch hint of the host (window mode, until the first click or tray action of the scene), plain text of at most 100 characters |
+| `hint` | no | one line of the scene in front of the first-launch hint of the host (shown in window mode until the player first uses the scene), plain text of at most 100 characters |
 | `atlas` | no | the atlas name, the id by default; `null` for a scene drawn in code |
 | `dev` | no | `true`: listed only in a run from source and in the test build |
 | `fps` | no | 5 to 30, default 30 (7.3) |
