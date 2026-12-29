@@ -161,6 +161,53 @@ const RIGHT = {
   workArea: { x: 1512, y: 0, width: 1920, height: 1040 },
 };
 
+// DEC-240: a Dock or taskbar that appears, moves or grows changes the work area and not the bounds.
+describe('a screen that changes under the desktop (DEC-240)', () => {
+  const told = (win) => win.sent.filter(([channel]) => channel === 'scene:screen-changed');
+  const change = () => globalThis.__screenEvents['display-metrics-changed']();
+
+  it('tells the page the new numbers, though the window keeps its size', async () => {
+    globalThis.__displays = [MAIN, RIGHT];
+    const controller = makeController({ getDesktopDisplay: () => RIGHT.id });
+    await controller.start('desktop');
+    const win = controller.getWindow();
+    expect(told(win)).toEqual([]);
+    const docked = { ...RIGHT, workArea: { x: 1512, y: 0, width: 1920, height: 980 } };
+    globalThis.__displays = [MAIN, docked];
+    change();
+    change(); // the system reports one change as several
+    await vi.advanceTimersByTimeAsync(500);
+    expect(told(win)).toEqual([
+      [
+        'scene:screen-changed',
+        {
+          origin: { x: 1512, y: 0 },
+          screen: {
+            width: 1920,
+            height: 1080,
+            availLeft: 1512,
+            availTop: 0,
+            availWidth: 1920,
+            availHeight: 980,
+          },
+        },
+      ],
+    ]);
+    expect(win.getBounds()).toEqual(RIGHT.bounds);
+    controller.dispose();
+  });
+
+  it('tells a window nothing: nothing lies over its scene', async () => {
+    globalThis.__displays = [MAIN];
+    const controller = makeController();
+    await controller.start('window');
+    change();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(told(controller.getWindow())).toEqual([]);
+    controller.dispose();
+  });
+});
+
 describe('the window of a scene (DEC-168)', () => {
   it('lets the page gather no WebRTC address, in a window and on the desktop', async () => {
     globalThis.__displays = [MAIN];

@@ -27,7 +27,7 @@
  *           to 0.1 degree; "Atlanta, GA" until the player types a city (0.3). While live weather is on, a chosen city's zone is the clock's (DEC-105)
  * @property {ReturnType<typeof import('./safeArea.js').createSafeArea>} safeArea  `get()`: the insets of the taskbar, menu
  *           bar and Dock and the strip where desktop icons sit, in the scene's CSS pixels (all zero in a window); read it
- *           again when the screen changes
+ *           in `resize`, which is called again when they change (DEC-240)
  * @property {ReturnType<typeof import('../../shared/units.js').createFormat>} format  numbers written the way of the computer's region, not
  *           of a place the player looked up: `temperature(celsius)` gives "48 °F" or "9 °C" (a scene gives degrees Celsius)
  * @property {ReturnType<typeof import('../../shared/rng.js').makeRng>} rng
@@ -54,7 +54,8 @@
  * @typedef {object} Scene
  * @property {string} id  the scene id, which is also the name of its record
  * @property {import('pixi.js').Container} root
- * @property {(width: number, height: number) => void} resize  the size in CSS pixels; every size must work
+ * @property {(width: number, height: number) => void} resize  the size in CSS pixels; every size must work. It may come
+ *           again with the same size (the drawing resolution, the taskbar or the Dock changed): read `host.safeArea` again
  * @property {(dt: number) => void} update  seconds since the last frame (not called while paused). The host does not
  *           cap it: a scene that changes over time computes it from `host.clock` (wall time), not by adding up `dt`, and
  *           settles a pause in `setVisible(true)` or `resume(gapMs)`

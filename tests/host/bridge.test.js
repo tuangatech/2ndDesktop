@@ -19,6 +19,7 @@ const BRIDGE = [
   'onPause',
   'onPointer',
   'onSaveAndClose',
+  'onScreenChange', // the screen numbers the page can read from `screen` anyway, after a change
   'onSettingsChanged',
   'onWeatherTable',
   'openMenu',
