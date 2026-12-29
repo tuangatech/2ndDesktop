@@ -614,15 +614,16 @@ export function dragonfliesAt(event, width, perches = []) {
  * same flight as `dragonfliesAt` with the ground one line under the picture; `lo` and `hi` are the heights on the screen it flies
  * between. The animal is drawn over the near reeds (`animalView.js` in the foreground layer).
  */
-export const NEARFLY = Object.freeze({ ground: 1060, lo: 800, hi: 990, speed: 240 });
+export const NEARFLY = Object.freeze({ ground: 1060, lo: 790, hi: 880, speed: 240 });
 
 /**
  * @param {{u: (k: number) => number, seconds: number}} event
  * @param {number} width  the screen's width in design units
  * @param {{x: number, y: number}[]} perches  the tips of the cattails of the near reeds, on this screen
+ * @param {number} [lift]  how far the corner stands up from the bottom: its darts go up with it
  * @returns {object[]}  none or one frame (`kind: 'dragonfly'`)
  */
-export function nearDragonflyAt(event, width, perches = []) {
+export function nearDragonflyAt(event, width, perches = [], lift = 0) {
   const s = event.seconds;
   if (s < 0 || s >= DRAGONFLIES.span || !perches.length) return [];
   const xs = perches.map((p) => p.x);
@@ -631,7 +632,8 @@ export function nearDragonflyAt(event, width, perches = []) {
   const scale = CM * SIZE.nearfly;
   const u = (k) => event.u(300 + k);
   const species = u(0) < 0.6 ? 'blue' : 'red';
-  const path = dragonflyPath(u, { a, b, mine: perches, scale, near: NEARFLY });
+  const near = { ...NEARFLY, lo: NEARFLY.lo - lift, hi: NEARFLY.hi - lift };
+  const path = dragonflyPath(u, { a, b, mine: perches, scale, near });
   const frame = dragonflyAt(path, s, u(1) * 6);
   return [
     {
