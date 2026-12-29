@@ -23,6 +23,7 @@ import {
   flockAt,
   glintAt,
   hazeTint,
+  keptWeights,
   lightTint,
   mistAt,
   oddsOf,
@@ -528,5 +529,49 @@ describe('the setting "Animals" (DEC-234)', () => {
     };
     expect(share(ANIMAL_ODDS.calm)).toBeLessThan(0.4);
     expect(share(ANIMAL_ODDS.lively)).toBeGreaterThan(0.6);
+  });
+});
+
+describe('the weights kept for the windows of the visitors', () => {
+  it('lets a long visit run to its end when the world turns bad in the middle of it', () => {
+    const snapshot = {
+      weather: { precipitation: 0, storminess: 0, wind: 0.1, cloud: 0.3 },
+      snowCover: 0,
+    };
+    let bad = false;
+    const weightFor = keptWeights((name) =>
+      bad ? 0 : weightOf(name, snapshot, { night: 0, golden: 0 }, false, 105, ANIMAL_ODDS.lively),
+    );
+    let following = null;
+    let followed = 0;
+    for (let ms = NOW; ms < NOW + 60 * 3_600_000; ms += 2000) {
+      const { geese } = visitorsNow(ms, weightFor);
+      if (following === null) {
+        if (geese && geese.seconds < 3) {
+          following = {
+            window: geese.window,
+            end: ms + (geese.seconds / geese.x - geese.seconds) * 1000,
+          };
+          followed++;
+          bad = true;
+        }
+      } else if (ms >= following.end - 2000) {
+        following = null;
+        bad = false;
+      } else {
+        expect(geese?.window).toBe(following.window);
+      }
+    }
+    expect(followed).toBeGreaterThan(20);
+  });
+
+  it('asks the world once a window, forgets the oldest beyond its size, and all on clear', () => {
+    let asked = 0;
+    const weightFor = keptWeights(() => ++asked, 2);
+    expect([weightFor('a', 1), weightFor('a', 1), weightFor('a', 2)]).toEqual([1, 1, 2]);
+    weightFor('a', 3);
+    expect(weightFor('a', 1)).toBe(4);
+    weightFor.clear();
+    expect(weightFor('a', 3)).toBe(5);
   });
 });

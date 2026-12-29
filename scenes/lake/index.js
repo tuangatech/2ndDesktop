@@ -43,6 +43,7 @@ import {
   rainRingsFor,
   rippleOf,
   swayAt,
+  keptWeights,
   oddsOf,
   visitorsNow,
   weightOf,
@@ -283,15 +284,10 @@ export default async function create(host) {
   let odds = oddsOf(host.settings?.options?.animals); // the setting "Animals" (DEC-234)
   let slow = null;
   let visitors = noVisitors();
-  const weights = new Map(); // the weight a window of a visitor had when it was first seen: a weather change does not remove it
-  const weightFor = (name, window) => {
-    const key = `${name}:${window}`;
-    if (!weights.has(key)) {
-      if (weights.size > 64) weights.delete(weights.keys().next().value);
-      weights.set(key, weightOf(name, slow.snapshot, light.tod, false, slow.days.day, odds));
-    }
-    return weights.get(key);
-  };
+  // the weight a window of a visitor had when it was first seen: a weather change does not remove it
+  const weightFor = keptWeights((name) =>
+    weightOf(name, slow.snapshot, light.tod, false, slow.days.day, odds),
+  );
   /** What the weather asks for at this reading: counts, mist, the colour of the haze, the fireflies. */
   const slowOf = (snapshot) => {
     const days = daysOf(snapshot.season, host.place.get().latitude);
@@ -671,7 +667,7 @@ export default async function create(host) {
     onOption(id, value) {
       if (id !== 'animals') return;
       odds = oddsOf(value);
-      weights.clear();
+      weightFor.clear();
     },
     // After a jump of the clock: read the world now, so no visitor is weighed by the weather of before the jump.
     resume() {
