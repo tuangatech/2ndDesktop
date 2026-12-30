@@ -541,11 +541,15 @@ test.describe('the farm house scene', () => {
 
   // Two rules read the same four minutes of the herd at noon, 3600 steps of the real scene, so they share one start of the
   // app and one loop (each used to start the app and run its own: 16 s each on a runner).
+  // The loop is one call that blocks the page: about 10 s, but 40 to 60 s when the computer is busy with other work. The
+  // app asks its page a question every 10 s and ends the renderer after three it does not answer (app/main/page-watch.js,
+  // DEC-74), which the test saw as "Target crashed". So this app asks every few minutes instead, and the test has longer.
   test('the animals look the way they will go before the body comes round, and a standing one looks aside for a few seconds (DEC-157 to DEC-159)', async () => {
+    test.slow();
     const dir = farmhouseDir();
     let run;
     try {
-      run = await launch({ dataDir: dir });
+      run = await launch({ dataDir: dir, env: { DESKTOP2_TEST_WATCH_MS: '180000' } });
       const errors = [];
       run.page.on('pageerror', (e) => errors.push(e.message));
       const seen = await run.page.evaluate(() => {
