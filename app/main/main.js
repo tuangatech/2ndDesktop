@@ -1301,7 +1301,6 @@ const menuSettings = () => ({
   activeScene: chosenScene(),
   mode: controller?.getMode(),
   alwaysOnTop: readSettings().alwaysOnTop,
-  sound: readSettings().sound,
   updateVersion: updates.available(),
   // Only for a scene that reads the weather: what it shows now.
   weather: hasWeatherGrant(manifestOf(chosenScene()))
