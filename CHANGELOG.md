@@ -4,6 +4,8 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**The tray icon tells its version.** Rest the pointer on the “2” icon to see it, for example “2ndDesktop v0.4.2”.
+
 ## [0.4.2] - 2026-12-29
 
 A year in 12 hours, new trees at the farm house, and a lake with more life. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.4.1 it is not signed, so each system warns once when it is first opened.
