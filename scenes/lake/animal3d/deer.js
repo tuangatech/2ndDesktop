@@ -300,6 +300,27 @@ function buildDeer(winter, buck) {
 
 // ---- how a deer moves --------------------------------------------------------------------------------------------------------
 
+/**
+ * Grazing (the owner, 2026-12-29: head and shoulders down, the legs straight): how far the body tips forward about the hind
+ * legs (radians), the way each joint of the neck points (radians above the horizontal) and the head, at full `graze`.
+ */
+export const GRAZE = Object.freeze({
+  pitch: 0.08,
+  /** How far ahead the fore feet stand (cm; the second leg a little less), so that the legs stay straight as the shoulders go down. */
+  reach: 13,
+  /** How much each joint of the neck lengthens (cm): the neck reaches a little further to the grass. */
+  stretch: 7,
+  /** The neck is one smooth line down from the withers, with no hump (radians above the horizontal, joint by joint). */
+  neck: [-0.35, -0.6, -0.8, -0.95, -1.05],
+  head: 1.4,
+});
+
+/**
+ * Drinking: the same bowed neck as grazing, a little lower, with the fore legs apart (one ahead, one behind, both straight)
+ * and the weight on the hind legs. A deer does not kneel at the water.
+ */
+export const DRINK = Object.freeze({ pitch: 0.1, ahead: [24, -20], stretch: 9, head: 1.45 });
+
 /** The walking speed that the strides are made for (cm a second). */
 export const WALK_SPEED = 80;
 
@@ -308,7 +329,8 @@ export const WALK_SPEED = 80;
  * @param {object} f  the frame:
  *   - `heading` (radians on the ground), `seconds`, `salt` (so that two deer are not in step);
  *   - `walked` how far it has gone (cm) and `gait` (0 standing, 1 walking at `WALK_SPEED`);
- *   - `lower` (0 head up, 1 muzzle to the water) and `alert` (0 to 1: head high and the ears forward, tail up), `look` (-1 to 1:
+ *   - `lower` (0 head up, 1 muzzle to the water: the fore legs splay and the chest goes down) and `graze` (0 head up, 1 head
+ *     and shoulders down to the grass with the legs still straight; `lower` wins where both are given), and `alert` (0 to 1: head high and the ears forward, tail up), `look` (-1 to 1:
  *     the head turned to a side), `turn` (how fast it turns, radians a second: the head leads and the body leans into it).
  */
 export function deerPose(shape, f) {
@@ -316,6 +338,7 @@ export function deerPose(shape, f) {
   const gait = clamp01(f.gait ?? 0);
   const heading = f.heading ?? 0;
   const lower = f.lower ?? 0;
+  const grazeIn = f.graze ?? 0;
   const alert = f.alert ?? 0;
   const salt = f.salt ?? 0;
   const turn = f.turn ?? 0;
@@ -326,6 +349,10 @@ export function deerPose(shape, f) {
   // body, in a swing it lifts and comes forward again; standing, it is where it was at rest
   const reach = GAIT.stride * GAIT.duty * 0.5 * gait;
   const drinkStance = smooth(clamp01(lower));
+  const drink = drinkStance;
+  // grazing: the neck and the head go down like a drinker's, but the legs stay straight and the fore feet stand a little ahead
+  const graze = smooth(clamp01(grazeIn)) * (1 - drink);
+  const bowed = drink + graze;
   const feet = LEGS.map((leg, i) => {
     const rest = REST.leg[i];
     const u = (((cycle + leg.offset) % 1) + 1) % 1;
@@ -337,8 +364,14 @@ export function deerPose(shape, f) {
       dx = reach * (-1 + 2 * smooth(sw));
       lift = Math.sin(Math.PI * sw) ** 0.8 * GAIT.lift * gait;
     }
+    // a grazing deer's fore feet stand ahead of the leg: the shoulders are lower there, so the leg leans and stays straight
+    const ahead = leg.fore
+      ? GRAZE.reach * (i === 2 ? 1 : 0.85) * graze + DRINK.ahead[i === 2 ? 0 : 1] * drinkStance
+      : 0;
+    const x = rest.end[0] + dx;
     return {
-      x: rest.end[0] + dx + (leg.fore ? (i === 2 ? 34 : -24) : -4) * drinkStance,
+      x: x + ahead,
+      underBody: x,
       y: rest.end[1] - 0.5 + lift,
       z: rest.end[2],
       stance: u < GAIT.duty,
@@ -349,7 +382,6 @@ export function deerPose(shape, f) {
   // the body is as high as the legs allow: no leg is stretched past its length, so it rises over a leg that stands straight
   // and sinks between two
   let height = 0;
-  const drink = smooth(clamp01(lower));
   LEGS.forEach((leg, i) => {
     const rest = REST.leg[i];
     const len =
@@ -360,7 +392,7 @@ export function deerPose(shape, f) {
         ...[rest.end[0] - rest.joint[0], rest.end[1] - rest.joint[1], rest.end[2] - rest.joint[2]],
       );
     if (!feet[i].stance && feet[i].lift > 0.5) return;
-    const dx = feet[i].x - rest.hip[0];
+    const dx = feet[i].underBody - rest.hip[0]; // the lean of a grazer's legs is made by the tipped shoulders, not by a sink
     const cap = Math.sqrt(Math.max(1, (len * 0.992) ** 2 - dx * dx)) - (rest.hip[1] - rest.end[1]);
     height = Math.min(height, cap);
   });
@@ -369,8 +401,8 @@ export function deerPose(shape, f) {
   const rock = Math.sin(cycle * Math.PI * 2 + 0.6) * 0.022 * gait;
   const pitchWalk = Math.sin(cycle * Math.PI * 4 + 0.3) * 0.018 * gait;
   const breathe = Math.sin(t * 1.5 + salt) * 0.004;
-  // to drink: the chest goes down on bent fore legs, and the whole body leans forward about the hind legs
-  const pitch = -0.27 * drink + pitchWalk + breathe - turn * 0.0;
+  // to drink or graze: the body tips forward about the hind legs and the shoulders go down; the legs stay straight
+  const pitch = -DRINK.pitch * drink - GRAZE.pitch * graze + pitchWalk + breathe - turn * 0.0;
   const bank = rock + Math.max(-0.07, Math.min(0.07, turn * 0.09)) * gait;
   const ground = rotY(heading);
   const root = chain(translate(0, sink, 0), ground);
@@ -386,15 +418,20 @@ export function deerPose(shape, f) {
   // held higher; drinking it reaches forward and down in an arc, and the head goes on down to the water
   const restP = [0.84, 0.92, 0.98, 0.94, 0.88];
   const alertP = [0.95, 1.08, 1.2, 1.28, 1.25];
-  const drinkP = [0.4, -0.05, -0.5, -0.85, -1.1];
   const aim = restP.map((v, i) => {
     const raised = v + (alertP[i] - v) * alert;
-    return raised + (drinkP[i] - raised) * drink + nodWalk * (0.3 + 0.1 * i);
+    return raised + (GRAZE.neck[i] - raised) * bowed + nodWalk * (0.3 + 0.1 * i);
   });
-  const headAim = -0.1 + 0.1 * alert - 1.2 * drink + (1 - drink) * Math.sin(t * 0.7 + salt) * 0.02;
+  const headAim =
+    -0.1 +
+    0.1 * alert -
+    DRINK.head * drink -
+    GRAZE.head * graze +
+    (1 - bowed) * Math.sin(t * 0.7 + salt) * 0.02;
   // lowering the head to the water the neck stretches a little further than at rest (it is a few centimetres a joint)
   const rest = Math.atan2(29.5, 23.5);
-  const reachBy = [Math.cos(rest) * 4.3 * drink, Math.sin(rest) * 4.3 * drink, 0];
+  const stretch = DRINK.stretch * drink + GRAZE.stretch * graze;
+  const reachBy = [Math.cos(rest) * stretch, Math.sin(rest) * stretch, 0];
   let chainM = body;
   let before = rest;
   J.neck.forEach((joint, i) => {
@@ -417,7 +454,7 @@ export function deerPose(shape, f) {
         euler(
           (i ? 1 : -1) * (0.12 * alert + flick * 0.5 - 0.05),
           0.3 * alert * (i ? -1 : 1) * 0,
-          -0.15 * alert - 0.2 * drink,
+          -0.15 * alert - 0.2 * bowed,
         ),
       ),
     );
