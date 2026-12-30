@@ -1548,7 +1548,11 @@ app.whenReady().then(async () => {
     powerMonitor.on(event, () => controller.reevaluateCover());
   }
 
-  createTray({ trayDir: path.join(root, 'assets', 'tray'), buildMenuTemplate });
+  createTray({
+    trayDir: path.join(root, 'assets', 'tray'),
+    version: app.getVersion(),
+    buildMenuTemplate,
+  });
 
   // The daily check (`canRun`, above): "Check now" works everywhere.
   updates.start();
