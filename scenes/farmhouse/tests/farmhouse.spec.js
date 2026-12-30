@@ -133,6 +133,24 @@ test.describe('the farm house scene', () => {
     }
   });
 
+  test('a click in the window scatters hay, which Windows has no tray item for (DEC-244)', async () => {
+    const dir = farmhouseDir();
+    let run;
+    try {
+      run = await launch({ dataDir: dir });
+      await run.page.evaluate(NOON);
+      const hayStarted = () =>
+        run.page.evaluate(() => window.__scene.fishtank.debug.hay().startedAt !== null);
+      expect(await hayStarted()).toBe(false);
+      const size = await run.page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+      await run.page.mouse.click(size.width / 2, size.height * 0.75);
+      await expect.poll(hayStarted).toBe(true);
+    } finally {
+      await run?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('a preview of rain, snow, fog and a storm shows the weather; letting go brings the simulation back', async () => {
     const dir = farmhouseDir();
     let run;

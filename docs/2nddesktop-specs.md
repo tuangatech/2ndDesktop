@@ -52,7 +52,7 @@ The first maintainer is the owner, Tuan Tran; a second is still to be named (ris
 | **Capability** | Something a scene must declare to use: network hosts, a data kind, the player's place. Denied by default. |
 | **Data kind and connector** | A named shape of data (`weather@1`) and the host-side code that fills it from a service. |
 | **Pack and catalog** | A scene as one signed file; the signed list of packs a player can install. Later (v1.2). |
-| **Desktop mode / window mode** | On the desktop behind the icons (takes no clicks, so the scene's actions also live in the tray) / in a small window (clickable, may stay on top). |
+| **Desktop mode / window mode** | On the desktop behind the icons (takes no clicks: on Windows a double click on the bare desktop reaches the scene, on a Mac the scene's actions are in the tray) / in a small window (clickable, may stay on top). |
 
 ## 5. How people use it
 

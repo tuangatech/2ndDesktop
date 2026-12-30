@@ -23,7 +23,7 @@ render('assets/tray/tray.svg', 'assets/tray/tray.png', 16);
 render('assets/tray/tray.svg', 'assets/tray/tray@2x.png', 32);
 // The icons of the tray menu (app/main/menu-icons.js): one thin-line drawing each, in a dark ink for a light menu (and
 // for the macOS template image, which the system colours itself) and in a light ink for a dark menu.
-for (const name of ['scenes', 'window', 'desktop', 'settings', 'quit']) {
+for (const name of ['window', 'desktop', 'settings', 'quit']) {
   const svg = fs.readFileSync(path.join(root, `assets/menu/${name}.svg`), 'utf8');
   for (const [suffix, ink] of [
     ['', '#202020'],

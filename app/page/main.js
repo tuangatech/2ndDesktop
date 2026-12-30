@@ -350,7 +350,8 @@ async function boot() {
   // A scene that throws here must not break the menu: the answer is null and the main process uses the last one.
   api?.onMenuRequest(() => {
     try {
-      return { name: manifest.name, ...scene.status(), items: scene.menuItems() };
+      const drop = typeof scene.drop === 'function';
+      return { name: manifest.name, ...scene.status(), items: scene.menuItems(), drop };
     } catch (error) {
       api?.reportError(`menu: ${String(error?.stack ?? error)}`);
       return null;

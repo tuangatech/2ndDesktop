@@ -66,7 +66,8 @@
  * @property {() => {line?: string, diagnostics?: string}} status  `line` is the first line of the tray menu,
  *           `diagnostics` a line of the Copy diagnostics text
  * @property {() => {id?: string, label: string, enabled?: boolean}[]} menuItems  items of the tray menu, in order; one
- *           without an `id` is a greyed line
+ *           without an `id` is a greyed line. On Windows none is listed when the scene has `drop` (DEC-244), so such a
+ *           scene puts nothing here that a click or a double click cannot do
  * @property {(x: number, y: number) => void} [drop]  a double click on the bare desktop at (x, y) (DEC-188)
  * @property {(id: string) => void} onMenu  an item of `menuItems()` was chosen
  * @property {(id: string, value: boolean|number|string) => void} [onOption]  optional: a preference declared in

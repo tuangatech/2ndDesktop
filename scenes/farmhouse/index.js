@@ -631,6 +631,13 @@ export default async function create(host) {
     hay.sprite.scale.set(depthScale(depth) / depthScale(HAY.spot[1]));
   }
 
+  // Hay where the player pointed, or at the nearest point of the field.
+  function scatterAt(x, y) {
+    const point = toDesign(fit, x, y);
+    const depth = (point.y - FIELD_Y) / FIELD_DEPTH;
+    scatterHay(haySpotAt(point.x / DESIGN.width, depth, bounds()));
+  }
+
   function scatterHay(spot) {
     if (!hayReady()) return;
     hayStartedAt = now();
@@ -672,13 +679,10 @@ export default async function create(host) {
     pointer(x, y) {
       pointer = x === null ? null : { x, y };
     },
-    click() {}, // the page calls it on a click in window mode; the farm house has nothing to click
+    // A click in window mode scatters hay, as a double click on the desktop does (DEC-244: Windows has no tray item).
+    click: scatterAt,
     // Desktop mode (a trial): a double click on the bare desktop scatters hay there, or at the nearest point of the field.
-    drop(x, y) {
-      const point = toDesign(fit, x, y);
-      const depth = (point.y - FIELD_Y) / FIELD_DEPTH;
-      scatterHay(haySpotAt(point.x / DESIGN.width, depth, bounds()));
-    },
+    drop: scatterAt,
     status: () => {
       const season = SEASON_LABEL[slow.season.name];
       return {
