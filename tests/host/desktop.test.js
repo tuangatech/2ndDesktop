@@ -220,6 +220,22 @@ describe('the window of a scene (DEC-168)', () => {
   });
 });
 
+// DEC-245: macOS moves a window below the menu bar unless it may be larger than the screen.
+describe('the desktop window on a Mac (DEC-245)', () => {
+  it('may stand over the menu bar, so it covers the whole screen; a window may not', async () => {
+    globalThis.__displays = [MAIN];
+    const controller = makeController();
+    await controller.start('window');
+    expect(controller.getWindow().options.enableLargerThanScreen).toBeUndefined();
+    await controller.setMode('desktop');
+    expect(controller.getWindow().options).toMatchObject({
+      type: 'desktop',
+      enableLargerThanScreen: true,
+    });
+    controller.dispose();
+  });
+});
+
 describe('desktop mode on the display of the window (DEC-139)', () => {
   it('fills the main display when the window is on it, and when nothing was chosen', async () => {
     globalThis.__displays = [MAIN, RIGHT];
