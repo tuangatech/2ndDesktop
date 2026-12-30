@@ -21,6 +21,8 @@ Thumbs.db
 
 # local tool settings
 .claude/settings.local.json
+# git worktrees of other sessions: each is a whole copy of the repository, which the tools must not read a second time
+.claude/worktrees/
 
 # reviews of the code stay on this computer, out of the public repository (DEC-202)
 docs/reviews/

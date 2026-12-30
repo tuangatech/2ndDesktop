@@ -12,6 +12,7 @@ export default [
       'test-results/',
       'shots/',
       'docs/screenshots/',
+      '.claude/worktrees/',
     ],
   },
   js.configs.recommended,

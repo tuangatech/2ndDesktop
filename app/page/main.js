@@ -213,21 +213,32 @@ async function boot() {
           }
         : null,
   });
+  // The screen's numbers as the main process told them after a change (a Dock or taskbar shown, moved or made larger,
+  // DEC-240); null until then, and the page's own `screen` and address are read. The listener comes before the scene
+  // loads, so a change during the load is not lost.
+  let screenTold = null;
+  let fitScene = () => {}; // set when the scene is made
+  api?.onScreenChange?.((numbers) => {
+    screenTold = numbers;
+    fitScene();
+  });
   const safeArea = createSafeArea(() => ({
     mode,
     platform: info.platform ?? '',
     width: innerWidth,
     height: innerHeight,
-    // Where the screen of the desktop starts, from the main process (app/main/desktop.js).
-    origin: { x: Number(params.get('screenX') ?? 0), y: Number(params.get('screenY') ?? 0) },
-    screen: {
-      width: screen.width,
-      height: screen.height,
-      availLeft: screen.availLeft,
-      availTop: screen.availTop,
-      availWidth: screen.availWidth,
-      availHeight: screen.availHeight,
-    },
+    ...(screenTold ?? {
+      // Where the screen of the desktop starts, from the main process (app/main/desktop.js).
+      origin: { x: Number(params.get('screenX') ?? 0), y: Number(params.get('screenY') ?? 0) },
+      screen: {
+        width: screen.width,
+        height: screen.height,
+        availLeft: screen.availLeft,
+        availTop: screen.availTop,
+        availWidth: screen.availWidth,
+        availHeight: screen.availHeight,
+      },
+    }),
   }));
   // The label of a place just chosen: the main process says what to show and until when (settings.placeNotice).
   const placeLabel = createPlaceLabel({
@@ -262,7 +273,8 @@ async function boot() {
   };
   const scene = await create(host);
   app.stage.addChild(scene.root);
-  scene.resize(app.screen.width, app.screen.height);
+  fitScene = () => scene.resize(app.screen.width, app.screen.height);
+  fitScene();
   // A change of an option: only the values that differ from what the scene was told reach `onOption`. A scene that throws
   // must not break the page.
   api?.onSettingsChanged?.((settings) => {
@@ -276,7 +288,7 @@ async function boot() {
       }
     }
   });
-  app.renderer.on('resize', () => scene.resize(app.screen.width, app.screen.height));
+  app.renderer.on('resize', () => fitScene());
   // The system's reduce motion changed: a new frame cap, and the scene hears it. A scene that throws must not break the page.
   motion.onChange((reduced) => {
     if (reduced === reducedMotion) return;
