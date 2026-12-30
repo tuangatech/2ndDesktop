@@ -13,6 +13,7 @@ import {
   treeKey,
   treePicture,
 } from '../art/trees.js';
+import { SNOW } from '../art/palette.js';
 import { DESIGN } from '../layout.js';
 
 const ATLANTA = 33.7;
@@ -178,5 +179,45 @@ describe('the grass, the field and the fence', () => {
       expect(pic.width).toBe(DESIGN.width);
       expect(JSON.stringify(pic.ops)).not.toMatch(/NaN|undefined|Infinity/);
     }
+  });
+});
+
+describe('the fence is old, not dirty', () => {
+  // a board is the one path that runs from post to post with the paint's gradient, starting at a rail's height
+  const boardsOf = (pic) =>
+    pic.ops
+      .filter((op) => op.t === 'path' && [613, 639].includes(op.fill?.y0))
+      .map((op) => {
+        const [x0, y0, , cy, x1, y1] = op.d.match(/-?[\d.]+/g).map(Number);
+        return { rail: op.fill.y0, x0, x1, y0, y1, sag: cy - (y0 + y1) / 2 };
+      });
+
+  it('is the same picture for the same seed', () => {
+    expect(fencePicture(day(OCT), 0, 10)).toEqual(fencePicture(day(OCT), 0, 10));
+    expect(fencePicture(day(OCT), 0, 11).ops).not.toEqual(fencePicture(day(OCT), 0, 10).ops);
+  });
+
+  it('has boards that sag and sit unevenly, with none missing', () => {
+    const boards = boardsOf(fencePicture(day(OCT)));
+    const upper = boards.filter((b) => b.rail === 613);
+    expect(upper.length).toBeGreaterThan(20);
+    expect(boards).toHaveLength(2 * upper.length);
+    for (const b of boards) expect(b.sag).toBeGreaterThan(0);
+    expect(new Set(boards.map((b) => b.y0 - b.rail)).size).toBeGreaterThan(10);
+    for (let i = 1; i < upper.length; i++) expect(upper[i].x0 - upper[i - 1].x1).toBeLessThan(2);
+  });
+
+  it('wears in long streaks, and the only dots are the nails', () => {
+    const { ops } = fencePicture(day(OCT));
+    const streaks = ops.filter((op) => /^M [^LM]+ Q [^LM]+ Q [^LM]+ Z$/.test(op.d ?? ''));
+    expect(streaks.length).toBeGreaterThan(100);
+    for (const dot of ops.filter((op) => op.t === 'ellipse')) expect(dot.rx).toBeLessThan(1);
+  });
+
+  it('carries snow on its boards and posts', () => {
+    const snowOn = (pic) => pic.ops.filter((op) => op.stroke === SNOW || op.fill === SNOW).length;
+    expect(snowOn(fencePicture(day(JAN), 0))).toBe(0);
+    const boards = boardsOf(fencePicture(day(JAN), 1)).length;
+    expect(snowOn(fencePicture(day(JAN), 1))).toBeGreaterThan(boards);
   });
 });
