@@ -19,7 +19,6 @@ import {
   ground,
   winterThings,
 } from './treeCrown.js';
-import { SPECIES } from './treeSpecies.js';
 import { batch, drawWood, grow } from './treeWood.js';
 
 const W = DESIGN.width;
@@ -30,16 +29,23 @@ const X = DESIGN.houseX - 810;
  * `layer` whether the tree stands behind the house or before it. A tree with `blossom` colours is a flowering one.
  */
 export const TREES = Object.freeze([
-  { id: 'birch-1', species: 'birch', x: 90, base: 588, scale: 0.82, layer: 'trees-back' },
+  { id: 'birch-1', species: 'birchSilver', x: 90, base: 588, scale: 0.82, layer: 'trees-back' },
   {
     id: 'birch-2',
-    species: 'birchMirrored',
+    species: 'birchClump',
     x: 92 + X,
     base: 590,
     scale: 0.92,
     layer: 'trees-back',
   },
-  { id: 'birch-3', species: 'birch', x: 306 + X, base: 600, scale: 1.02, layer: 'trees-front' },
+  {
+    id: 'birch-3',
+    species: 'birchSilver',
+    x: 306 + X,
+    base: 600,
+    scale: 1.02,
+    layer: 'trees-front',
+  },
   {
     id: 'cherry',
     species: 'cherry',
@@ -61,16 +67,23 @@ export const TREES = Object.freeze([
   },
   {
     id: 'birch-4',
-    species: 'birchMirrored',
+    species: 'birchClump',
     x: 1300 + X,
     base: 598,
     scale: 0.97,
     layer: 'trees-front',
   },
-  { id: 'birch-5', species: 'birch', x: 1388 + X, base: 591, scale: 1.02, layer: 'trees-back' },
+  {
+    id: 'birch-5',
+    species: 'birchSilver',
+    x: 1388 + X,
+    base: 591,
+    scale: 1.02,
+    layer: 'trees-back',
+  },
   {
     id: 'birch-6',
-    species: 'birchMirrored',
+    species: 'birchClump',
     x: 1532 + X,
     base: 593,
     scale: 0.88,
@@ -81,10 +94,11 @@ export const TREES = Object.freeze([
 /** What a tree shows on the view's day: a flowering tree has its own dates, a birch follows the season. */
 export const stateOfTree = (tree, slow) => (tree.blossom ? slow.trees[tree.species] : slow.season);
 
-/** Where the owl can sit on a birch, as the middle of its body: on the lower side limb. */
+/** Where the owl can sit on a birch, as the middle of its body: on a level limb low on the tree (the one it grows). */
 export function perchOn(tree) {
-  const [x, y] = SPECIES[tree.species].guides[3][1];
-  return [tree.x + x * tree.scale, tree.base + y * tree.scale - 8];
+  const { x, base, scale } = tree;
+  const [px, py] = grow(tree.species, x, base, scale, makeRng(7 + Math.round(x))).perch;
+  return [px, py - 8];
 }
 
 const step = (v) => Math.round(v / 0.05);
