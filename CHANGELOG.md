@@ -4,6 +4,8 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**The tray icon tells its version.** Rest the pointer on the “2” icon to see it, for example “2ndDesktop v0.4.2”.
+
 The farm house animals walk round the hay instead of through it.
 
 ## [0.4.2] - 2026-12-29
