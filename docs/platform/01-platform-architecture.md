@@ -493,7 +493,7 @@ What each bundled scene adds:
 | Lake | its own line | none |
 
 - **The host part is the same for every scene**: a scene cannot add to it, reorder it or hide it, and the host does not edit the scene's items.
-- **A scene's items are listed only where nothing else does them** (DEC-243): on Windows a scene that has `drop` (the three bundled ones) lists none, since a double click on the bare desktop, or a click in the window, does them. On a Mac, and for a scene without `drop`, they are listed.
+- **A scene's items are listed only where nothing else does them** (DEC-243): on Windows a scene that has `drop` (the three bundled ones) lists none, since a double click on the bare desktop, or a click in the window, does them. On a Mac, and for a scene without `drop`, they are listed. It is all of them or none, so **a scene with `drop` puts no action in `menuItems` that a click or a double click cannot do**: on Windows it could not be reached.
 - **A scene that reads the weather** gets one greyed host line under the status line while live weather is on, saying what is shown; while it is simulated there is none (the switch is in Settings, DEC-216).
 - **Icons** (DEC-216): a thin-line one on Scenes, the display mode, Settings and Quit (`assets/menu/`, `app/main/menu-icons.js`); the scenes have only their check mark, and a scene's items have none.
 - **A host note** (for example, "could not attach to the desktop") is a greyed line under the status line.
@@ -600,7 +600,7 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 
 ### 11.1 The settings window, and what stays in the tray (DEC-89) [owner]
 
-**The rule.** The tray holds what a player does often: the status line, the scene's one-shot actions, Scenes, the display mode, Sound, Settings, Quit. **Every preference and the support actions live in one Settings window** (DEC-216), so the tray does not grow with every scene and version.
+**The rule.** The tray holds what a player does often: the status line, the scenes, the display mode, Settings, Quit, and a scene's one-shot actions where nothing else does them (10.1). **Every preference, Sound too, and the support actions live in one Settings window** (DEC-216, DEC-243), so the tray does not grow with every scene and version.
 
 **The window:** sections on the left, one shown on the right; changes apply at once; works with the keyboard alone (Esc closes); one window only; not resizable; destroyed when closed.
 
