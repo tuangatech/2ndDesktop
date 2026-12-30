@@ -244,6 +244,12 @@ describe('the placed trees', () => {
       expect(tree.anchor === 'left' ? tree.x < 700 : tree.x > 1180).toBe(true);
   });
 
+  it('are not so small in front that a young tree reads as a shrub (DEC-239)', () => {
+    const front = TREES.filter((t) => SPECIES_IDS.includes(t.species) && !t.behind);
+    expect(front.length).toBeGreaterThan(5);
+    for (const tree of front) expect(tree.scale).toBeGreaterThanOrEqual(0.65);
+  });
+
   it('differ from their twins: a tree of a shared picture is mirrored, stretched or darkened, and no two stand alike', () => {
     for (const tree of TREES) {
       expect(tree.stretch ?? 1).toBeGreaterThan(0.85);
