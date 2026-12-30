@@ -458,6 +458,40 @@ describe('R12 Scatter hay', () => {
     expect(passersBy).toBeGreaterThan(0);
   }, 60_000);
 
+  it('one that only passes walks round the pile and then stands: it does not creep with its legs walking', () => {
+    let waited = 0;
+    for (let k = 0; k < 60; k++) {
+      const hayStartedAt = START + 1800_000 + k * 977_000;
+      const haySpot = haySpotAt(0.15 + ((k * 37) % 70) / 100, 0.15 + ((k * 13) % 50) / 100);
+      // With a barn, as the scene calls it.
+      const barn = { door: [0.12, 0.3], shelter: 0 };
+      const context = ctx({ hayStartedAt, haySpot, barn });
+      context.hayGather = gatherSeconds(hayStartedAt, haySpot, context);
+      const guests = animalsAt(hayStartedAt + (context.hayGather + 30) * 1000, context)
+        .filter((a) => a.pose === 'eat')
+        .map((a) => a.id);
+      let last = byId(animalsAt(hayStartedAt, context));
+      const creeping = {};
+      for (let s = 0.5; s <= context.hayGather + HAY.eat; s += 0.5) {
+        const now = animalsAt(hayStartedAt + s * 1000, context);
+        const free = byId(animalsAt(hayStartedAt + s * 1000, ctx({ barn })));
+        for (const a of now) {
+          if (guests.includes(a.id)) continue;
+          const b = last[a.id];
+          const speed = Math.hypot((a.x - b.x) * 2100, (a.depth - b.depth) * 444) / 0.5;
+          // Only what the hay changed: its own wandering may shuffle.
+          const slow = a.pose === 'walk' && free[a.id].pose !== 'walk' && speed < 5;
+          creeping[a.id] = slow ? (creeping[a.id] ?? 0) + 0.5 : 0;
+          expect(creeping[a.id], `${a.id}, use ${k}, ${s} s`).toBeLessThan(3);
+          if (a.pose === 'stand' && free[a.id].pose === 'walk') waited += 0.5;
+        }
+        last = byId(now);
+      }
+    }
+    // the look means something: some did wait for their own path to come round
+    expect(waited).toBeGreaterThan(0);
+  }, 60_000);
+
   it('a second use is refused for half a minute after the first has finished eating', () => {
     expect(canScatter(FIRST, null)).toBe(true);
     expect(canScatter(FIRST + 10_000, FIRST)).toBe(false);

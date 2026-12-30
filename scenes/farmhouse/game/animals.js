@@ -303,19 +303,32 @@ function goingRound(startedAt, seconds, spot, day, guests) {
   return found;
 }
 
-/** Where an animal that would be in the pile at `t` seconds of the use is instead, or null when it would not be. */
-function roundThePile(stretches, t, own, spot) {
-  const s = stretches.find((q) => t > q.from && t < q.to);
-  if (!s) return null;
-  const { at, length } = along(s.way, (t - s.from) / (s.to - s.from));
+/**
+ * Where an animal that would be in the pile at `t` seconds of the use is instead, or null when it would not be. It goes the
+ * way round at its own pace (quicker when its own path is through sooner) and then stands where the way comes out until its
+ * own path has got there: spread over a long stay it would creep along with its legs in a walk.
+ */
+function roundThePile(stretches, t, wanderer, spot, pace) {
+  const q = stretches.find((r) => t > r.from && t < r.to);
+  if (!q) return null;
+  const spent = t - q.from;
+  const takes = Math.min(q.to - q.from, along(q.way, 0).length / pace);
+  const { at, heading, length } = along(q.way, spent / takes);
   const [x, depth] = onField(at, spot);
   const w =
-    (s.stepsOut ? smooth((t - s.from) / STEP_OUT) : 1) *
-    (s.stepsBack ? smooth((s.to - t) / STEP_OUT) : 1);
+    (q.stepsOut ? smooth(spent / STEP_OUT) : 1) * (q.stepsBack ? smooth((q.to - t) / STEP_OUT) : 1);
+  const [across, deep] = fromPile(wanderer.x, wanderer.depth, spot);
+  // A way too short to be a walk keeps the nose it has; a real one turns it in at the start and back at the end.
+  const real = length > 12;
+  const turn = real ? smooth(Math.min(1, spent, q.to - t)) : 0;
   return {
-    x: lerp(own.x, x, w),
-    depth: lerp(own.depth, depth, w),
-    walks: length > 12 || (w > 0 && w < 1),
+    x: lerp(wanderer.x, x, w),
+    depth: lerp(wanderer.depth, depth, w),
+    heading: aim(wanderer.own.heading, heading, turn),
+    walks:
+      (real && spent < takes) ||
+      // Or it is on its way out of a pile put down on it, or back into where the pile was.
+      (w > 0 && w < 1 && Math.hypot(at[0] - across, at[1] - deep) > 12),
   };
 }
 
@@ -401,9 +414,18 @@ function herdAt(
     // The others go on with their day, round the pile.
     const round =
       others && !place
-        ? roundThePile(others[index], (ms - hayStartedAt) / 1000, wandering[index], spot)
+        ? roundThePile(
+            others[index],
+            (ms - hayStartedAt) / 1000,
+            wandering[index],
+            spot,
+            spec.roam.speed,
+          )
         : null;
-    if (round) ({ x, depth } = round);
+    if (round) {
+      ({ x, depth, heading } = round);
+      facing = Math.cos(heading) >= 0 ? 'right' : 'left';
+    }
     x = clamp(x, xMin, xMax);
     depth = clamp(depth, FIELD.depthMin, FIELD.depthMax);
     if (hayHere >= 0.97) {
@@ -420,7 +442,7 @@ function herdAt(
     else if (hayHere > 0.02) pose = 'walk';
     else if (lie > 0) pose = 'lie';
     else if (wandering.rest >= 0.5) pose = 'stand';
-    if (round?.walks) pose = 'walk';
+    if (round) pose = round.walks ? 'walk' : pose === 'walk' ? 'stand' : pose;
     if (pose === 'lie' && lie === 0) pose = 'stand'; // got up for the hay or the barn, though not a guest
     if (barn && toBarn > 0) {
       // The way to the door is a straight walk (after the clamp, so that the door is reached even at the screen's edge).
