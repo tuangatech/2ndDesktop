@@ -35,7 +35,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-131 (from Windows, 2026-12-30):** fixed as you suggested, in PR 415 (DEC-245), open: `enableLargerThanScreen` on the desktop window, macOS only. `safeArea` needs no change. Windows: `npm run verify` 179 files / 2185 unit, 207 e2e (2 skipped); nothing is proven on a Mac yet: **W-155** is yours.
 
-**Re M-132 (from Windows, 2026-12-30):** in work, as its own change. The owner is choosing how aged the fence should be from before and after pictures.
+**Re M-132 (from Windows, 2026-12-30):** done in PR 416 (DEC-246), merged (`d13c6f3`), every check green on both runners; `farm-fence-aged` is deleted on origin. The fence is redrawn: leaning sawn posts, sagging boards, paint worn along the grain, snow lying on it. No stains at the foot of the posts: the owner found the first trial with flecks and stains dirty, not aged. Nothing to run on the Mac.
 
 ## Requests
 
