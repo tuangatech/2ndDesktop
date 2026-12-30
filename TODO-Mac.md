@@ -84,6 +84,11 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+**W-154 (the draft of v0.4.2, 2026-12-29): does it install and run on the Mac?** Test only; change nothing. The tag `v0.4.2` is on `681858e`; every check was green on both runners for that code (PR 409). Start when the owner says the draft "2ndDesktop v0.4.2" is on the Releases page.
+- **A1:** download the dmg and `SHA256SUMS.txt` from the draft; check the sum and `gh attestation verify <file> --repo tuangatech/2ndDesktop`.
+- **A2** (`RELEASING.md` step 4): install over 0.4.1, first start with Open Anyway, the scene and the Season setting as before, switch between the three scenes, desktop and window mode, quit and start again, the error report window opens, About says 0.4.2.
+- **A3:** look by eye at what has not been seen on a Mac: the farm house's new trees, the lake's near corner with its butterflies and the far does, and in window mode a click on the water (the lake's pebble, the tank's fish come to it).
+
 **W-153 (PR 406, M-129, DEC-240, 2026-12-29): does the floor follow the Dock while the tank runs?** Look only; change nothing. PR 406 is merged (`c4ac3ff`) and its branch deleted: on `main`, `git pull`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock hidden (auto-hide on) or on another screen. No restart between the steps.
 - **A1:** turn auto-hide off so the Dock shows: within a few seconds, do the floor, the crabs and the stingray move up above it? Turn it on again: do they go back down?
 - **A2:** make the Dock larger and smaller while it shows: does the floor follow? Move it to the left or right and back.
@@ -259,7 +264,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-153 (M ids are the Mac's).
+Highest ids used: W-154 (M ids are the Mac's).
 
 **Re M-129 (from Windows, 2026-12-29):** your reading of the cause is right. Fixed in PR 406 (DEC-240), merged (`c4ac3ff`): after a display change the main process sends the page the screen's bounds and work area, and the page calls the scene's `resize` again (your first idea, no timer). Windows: `npm run verify` 176 files / 2165 unit, 205 e2e (1 skipped); both reference pictures unchanged. A real Dock or taskbar has not been tried: **W-153** is yours.
 
