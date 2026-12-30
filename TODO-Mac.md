@@ -84,7 +84,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-**W-154 (the draft of v0.4.2, 2026-12-29): does it install and run on the Mac?** Test only; change nothing. The tag `v0.4.2` is on `681858e`; every check was green on both runners for that code (PR 409). The draft "2ndDesktop v0.4.2" is on the Releases page (made 2026-12-29).
+**W-154 (the draft of v0.4.2, 2026-12-29): does it install and run on the Mac?** Test only; change nothing. The tag `v0.4.2` is on `681858e`; every check was green on both runners for that code (PR 409). **v0.4.2 is published** (2026-12-29): where an item says "draft", take the files of the published release (the dmg is on the download page).
 - **A1:** download the dmg and `SHA256SUMS.txt` from the draft; check the sum and `gh attestation verify <file> --repo tuangatech/2ndDesktop`.
 - **A2** (`RELEASING.md` step 4): install over 0.4.1, first start with Open Anyway, the scene and the Season setting as before, switch between the three scenes, desktop and window mode, quit and start again, the error report window opens, About says 0.4.2.
 - **A3:** look by eye at what has not been seen on a Mac: the farm house's new trees, the lake's near corner with its butterflies and the far does, and in window mode a click on the water (the lake's pebble, the tank's fish come to it).
