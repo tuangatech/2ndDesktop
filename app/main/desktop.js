@@ -424,7 +424,10 @@ export function createDesktopController({
       win.setBounds(bounds);
       win.showInactive();
       hideDock();
-      log(`macOS desktop window shown at ${JSON.stringify(bounds)}`);
+      // Where the window really is, and where it was asked to be: the two differed, and the log did not show it (DEC-245).
+      log(
+        `macOS desktop window shown at ${JSON.stringify(win.getBounds())}, asked for ${JSON.stringify(bounds)}`,
+      );
     } else {
       win.showInactive();
     }
