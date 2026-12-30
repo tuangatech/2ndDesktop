@@ -10,10 +10,10 @@ import { Menu, Tray, nativeImage } from 'electron';
 import path from 'node:path';
 import { PRODUCT_NAME } from './product.js';
 
-export function createTray({ trayDir, buildMenuTemplate }) {
+export function createTray({ trayDir, version, buildMenuTemplate }) {
   const image = nativeImage.createFromPath(path.join(trayDir, 'tray.png'));
   const tray = new Tray(image);
-  tray.setToolTip(PRODUCT_NAME);
+  tray.setToolTip(`${PRODUCT_NAME} v${version}`);
 
   const show = async () => tray.popUpContextMenu(Menu.buildFromTemplate(await buildMenuTemplate()));
   tray.on('click', show);
