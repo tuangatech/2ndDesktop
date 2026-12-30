@@ -167,6 +167,23 @@ export function createDesktopController({
     return { screenX: x, screenY: y };
   }
 
+  // The same, with the size and the work area, in the shape `computeSafeArea` takes: what a page that is already open is
+  // told when the screen changes under it (DEC-240).
+  function screenNumbers() {
+    const { bounds, workArea } = desktopDisplay();
+    return {
+      origin: { x: bounds.x, y: bounds.y },
+      screen: {
+        width: bounds.width,
+        height: bounds.height,
+        availLeft: workArea.x,
+        availTop: workArea.y,
+        availWidth: workArea.width,
+        availHeight: workArea.height,
+      },
+    };
+  }
+
   function baseWebPreferences() {
     // Sounds answer something the player did, also a tray action that came without a click in the window.
     return secureWebPreferences({
@@ -586,6 +603,9 @@ export function createDesktopController({
       log(`display changed; resizing to ${bounds.width}x${bounds.height}`);
       if (isWindows && attachment) win32.moveOnDesktop(attachment, displayRect());
       else win?.setBounds(bounds);
+      // A Dock or taskbar that appears, moves or grows changes the work area and leaves the bounds as they are, so no
+      // `resize` reaches the page: it is told (DEC-240).
+      win?.webContents.send('scene:screen-changed', screenNumbers());
     }, 500);
   }
 

@@ -58,11 +58,13 @@ export default async function create(host) {
   return {
     id: '__ID__',
     root,
+    // Also called again with the same size (the taskbar or Dock changed, `host.safeArea`): that must change nothing else.
     resize(w, h) {
+      const sizeChanged = w !== width || h !== height;
       width = w;
       height = h;
       background.clear().rect(0, 0, w, h).fill(0x1b2a3a);
-      if (!target) box.position.set(w / 2, h / 2);
+      if (sizeChanged && !target) box.position.set(w / 2, h / 2);
     },
     // `dt` is in seconds. A scene that changes with the time of day computes it from `host.clock`, not from `dt`.
     update(dt) {
