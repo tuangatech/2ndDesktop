@@ -4,7 +4,7 @@ import { makeRng } from '../../../shared/rng.js';
 import { Stream, createMesh, finish, release } from '../view/reef3d/mesh.js';
 import { plant } from '../view/reef3d/coralShape.js';
 import { ballsAround, buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
-import { addRock } from '../view/reef3d/rockShape.js';
+import { addRock, distance, pack } from '../view/reef3d/rockShape.js';
 
 const STEP = 2;
 
@@ -318,4 +318,32 @@ describe('the memory of the build (DEC-164)', () => {
       expect(indices).toBeInstanceOf(Uint16Array);
     }
   });
+});
+
+describe('the grid of distances, with the far limbs left out block by block', () => {
+  it('is bit for bit the grid of all the limbs (but for the chips taken out of it)', () => {
+    for (const { limbs, offset } of Object.values(ROCKS)) {
+      const { low, size, values } = addRock(createMesh(), limbs, offset);
+      const [nx, ny, nz] = size;
+      const flat = pack(limbs);
+      const all = Int32Array.from(limbs, (_, i) => i * (flat.length / limbs.length));
+      let others = 0;
+      let n = 0;
+      for (let k = 0; k < nz; k++)
+        for (let j = 0; j < ny; j++)
+          for (let i = 0; i < nx; i++, n++) {
+            const d = distance(
+              flat,
+              all,
+              limbs.length,
+              offset,
+              low[0] + i * STEP,
+              low[1] + j * STEP,
+              low[2] + k * STEP,
+            );
+            if (values[n] !== Math.fround(d) && !(d < 0 && values[n] === 0.5)) others++;
+          }
+      expect(others).toBe(0);
+    }
+  }, 30_000);
 });
