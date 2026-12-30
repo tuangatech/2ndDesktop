@@ -164,6 +164,12 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Idea (yours to decide):** after `setBounds`, tell the page that the work area changed (one message on the existing bridge), and let the page call `scene.resize(app.screen.width, app.screen.height)` again; every scene's `resize` must then accept the same size twice. The lake's corner (DEC-235) reads the safe area the same way, so it has the same gap. Alternative: re-read the safe area on a slow timer in the page, a few numbers a second at most.
 - **Not tried on Windows**, where the taskbar changes the work area the same way when it is hidden or shown (`autohide`).
 
+**M-130 (2026-12-29): the far shore's does graze with the head and shoulders down and the legs straight, branch `lake-doe-graze` (owner request, DEC-240)**
+- **What:** the owner saw a doe on the land with its head down in the drinking pose (kneeling, fore legs splayed). A new pose `graze` of `deerPose` (`scenes/lake/animal3d/deer.js`, constant `GRAZE`): the neck stretches down, the head goes to the grass (muzzle about 15 cm above the ground), the shoulders sink a little, and all four legs stay straight (the fore feet step forward so the legs lean and do not bend). `doeAt` (`scenes/lake/game/animals.js`) gives `graze` in the graze mode and `lower` only in the drink mode at the water. The near deer is unchanged.
+- **Docs:** DEC-240 (renumber if you took 240 first), `scenes/lake/DESIGN.md`, `scenes/lake/CAST.md`, and `scenes/lake/pictures/lake-cast.jpg` (rebuilt: a caption and a strip of six grazing phases added below the walk and drinking row; the sheet is 1785x2197).
+- **Checked on the Mac:** `npx vitest run` (175 files, 2167 tests, three new in `animal3d.test.js` and one in `animals.test.js`), eslint, prettier, `npm run build`, `lake.spec.js` (11 passed); the lake golden test passes, so no golden hash moves. By eye in the scene (2027-10-23 18:45): a doe grazing with the head down and the legs straight, a doe drinking at the water in the old pose. Desktop mode, 30 s settle: 358.2 MB (limit 410), 14.9 fps, work 1.48 ms. Not run: the full `npm run verify`, Windows memory.
+- **Look at:** the grazing doe in a window shot (head to the grass, legs straight, no kneeling on the land); the cast sheet's new strip; that the doe still kneels to drink at the water.
+
 ## Closed
 
 - M-88 to M-111 (2026-12-24 and 25: the lake's steps 2d to 5, the faster CI, `slim-package`, `farm-rig-3d`): all merged, PRs 309 to 340, answered in `Re M-88` to `Re M-111` in `TODO-Mac.md`. Not all of them were seen on the macOS runners (no runner, or merged while pending).
@@ -173,4 +179,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 - M-116 and M-117 (2026-12-27: the lake's canoe, then its trees): merged as PRs 360 and 363 (DEC-206 and DEC-207), answered in `Re M-116` and `Re M-117`; memory on Windows 280 to 292 MB. The `resume()` point of `Re M-117` is PR 366.
 - M-1 to M-87: done; one line each is in `git show ebb66b9:TODO-Win.md`.
 
-Highest ids used: M-129, B-58 (W ids are the Windows session's).
+Highest ids used: M-130, B-58 (W ids are the Windows session's).

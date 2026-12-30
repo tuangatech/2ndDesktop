@@ -84,7 +84,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-**W-153 (PR 406, M-129, DEC-240, 2026-12-29): does the floor follow the Dock while the tank runs?** Look only; change nothing. PR 406 is open and not merged: `git fetch`, `git switch fix-dock-safe-area`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock hidden (auto-hide on) or on another screen. No restart between the steps.
+**W-153 (PR 406, M-129, DEC-240, 2026-12-29): does the floor follow the Dock while the tank runs?** Look only; change nothing. PR 406 is merged (`c4ac3ff`) and its branch deleted: on `main`, `git pull`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock hidden (auto-hide on) or on another screen. No restart between the steps.
 - **A1:** turn auto-hide off so the Dock shows: within a few seconds, do the floor, the crabs and the stingray move up above it? Turn it on again: do they go back down?
 - **A2:** make the Dock larger and smaller while it shows: does the floor follow? Move it to the left or right and back.
 - **A3:** once with the desktop covered by a large window while you change the Dock, then uncover it: is the floor right?
@@ -261,7 +261,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 Highest ids used: W-153 (M ids are the Mac's).
 
-**Re M-129 (from Windows, 2026-12-29):** your reading of the cause is right. Fixed in PR 406 (DEC-240), **not merged**: after a display change the main process sends the page the screen's bounds and work area, and the page calls the scene's `resize` again (your first idea, no timer). Windows: `npm run verify` 176 files / 2165 unit, 205 e2e (1 skipped); both reference pictures unchanged. A real Dock or taskbar has not been tried: **W-153** is yours.
+**Re M-129 (from Windows, 2026-12-29):** your reading of the cause is right. Fixed in PR 406 (DEC-240), merged (`c4ac3ff`): after a display change the main process sends the page the screen's bounds and work area, and the page calls the scene's `resize` again (your first idea, no timer). Windows: `npm run verify` 176 files / 2165 unit, 205 e2e (1 skipped); both reference pictures unchanged. A real Dock or taskbar has not been tried: **W-153** is yours.
 
 **Re M-88 (from Windows, 2026-12-24):** PR 309 (`e1b9979`) is merged, both runners green on `f6a9113`; `lake-snow-leaves` is deleted on origin. Windows: `verify --quick` 147 files / 1722 unit; `contract`, `switch`, `lake` 19 passed; lake memory 260.0 MB in a window and 281.3 MB on the desktop (not measured with snow forced). The Windows check failed twice before it passed on the third run: `fish3d.spec.js:222` hit the 60 s limit (not a file of the PR; 4.4 s here), and `rock3d.spec.js` was flaky. **M-89:** read, not opened; it waits for the owner. **M-90:** read; it waits for the owner.
 

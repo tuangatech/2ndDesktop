@@ -221,7 +221,7 @@ Learned in the Fish Tank project (its spike notes are in the git history, DEC-86
 - **Fallback.** If desktop mode cannot attach or keeps failing, the app uses window mode and says so in a tray line. No pop-ups.
 - **Tray and menu bar.** One small monochrome icon, never flashing or badged (the menu: 10.1). **Everything the player does with the scene in desktop mode is a tray item.** On Windows 11 a new icon goes into the overflow (^), so the first-run hint says where it is and a second start of the app opens the window or Settings.
 - **Host windows** (Settings, error report, About, later the store and consent) open only after a player action, through one helper (`host-windows.js`). On macOS `show()` plus `focus()` makes the app the front app and closing does not give the focus back, so the helper also calls `app.hide()` (and retries the Dock icon). The macOS menu needs `{ role: 'editMenu' }`, or Cmd+C, Cmd+V and Cmd+A do nothing in text fields.
-- **Safe area.** Icons, taskbar, menu bar and Dock sit on top of the scene. `host.safeArea` gives the insets and the icon strip, and scenes keep focal points out of them. It is a hint: icons can be hidden or anywhere and the Dock can move, so it is read again when the screen changes. The notch is not reported.
+- **Safe area.** Icons, taskbar, menu bar and Dock sit on top of the scene. `host.safeArea` gives the insets and the icon strip, and scenes keep focal points out of them. It is a hint: icons can be hidden or anywhere and the Dock can move, so when the screen changes the main process tells the page and the scene's `resize` is called again, with the same size if only the taskbar or Dock changed (DEC-240). The notch is not reported.
 - **Layout** adapts to any shape; sizes are relative to the scene's height.
 - **Resolution.** Drawn at no more than 1600 x 900 (in a window too, DEC-148) and scaled up. Art is made for the drawing size (a full-screen layer is 5.8 MB as a texture, 33 MB at 4K). Measurements are taken with the cap on. On Retina screens small text is soft: draw it larger.
 - **Several displays:** one scene on one display (**[owner]**). On the Mac it shows on every Space and replaces the wallpaper there.
@@ -354,7 +354,7 @@ export default async function create(host) {
   return {
     id: 'farmhouse',               // the scene id, also the name of its record
     root,                          // a PixiJS Container; the host adds it to the stage
-    resize(width, height) {},      // CSS pixels; every size must work
+    resize(width, height) {},      // CSS pixels; every size must work, and the same size again
     update(dt) {},                 // seconds since the last frame; not called while stopped; not capped
     setVisible(visible) {},        // false while nobody can see it; true again catches up
     resume(gapMs) {},              // optional: drawing starts again; settle what happened

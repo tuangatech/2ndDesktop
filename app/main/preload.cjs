@@ -76,6 +76,10 @@ contextBridge.exposeInMainWorld('desktop2', {
   onWeatherTable: (callback) => {
     ipcRenderer.on('weather:table', (_event, rows) => callback(rows));
   },
+  // Desktop mode: the display, its taskbar or its Dock changed (DEC-240). The numbers are what `screen` gives a page.
+  onScreenChange: (callback) => {
+    ipcRenderer.on('scene:screen-changed', (_event, numbers) => callback(numbers));
+  },
   onPause: (callback) => {
     ipcRenderer.on('scene:pause', (_event, paused) => callback(Boolean(paused)));
   },
