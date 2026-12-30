@@ -84,6 +84,13 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+**W-156 (PRs 411, 412 and 414, 2026-12-30): the shorter tray menu, the tooltip and the new picture tests on the Mac.** Test only; change nothing. All three are merged with Windows green and no macOS end-to-end run (no runner, or cancelled). On `main` (`e8546c1` or later), `git pull` and `npm ci`.
+- **A1:** `npm run verify` (screen unlocked, hands off the keyboard). Report the summary line. It has the two fish tank specs that now read the canvas instead of taking screenshots (PR 414), which have not run on a Mac.
+- **A2:** `npm run build && npm start`, then the menu bar icon's menu, in the light and the dark appearance. Expected: no "2ndDesktop" line at the top (a scene's status line stays where it has one); "Feed fish" or "Scatter hay" still there, as a Mac has no double click on the desktop; the scenes as items of the menu itself, the running one marked, one click to change; no "Sound"; small icons only on "Show on desktop" (or "Show in a window"), "Settings" and "Quit 2ndDesktop". Does the mark sit well beside those icons?
+- **A3:** in window mode, the scene's menu in the app menu bar: the scenes, a line, the mode item, no "Sound" and no doubled line. Settings, General has "Sound", and turning it off mutes the scene.
+- **A4:** rest the pointer on the menu bar icon: does it say "2ndDesktop v0.4.2" (the version of `main`)?
+- **A5:** the farm house in window mode: a click on the field scatters hay (new in PR 412).
+
 **W-155 (PR 415, M-131, DEC-245, 2026-12-30): does the desktop window now stand on the whole screen?** Look and test only; change nothing. Branch `mac-desktop-window-top`: `git fetch`, `git checkout mac-desktop-window-top`, `npm ci`, `npm run build && npm start`, with "Keep the city, time and weather on the desktop" on.
 - **A1:** desktop mode on a screen without a Dock, the Lake and the Farm House: is the city label wholly in sight, and the bottom of the scene too? Also on the laptop screen with the notch if you can.
 - **A2:** on the screen with the Dock: does the label still stand above it, and the near bank and the tank's floor stand on it? Show and hide the Dock once.
@@ -116,10 +123,9 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **W-146 (PR 357, `page-drawing-cap`, 2026-12-27): does a Retina Mac start desktop mode over the drawing cap?** Read only; change nothing. The page listened for `resize` only after the scene had loaded, so a desktop window that grew during the load was drawn at every pixel of the screen (Windows 2560 x 1600: canvas 2562 x 1602 and about 332 MB instead of 284). It is merged (`06b0a29`): on `main` and on `79c0653` (before the fix), start in desktop mode a few times (`npm run build`; `DESKTOP2_DEBUG=1 DESKTOP2_MODE=desktop npm start` prints `renderer console: geometry: ...`, where `buffer` is the canvas size; memory with `npm run measure:switch -- --switches 0 --mode desktop --settle 30`). Say the canvas size and the memory of both, and whether `main` ever shows the large canvas on the Mac. Not a gate for the merge.
 
-**W-148 (PR 374, the new tray menu, DEC-216, 2026-12-27): how does it look and work on the Mac?** Look and test only; change nothing. It is merged (`74dfc66`) with no macOS end-to-end run (no runner). On `main`, `npm run build && npm start`. A1: the menu bar icon's menu, in the light and the dark appearance: small icons on "Scenes", "Show on desktop" (or "Show in a window"), "Settings" and "Quit 2ndDesktop", in the colour of the text (white on the highlighted row), sharp on Retina; "Sound" has only its check mark; no "Help" and no "Use live weather...". A2: in window mode, the app menu bar: "Settings" (Cmd+,) opens the window, and the scene's menu ends after "Sound" with no empty separator. A3: after `npm run build`, `npx playwright test app-menu update-check settings- weather- place-label` (screen unlocked, hands off the keyboard).
-
 ## Closed
 
+- W-148 (the tray menu of PR 374 on the Mac): PASS on `a88d983` (`Re W-148`); PR 412 changed the menu again, see W-156.
 - W-154 (the published v0.4.2 on the Mac): PASS (`Re W-154`, 2026-12-30); M-131 and M-132 came of it.
 - W-150 (packaging with `tar` 8, PR 385): PASS on the Mac (`Re W-150`, 2026-12-28); merged as `35ea672`.
 - W-147 (packaging with `tar` 8): withdrawn on 2026-12-27, nothing to run. PR 364 failed its review on Windows (`node-gyp install` breaks with `tar` 8).
@@ -266,7 +272,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-155 (M ids are the Mac's).
+Highest ids used: W-156 (M ids are the Mac's).
 
 **Re M-129 (from Windows, 2026-12-29):** your reading of the cause is right. Fixed in PR 406 (DEC-240), merged (`c4ac3ff`): after a display change the main process sends the page the screen's bounds and work area, and the page calls the scene's `resize` again (your first idea, no timer). Windows: `npm run verify` 176 files / 2165 unit, 205 e2e (1 skipped); both reference pictures unchanged. A real Dock or taskbar has not been tried: **W-153** is yours.
 
