@@ -12,6 +12,7 @@
 // brown horse overlapped on a 16:9 screen, `Re W-47`).
 
 import { progressOf, visibility, walked } from './barn.js';
+import { along, inPile, outOf, wayRound } from './detour.js';
 import { HORSE_LIFT } from './gait.js';
 import { clamp, lerp, smooth, unit } from './hash.js';
 import { LIE, lieSpell, lieWeight } from './lie.js';
@@ -226,6 +227,98 @@ function keepApart(list) {
   }
 }
 
+/** How far behind and in front of the pile's middle an animal keeps as it passes, in ground units: behind, a little less
+ * than the one that eats there stands off it, so that its place is outside; in front, more, since one that passes close in
+ * front hides the hay and seems to wade through it. */
+const PILE_BEHIND = 39;
+const PILE_BEFORE = 62;
+/** The pile as an animal of a kind has to go round it: to each side as far as it stands to eat, so that its body clears it. */
+export const pileFor = (kind, spot) => ({
+  a: (BITE + MUZZLE[kind]) * depthScale(spot[1]),
+  b: (PILE_BEHIND + PILE_BEFORE) / 2,
+  ahead: (PILE_BEFORE - PILE_BEHIND) / 2,
+});
+/** A place of the field as ground units from the middle of the pile, and back. */
+const fromPile = (x, depth, spot) => [
+  (x - spot[0]) * PAINTED_WIDTH,
+  (depth - spot[1]) * SCREEN.depth * GROUND_DEPTH,
+];
+const onField = ([across, deep], spot) => [
+  spot[0] + across / PAINTED_WIDTH,
+  spot[1] + deep / (SCREEN.depth * GROUND_DEPTH),
+];
+
+/** Seconds between two looks at where the others would go while the hay is out, and the time one takes to step out of a
+ * pile that was put down on it (and back). */
+const LOOK_AHEAD = 0.5;
+const STEP_OUT = 3;
+const rounds = new Map();
+
+/**
+ * The stretches of a Scatter hay use in which each animal that does not come to eat would be in the pile, looked up once
+ * for a use: when it would go in and come out (seconds from the start), and the way round between the two.
+ */
+function goingRound(startedAt, seconds, spot, day, guests) {
+  const { seed, restDay, still, bounds, barn } = day;
+  const key = [
+    startedAt,
+    seconds,
+    ...spot,
+    seed,
+    restDay,
+    still.toFixed(1),
+    bounds.xMin,
+    bounds.xMax,
+    !!barn,
+  ].join('|');
+  let found = rounds.get(key);
+  if (found) return found;
+  const last = Math.ceil(seconds / LOOK_AHEAD);
+  const looks = Array.from({ length: last + 1 }, (_, k) =>
+    wanderAt(startedAt + k * LOOK_AHEAD * 1000, day).map((a) => fromPile(a.x, a.depth, spot)),
+  );
+  found = HERD.map((spec, index) => {
+    if (guests.has(index)) return [];
+    const pile = pileFor(spec.kind, spot);
+    const list = [];
+    for (let k = 0; k <= last; k++) {
+      if (!inPile(looks[k][index], pile)) continue;
+      const first = k;
+      while (k < last && inPile(looks[k + 1][index], pile)) k++;
+      const into = Math.max(0, first - 1);
+      const out = Math.min(last, k + 1);
+      const [enters, leaves] = [looks[into][index], looks[out][index]];
+      list.push({
+        from: into * LOOK_AHEAD,
+        to: out * LOOK_AHEAD,
+        stepsOut: inPile(enters, pile), // the pile was put down on it
+        stepsBack: inPile(leaves, pile), // it is still there when the hay is gone
+        way: wayRound(outOf(enters, pile), outOf(leaves, pile), pile),
+      });
+    }
+    return list;
+  });
+  if (rounds.size > 8) rounds.clear();
+  rounds.set(key, found);
+  return found;
+}
+
+/** Where an animal that would be in the pile at `t` seconds of the use is instead, or null when it would not be. */
+function roundThePile(stretches, t, own, spot) {
+  const s = stretches.find((q) => t > q.from && t < q.to);
+  if (!s) return null;
+  const { at, length } = along(s.way, (t - s.from) / (s.to - s.from));
+  const [x, depth] = onField(at, spot);
+  const w =
+    (s.stepsOut ? smooth((t - s.from) / STEP_OUT) : 1) *
+    (s.stepsBack ? smooth((s.to - t) / STEP_OUT) : 1);
+  return {
+    x: lerp(own.x, x, w),
+    depth: lerp(own.depth, depth, w),
+    walks: length > 12 || (w > 0 && w < 1),
+  };
+}
+
 /**
  * The seven animals at a moment, back to front.
  * @param {number} ms
@@ -263,17 +356,20 @@ function herdAt(
   const hay = hayWeight(ms, hayStartedAt, hayGather);
   const wandering = wanderAt(ms, day);
   // Scatter hay: the three guests walk from where they were when it was put out to a place at the pile, and back to where
-  // they would be when it is over. Both ends are fixed points (not the animal's wandering of the moment), so the walk is a
-  // straight line and never overshoots the pile.
+  // they would be when it is over. Both ends are fixed points (not the animal's wandering of the moment), so the walk
+  // never overshoots the pile: a straight line, or round the pile (detour.js) when the straight line would cross it.
   let guests = null;
   let before = null;
   let after = null;
   let goingIn = true;
+  let others = null;
   if (hay > 0) {
     before = wanderAt(hayStartedAt, day);
-    after = wanderAt(hayStartedAt + (hayGather + HAY.eat + HAY.leave) * 1000, day);
+    const lasts = hayGather + HAY.eat + HAY.leave;
+    after = wanderAt(hayStartedAt + lasts * 1000, day);
     guests = hayGuests(before, spot);
     goingIn = (ms - hayStartedAt) / 1000 < hayGather + HAY.eat;
+    others = goingRound(hayStartedAt, lasts, spot, day, guests);
   }
 
   const animals = HERD.map((spec, index) => {
@@ -289,30 +385,42 @@ function herdAt(
     let pose = own.pose;
     // Hay or the barn get a lying sheep up at once.
     const lie = hay > 0.02 || toBarn > 0 ? 0 : wandering[index].lie;
+    let step = null;
     if (place) {
-      const [fromX, fromDepth] = goingIn
-        ? [before[index].x, before[index].depth]
-        : [after[index].x, after[index].depth];
-      x = lerp(x, lerp(fromX, place.x, hay), 1 - toBarn);
-      depth = lerp(depth, lerp(fromDepth, place.depth, hay), 1 - toBarn);
+      const home = goingIn ? before[index] : after[index];
+      const way = wayRound(
+        fromPile(home.x, home.depth, spot),
+        fromPile(place.x, place.depth, spot),
+        pileFor(spec.kind, spot),
+      );
+      step = along(way, hay);
+      const [wayX, wayDepth] = onField(step.at, spot);
+      x = lerp(x, wayX, 1 - toBarn);
+      depth = lerp(depth, wayDepth, 1 - toBarn);
     }
+    // The others go on with their day, round the pile.
+    const round =
+      others && !place
+        ? roundThePile(others[index], (ms - hayStartedAt) / 1000, wandering[index], spot)
+        : null;
+    if (round) ({ x, depth } = round);
     x = clamp(x, xMin, xMax);
     depth = clamp(depth, FIELD.depthMin, FIELD.depthMax);
     if (hayHere >= 0.97) {
       heading = place.heading;
       facing = Math.cos(heading) >= 0 ? 'right' : 'left';
     } else if (hayHere > 0.02) {
-      const start = goingIn ? [before[index].x, before[index].depth] : [place.x, place.depth];
-      const end = goingIn ? [place.x, place.depth] : [after[index].x, after[index].depth];
-      // A short walk to the place (or from it) is no walk: it faces as it will when it eats.
-      const walks = px(end[0] - start[0], end[1] - start[1]) > 6;
-      heading = walks ? headingOf(start, end) : place.heading;
+      // A short walk to the place (or from it) is no walk: it faces as it will when it eats. Going back, it walks the way
+      // the other way round.
+      const way = goingIn ? step.heading : aim(step.heading, step.heading + Math.PI, 1, 1);
+      heading = step.length > 12 ? way : place.heading;
       facing = Math.cos(heading) >= 0 ? 'right' : 'left';
     }
     if (hayHere >= 0.97) pose = 'eat';
     else if (hayHere > 0.02) pose = 'walk';
     else if (lie > 0) pose = 'lie';
     else if (wandering.rest >= 0.5) pose = 'stand';
+    if (round?.walks) pose = 'walk';
     if (pose === 'lie' && lie === 0) pose = 'stand'; // got up for the hay or the barn, though not a guest
     if (barn && toBarn > 0) {
       // The way to the door is a straight walk (after the clamp, so that the door is reached even at the screen's edge).
@@ -374,7 +482,7 @@ const HAY_INSET = 0.06;
 /** And how far inside the field’s depth. */
 const HAY_EDGE = 0.1;
 /** The pace a walk to the hay may have on average, in ground units a second: they hurry to it. */
-const HAY_PACE = 55;
+const HAY_PACE = 90;
 
 /**
  * Where hay lies when it is asked for at (x, depth): that point, or the nearest one where it may lie.
@@ -402,11 +510,16 @@ export function haySpotAt(x, depth, bounds = FIELD) {
 export function gatherSeconds(startedAt, spot, context) {
   const free = { ...context, hayStartedAt: null };
   const from = herdAt(startedAt, free);
+  // herdAt gives them back to front, and the guests are picked from a list in the order of HERD.
+  const herd = HERD.map((spec) => from.find((a) => a.id === spec.id));
   let longest = 0;
-  for (const [index, place] of hayGuests(from, spot)) {
-    const across = (place.x - from[index].x) * NOMINAL.width;
-    const down = (place.depth - from[index].depth) * NOMINAL.depth * GROUND_DEPTH;
-    longest = Math.max(longest, Math.hypot(across, down));
+  for (const [index, place] of hayGuests(herd, spot)) {
+    const way = wayRound(
+      fromPile(herd[index].x, herd[index].depth, spot),
+      fromPile(place.x, place.depth, spot),
+      pileFor(HERD[index].kind, spot),
+    );
+    longest = Math.max(longest, along(way, 1).length);
   }
   return Math.max(HAY.gather, longest / HAY_PACE);
 }

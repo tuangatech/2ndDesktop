@@ -352,7 +352,7 @@ describe('R12 Scatter hay', () => {
       expect(Math.abs(a.depth - HAY.spot[1])).toBeLessThan(0.15);
     }
     expect(new Set(guests.map((a) => `${a.x.toFixed(3)},${a.depth.toFixed(3)}`)).size).toBe(3); // not on each other
-    // The four others are exactly where they would be with no hay at all.
+    // The four others are where they would be with no hay at all (none of them is in the way of the pile here).
     const others = byId(eating.filter((a) => a.pose !== 'eat'));
     const free = byId(animalsAt(FIRST + (HAY.gather + 30) * 1000, ctx()));
     expect(Object.keys(others)).toHaveLength(4);
@@ -379,7 +379,7 @@ describe('R12 Scatter hay', () => {
     }
   });
 
-  it('each one goes straight to its place and ends with its mouth in the hay, from every start', () => {
+  it('each one goes to its place, round the pile if need be, and ends with its mouth in the hay', () => {
     for (let k = 0; k < 80; k++) {
       const started = START + 7200_000 + k * 131_000;
       const guests = guestsOf(started);
@@ -392,7 +392,7 @@ describe('R12 Scatter hay', () => {
       for (const id of guests) {
         const track = tracks[id];
         const end = track.at(-1);
-        // It never moves away from where it is going, and a straight walk never turns round more than once.
+        // It never moves away from where it is going, and does not keep turning round.
         let last = Math.hypot(track[0].x - end.x, (track[0].depth - end.depth) * 0.6);
         for (const a of track) {
           const now = Math.hypot(a.x - end.x, (a.depth - end.depth) * 0.6);
@@ -422,6 +422,42 @@ describe('R12 Scatter hay', () => {
     }
   });
 
+  it('nobody walks through the hay, and nobody rushes to it', () => {
+    let passersBy = 0;
+    for (let k = 0; k < 60; k++) {
+      const hayStartedAt = START + 1800_000 + k * 977_000;
+      const haySpot = haySpotAt(0.15 + ((k * 37) % 70) / 100, 0.15 + ((k * 13) % 50) / 100);
+      const context = ctx({ hayStartedAt, haySpot });
+      context.hayGather = gatherSeconds(hayStartedAt, haySpot, context);
+      // The pile as it is drawn, on the ground: about 50 units to each side of its middle and 20 to the front and back.
+      const inHay = (a) =>
+        Math.hypot(
+          ((a.x - haySpot[0]) * 2100) / (50 * (depthScale(haySpot[1]) / depthScale(HAY.spot[1]))),
+          ((a.depth - haySpot[1]) * 444) / 20,
+        ) < 1;
+      const under = animalsAt(hayStartedAt, ctx())
+        .filter(inHay)
+        .map((a) => a.id); // the hay is put down on it
+      let last = byId(animalsAt(hayStartedAt, context));
+      for (let s = 0.25; s <= context.hayGather + HAY.eat; s += 0.25) {
+        const now = animalsAt(hayStartedAt + s * 1000, context);
+        for (const a of now) {
+          if (!under.includes(a.id)) expect(inHay(a), `${a.id}, use ${k}, ${s} s`).toBe(false);
+          const b = last[a.id];
+          const speed = Math.hypot((a.x - b.x) * 2100, (a.depth - b.depth) * 444) / 0.25;
+          expect(speed, `${a.id}, use ${k}, ${s} s`).toBeLessThan(150);
+        }
+        last = byId(now);
+        if (s % 1 === 0)
+          passersBy += animalsAt(hayStartedAt + s * 1000, ctx()).filter(
+            (a) => a.pose !== 'eat' && inHay(a) && !under.includes(a.id),
+          ).length;
+      }
+    }
+    // the look means something: left to themselves, animals do cross these places
+    expect(passersBy).toBeGreaterThan(0);
+  }, 60_000);
+
   it('a second use is refused for half a minute after the first has finished eating', () => {
     expect(canScatter(FIRST, null)).toBe(true);
     expect(canScatter(FIRST + 10_000, FIRST)).toBe(false);
@@ -434,7 +470,14 @@ describe('R12 Scatter hay', () => {
 describe('the rules stay pure', () => {
   it('no file of game/ imports Pixi, the page or the host (only `shared/` and its own folder, since 2026-12-22)', () => {
     const dir = fileURLToPath(new URL('../game/', import.meta.url));
-    for (const name of ['animals.js', 'clockRules.js', 'flowering.js', 'hash.js', 'season.js']) {
+    for (const name of [
+      'animals.js',
+      'clockRules.js',
+      'detour.js',
+      'flowering.js',
+      'hash.js',
+      'season.js',
+    ]) {
       const source = readFileSync(dir + name, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       for (const from of imports)
