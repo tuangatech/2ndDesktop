@@ -4,23 +4,27 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
-**The first hint is in every scene.** The note at the bottom of a new window, about putting the scene on your desktop and keeping it there, now shows in the farm house and the lake as well as the fish tank, and points to the “2” icon. It goes once you click the scene or use it from the tray.
+## [0.4.2] - 2026-12-29
 
-**A year in 12 hours.** Under Settings, Time and weather, Simulated, a new choice passes a month about every hour: a year from 6 in the morning to 6 in the evening, and another through the night. A new install starts in it, so switch to Real time for your own day and weather; if you already use the app, nothing changes for you. Its days are short ones: it gets dark at about 5 in the afternoon, in summer too. Every winter in it snows. It takes the place of "A year in a day".
+A year in 12 hours, new trees at the farm house, and a lake with more life. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.4.1 it is not signed, so each system warns once when it is first opened.
 
-The farm house has new trees: six tall white birches, a cherry and a dogwood, with real branches, single leaves and flowers. They take the place of the redbud, the peach, the maples and the oak.
+**Time and weather**
 
-The lake has a skipping pebble: click the water, or double-click it on the Windows desktop, and a stone skips across to that spot. Now and then a fish jumps where it sank.
+- A new choice, "A year in 12 hours", under Settings, Time and weather, Simulated, passes a month about every hour: a year from 6 in the morning to 6 in the evening, and another through the night. It takes the place of "A year in a day".
+- A new install starts in it, so switch to Real time for your own day and weather. If you already use the app, nothing changes for you.
+- Its days are short ones: it gets dark at about 5 in the afternoon, in summer too. Every winter in it snows.
 
-The canoe is gone from the lake, which is now all nature.
+**Lake**
 
-The near corner of the lake is a flower bank with cattails behind it: daisies from spring, coneflowers and black-eyed Susans in summer, dry heads in autumn and snow in winter. It stands above the taskbar or the Dock, and large butterflies come to its flowers.
+- A skipping pebble: click the water, or double-click it on the Windows desktop, and a stone skips across to that spot. Now and then a fish jumps where it sank.
+- The near corner is now a flower bank with cattails behind it: daisies from spring, coneflowers and black-eyed Susans in summer, dry heads in autumn and snow in winter. It stands above the taskbar or the Dock, and large butterflies come to its flowers.
+- Deer come out of the forest across the lake: one or two does graze on the far shore and drink at the water, mostly at dawn and dusk.
+- Animals, fish and birds come much more often. For the quieter lake you had, choose Calm under Settings, This scene, Animals.
+- The canoe is gone: the lake is now all nature.
 
-Deer come out of the forest across the lake: one or two does graze on the far shore and drink at the water, mostly at dawn and dusk.
+**Farm House**
 
-The lake is livelier: its animals, fish and birds come much more often. For the quieter lake you had, choose Calm under Settings, This scene, Animals.
-
-On a second screen, the name of a place just chosen is drawn on the screen again, not off its edge.
+- New trees: six tall white birches, a cherry and a dogwood, with real branches, single leaves and flowers. They take the place of the redbud, the peach, the maples and the oak.
 
 **Fish Tank**
 
@@ -28,6 +32,12 @@ On a second screen, the name of a place just chosen is drawn on the screen again
 - Rest the pointer and they come to look, one by one. Move it slowly and they follow. No fish swims away from it any more.
 - The stingray now and then noses along the sand, or digs itself in until only its eyes show and then shakes off in a cloud. In the window, a click brings it out.
 - On the desktop, the sea floor now stands on the taskbar or the Dock, so they no longer hide the stingray and the crabs.
+
+**The app**
+
+- The first hint of a new window, about putting the scene on your desktop, now shows in every scene and points to the “2” icon. It goes once you click the scene or use it from the tray.
+- On the desktop, a taskbar or Dock that appears, moves or grows while a scene runs is now noticed, and the fish tank and the lake move up above it.
+- On a second screen, the name of a place just chosen is drawn on the screen again, not off its edge.
 
 ## [0.4.1] - 2026-12-28
 
