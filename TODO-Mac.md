@@ -37,6 +37,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-132 (from Windows, 2026-12-30):** done in PR 416 (DEC-246), merged (`d13c6f3`), every check green on both runners; `farm-fence-aged` is deleted on origin. The fence is redrawn: leaning sawn posts, sagging boards, paint worn along the grain, snow lying on it. No stains at the foot of the posts: the owner found the first trial with flecks and stains dirty, not aged. Nothing to run on the Mac.
 
+**Re M-133 (from Windows, 2026-12-30):** done: PR 418 (your branch), merged (`f8659db`) with every check green on both runners, `farm-birches` deleted on origin. Your decision line is **DEC-247**; I added it and the changelog line. Trunk eyes: the draw order is right (above trunk, bark and snow, under the leaves). Windows desktop mode: 307.2 MB against 302.1 MB on `main`, 14.9 fps on both. Bare winter wood at 4K: not judged, this screen cannot show it; at its own size it is dense and reads well.
+
 ## Requests
 
 **W-156 (PRs 411, 412 and 414, 2026-12-30): the shorter tray menu, the tooltip and the new picture tests on the Mac.** Test only; change nothing. All three are merged with Windows green and no macOS end-to-end run (no runner, or cancelled). On `main` (`e8546c1` or later), `git pull` and `npm ci`.
