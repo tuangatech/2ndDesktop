@@ -10,6 +10,8 @@ What changed in each version, for the people who download it. The text under a v
 
 The farm house animals walk round the hay instead of through it.
 
+**Mac.** On the desktop, the bottom of every scene and the city label are no longer cut off on a screen without a Dock.
+
 **The farm house fence has aged.** Its posts lean a little, its boards sag and the white paint has worn through to silver wood. Snow now settles on it.
 
 ## [0.4.2] - 2026-12-29

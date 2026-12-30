@@ -349,7 +349,12 @@ export function createDesktopController({
       webPreferences: baseWebPreferences(),
     };
     if (isWindows) options.transparent = variant.transparent;
-    if (isMac) options.type = 'desktop';
+    if (isMac) {
+      options.type = 'desktop';
+      // Without this macOS keeps the window below the menu bar, though it is asked for the whole screen: it stood lower by
+      // the menu bar's height, and as much of the bottom of the scene was off the screen (DEC-245).
+      options.enableLargerThanScreen = true;
+    }
     win = new BrowserWindow(options);
     lockDown(win);
     const current = win;
@@ -419,7 +424,10 @@ export function createDesktopController({
       win.setBounds(bounds);
       win.showInactive();
       hideDock();
-      log(`macOS desktop window shown at ${JSON.stringify(bounds)}`);
+      // Where the window really is, and where it was asked to be: the two differed, and the log did not show it (DEC-245).
+      log(
+        `macOS desktop window shown at ${JSON.stringify(win.getBounds())}, asked for ${JSON.stringify(bounds)}`,
+      );
     } else {
       win.showInactive();
     }

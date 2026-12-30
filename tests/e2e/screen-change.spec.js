@@ -9,6 +9,24 @@ const floorGap = (page) =>
     return { bottom, gap: Math.abs(scene.layout.height - bottom - scene.layout.floor) };
   });
 
+// DEC-245: only a real window on a real Mac shows where the system puts it (the menu bar pushed it down).
+test('on a Mac the desktop window stands exactly on its screen, under the menu bar too', async () => {
+  test.skip(process.platform !== 'darwin', 'only macOS moves a window below its menu bar');
+  const { app, close } = await launch({ env: { DESKTOP2_MODE: 'desktop' } });
+  try {
+    const screen = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().bounds);
+    // The system moves a window when it shows it, and the page is ready before that: both are asked for at once.
+    const read = () =>
+      app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows()[0];
+        return { shown: win?.isVisible(), bounds: win?.getBounds() };
+      });
+    await expect.poll(read).toEqual({ shown: true, bounds: screen });
+  } finally {
+    await close();
+  }
+});
+
 // DEC-240: a Dock or taskbar shown or made larger while the scene runs changes the screen's work area and not its bounds,
 // so the window keeps its size. The test cannot move the system's own, so the main process is given a screen that says it.
 test('on the desktop the sea floor moves up when the taskbar or Dock grows', async () => {
