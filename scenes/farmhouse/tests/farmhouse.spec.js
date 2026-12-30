@@ -133,7 +133,7 @@ test.describe('the farm house scene', () => {
     }
   });
 
-  test('a click in the window scatters hay, which Windows has no tray item for (DEC-243)', async () => {
+  test('a click in the window scatters hay, which Windows has no tray item for (DEC-244)', async () => {
     const dir = farmhouseDir();
     let run;
     try {

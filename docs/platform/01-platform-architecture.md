@@ -219,7 +219,7 @@ Learned in the Fish Tank project (its spike notes are in the git history, DEC-86
 - **Desktop mode.** A borderless window on the desktop: on Windows a child of the desktop window behind the icons (`koffi` calls to Win32; re-attached after Win+D, an Explorer restart or a wallpaper change); on macOS a window at desktop level on all Spaces, with no Dock icon. It never takes the keyboard, never covers a window and **receives no clicks**. It shows on one display, the one the window was on at "Show on desktop" (DEC-139).
 - **Window mode.** A small normal window, optionally "Always on top" (below full-screen apps on macOS). A scene may show HTML in `host.ui`, in this mode only. Treat it as a first-class mode: in desktop mode the scene is mostly covered.
 - **Fallback.** If desktop mode cannot attach or keeps failing, the app uses window mode and says so in a tray line. No pop-ups.
-- **Tray and menu bar.** One small monochrome icon, never flashing or badged (the menu: 10.1). **Everything the player does with the scene in desktop mode can be done there: by a tray item, or on Windows by a double click on the bare desktop** (10.1, DEC-243). On Windows 11 a new icon goes into the overflow (^), so the first-run hint says where it is and a second start of the app opens the window or Settings.
+- **Tray and menu bar.** One small monochrome icon, never flashing or badged (the menu: 10.1). **Everything the player does with the scene in desktop mode can be done there: by a tray item, or on Windows by a double click on the bare desktop** (10.1, DEC-244). On Windows 11 a new icon goes into the overflow (^), so the first-run hint says where it is and a second start of the app opens the window or Settings.
 - **Host windows** (Settings, error report, About, later the store and consent) open only after a player action, through one helper (`host-windows.js`). On macOS `show()` plus `focus()` makes the app the front app and closing does not give the focus back, so the helper also calls `app.hide()` (and retries the Dock icon). The macOS menu needs `{ role: 'editMenu' }`, or Cmd+C, Cmd+V and Cmd+A do nothing in text fields.
 - **Safe area.** Icons, taskbar, menu bar and Dock sit on top of the scene. `host.safeArea` gives the insets and the icon strip, and scenes keep focal points out of them. It is a hint: icons can be hidden or anywhere and the Dock can move, so when the screen changes the main process tells the page and the scene's `resize` is called again, with the same size if only the taskbar or Dock changed (DEC-240). The notch is not reported.
 - **Layout** adapts to any shape; sizes are relative to the scene's height.
@@ -360,7 +360,7 @@ export default async function create(host) {
     resume(gapMs) {},              // optional: drawing starts again; settle what happened
     pointer(x, y) {},              // or pointer(null) when it left or nobody looks
     click(x, y) {},                // window mode only
-    drop(x, y) {},                 // optional: double click on the bare desktop (Windows; DEC-188, DEC-243)
+    drop(x, y) {},                 // optional: double click on the bare desktop (Windows; DEC-188, DEC-244)
     status() { return { line, diagnostics }; },   // tray status line, a line of Copy diagnostics
     menuItems() { return []; },    // [{ id, label, enabled? }]; no id means a greyed line
     onMenu(id) {},
@@ -493,7 +493,7 @@ What each bundled scene adds:
 | Lake | its own line | none |
 
 - **The host part is the same for every scene**: a scene cannot add to it, reorder it or hide it, and the host does not edit the scene's items.
-- **A scene's items are listed only where nothing else does them** (DEC-243): on Windows a scene that has `drop` (the three bundled ones) lists none, since a double click on the bare desktop, or a click in the window, does them. On a Mac, and for a scene without `drop`, they are listed. It is all of them or none, so **a scene with `drop` puts no action in `menuItems` that a click or a double click cannot do**: on Windows it could not be reached.
+- **A scene's items are listed only where nothing else does them** (DEC-244): on Windows a scene that has `drop` (the three bundled ones) lists none, since a double click on the bare desktop, or a click in the window, does them. On a Mac, and for a scene without `drop`, they are listed. It is all of them or none, so **a scene with `drop` puts no action in `menuItems` that a click or a double click cannot do**: on Windows it could not be reached.
 - **A scene that reads the weather** gets one greyed host line under the status line while live weather is on, saying what is shown; while it is simulated there is none (the switch is in Settings, DEC-216).
 - **Icons** (DEC-216): a thin-line one on Scenes, the display mode, Settings and Quit (`assets/menu/`, `app/main/menu-icons.js`); the scenes have only their check mark, and a scene's items have none.
 - **A host note** (for example, "could not attach to the desktop") is a greyed line under the status line.
@@ -600,7 +600,7 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 
 ### 11.1 The settings window, and what stays in the tray (DEC-89) [owner]
 
-**The rule.** The tray holds what a player does often: the status line, the scenes, the display mode, Settings, Quit, and a scene's one-shot actions where nothing else does them (10.1). **Every preference, Sound too, and the support actions live in one Settings window** (DEC-216, DEC-243), so the tray does not grow with every scene and version.
+**The rule.** The tray holds what a player does often: the status line, the scenes, the display mode, Settings, Quit, and a scene's one-shot actions where nothing else does them (10.1). **Every preference, Sound too, and the support actions live in one Settings window** (DEC-216, DEC-244), so the tray does not grow with every scene and version.
 
 **The window:** sections on the left, one shown on the right; changes apply at once; works with the keyboard alone (Esc closes); one window only; not resizable; destroyed when closed.
 

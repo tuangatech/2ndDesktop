@@ -5,7 +5,7 @@ import path from 'node:path';
 import { launch } from './helpers.js';
 
 // The Settings window (v0.3 V5, docs/platform/01 section 11.1): a host page with a bridge of its own. A change applies
-// at once and is saved; the tray holds none of these settings (DEC-243); a change made from the tray shows in the window;
+// at once and is saved; the tray holds none of these settings (DEC-244); a change made from the tray shows in the window;
 // a second request focuses the one window; Escape closes it.
 const settingsWindows = (run) =>
   run.app.evaluate(

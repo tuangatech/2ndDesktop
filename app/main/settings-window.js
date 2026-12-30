@@ -3,7 +3,7 @@
 // `applySetting`; a change applies at once, with no Apply button. Plain Node, so it is unit-tested; the Electron part
 // (the window, the bridge, the sender checks) is in main.js.
 //
-// The preferences left the tray in v0.3 V6d, and Sound with DEC-243. The macOS Window menu still has Always on top, so
+// The preferences left the tray in v0.3 V6d, and Sound with DEC-244. The macOS Window menu still has Always on top, so
 // the window and that item read the same state and a change in one is shown in the other.
 
 import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';

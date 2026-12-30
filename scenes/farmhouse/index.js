@@ -679,7 +679,7 @@ export default async function create(host) {
     pointer(x, y) {
       pointer = x === null ? null : { x, y };
     },
-    // A click in window mode scatters hay, as a double click on the desktop does (DEC-243: Windows has no tray item).
+    // A click in window mode scatters hay, as a double click on the desktop does (DEC-244: Windows has no tray item).
     click: scatterAt,
     // Desktop mode (a trial): a double click on the bare desktop scatters hay there, or at the nearest point of the field.
     drop: scatterAt,

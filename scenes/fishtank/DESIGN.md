@@ -17,14 +17,14 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, and the player c
 ## 2. The player's experience
 
 - **First minute:** the scene opens in a window with six fish (two clownfish, two blue tangs, an angelfish and a copperband butterflyfish, DEC-179), at full size and colour, and a short hint in the window that the tank can be moved onto the desktop from the tray icon. The hint stays until the first flake is dropped (it shows again at the next start).
-- **Any time:** click the water, and all the fish come while the closest one eats; or choose Feed fish in the tray menu (macOS; DEC-243). Rest the pointer, and they come to look. It can be done as often as the player likes; no more than 5 flakes are in the water at once.
+- **Any time:** click the water, and all the fish come while the closest one eats; or choose Feed fish in the tray menu (macOS; DEC-244). Rest the pointer, and they come to look. It can be done as often as the player likes; no more than 5 flakes are in the water at once.
 - **Every start:** the same tank, whenever and wherever it is opened: the same six fish and the same scenery (DEC-131). Nothing is saved, so there is nothing to lose.
 - **Nothing changes with time:** no growth, no hunger, no new fish (DEC-124, DEC-125). The tank is always the same six fish, at adult size and colour (DEC-131).
 - **What the player never sees:** a fish's name, a hunger bar or a count of meals. The fish are told apart by species and colour.
 
 ## 3. Interaction
 
-**Desktop mode** takes no clicks and shows no HTML; on a Mac the action is in the tray menu (`menu.js`). On Windows, where the menu leaves it out (DEC-243), a double click on the bare desktop does what a click on the water does (DEC-227): one flake at that spot, and the fish come (DEC-188: the main process reads the mouse button; the window still takes no clicks).
+**Desktop mode** takes no clicks and shows no HTML; on a Mac the action is in the tray menu (`menu.js`). On Windows, where the menu leaves it out (DEC-244), a double click on the bare desktop does what a click on the water does (DEC-227): one flake at that spot, and the fish come (DEC-188: the main process reads the mouse button; the window still takes no clicks).
 
 | Item | What it does |
 | --- | --- |

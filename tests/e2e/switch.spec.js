@@ -49,7 +49,7 @@ test.describe('switching the scene', () => {
     }
   });
 
-  test("lists a scene's action only where no double click does it (DEC-243)", async () => {
+  test("lists a scene's action only where no double click does it (DEC-244)", async () => {
     const run = await launch();
     try {
       expect(await switchTo(run, 'farmhouse')).toEqual({ ok: true });

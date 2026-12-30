@@ -16,7 +16,7 @@ const labels = (items) => items.filter((i) => i.type !== 'separator').map((i) =>
 const find = (items, label) => items.find((i) => i.label === label);
 
 describe('the tray template with the items of the tank', () => {
-  it('has the normal items and no header, as the tank has no status line (DEC-243)', () => {
+  it('has the normal items and no header, as the tank has no status line (DEC-244)', () => {
     const items = tray(tankMenu(), { mode: 'desktop' }, null, handlers());
     expect(labels(items)).toEqual(['Feed fish', 'Show in a window', 'Settings', 'Quit 2ndDesktop']);
     expect(items[0].type).toBeUndefined(); // no separator at the top
@@ -56,7 +56,7 @@ describe('the tray template with the items of the tank', () => {
   });
 });
 
-describe('the host items of the tray (no preference is there, DEC-243)', () => {
+describe('the host items of the tray (no preference is there, DEC-244)', () => {
   const build = (settings, extra = {}) =>
     tray(tankMenu(), settings, null, { ...handlers(), ...extra });
   it('has no preference: they are all in the Settings window, Sound too', () => {
@@ -318,7 +318,7 @@ describe('sanitizeSceneMenu (what the main process lets through from a scene)', 
   });
 });
 
-describe('a scene action in the tray (DEC-243)', () => {
+describe('a scene action in the tray (DEC-244)', () => {
   const build = (drop, platform) =>
     buildTrayTemplate(
       sanitizeSceneMenu({ name: 'Tank', items: menuItems(), drop }),
@@ -344,7 +344,7 @@ describe('a scene action in the tray (DEC-243)', () => {
   });
 });
 
-describe('the scenes in the menu (work package 7.4, DEC-243)', () => {
+describe('the scenes in the menu (work package 7.4, DEC-244)', () => {
   const two = [
     { id: 'fishtank', name: 'Fish tank' },
     { id: 'empty', name: 'Empty' },

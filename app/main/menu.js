@@ -1,7 +1,7 @@
 // The tray menu as a pure function: the scene gives a status line and its items, so the menu is always current and nothing
 // updates in the background. It holds no preference (docs/platform/01 sections 10.1 and 11.1): Sound, Always on top,
 // Launch at login, When the desktop is covered and Tell me about updates are in the Settings window, which the tray opens
-// (DEC-243). So are the support actions, Check now, Send error report, Copy diagnostics and what About says (DEC-216).
+// (DEC-244). So are the support actions, Check now, Send error report, Copy diagnostics and what About says (DEC-216).
 // `settingsItems` is the one list of the host's tail (Settings, the update notice) shared by the tray menu and the scene
 // menu of the macOS menu bar.
 
@@ -109,7 +109,7 @@ export function sceneSwitchItems(settings, handlers) {
  * The tray menu, in blocks with a separator between them: what there is to read, the scene's actions, the scenes, the
  * mode and Settings, Quit. An empty block leaves no separator behind.
  *
- * A scene's actions are listed only where nothing else does them (DEC-243): on Windows a double click on the bare
+ * A scene's actions are listed only where nothing else does them (DEC-244): on Windows a double click on the bare
  * desktop, or a click in the window, reaches a scene that has `drop`, so its actions are left out there. A Mac has no
  * such double click, and a scene without `drop` has no other way.
  * @param {ReturnType<typeof sanitizeSceneMenu>} sceneMenu  what the scene reported when the menu opened, or null
