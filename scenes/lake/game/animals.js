@@ -541,7 +541,7 @@ function doeAt(event, width, winter, i) {
   if (s >= end) return null;
   const r = route.at(s);
   const y = ay + r.z * scale * DEPTH;
-  // the head goes down in the way of the mode: a doe at the water kneels to it, one on the grass keeps her legs straight
+  // the head goes down in the way of the mode: to the water with the fore legs apart, to the grass with them side by side
   const bow = smooth(clamp01(r.local / 1.8)) * smooth(clamp01(r.left / 1.2));
   return {
     kind: 'deer',

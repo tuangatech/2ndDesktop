@@ -1223,7 +1223,7 @@ describe('the does of the far shore', () => {
     }
   });
 
-  it('graze on the grass with the legs straight, and kneel only at the water', () => {
+  it('graze on the grass, and take the drinking pose only at the water', () => {
     let grazed = 0;
     for (const e of visits()) {
       for (const doe of frames(e).flat()) {
