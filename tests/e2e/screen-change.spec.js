@@ -16,20 +16,24 @@ test('on the desktop the sea floor moves up when the taskbar or Dock grows', asy
   try {
     await expect.poll(async () => (await floorGap(page)).gap).toBeLessThan(1);
     const before = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
-    // 200 of the screen's units covered at the bottom, whatever this computer covers.
-    await app.evaluate(({ screen }) => {
+    // A fifth of the screen covered at the bottom, whatever this computer covers. A share and not a number of units: the
+    // tank's floor rises by a quarter of the height at most (DEC-229), and the screens of the CI runners are small.
+    const covered = await app.evaluate(({ screen }) => {
       const real = screen.getPrimaryDisplay();
       const { x, y, width, height } = real.bounds;
+      const hidden = Math.round(height * 0.2);
       const fake = {
         id: real.id,
         bounds: real.bounds,
-        workArea: { x, y, width, height: height - 200 },
+        workArea: { x, y, width, height: height - hidden },
       };
       screen.getAllDisplays = () => [fake];
       screen.getPrimaryDisplay = () => fake;
       screen.emit('display-metrics-changed', {}, fake, ['workArea']);
+      return { share: hidden / height };
     });
-    await expect.poll(async () => (await floorGap(page)).bottom).toBeGreaterThan(100);
+    const bottom = Math.round(covered.share * before.height);
+    await expect.poll(async () => (await floorGap(page)).bottom).toBe(bottom);
     await expect.poll(async () => (await floorGap(page)).gap).toBeLessThan(1);
     expect(await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))).toEqual(before);
   } finally {
