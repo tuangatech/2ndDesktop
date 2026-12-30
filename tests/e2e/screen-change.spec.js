@@ -14,12 +14,14 @@ test('on a Mac the desktop window stands exactly on its screen, under the menu b
   test.skip(process.platform !== 'darwin', 'only macOS moves a window below its menu bar');
   const { app, close } = await launch({ env: { DESKTOP2_MODE: 'desktop' } });
   try {
+    const screen = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().bounds);
+    // The system moves a window when it shows it, and the page is ready before that: both are asked for at once.
     const read = () =>
-      app.evaluate(({ BrowserWindow, screen }) => ({
-        window: BrowserWindow.getAllWindows()[0]?.getBounds(),
-        screen: screen.getPrimaryDisplay().bounds,
-      }));
-    await expect.poll(async () => (await read()).window).toEqual((await read()).screen);
+      app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows()[0];
+        return { shown: win?.isVisible(), bounds: win?.getBounds() };
+      });
+    await expect.poll(read).toEqual({ shown: true, bounds: screen });
   } finally {
     await close();
   }
