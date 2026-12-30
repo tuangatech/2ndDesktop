@@ -445,7 +445,8 @@ export function fencePicture(season, snowCover = 0, seed = 10) {
   }
 
   // the boards, from post to post, nailed to the field side
-  const ends = [-12, ...posts.map((p) => p.x + p.lean * 0.5), W + 12];
+  // the last post stands past the right end of the design, so the last board ends further out still
+  const ends = [-12, ...posts.map((p) => p.x + p.lean * 0.5), W + 48];
   for (const y of RAILS) {
     for (let i = 0; i + 1 < ends.length; i++) {
       const x0 = ends[i] + 0.6;

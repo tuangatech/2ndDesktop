@@ -202,6 +202,7 @@ describe('the fence is old, not dirty', () => {
     const upper = boards.filter((b) => b.rail === 613);
     expect(upper.length).toBeGreaterThan(20);
     expect(boards).toHaveLength(2 * upper.length);
+    for (const b of boards) expect(b.x1).toBeGreaterThan(b.x0); // none is drawn backwards
     for (const b of boards) expect(b.sag).toBeGreaterThan(0);
     expect(new Set(boards.map((b) => b.y0 - b.rail)).size).toBeGreaterThan(10);
     for (let i = 1; i < upper.length; i++) expect(upper[i].x0 - upper[i - 1].x1).toBeLessThan(2);
