@@ -1,6 +1,6 @@
 /* global window, OffscreenCanvas */
 // Pictures of the tank for the tests of what is drawn, read from the app's own canvas. `page.screenshot` waits for a
-// finished frame of a window that keeps animating, which takes many seconds on a runner without a graphics card: tests
+// finished frame of a window that keeps drawing, which takes many seconds on a runner without a graphics card: tests
 // that took four of them or more ran into their time limit.
 
 /**
