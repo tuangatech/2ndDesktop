@@ -5,7 +5,6 @@ import {
   buildTrayTemplate,
   sanitizeSceneMenu,
   sceneSwitchItems,
-  soundItem,
 } from '../../app/main/menu.js';
 import { menuItems } from '../../scenes/fishtank/menu.js';
 
@@ -17,16 +16,10 @@ const labels = (items) => items.filter((i) => i.type !== 'separator').map((i) =>
 const find = (items, label) => items.find((i) => i.label === label);
 
 describe('the tray template with the items of the tank', () => {
-  it('has the normal items, under the product name (the tank has no status line)', () => {
+  it('has the normal items and no header, as the tank has no status line (DEC-243)', () => {
     const items = tray(tankMenu(), { mode: 'desktop' }, null, handlers());
-    expect(labels(items)).toEqual([
-      '2ndDesktop',
-      'Feed fish',
-      'Show in a window',
-      'Sound',
-      'Settings',
-      'Quit 2ndDesktop',
-    ]);
+    expect(labels(items)).toEqual(['Feed fish', 'Show in a window', 'Settings', 'Quit 2ndDesktop']);
+    expect(items[0].type).toBeUndefined(); // no separator at the top
   });
 
   it('sends each action through the handlers', () => {
@@ -45,9 +38,13 @@ describe('the tray template with the items of the tank', () => {
     expect(labels(items).join('|')).not.toMatch(/collect|pellet|stash/i);
   });
 
-  it('shows the note under the first line', () => {
-    const items = tray(tankMenu(), { mode: 'window' }, "Couldn't show on the desktop", handlers());
-    expect(labels(items)[1]).toBe("Couldn't show on the desktop");
+  it('shows the status line of a scene that has one, and a note under it', () => {
+    const lake = sanitizeSceneMenu({ line: 'Winter night, rain' });
+    const items = tray(lake, { mode: 'window' }, "Couldn't show on the desktop", handlers());
+    expect(labels(items).slice(0, 2)).toEqual([
+      'Winter night, rain',
+      "Couldn't show on the desktop",
+    ]);
   });
 
   it('still has the mode switch and Quit when the scene has not answered', () => {
@@ -55,17 +52,18 @@ describe('the tray template with the items of the tank', () => {
     expect(labels(items)).toContain('Show on desktop');
     expect(labels(items)).toContain('Quit 2ndDesktop');
     expect(find(items, 'Feed fish')).toBeUndefined(); // nothing from the scene: the host's items only
-    expect(labels(items)[0]).toBe('2ndDesktop');
+    expect(labels(items)[0]).toBe('Show on desktop');
   });
 });
 
-describe('the host items of the tray (V6d: only Sound is a preference there)', () => {
+describe('the host items of the tray (no preference is there, DEC-243)', () => {
   const build = (settings, extra = {}) =>
     tray(tankMenu(), settings, null, { ...handlers(), ...extra });
-  it('has no preference but Sound: they are in the Settings window', () => {
+  it('has no preference: they are all in the Settings window, Sound too', () => {
     for (const mode of ['window', 'desktop']) {
-      const names = labels(build({ mode, canLaunchAtLogin: true }));
+      const names = labels(build({ mode, canLaunchAtLogin: true, sound: false }));
       for (const gone of [
+        'Sound',
         'Always on top',
         'Launch at login',
         'When the desktop is covered',
@@ -73,15 +71,13 @@ describe('the host items of the tray (V6d: only Sound is a preference there)', (
       ]) {
         expect(names).not.toContain(gone);
       }
-      expect(names).toContain('Sound');
       expect(names).toContain('Settings');
     }
   });
 
-  it('puts Sound with the mode switch, then Settings and Quit in that order', () => {
+  it('puts Settings with the mode switch, then Quit', () => {
     const names = labels(build({ mode: 'window' }));
-    expect(names.indexOf('Show on desktop') + 1).toBe(names.indexOf('Sound'));
-    expect(names.indexOf('Sound') + 1).toBe(names.indexOf('Settings'));
+    expect(names.indexOf('Show on desktop') + 1).toBe(names.indexOf('Settings'));
     expect(names.indexOf('Settings') + 1).toBe(names.indexOf('Quit 2ndDesktop'));
   });
 
@@ -89,20 +85,6 @@ describe('the host items of the tray (V6d: only Sound is a preference there)', (
     const items = build({ mode: 'window' });
     expect(labels(items).join('|')).not.toMatch(/help|check for|error report|diagnostics|about/i);
     expect(items.some((item) => item.submenu)).toBe(false); // no scenes here, so no submenu at all
-  });
-
-  it('shows Sound as a checkbox, on unless it was switched off, and sends the new value to setSetting', () => {
-    expect(find(build({ mode: 'window' }), 'Sound').checked).toBe(true);
-    const calls = [];
-    const items = build(
-      { mode: 'window', sound: false },
-      { setSetting: (key, value) => calls.push([key, value]) },
-    );
-    expect(find(items, 'Sound').type).toBe('checkbox');
-    expect(find(items, 'Sound').checked).toBe(false);
-    find(items, 'Sound').click({ checked: true });
-    expect(calls).toEqual([['sound', true]]);
-    expect(soundItem({}, {}).checked).toBe(true);
   });
 
   it('opens the Settings window', () => {
@@ -126,7 +108,7 @@ describe('the host items of the tray (V6d: only Sound is a preference there)', (
 });
 
 describe('the look of the tray menu (DEC-216)', () => {
-  const icons = { scenes: 'S', window: 'W', desktop: 'D', settings: 'G', quit: 'Q' };
+  const icons = { window: 'W', desktop: 'D', settings: 'G', quit: 'Q' };
   const scenes = [
     { id: 'fishtank', name: 'Fish tank' },
     { id: 'lake', name: 'Lake' },
@@ -134,15 +116,14 @@ describe('the look of the tray menu (DEC-216)', () => {
   const build = (mode, scene = tankMenu(), extra = {}) =>
     buildTrayTemplate(scene, { mode, scenes, ...extra }, null, handlers(), icons);
 
-  it("gives the host's own items an icon, and not Sound, the scene's items or the first line", () => {
+  it("gives the host's own items an icon, and not the scenes, the scene's items or the status line", () => {
     const iconsOf = (items) => items.filter((i) => i.icon).map((i) => [i.label, i.icon]);
     expect(iconsOf(build('desktop'))).toEqual([
-      ['Scenes', 'S'],
       ['Show in a window', 'W'],
       ['Settings', 'G'],
       ['Quit 2ndDesktop', 'Q'],
     ]);
-    expect(iconsOf(build('window'))[1]).toEqual(['Show on desktop', 'D']);
+    expect(iconsOf(build('window'))[0]).toEqual(['Show on desktop', 'D']);
     expect(build('window')[0].icon).toBeUndefined();
   });
 
@@ -153,7 +134,8 @@ describe('the look of the tray menu (DEC-216)', () => {
         const items = build('desktop', scene, { weather: { state, place: 'Atlanta, GA' } });
         const types = items.map((i) => i.type ?? 'item');
         expect(types.join(' ')).not.toContain('separator separator');
-        expect([types[0], types.at(-1)]).toEqual(['item', 'item']);
+        expect(types[0]).not.toBe('separator');
+        expect(types.at(-1)).toBe('item');
       }
     }
   });
@@ -237,13 +219,13 @@ describe('buildAppMenuTemplate (the macOS menu bar)', () => {
     expect(setSetting).toHaveBeenCalledWith('alwaysOnTop', true);
   });
 
-  it('puts the mode switch and Sound in the scene menu, with the update notice when there is one', () => {
-    const items = menu(app({ mode: 'window', sound: true }), 'Scene');
-    expect(labels(items)).toEqual(['Show on desktop', 'Sound']);
-    expect(items.at(-1).type).toBe('checkbox'); // no separator left at the end
+  it('puts the mode switch in the scene menu, with the update notice when there is one', () => {
+    const items = menu(app({ mode: 'window' }), 'Scene');
+    expect(labels(items)).toEqual(['Show on desktop']); // no separator left over
+    expect(items).toHaveLength(1);
     expect(labels(menu(app({ mode: 'desktop' }), 'Scene'))[0]).toBe('Show in a window');
     const newer = menu(app({ mode: 'window', updateVersion: '0.5.0' }), 'Scene');
-    expect(labels(newer)).toEqual(['Show on desktop', 'Sound', 'Version 0.5.0 is available']);
+    expect(labels(newer)).toEqual(['Show on desktop', 'Version 0.5.0 is available']);
   });
 
   it('calls the handlers', () => {
@@ -285,6 +267,7 @@ describe('sanitizeSceneMenu (what the main process lets through from a scene)', 
         { id: 'feed', label: 'Feed a pellet', enabled: true },
         { label: 'Everyone is full', enabled: false },
       ],
+      drop: false,
     });
   });
 
@@ -328,46 +311,80 @@ describe('sanitizeSceneMenu (what the main process lets through from a scene)', 
       line: null,
       diagnostics: null,
       items: [],
+      drop: false,
     });
+    expect(sanitizeSceneMenu({ drop: 'yes' }).drop).toBe(false); // true or nothing
+    expect(sanitizeSceneMenu({ drop: true }).drop).toBe(true);
   });
 });
 
-describe('the Scenes submenu (work package 7.4)', () => {
+describe('a scene action in the tray (DEC-243)', () => {
+  const build = (drop, platform) =>
+    buildTrayTemplate(
+      sanitizeSceneMenu({ name: 'Tank', items: menuItems(), drop }),
+      { mode: 'desktop' },
+      null,
+      handlers(),
+      {},
+      platform,
+    );
+
+  it('is left out on Windows for a scene that answers a double click, with its separator', () => {
+    const items = build(true, 'win32');
+    expect(labels(items)).toEqual(['Show in a window', 'Settings', 'Quit 2ndDesktop']);
+    expect(items[0].type).toBeUndefined();
+  });
+
+  it('is there on a Mac, which has no double click on the desktop', () => {
+    expect(labels(build(true, 'darwin'))).toContain('Feed fish');
+  });
+
+  it('is there on Windows for a scene without one, so the action can still be reached', () => {
+    expect(labels(build(false, 'win32'))).toContain('Feed fish');
+  });
+});
+
+describe('the scenes in the menu (work package 7.4, DEC-243)', () => {
   const two = [
     { id: 'fishtank', name: 'Fish tank' },
     { id: 'empty', name: 'Empty' },
   ];
 
-  it('is not there for one scene, so a build with the tank alone looks as before', () => {
+  it('are not there when there is only one', () => {
     expect(sceneSwitchItems({ scenes: [two[0]], activeScene: 'fishtank' }, {})).toEqual([]);
     expect(sceneSwitchItems({}, {})).toEqual([]);
     const settings = { mode: 'window', scenes: [two[0]], activeScene: 'fishtank' };
-    expect(labels(tray(tankMenu(), settings, null, handlers()))).not.toContain('Scenes');
+    expect(labels(tray(tankMenu(), settings, null, handlers()))).not.toContain('Fish tank');
   });
 
-  it('has one radio item per scene with the running scene checked', () => {
-    const [item] = sceneSwitchItems({ scenes: two, activeScene: 'empty' }, {});
-    expect(item.label).toBe('Scenes');
-    expect(item.submenu.map((i) => [i.label, i.type, i.checked])).toEqual([
+  it('are one radio item each, with the running scene checked', () => {
+    const items = sceneSwitchItems({ scenes: two, activeScene: 'empty' }, {});
+    expect(items.map((i) => [i.label, i.type, i.checked])).toEqual([
       ['Fish tank', 'radio', false],
       ['Empty', 'radio', true],
     ]);
   });
 
-  it('sends the id of the chosen scene to the handler', () => {
+  it('send the id of the chosen scene to the handler', () => {
     const switchScene = vi.fn();
-    const [item] = sceneSwitchItems({ scenes: two, activeScene: 'fishtank' }, { switchScene });
-    item.submenu[1].click();
+    sceneSwitchItems({ scenes: two, activeScene: 'fishtank' }, { switchScene })[1].click();
     expect(switchScene).toHaveBeenCalledWith('empty');
   });
 
-  it('sits in the tray menu above the mode switch, and in the scene menu of the macOS menu bar', () => {
+  it('sit in the tray menu above the mode switch, with no submenu, and in the macOS scene menu', () => {
     const settings = { mode: 'window', scenes: two, activeScene: 'fishtank' };
-    const names = labels(tray(tankMenu(), settings, null, handlers()));
-    expect(names.indexOf('Scenes')).toBeGreaterThan(-1);
-    expect(names.indexOf('Scenes')).toBeLessThan(names.indexOf('Show on desktop'));
+    const items = tray(tankMenu(), settings, null, handlers());
+    const names = labels(items);
+    expect(names.indexOf('Empty') + 1).toBe(names.indexOf('Show on desktop'));
+    expect(items.some((item) => item.submenu)).toBe(false);
     const bar = buildAppMenuTemplate(settings, { setMode: vi.fn() });
-    expect(labels(bar.find((m) => m.label === 'Scene').submenu)[0]).toBe('Scenes');
+    const scene = bar.find((m) => m.label === 'Scene').submenu;
+    expect(scene.map((i) => i.label ?? i.type)).toEqual([
+      'Fish tank',
+      'Empty',
+      'separator',
+      'Show on desktop',
+    ]);
   });
 });
 
@@ -394,9 +411,9 @@ describe('the weather lines of the tray (V8)', () => {
     expect(labels(withWeather('waiting')).join('|')).toMatch(/Live weather is on, no answer yet/);
   });
 
-  it('sits under the first line, above the actions of the scene', () => {
+  it('sits above the actions of the scene', () => {
     const items = labels(withWeather('live'));
-    expect(items[1]).toBe('Live weather for Atlanta, GA');
-    expect(items[2]).toBe('Feed fish');
+    expect(items[0]).toBe('Live weather for Atlanta, GA');
+    expect(items[1]).toBe('Feed fish');
   });
 });

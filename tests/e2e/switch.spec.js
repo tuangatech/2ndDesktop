@@ -13,14 +13,15 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const switchTo = (run, id) =>
   run.app.evaluate((_electron, wanted) => globalThis.__desktop2Test.switchScene(wanted), id);
 
-/** The labels of the tray menu, and the radio items inside "Scenes" with their checked state. */
+/** The labels of the tray menu, and its radio items (the scenes) with their checked state. */
 const trayShape = (run) =>
   run.app.evaluate(async () => {
     const template = await globalThis.__desktop2Test.menuTemplate();
-    const scenes = template.find((item) => item.label === 'Scenes');
     return {
       labels: template.map((item) => item.label).filter(Boolean),
-      scenes: scenes?.submenu.map((item) => [item.label, item.type, item.checked]) ?? null,
+      scenes: template
+        .filter((item) => item.type === 'radio')
+        .map((item) => [item.label, item.type, item.checked]),
     };
   });
 
@@ -35,7 +36,7 @@ test.describe('switching the scene', () => {
     const run = await launch();
     try {
       const shape = await trayShape(run);
-      expect(shape.labels).toContain('Scenes');
+      expect(shape.labels).toContain('Lake');
       expect(shape.scenes).toEqual([
         ['Empty', 'radio', false],
         ['Farm house', 'radio', false],

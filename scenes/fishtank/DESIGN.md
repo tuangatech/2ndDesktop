@@ -17,20 +17,20 @@ A small, calm aquarium on the desktop. Fish swim, bubbles rise, and the player c
 ## 2. The player's experience
 
 - **First minute:** the scene opens in a window with six fish (two clownfish, two blue tangs, an angelfish and a copperband butterflyfish, DEC-179), at full size and colour, and a short hint in the window that the tank can be moved onto the desktop from the tray icon. The hint stays until the first flake is dropped (it shows again at the next start).
-- **Any time:** click the water, and all the fish come while the closest one eats; or choose Feed fish in the tray menu. Rest the pointer, and they come to look. It can be done as often as the player likes; no more than 5 flakes are in the water at once.
+- **Any time:** click the water, and all the fish come while the closest one eats; or choose Feed fish in the tray menu (macOS; DEC-243). Rest the pointer, and they come to look. It can be done as often as the player likes; no more than 5 flakes are in the water at once.
 - **Every start:** the same tank, whenever and wherever it is opened: the same six fish and the same scenery (DEC-131). Nothing is saved, so there is nothing to lose.
 - **Nothing changes with time:** no growth, no hunger, no new fish (DEC-124, DEC-125). The tank is always the same six fish, at adult size and colour (DEC-131).
 - **What the player never sees:** a fish's name, a hunger bar or a count of meals. The fish are told apart by species and colour.
 
 ## 3. Interaction
 
-**Desktop mode** takes no clicks and shows no HTML; the action is in the tray menu (`menu.js`). On Windows a double click on the bare desktop does what a click on the water does (DEC-227): one flake at that spot, and the fish come (DEC-188: the main process reads the mouse button; the window still takes no clicks).
+**Desktop mode** takes no clicks and shows no HTML; on a Mac the action is in the tray menu (`menu.js`). On Windows, where the menu leaves it out (DEC-243), a double click on the bare desktop does what a click on the water does (DEC-227): one flake at that spot, and the fish come (DEC-188: the main process reads the mouse button; the window still takes no clicks).
 
 | Item | What it does |
 | --- | --- |
 | Feed fish | drops one flake for each fish, spread along just under the surface, as far as the 5 flakes in the water allow; the closest fish eats each |
 
-There is no status line (the tray shows the product name) and the item is never greyed. While the tank is not drawn, the flakes wait and sink when it is drawn again.
+There is no status line and the item is never greyed. While the tank is not drawn, the flakes wait and sink when it is drawn again.
 
 **The fish come to the player, in both modes (DEC-227, `view/pointer.js`).** Nothing makes a fish flee, and going to eat comes first.
 - **A pointer at rest** draws them in: after a second the nearest fish comes, then another every 1.5 s, until all circle it loosely. They trail a pointer that moves slowly, lose interest in one that runs ahead of them (90 units), and wander off 20 s after its last move, until it moves again. A tremble of 2 units counts as rest; a moving pointer draws nobody. About 6 in 10 fish are curious, the others shy (from the seed): the shy ones arrive last and stay farther out. In desktop mode the host reads the pointer from the system about 10 times a second while drawing (`pointer(x, y)`); in window mode it comes from the window.

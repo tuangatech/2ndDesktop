@@ -219,7 +219,7 @@ Learned in the Fish Tank project (its spike notes are in the git history, DEC-86
 - **Desktop mode.** A borderless window on the desktop: on Windows a child of the desktop window behind the icons (`koffi` calls to Win32; re-attached after Win+D, an Explorer restart or a wallpaper change); on macOS a window at desktop level on all Spaces, with no Dock icon. It never takes the keyboard, never covers a window and **receives no clicks**. It shows on one display, the one the window was on at "Show on desktop" (DEC-139).
 - **Window mode.** A small normal window, optionally "Always on top" (below full-screen apps on macOS). A scene may show HTML in `host.ui`, in this mode only. Treat it as a first-class mode: in desktop mode the scene is mostly covered.
 - **Fallback.** If desktop mode cannot attach or keeps failing, the app uses window mode and says so in a tray line. No pop-ups.
-- **Tray and menu bar.** One small monochrome icon, never flashing or badged (the menu: 10.1). **Everything the player does with the scene in desktop mode is a tray item.** On Windows 11 a new icon goes into the overflow (^), so the first-run hint says where it is and a second start of the app opens the window or Settings.
+- **Tray and menu bar.** One small monochrome icon, never flashing or badged (the menu: 10.1). **Everything the player does with the scene in desktop mode can be done there: by a tray item, or on Windows by a double click on the bare desktop** (10.1, DEC-243). On Windows 11 a new icon goes into the overflow (^), so the first-run hint says where it is and a second start of the app opens the window or Settings.
 - **Host windows** (Settings, error report, About, later the store and consent) open only after a player action, through one helper (`host-windows.js`). On macOS `show()` plus `focus()` makes the app the front app and closing does not give the focus back, so the helper also calls `app.hide()` (and retries the Dock icon). The macOS menu needs `{ role: 'editMenu' }`, or Cmd+C, Cmd+V and Cmd+A do nothing in text fields.
 - **Safe area.** Icons, taskbar, menu bar and Dock sit on top of the scene. `host.safeArea` gives the insets and the icon strip, and scenes keep focal points out of them. It is a hint: icons can be hidden or anywhere and the Dock can move, so when the screen changes the main process tells the page and the scene's `resize` is called again, with the same size if only the taskbar or Dock changed (DEC-240). The notch is not reported.
 - **Layout** adapts to any shape; sizes are relative to the scene's height.
@@ -360,7 +360,7 @@ export default async function create(host) {
     resume(gapMs) {},              // optional: drawing starts again; settle what happened
     pointer(x, y) {},              // or pointer(null) when it left or nobody looks
     click(x, y) {},                // window mode only
-    drop(x, y) {},                 // optional: double click on the bare desktop (Windows; DEC-188)
+    drop(x, y) {},                 // optional: double click on the bare desktop (Windows; DEC-188, DEC-243)
     status() { return { line, diagnostics }; },   // tray status line, a line of Copy diagnostics
     menuItems() { return []; },    // [{ id, label, enabled? }]; no id means a greyed line
     onMenu(id) {},
@@ -469,15 +469,16 @@ Host windows are not a service of a scene: see section 6.
 ### 10.1 The tray menu: host items and scene items
 
 ```
-  2ndDesktop                           the scene's status line, or the app's name (greyed)
+  Winter night, rain                   the scene's status line, when it has one (greyed)
   ---------------------------------
-  Feed fish                            the scene's items (menuItems)
+  Feed fish                            the scene's items (menuItems), where nothing else does them
   ---------------------------------
-  Scenes >                             host: the scenes, the active one checked
+  * Fish Tank                          host: the scenes, the active one checked
+    Farm house
+    Lake
+  ---------------------------------
   Show in a window / Show on desktop   host
-  Sound                                host: the quick mute (checkbox)
-  ---------------------------------
-  Settings                             host: every other preference, updates and support (11.1)
+  Settings                             host: every preference, updates and support (11.1)
   Version x is available               host: only when a newer version is known
   ---------------------------------
   Quit 2ndDesktop
@@ -485,19 +486,20 @@ Host windows are not a service of a scene: see section 6.
 
 What each bundled scene adds:
 
-| Scene | Status line | Items |
+| Scene | Status line | Items (macOS) |
 | --- | --- | --- |
-| Fish tank | none (the app's name) | "Feed fish" |
+| Fish tank | none | "Feed fish" |
 | Farm house | season, weather, temperature | "Scatter hay" |
 | Lake | its own line | none |
 
 - **The host part is the same for every scene**: a scene cannot add to it, reorder it or hide it, and the host does not edit the scene's items.
+- **A scene's items are listed only where nothing else does them** (DEC-243): on Windows a scene that has `drop` (the three bundled ones) lists none, since a double click on the bare desktop, or a click in the window, does them. On a Mac, and for a scene without `drop`, they are listed.
 - **A scene that reads the weather** gets one greyed host line under the status line while live weather is on, saying what is shown; while it is simulated there is none (the switch is in Settings, DEC-216).
-- **Icons** (DEC-216): a thin-line one on Scenes, the display mode, Settings and Quit (`assets/menu/`, `app/main/menu-icons.js`); Sound keeps only its check mark, and a scene's items have none.
+- **Icons** (DEC-216): a thin-line one on Scenes, the display mode, Settings and Quit (`assets/menu/`, `app/main/menu-icons.js`); the scenes have only their check mark, and a scene's items have none.
 - **A host note** (for example, "could not attach to the desktop") is a greyed line under the status line.
 - **Limits:** at most 12 items, 60 characters a label, plain text. The main process asks the scene when the menu opens, waits at most 300 ms, else uses the last answer, and accepts only an id from the last menu it built.
-- **Store items** ("Get more scenes...", "Updates for 2 scenes") join the Scenes submenu with the store. Scenes is shown only with two or more scenes.
-- **macOS:** the menu bar icon has the same menu. In window mode the app menu bar has About and Settings (Cmd+,), an Edit menu, a menu named after the scene (scenes, mode, Sound, and the update notice) and a Window menu with Always on top.
+- **The scenes** are shown only when there are two or more. With five or more, and for the store's items ("Get more scenes...", "Updates for 2 scenes"), a submenu is planned, not built.
+- **macOS:** the menu bar icon has the same menu. In window mode the app menu bar has About and Settings (Cmd+,), an Edit menu, a menu named after the scene (scenes, mode, and the update notice) and a Window menu with Always on top.
 
 ### 10.2 The world: season, weather and time of day as one snapshot (`host.world`; DEC-93)
 

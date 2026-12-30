@@ -4,7 +4,7 @@
 // Plain Node: `createFromPath` is Electron's (`nativeImage.createFromPath`), passed in, so this file is unit-tested.
 import path from 'node:path';
 
-export const MENU_ICONS = Object.freeze(['scenes', 'window', 'desktop', 'settings', 'quit']);
+export const MENU_ICONS = Object.freeze(['window', 'desktop', 'settings', 'quit']);
 
 /**
  * @param {object} options

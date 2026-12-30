@@ -1,9 +1,9 @@
 // The tray menu as a pure function: the scene gives a status line and its items, so the menu is always current and nothing
-// updates in the background. Since v0.3 (V6d, docs/platform/01 sections 10.1 and 11.1) the tray holds no preference except
-// Sound (the quick mute): Always on top, Launch at login, When the desktop is covered and Tell me about updates are in the
-// Settings window, which the tray opens. So are the support actions, Check now, Send error report, Copy diagnostics and
-// what About says (DEC-216). `settingsItems` is the one list of the host's tail (Settings, the update notice) shared by
-// the tray menu and the scene menu of the macOS menu bar.
+// updates in the background. It holds no preference (docs/platform/01 sections 10.1 and 11.1): Sound, Always on top,
+// Launch at login, When the desktop is covered and Tell me about updates are in the Settings window, which the tray opens
+// (DEC-243). So are the support actions, Check now, Send error report, Copy diagnostics and what About says (DEC-216).
+// `settingsItems` is the one list of the host's tail (Settings, the update notice) shared by the tray menu and the scene
+// menu of the macOS menu bar.
 
 import { PRODUCT_NAME } from './product.js';
 import { weatherMenuItems } from './weather/allowance.js';
@@ -15,8 +15,8 @@ const ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
 /**
  * Cleans what a scene reported before it reaches a menu: plain text of at most 60 characters, ids of a safe shape,
  * at most 12 items. Anything that does not fit is dropped; nothing here can throw.
- * @param {unknown} raw  `{name, line, diagnostics, items}` from the renderer
- * @returns {{name: string, line: string|null, diagnostics: string|null, items: {id?: string, label: string, enabled: boolean}[]}|null}
+ * @param {unknown} raw  `{name, line, diagnostics, items, drop}` from the renderer
+ * @returns {{name: string, line: string|null, diagnostics: string|null, items: {id?: string, label: string, enabled: boolean}[], drop: boolean}|null}
  */
 export function sanitizeSceneMenu(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -42,21 +42,7 @@ export function sanitizeSceneMenu(raw) {
     line: text(raw.line) || null,
     diagnostics: plain(raw.diagnostics, 200) || null,
     items,
-  };
-}
-
-/**
- * Sound: the quick mute, the one preference that stays in the tray and the menu bar (for when a call starts; everything
- * else is in the Settings window, 11.1).
- * @param {{sound?: boolean}} settings
- * @param {{setSetting?: (key: string, value: boolean) => void}} handlers
- */
-export function soundItem(settings, handlers) {
-  return {
-    label: 'Sound',
-    type: 'checkbox',
-    checked: settings.sound !== false,
-    click: (item) => handlers.setSetting?.('sound', item.checked),
+    drop: raw.drop === true, // the scene answers a double click on the bare desktop (DEC-188)
   };
 }
 
@@ -103,52 +89,57 @@ export function settingsItems(settings, handlers, { withSettings = true, icon } 
 }
 
 /**
- * The Scenes submenu: one radio item per scene the player may have, the running one checked. It is shown only when
- * there are two or more, so a build with the tank alone looks as it did before the scenes were switchable.
+ * The scenes, one radio item for each the player may have, the running one checked. None when there is only one.
  * @param {{scenes?: {id: string, name: string}[], activeScene?: string}} settings
  * @param {{switchScene?: (id: string) => void}} handlers
- * @returns {object[]}  zero or one menu items
+ * @returns {object[]}  zero items, or two or more
  */
 export function sceneSwitchItems(settings, handlers) {
   const scenes = settings.scenes ?? [];
   if (scenes.length < 2) return [];
-  return [
-    {
-      label: 'Scenes',
-      submenu: scenes.map((scene) => ({
-        label: scene.name,
-        type: 'radio',
-        checked: scene.id === settings.activeScene,
-        click: () => handlers.switchScene?.(scene.id),
-      })),
-    },
-  ];
+  return scenes.map((scene) => ({
+    label: scene.name,
+    type: 'radio',
+    checked: scene.id === settings.activeScene,
+    click: () => handlers.switchScene?.(scene.id),
+  }));
 }
 
 /**
+ * The tray menu, in blocks with a separator between them: what there is to read, the scene's actions, the scenes, the
+ * mode and Settings, Quit. An empty block leaves no separator behind.
+ *
+ * A scene's actions are listed only where nothing else does them (DEC-243): on Windows a double click on the bare
+ * desktop, or a click in the window, reaches a scene that has `drop`, so its actions are left out there. A Mac has no
+ * such double click, and a scene without `drop` has no other way.
  * @param {ReturnType<typeof sanitizeSceneMenu>} sceneMenu  what the scene reported when the menu opened, or null
  * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof sceneSwitchItems>[0] & {mode: 'desktop'|'window',
  *          weather?: ReturnType<typeof import('./weather/allowance.js').shownWeather>|null}} settings  `weather`: only for a scene that reads it
  * @param {string|null} note  a one-line note, for example the desktop fallback message
  * @param {Parameters<typeof settingsItems>[1] & Parameters<typeof sceneSwitchItems>[1] & {action: (id: string) => void,
  *          setMode: (mode: string) => void, quit: () => void}} handlers
- * @param {Record<string, unknown>} [icons]  `menuIcons` (menu-icons.js); Sound has none, its check mark sits there
+ * @param {Record<string, unknown>} [icons]  `menuIcons` (menu-icons.js); a scene has none, the check mark sits there
+ * @param {string} [platform]  `process.platform`
  */
-export function buildTrayTemplate(sceneMenu, settings, note, handlers, icons = {}) {
-  // What the scene shows: its line, a note of the host, and what the weather is while it is live.
-  const items = [{ label: sceneMenu?.line ?? PRODUCT_NAME, enabled: false }];
-  if (note) items.push({ label: note, enabled: false });
-  if (settings.weather) items.push(...weatherMenuItems(settings.weather));
-  const actions = (sceneMenu?.items ?? []).map((item) =>
+export function buildTrayTemplate(
+  sceneMenu,
+  settings,
+  note,
+  handlers,
+  icons = {},
+  platform = process.platform,
+) {
+  const reading = [sceneMenu?.line, note]
+    .filter(Boolean)
+    .map((label) => ({ label, enabled: false }));
+  if (settings.weather) reading.push(...weatherMenuItems(settings.weather));
+  const offered = platform === 'win32' && sceneMenu?.drop ? [] : (sceneMenu?.items ?? []);
+  const actions = offered.map((item) =>
     item.id
       ? { label: item.label, click: () => handlers.action(item.id), enabled: item.enabled }
       : { label: item.label, enabled: false },
   );
-  // A scene with no actions gets no block, so two separators never meet.
-  if (actions.length) items.push({ type: 'separator' }, ...actions);
-  items.push(
-    { type: 'separator' },
-    ...sceneSwitchItems(settings, handlers).map((item) => withIcon(item, icons.scenes)),
+  const host = [
     settings.mode === 'desktop'
       ? withIcon(
           { label: 'Show in a window', click: () => handlers.setMode('window') },
@@ -158,19 +149,20 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers, icons = {
           { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
           icons.desktop,
         ),
-    soundItem(settings, handlers),
-    { type: 'separator' },
     ...settingsItems(settings, handlers, { icon: icons.settings }),
-    { type: 'separator' },
+  ];
+  const quit = [
     withIcon({ label: `Quit ${PRODUCT_NAME}`, click: () => handlers.quit() }, icons.quit),
-  );
-  return items;
+  ];
+  return [reading, actions, sceneSwitchItems(settings, handlers), host, quit]
+    .filter((block) => block.length)
+    .flatMap((block, i) => (i ? [{ type: 'separator' }, ...block] : block));
 }
 
 /**
  * The macOS menu bar: the application menu with About, Hide and Cmd+Q, the Edit menu (copy and paste in the text fields of
  * host windows), a menu named after the scene with the mode
- * switch and Sound (and the update notice), and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is drawn in window mode only. In desktop
+ * switch, the scenes (and the update notice), and a Window menu with Cmd+M, Cmd+W and, in window mode, Always on top. It is drawn in window mode only. In desktop
  * mode the Dock icon is hidden (the accessory activation policy), so the app has no menu bar even while a host window is open,
  * but the key equivalents of this menu still work in the window that has the keyboard (Cmd+W, Cmd+V and Cmd+A were measured on a
  * built app, M-26; Cmd+, with a window open in W-113; the other keys of the Edit menu go the same way). Windows has no menu bar.
@@ -182,6 +174,7 @@ export function buildTrayTemplate(sceneMenu, settings, note, handlers, icons = {
  */
 export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneName = null } = {}) {
   const notice = settingsItems(settings, handlers, { withSettings: false });
+  const scenes = sceneSwitchItems(settings, handlers);
   const template = [
     {
       label: PRODUCT_NAME,
@@ -207,11 +200,10 @@ export function buildAppMenuTemplate(settings, handlers, { dev = false, sceneNam
     {
       label: sceneName ?? 'Scene',
       submenu: [
-        ...sceneSwitchItems(settings, handlers),
+        ...(scenes.length ? [...scenes, { type: 'separator' }] : []),
         settings.mode === 'desktop'
           ? { label: 'Show in a window', click: () => handlers.setMode('window') }
           : { label: 'Show on desktop', click: () => handlers.setMode('desktop') },
-        soundItem(settings, handlers),
         ...(notice.length ? [{ type: 'separator' }, ...notice] : []),
       ],
     },

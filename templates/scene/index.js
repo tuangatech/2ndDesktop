@@ -86,7 +86,7 @@ export default async function create(host) {
       line: `${options.greeting ? `${options.greeting}: ` : ''}__NAME__ (started ${state.opened} ${state.opened === 1 ? 'time' : 'times'}, ${state.taps} taps)`,
       diagnostics: `__ID__, started ${state.opened}`,
     }),
-    // Items of the tray menu; an item without an id is a greyed line. Everything a click does is here too.
+    // Items of the tray menu; an item without an id is a greyed line. On Windows they are left out if the scene has `drop`.
     menuItems: () => [
       { id: 'tap', label: 'Tap' },
       { id: 'reset', label: 'Reset the taps', enabled: state.taps > 0 },

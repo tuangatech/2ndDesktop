@@ -3,8 +3,8 @@
 // `applySetting`; a change applies at once, with no Apply button. Plain Node, so it is unit-tested; the Electron part
 // (the window, the bridge, the sender checks) is in main.js.
 //
-// The preferences left the tray in v0.3 V6d: Sound stays in the tray and the menu bar, and the macOS Window menu has Always
-// on top as well, so the window and those items read the same state and a change in one is shown in the other.
+// The preferences left the tray in v0.3 V6d, and Sound with DEC-243. The macOS Window menu still has Always on top, so
+// the window and that item read the same state and a change in one is shown in the other.
 
 import { WHEN_COVERED, WHEN_COVERED_LABELS, normalizeWhenCovered } from './cover-policy.js';
 import { answerFor } from './update-check.js';

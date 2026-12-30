@@ -5,7 +5,8 @@ import path from 'node:path';
 import { launch } from './helpers.js';
 
 // The Settings window (v0.3 V5, docs/platform/01 section 11.1): a host page with a bridge of its own. A change applies
-// at once and is saved; the tray shows the same state; a second request focuses the one window; Escape closes it.
+// at once and is saved; the tray holds none of these settings (DEC-243); a change made from the tray shows in the window;
+// a second request focuses the one window; Escape closes it.
 const settingsWindows = (run) =>
   run.app.evaluate(
     ({ BrowserWindow }) =>
@@ -29,7 +30,7 @@ const savedSettings = (run) => {
   }
 };
 
-test('a change in the window applies at once, is saved, and shows in the tray', async () => {
+test('a change in the window applies at once and is saved, and the tray holds no setting', async () => {
   const run = await launch();
   try {
     const page = await openSettings(run);
@@ -46,14 +47,13 @@ test('a change in the window applies at once, is saved, and shows in the tray', 
     await page.getByLabel('Always on top').check();
     await expect.poll(() => savedSettings(run).alwaysOnTop).toBe(true);
 
-    // Sound stays in the tray and shows the change; Always on top is in the window only (V6d: the Window menu of the macOS
-    // menu bar has it too, and that menu is built on the Mac only).
+    // Neither is in the tray menu (Always on top is in the Window menu of the macOS menu bar, built on the Mac only).
     const items = await run.app.evaluate(async () =>
       (await globalThis.__desktop2Test.menuTemplate())
         .filter((item) => item.label === 'Sound' || item.label === 'Always on top')
-        .map((item) => [item.label, item.checked]),
+        .map((item) => item.label),
     );
-    expect(items).toEqual([['Sound', false]]);
+    expect(items).toEqual([]);
   } finally {
     await run.close();
   }
@@ -63,12 +63,13 @@ test('a change in the tray shows in the open window', async () => {
   const run = await launch();
   try {
     const page = await openSettings(run);
-    await expect(page.getByLabel('Sound')).toBeChecked();
+    await expect(page.getByLabel('Always on top')).toBeVisible(); // window mode
     await run.app.evaluate(async () => {
       const items = await globalThis.__desktop2Test.menuTemplate();
-      items.find((item) => item.label === 'Sound').click({ checked: false });
+      items.find((item) => item.label === 'Show on desktop').click();
     });
-    await expect(page.getByLabel('Sound')).not.toBeChecked();
+    await expect(page.getByText('When the desktop is covered')).toBeVisible();
+    await expect(page.getByLabel('Always on top')).toHaveCount(0);
   } finally {
     await run.close();
   }
