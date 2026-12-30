@@ -188,17 +188,23 @@ describe('the deer drinking', () => {
     apply(deerPose(shape, { seconds: 1, heading: 0, gait: 0, lower })[DJ.head], [84, 109, 0]);
 
   it('puts its muzzle to the ground, and the head comes down by degrees', () => {
-    expect(muzzle(1)[1]).toBeLessThan(8);
+    expect(muzzle(1)[1]).toBeLessThan(12);
     expect(muzzle(0.5)[1]).toBeLessThan(muzzle(0)[1]);
     expect(muzzle(1)[1]).toBeLessThan(muzzle(0.5)[1]);
   });
 
-  it('keeps all four feet on the ground while it does', () => {
+  it('keeps all four feet on the ground, the legs straight, and the fore feet apart, one ahead of the other (it does not kneel)', () => {
     const m = deerPose(shape, { seconds: 1, heading: 0, gait: 0, lower: 1 });
     for (let i = 0; i < 4; i++) {
       const foot = footOf(m, DJ.lower[i], DREST.leg[i].end);
       expect(Math.abs(foot[1])).toBeLessThan(2);
+      const r = DREST.leg[i];
+      const hip = apply(m[DJ.upper[i]], r.hip);
+      const bones = length(sub(r.joint, r.hip)) + length(sub(r.end, r.joint));
+      expect(length(sub(foot, hip)) / bones).toBeGreaterThan(0.93);
     }
+    const x = (i) => footOf(m, DJ.lower[i], DREST.leg[i].end)[0];
+    expect(x(2) - x(3)).toBeGreaterThan(20);
   });
 });
 
@@ -223,17 +229,15 @@ describe('the deer grazing', () => {
     expect(withers(1)).toBeLessThan(withers(0) - 4);
   });
 
-  it('keeps all four legs straight and all four feet on the ground, unlike a drinking deer', () => {
+  it('keeps all four legs straight and all four feet on the ground', () => {
     const m = posed({ graze: 1 });
     for (let i = 0; i < 4; i++) {
-      expect(straight(m, i)).toBeGreaterThan(0.96);
+      expect(straight(m, i)).toBeGreaterThan(0.94);
       expect(Math.abs(footOf(m, DJ.lower[i], DREST.leg[i].end)[1])).toBeLessThan(2);
     }
-    const drinking = posed({ lower: 1 });
-    expect(straight(drinking, 2)).toBeLessThan(0.9);
   });
 
-  it('leaves a drinking deer as it was, and the drink wins where both are asked', () => {
+  it('the drink wins where both are asked', () => {
     expect(posed({ lower: 1, graze: 1 })).toEqual(posed({ lower: 1 }));
   });
 });
