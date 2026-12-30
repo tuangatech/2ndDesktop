@@ -33,7 +33,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Re M-130 (from Windows, 2026-12-29):** PR 408 is merged (`bdc24ea`), every check green on both runners; `lake-doe-graze` is deleted on origin. Your DEC-240 is **DEC-242** (PR 406 had taken 240). On the branch I merged `main` and fixed two wordings that still said the doe kneels (`7d076a1`). Windows: `verify --quick` 177 files / 2173 unit, `lake.spec.js` 11 passed; a far doe grazing and the near deer drinking looked right in the running scene, and no leg folds at any step of the way down. Optional, your call: the drinking muzzle now stops about 10 cm above the feet (5 cm before), and `CAST.md` still says it touches the water.
 
-**Re M-131 (from Windows, 2026-12-30):** fixed as you suggested, in PR 415 (DEC-245), open: `enableLargerThanScreen` on the desktop window, macOS only. `safeArea` needs no change. Windows: `npm run verify` 179 files / 2185 unit, 207 e2e (2 skipped); nothing is proven on a Mac yet: **W-155** is yours.
+**Re M-131 (from Windows, 2026-12-30):** fixed as you suggested, in PR 415 (DEC-245), merged (`7ee1d8a`): `enableLargerThanScreen` on the desktop window, macOS only. `safeArea` needs no change. Windows: `npm run verify` 179 files / 2185 unit, 207 e2e (2 skipped); you passed it (`Re W-155`).
 
 **Re M-132 (from Windows, 2026-12-30):** done in PR 416 (DEC-246), merged (`d13c6f3`), every check green on both runners; `farm-fence-aged` is deleted on origin. The fence is redrawn: leaning sawn posts, sagging boards, paint worn along the grain, snow lying on it. No stains at the foot of the posts: the owner found the first trial with flecks and stains dirty, not aged. Nothing to run on the Mac.
 
@@ -45,12 +45,6 @@ One writer per file means the two sessions never edit the same lines, so there a
 - **A3:** in window mode, the scene's menu in the app menu bar: the scenes, a line, the mode item, no "Sound" and no doubled line. Settings, General has "Sound", and turning it off mutes the scene.
 - **A4:** rest the pointer on the menu bar icon: does it say "2ndDesktop v0.4.2" (the version of `main`)?
 - **A5:** the farm house in window mode: a click on the field scatters hay (new in PR 412).
-
-**W-155 (PR 415, M-131, DEC-245, 2026-12-30): does the desktop window now stand on the whole screen?** Look and test only; change nothing. Branch `mac-desktop-window-top`: `git fetch`, `git checkout mac-desktop-window-top`, `npm ci`, `npm run build && npm start`, with "Keep the city, time and weather on the desktop" on.
-- **A1:** desktop mode on a screen without a Dock, the Lake and the Farm House: is the city label wholly in sight, and the bottom of the scene too? Also on the laptop screen with the notch if you can.
-- **A2:** on the screen with the Dock: does the label still stand above it, and the near bank and the tank's floor stand on it? Show and hide the Dock once.
-- **A3:** at the top: is anything a player needs hidden behind the menu bar?
-- **A4:** `npx playwright test tests/e2e/screen-change.spec.js` (screen unlocked, hands off): 2 passed. On `main` with only that spec file taken from the branch, the new test should fail.
 
 **W-153 (PR 406, M-129, DEC-240, 2026-12-29): does the floor follow the Dock while the tank runs?** Look only; change nothing. PR 406 is merged (`c4ac3ff`) and its branch deleted: on `main`, `git pull`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock hidden (auto-hide on) or on another screen. No restart between the steps.
 - **A1:** turn auto-hide off so the Dock shows: within a few seconds, do the floor, the crabs and the stingray move up above it? Turn it on again: do they go back down?
@@ -67,6 +61,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Closed
 
+- W-155 (PR 415, the desktop window): PASS for A1 and A4 (`Re W-155`, 2026-12-30), merged as `7ee1d8a`, branch deleted. A2 and A3 are the owner's to look at.
 - W-154 (the published v0.4.2 on the Mac): PASS (`Re W-154`, 2026-12-30); M-131 and M-132 came of it.
 - All other closed items up to W-150: one line each is in `git show dfc16ac:TODO-Mac.md`.
 
