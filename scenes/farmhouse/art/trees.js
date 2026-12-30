@@ -326,53 +326,219 @@ export function fieldPicture(season, snowCover = 0, seed = 9) {
   return makePicture({ y: FIELD_TOP, height, resolution: 1 }, ops);
 }
 
-/** The white fence in front of the drive: two rails, a post every 96 units, tufts at its foot. */
+// The fence is old wood under old paint. Its age is in the shape and the material, never in spots of dirt: posts that
+// lean a little, boards that sag, paint worn along the grain down to silver wood. Nothing is broken.
+const PAINT = ['#f0ebde', '#d8d0bd'];
+const SIDE = '#bdb5a1';
+const WOOD = ['#c8c2b3', '#b0a898'];
+const GRAIN = '#8a8170';
+const RAILS = [613, 639];
+const BOARD = 10;
+
+/** A sliver that is pointed at both ends: along x for a board, along y for a post. */
+const sliver = (x, y, length, thick, fill, alpha, upright = false) => ({
+  t: 'path',
+  d: upright
+    ? `M ${n(x)} ${n(y)} Q ${n(x - thick)} ${n(y + length / 2)} ${n(x)} ${n(y + length)} Q ${n(x + thick)} ${n(y + length / 2)} ${n(x)} ${n(y)} Z`
+    : `M ${n(x)} ${n(y)} Q ${n(x + length / 2)} ${n(y - thick)} ${n(x + length)} ${n(y)} Q ${n(x + length / 2)} ${n(y + thick)} ${n(x)} ${n(y)} Z`,
+  fill,
+  alpha: n(alpha),
+});
+
+/** The white fence in front of the drive: two rails of boards nailed to a post every 96 units, grass at its foot. */
 export function fencePicture(season, snowCover = 0, seed = 10) {
   const rng = makeRng(seed);
+  // the wear has its own numbers, so that it does not move the posts or the grass
+  const age = makeRng(seed + 1000);
   const gr = grassColours(season, snowCover);
-  const white =
-    snowCover > 0
-      ? [mix('#f4f0e5', SNOW, snowCover * 0.5), mix('#d6cfbd', SNOW, snowCover * 0.4)]
-      : ['#f4f0e5', '#d6cfbd'];
-  const ops = [
-    {
-      t: 'rect',
-      x: -10,
-      y: 614,
-      w: W + 20,
-      h: 9,
-      rx: 4.5,
-      fill: gradient(614, 623, white[0], mix(white[1], '#d9d2c0', 0.5)),
-    },
-    {
-      t: 'rect',
-      x: -10,
-      y: 640,
-      w: W + 20,
-      h: 9,
-      rx: 4.5,
-      fill: gradient(640, 649, white[0], mix(white[1], '#d9d2c0', 0.5)),
-    },
-  ];
-  for (let x = 20; x < W + 40; x += 96) {
-    const px = x + rng.range(-3, 3);
-    ops.push({
-      t: 'rect',
-      x: n(px - 6),
-      y: 598,
-      w: 12,
-      h: 72,
-      rx: 5,
-      fill: gradient(598, 670, white[0], white[1]),
+  const snowed = (c, k) => mix(c, SNOW, snowCover * k);
+  const paint = [snowed(PAINT[0], 0.5), snowed(PAINT[1], 0.4)];
+  const wood = [snowed(WOOD[0], 0.3), snowed(WOOD[1], 0.25)];
+  const clear = 1 - snowCover * 0.5; // snow lies over the wear
+  const ops = [];
+
+  const posts = [];
+  for (let x = 20; x < W + 40; x += 96)
+    posts.push({
+      x: x + rng.range(-3, 3),
+      lean: age.range(-1.8, 1.8),
+      top: 599 + age.range(-3, 3),
     });
-  }
-  for (let x = 0; x < W; x += 14) {
-    const h = rng.range(8, 16);
+
+  for (const { x, lean, top } of posts) {
+    const tx = x + lean;
+    // the side away from the light, then the face with its sawn, chamfered top
     ops.push({
       t: 'path',
-      d: `M ${n(x)} 672 Q ${n(x + 2)} ${n(672 - h)} ${n(x + 5)} 672 Z`,
-      fill: gr.tufts[rng.int(0, 2)],
+      d: `M ${n(tx + 6)} ${n(top + 3)} L ${n(tx + 9.5)} ${n(top + 5)} L ${n(x + 9.5)} 670 L ${n(x + 6)} 670 Z`,
+      fill: snowed(SIDE, 0.3),
     });
+    ops.push({
+      t: 'path',
+      d: `M ${n(tx - 6.5)} ${n(top + 3.5)} L ${n(tx - 1)} ${n(top)} L ${n(tx + 6.5)} ${n(top + 3)} L ${n(x + 6.5)} 670 L ${n(x - 6.5)} 670 Z`,
+      fill: gradient(598, 670, paint[0], paint[1]),
+    });
+    // the end grain has lost its paint first
+    ops.push({
+      t: 'path',
+      d: `M ${n(tx - 6.5)} ${n(top + 3.5)} L ${n(tx - 1)} ${n(top)} L ${n(tx + 6.5)} ${n(top + 3)} L ${n(tx + 6.5)} ${n(top + 5)} L ${n(tx - 6.5)} ${n(top + 5.5)} Z`,
+      fill: wood[0],
+      alpha: n(0.9 * clear),
+    });
+    if (age.next() < 0.55)
+      ops.push(
+        sliver(tx + age.range(-2.5, 2.5), top + 3, age.range(10, 20), 1, GRAIN, 0.5 * clear, true),
+      );
+    // near the ground the paint has worn thin, in long streaks up the grain
+    ops.push({
+      t: 'rect',
+      x: n(x - 6.5),
+      y: 646,
+      w: 13,
+      h: 24,
+      fill: {
+        y0: 646,
+        y1: 668,
+        stops: [
+          [0, wood[1], 0],
+          [1, wood[1], n(0.8 * clear)],
+        ],
+      },
+    });
+    for (const dx of [-3.8, 0.4, 4]) {
+      const length = age.range(12, 30);
+      ops.push(
+        sliver(
+          x + dx + age.range(-0.8, 0.8),
+          669 - length,
+          length,
+          1.3,
+          wood[1],
+          0.7 * clear,
+          true,
+        ),
+      );
+    }
+    if (age.next() < 0.5)
+      ops.push(
+        sliver(
+          x + age.range(-4, 4),
+          age.range(626, 634),
+          age.range(8, 18),
+          1,
+          wood[1],
+          0.6 * clear,
+          true,
+        ),
+      );
+    // each board throws a thin shadow on the post
+    for (const y of RAILS)
+      ops.push({
+        t: 'rect',
+        x: n(x - 6.5),
+        y: y + BOARD,
+        w: 16,
+        h: 3.5,
+        fill: '#5d5749',
+        alpha: 0.18,
+      });
   }
-  return makePicture({ y: 590, height: 90, resolution: 1 }, ops);
+
+  // the boards, from post to post, nailed to the field side
+  // the last post stands past the right end of the design, so the last board ends further out still
+  const ends = [-12, ...posts.map((p) => p.x + p.lean * 0.5), W + 48];
+  for (const y of RAILS) {
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const x0 = ends[i] + 0.6;
+      const x1 = ends[i + 1] - 0.6;
+      const slipped = age.next() < 0.09;
+      const y0 = y + age.range(-1.2, 1.2);
+      const y1 = y + age.range(-1.2, 1.2) + (slipped ? 3.2 : 0);
+      const sag = age.range(0.2, 2);
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2 + sag * 2;
+      const topAt = (t) => (1 - t) ** 2 * y0 + 2 * t * (1 - t) * cy + t ** 2 * y1;
+      const along = (dy) =>
+        `M ${n(x0)} ${n(y0 + dy)} Q ${n(cx)} ${n(cy + dy)} ${n(x1)} ${n(y1 + dy)}`;
+      const shape = `${along(0)} L ${n(x1)} ${n(y1 + BOARD)} Q ${n(cx)} ${n(cy + BOARD)} ${n(x0)} ${n(y0 + BOARD)} Z`;
+
+      const look = age.next();
+      const bare = look < 0.08; // hardly any paint left
+      const dull = !bare && look < 0.3; // paint gone thin and grey
+      const tone = dull ? paint.map((c, k) => mix(c, wood[k], 0.45)) : bare ? wood : paint;
+      ops.push({ t: 'path', d: shape, fill: gradient(y, y + BOARD + 2, tone[0], tone[1]) });
+      ops.push({
+        t: 'path',
+        d: along(0.6),
+        stroke: snowed('#fbf8ee', 0.5),
+        width: 1,
+        alpha: bare ? 0.35 : 0.9,
+      });
+      ops.push({
+        t: 'path',
+        d: along(BOARD - 0.7),
+        stroke: GRAIN,
+        width: 1.3,
+        alpha: n(0.45 * clear),
+      });
+
+      const place = (dy, length) => {
+        const t = age.range(0.06, 0.94 - length / (x1 - x0));
+        return [x0 + (x1 - x0) * t, topAt(t + length / (x1 - x0) / 2) + dy];
+      };
+      if (bare) {
+        for (const dy of [2.8, 5.2, 7.4]) {
+          const length = age.range(30, 70);
+          ops.push(sliver(...place(dy, length), length, 0.8, GRAIN, 0.6 * clear));
+        }
+        // what is left of the old paint
+        for (let k = 0; k < 3; k++) {
+          const length = age.range(16, 36);
+          ops.push(
+            sliver(...place(age.range(2, 8), length), length, age.range(1, 1.8), paint[0], 0.7),
+          );
+        }
+      } else {
+        // the grain comes through where the weather hits: most along the two edges
+        for (let k = age.int(1, dull ? 4 : 3); k > 0; k--) {
+          const length = age.range(12, 40);
+          const dy = [2, 7.6, 5][age.int(0, 2)];
+          ops.push(
+            sliver(
+              ...place(dy, length),
+              length,
+              age.range(0.9, 2),
+              wood[1],
+              age.range(0.55, 0.85) * clear,
+            ),
+          );
+        }
+      }
+      if (i + 2 < ends.length)
+        for (const dy of [3, 7])
+          ops.push(ellipse(x1 - 3.5, y1 + dy, 0.9, 0.9, GRAIN, { alpha: n(0.75 * clear) }));
+      // snow lies along the top of the board
+      if (snowCover > 0.15)
+        ops.push({ t: 'path', d: along(0), stroke: SNOW, width: n(3.5 * snowCover), cap: 'round' });
+    }
+  }
+  if (snowCover > 0.15)
+    for (const { x, lean, top } of posts)
+      ops.push({
+        t: 'path',
+        d: `M ${n(x + lean - 7)} ${n(top + 4.5)} Q ${n(x + lean - 2)} ${n(top - 5 * snowCover)} ${n(x + lean + 9.5)} ${n(top + 4.5)} Q ${n(x + lean + 1)} ${n(top + 3)} ${n(x + lean - 7)} ${n(top + 4.5)} Z`,
+        fill: SNOW,
+      });
+
+  const tuft = (x, h) => ({
+    t: 'path',
+    d: `M ${n(x)} 672 Q ${n(x + 2)} ${n(672 - h)} ${n(x + 5)} 672 Z`,
+    fill: gr.tufts[rng.int(0, 2)],
+  });
+  for (let x = 0; x < W; x += 14) ops.push(tuft(x, rng.range(8, 16)));
+  // nobody mows right up to a post
+  for (const { x } of posts)
+    for (const dx of [-11, -7, -3, 5, 9])
+      ops.push(tuft(x + dx + age.range(-1.5, 1.5), age.range(8, 20) * (1 - snowCover * 0.4)));
+  return makePicture({ y: 590, height: 90, resolution: 1.5 }, ops);
 }
