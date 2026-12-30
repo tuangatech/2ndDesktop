@@ -3,6 +3,7 @@
 // carries (so every fork gets thinner the way wood does), fine twigs, bark, and snow on the level limbs. Pure.
 import { mix, n } from './colour.js';
 import { snowy } from './palette.js';
+import { birchWood } from './birchWood.js';
 import { SPECIES } from './treeSpecies.js';
 
 export const TAU = Math.PI * 2;
@@ -267,9 +268,11 @@ function twigsOf(sp, nodes, rng) {
 /** The whole tree, placed: its branches, its twigs, the places where leaves can be and the crown's middle. */
 export function grow(name, x, base, sc, rng) {
   const sp = SPECIES[name];
-  const nodes = skeleton(sp, rng);
-  const lines = branches(sp, nodes);
-  const twigs = twigsOf(sp, nodes, rng);
+  // a birch is grown by its own rules (birchWood.js); the other kinds grow into their crown's shape
+  const wood = sp.shape ? birchWood(sp, rng) : null;
+  const nodes = wood ? [] : skeleton(sp, rng);
+  const lines = wood ? wood.lines : branches(sp, nodes);
+  const twigs = wood ? wood.twigs : twigsOf(sp, nodes, rng);
   const at = (px, py) => [x + px * sc, base + py * sc];
   for (const branch of lines) {
     branch.line = branch.line.map(([px, py, w]) => [...at(px, py), w * sc]);
@@ -283,9 +286,11 @@ export function grow(name, x, base, sc, rng) {
   const sites = [];
   for (const twig of twigs) {
     twig.pts = twig.pts.map(([px, py]) => at(px, py));
+    if (wood) continue;
     sites.push({ p: twig.pts[3], z: twig.z, a: twig.a });
     if (twig.order === 1) sites.push({ p: twig.pts[1], z: twig.z, a: twig.a });
   }
+  if (wood) for (const s of wood.sites) sites.push({ ...s, p: at(...s.p) });
   let top = 0;
   let bottom = -1e9;
   let wide = 0;
@@ -300,7 +305,11 @@ export function grow(name, x, base, sc, rng) {
     rx: wide * sc,
     ry: ((bottom - top) / 2) * sc,
   };
-  return { sp, lines, twigs, sites, crown, x, base };
+  const scars = wood
+    ? wood.scars.map((s) => ({ ...s, x: x + s.x * sc, y: base + s.y * sc, w: s.w * sc }))
+    : [];
+  const perch = wood ? at(...wood.perch) : null;
+  return { sp, lines, twigs, sites, crown, x, base, scars, perch };
 }
 
 // ---- wood with volume -------------------------------------------------------------------------------------------
@@ -386,16 +395,6 @@ function bark(sp, line, normals, col, layer, sc, out, rng) {
               0.75,
             );
           }
-        } else if (sp.texture === 'birch') {
-          if (pick < 0.28)
-            out.add(
-              layer,
-              '#3d3634',
-              mark(ax, ay, -ty, tx, half * size, rng.range(0.6, 1.5) * sc),
-              0.9,
-            );
-          else if (pick < 0.55)
-            out.add(layer, col.deep, mark(ax, ay, -ty, tx, half * 0.55 * size, 0.4 * sc), 0.5);
         } else {
           // short furrows crossed by breaks: square plates
           out.add(layer, col.deep, mark(ax, ay, tx, ty, 6 * size * sc, 0.9 * sc), 0.75);
@@ -422,9 +421,9 @@ function bark(sp, line, normals, col, layer, sc, out, rng) {
 export function drawWood(tree, sc, snowCover, out, rng, snowRng) {
   const { sp, lines, twigs, base } = tree;
   // the fine wood is painted first, so every branch grows out of the thicker one over it
-  for (const { pts, z, order } of twigs) {
+  for (const { pts, z, order, w: tw } of twigs) {
     const col = woodColours(sp, z, snowCover);
-    const width = n(sp.twig.width * sc * (order === 1 ? 1 : 0.68));
+    const width = n((tw ?? sp.twig.width) * sc * (order === 1 || tw ? 1 : 0.68));
     const d = `M ${pts.map(([px, py]) => P(px, py)).join(' L ')} `;
     out.line(
       (z < 0 ? WOOD.back : WOOD.front) + order * -1,
@@ -434,12 +433,23 @@ export function drawWood(tree, sc, snowCover, out, rng, snowRng) {
       order === 1 ? 0.92 : 0.68,
     );
   }
-  for (const { line, z } of lines) {
+  for (const { line, z, root, tone } of lines) {
     const col = woodColours(sp, z, snowCover);
     const thick = line.reduce((m, p) => Math.max(m, p[2]), 0) / sc;
     const set = z < 0 ? WOOD.back : WOOD.front;
     const layer = set + (thick > 9 ? 40 : thick > 4 ? 30 : thick > 2 ? 20 : 10);
     const normals = sided(line);
+    const tip = line[line.length - 1];
+    if (sp.shape && !root) {
+      // a limb of a birch: pale where it leaves the trunk, darker as it thins
+      const shape = ribbon(line, normals, -1, 1) + dot(tip[0], tip[1], tip[2] / 2);
+      out.add(layer, limbTone(tone, z, snowCover), shape);
+      if (thick > 3.2 && tone > 0.5)
+        out.add(layer + 1, col.shade, ribbon(line, normals, -1, -0.1), 0.35);
+      if (snowCover > 0.1 && thick > 1.6)
+        snowOn(line, base, sc, snowCover, layer + 5, out, snowRng);
+      continue;
+    }
     // the thinnest wood is darker than the trunk, as it looks against the sky (and a birch's is brown, not white)
     const fill =
       thick > 4
@@ -447,40 +457,130 @@ export function drawWood(tree, sc, snowCover, out, rng, snowRng) {
         : thick > 2 && sp.texture !== 'birch'
           ? mix(col.mid, col.fine, 0.5)
           : col.fine;
-    const tip = line[line.length - 1];
     out.add(layer, fill, ribbon(line, normals, -1, 1) + dot(tip[0], tip[1], tip[2] / 2));
     if (thick > 4) {
       out.add(layer + 1, col.shade, ribbon(line, normals, -1, -0.16));
       out.add(layer + 2, col.light, ribbon(line, normals, 0.3, 0.82), 0.9);
     } else if (thick > 2) out.add(layer + 2, col.light, ribbon(line, normals, 0.15, 0.8), 0.55);
     if (thick > 9) out.add(layer + 3, col.deep, ribbon(line, normals, -1, -0.66), 0.8);
-    if (thick > 5) bark(sp, line, normals, col, layer + 4, sc, out, rng);
-    if (sp.texture === 'birch' && line[0][1] >= base - 1)
-      footBark(line, base, sc, layer + 4, out, rng);
+    if (sp.shape) birchTrunk(tree, line, normals, layer + 4, sc, out, rng);
+    else if (thick > 5) bark(sp, line, normals, col, layer + 4, sc, out, rng);
     if (snowCover > 0.1 && thick > 1.6) snowOn(line, base, sc, snowCover, layer + 5, out, snowRng);
   }
+  if (sp.shape) birchScars(tree.scars, sc, WOOD.front + 50, out);
 }
 
-/** The foot of an old birch is dark and cracked. */
-function footBark(line, base, sc, layer, out, rng) {
-  const [x, , w] = line[0];
-  for (let i = 0; i < 26; i++) {
-    const h = rng.next() ** 2 * 26 * sc;
-    const u = rng.range(-0.34, 0.34) * w * (1 - h / (60 * sc));
-    out.add(
-      layer,
-      i % 3 ? '#4a423e' : '#6b625c',
-      mark(
-        x + u,
-        base - h - 2 * sc,
-        rng.range(-0.3, 0.3),
-        1,
-        rng.range(2.5, 7) * sc,
-        rng.range(0.6, 1.2) * sc,
-      ),
-      0.85,
-    );
+/** The colour of a birch limb by its tone (0 a twig's, 1 the trunk's): near black, then brown-grey, then pale. */
+function limbTone(tone, z, snowCover) {
+  const c =
+    tone > 0.55
+      ? mix('#8b8279', '#dad6cc', (tone - 0.55) / 0.45)
+      : mix('#352d2a', '#8b8279', tone / 0.55);
+  return snowy(z < 0 ? mix(c, '#98a098', 0.24) : c, snowCover * 0.25);
+}
+
+/** A lens of dark bark across a trunk: `len` wide, sagging a little, `thick` thick. */
+function lens(x, y, nx, ny, len, thick, sag) {
+  const [ax, ay] = [x - (nx * len) / 2, y - (ny * len) / 2];
+  const [bx, by] = [x + (nx * len) / 2, y + (ny * len) / 2];
+  return `M ${P(ax, ay)} Q ${P(x, y + sag + thick)} ${P(bx, by)} Q ${P(x, y + sag - thick * 0.6)} ${P(ax, ay)} Z `;
+}
+
+/**
+ * The bark of a birch trunk: black and grey lenses across it (more and darker near the foot), here and there a curl of
+ * pale bark, and the cracked dark foot with flames of dark bark running up the white.
+ */
+function birchTrunk(tree, line, normals, layer, sc, out, rng) {
+  const { base } = tree;
+  let black = '';
+  let dark = '';
+  let grey = '';
+  let pale = '';
+  let carried = 0;
+  const foot = 26 * sc;
+  for (let i = 1; i < line.length; i++) {
+    const [x, y, w] = line[i];
+    carried += Math.hypot(x - line[i - 1][0], y - line[i - 1][1]);
+    const near = 1 - Math.min(1, (base - y) / (330 * sc));
+    const gap = (1.7 + 2.5 * (1 - near ** 1.3)) * sc * rng.range(0.6, 1.3) * 2.6;
+    const half = w / 2;
+    if (half < 1.3 * sc) continue;
+    const [nx, ny] = normals[i];
+    while (carried > gap) {
+      carried -= gap;
+      const many = Math.max(1, Math.round(half / (3 * sc)));
+      for (let k = 0; k < many; k++) {
+        if (rng.next() > 0.6 + near * 0.4) continue;
+        const u = rng.range(-0.88, 0.88);
+        const len = half * rng.range(0.3, 1.05) * Math.sqrt(1 - u * u * 0.8);
+        const [cx, cy] = [x + nx * half * u, y + ny * half * u];
+        const thick = rng.range(0.7, 1.7) * (0.8 + near * 1.1) * 0.83 * sc;
+        const shape = lens(cx, cy, nx, ny, len, thick, (0.9 + rng.next()) * 0.7 * sc);
+        const r = rng.next();
+        if (r < 0.34 + near * 0.3) black += shape;
+        else if (r < 0.8) dark += shape;
+        else grey += shape;
+        if (u < 0.2 && rng.next() < 0.1) {
+          const [dx, dy] = [(nx * len) / 2, (ny * len) / 2];
+          pale += `M ${P(cx - dx, cy - dy - 1.3 * sc)} Q ${P(cx, cy - 2.3 * sc)} ${P(cx + dx, cy + dy - 1.2 * sc)} `;
+        }
+      }
+    }
   }
+  out.add(layer, '#6a625c', dark, 0.62);
+  out.add(layer, '#9b948c', grey, 0.5);
+  out.add(layer + 1, '#2b2625', black, 0.88);
+  if (pale) out.line(layer + 1, '#ffffff', n(0.6 * sc), pale, 0.8);
+  if (line[0][1] < base - 1) return;
+  // the foot: a dark band, flames of dark bark running up from it, a few cracks
+  const at = (h) =>
+    line.reduce((best, q) => (Math.abs(base - q[1] - h) < Math.abs(base - best[1] - h) ? q : best));
+  let flames = '';
+  for (let i = 0; i < 14; i++) {
+    const u = rng.range(-0.95, 0.95);
+    const h = foot * rng.range(0.15, 1) * (1 - Math.abs(u) * 0.35);
+    const [px, , pw] = at(h);
+    const [bx, , bw] = at(0);
+    const wid = rng.range(1.2, 3.2) * sc;
+    const x0 = bx + u * (bw / 2) * 0.96;
+    const x1 = px + u * (pw / 2) * 0.9;
+    const tip = x1 + rng.range(-0.6, 0.6) * sc;
+    flames += `M ${P(x0 - wid, base + 1)} Q ${P(x0 - wid * 0.4, base - h * 0.5)} ${P(tip, base - h)} Q ${P(x0 + wid * 0.4, base - h * 0.5)} ${P(x0 + wid, base + 1)} Z `;
+  }
+  const lowest = line.filter((q) => base - q[1] < foot * 0.2);
+  if (lowest.length > 1)
+    out.add(
+      layer + 2,
+      '#3a3330',
+      ribbon(lowest, normals.slice(0, lowest.length), -1.02, 1.02) + flames,
+    );
+  else out.add(layer + 2, '#3a3330', flames);
+  let cracks = '';
+  for (let i = 0; i < 16; i++) {
+    const u = rng.range(-0.9, 0.9);
+    const h0 = rng.range(0, foot * 0.7);
+    const [px, , pw] = at(h0);
+    const h = rng.range(2.5, foot * 0.5);
+    const [cx, cy] = [px + u * (pw / 2), base - h0];
+    const [mx, my] = [cx + rng.range(-0.6, 0.6) * sc, cy - h * 0.5];
+    cracks += `M ${P(cx, cy)} L ${P(mx, my)} L ${P(mx + rng.range(-0.6, 0.6) * sc, my - h * 0.5)} `;
+  }
+  out.line(layer + 3, '#7a706a', n(0.5 * sc), cracks, 0.8);
+}
+
+/** The dark eyes on a birch trunk, where a limb once left it. */
+function birchScars(scars, sc, layer, out) {
+  let eyes = '';
+  let brows = '';
+  for (const { x, y, w } of scars) {
+    const half = w / 2;
+    const ew = Math.max(1.6 * sc, Math.min(4.6 * sc, half * 0.9));
+    const eh = Math.max(0.7 * sc, Math.min(1.9 * sc, half * 0.28));
+    eyes += `M ${P(x - ew, y + 0.5 * sc)} Q ${P(x, y - eh * 2.2)} ${P(x + ew, y + 0.5 * sc)} Q ${P(x, y + eh * 1.9)} ${P(x - ew, y + 0.5 * sc)} Z `;
+    brows += `M ${P(x - ew * 1.1, y + 2.6 * sc)} Q ${P(x, y + eh + 3.6 * sc)} ${P(x + ew * 1.1, y + 2.6 * sc)} `;
+  }
+  out.add(layer, '#2b2625', eyes, 0.9);
+  out.line(layer, '#2b2625', n(0.55 * sc), brows, 0.5);
 }
 
 /** Snow lies on top of the wood that runs nearly level, in broken patches; steep wood holds none. */

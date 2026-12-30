@@ -61,7 +61,7 @@ export function clusters(tree, sc, rng) {
       y: py,
       z: site.z,
       a: site.a,
-      r: rng.range(8, 12.5) * sc,
+      r: rng.range(...(tree.sp.cluster ?? [8, 12.5])) * sc,
       order: rng.next(),
       pick: rng.next(),
       turnBy: rng.range(-0.22, 0.14),
@@ -190,7 +190,7 @@ export function blossoms(name, tree, list, sc, amount, colours, snowCover, out, 
 /** Winter: the dogwood's flower buds, the birch's catkins. */
 export function winterThings(name, tree, sc, out, rng) {
   for (const { pts, z, order } of tree.twigs) {
-    const [x, y] = pts[3];
+    const [x, y] = pts.at(-1);
     const pick = rng.next();
     if (name === 'dogwood' && order === 1) {
       if (pick < 0.6)
@@ -234,7 +234,7 @@ export function fallen(x, base, sc, amount, colours, size, out, rng) {
 /** Spring on a birch: catkins dangling among the young leaves. */
 export function catkins(tree, sc, out, rng) {
   for (const { pts } of tree.twigs) {
-    const [x, y] = pts[3];
+    const [x, y] = pts.at(-1);
     if (rng.next() > 0.2) continue;
     const drop = rng.range(6, 11) * sc;
     const sway = rng.range(-1.6, 1.6) * sc;

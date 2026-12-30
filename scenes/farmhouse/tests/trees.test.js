@@ -54,6 +54,19 @@ describe('the trees', () => {
     expect(new Set(TREES.map((t) => t.id)).size).toBe(TREES.length);
   });
 
+  it('are two kinds of birch, and no two birches are alike', () => {
+    expect(new Set(birches.map((t) => t.species))).toEqual(new Set(['birchSilver', 'birchClump']));
+    // neighbours are of different kinds
+    birches.slice(1).forEach((t, i) => expect(t.species).not.toBe(birches[i].species));
+    // two birches of one kind are grown from their own seeds, so their wood differs
+    const [one, other] = birches.filter((t) => t.species === 'birchSilver');
+    const wood = (t) =>
+      treePicture(t, on(t, JAN))
+        .ops.map((op) => op.d)
+        .join('');
+    expect(wood(one)).not.toBe(wood(other));
+  });
+
   it('are the same for the same inputs', () => {
     for (const tree of TREES)
       expect(treePicture(tree, on(tree, OCT))).toEqual(treePicture(tree, on(tree, OCT)));

@@ -1,65 +1,20 @@
-// The three kinds of tree in the yard (scenes/farmhouse/DESIGN.md table 4.2), as data for treeWood.js and treeCrown.js.
+// The four kinds of tree in the yard (two of them birches) (scenes/farmhouse/DESIGN.md table 4.2), as data for treeWood.js and treeCrown.js.
 // Units of a tree of scale 1, y up is negative. `guides`: the trunk and scaffold limbs, the first of each on the wood
 // before it. `crown`: ellipses [x, y, rx, ry, points] the branches grow into. `trop`: where growth leans.
 // `twig`: the fine wood (angle off its branch, length, `opposite` pairs or one side at a time, where it bends).
-// `frame`: how far the picture reaches to each side of the trunk and above its foot.
+// `frame`: how far the picture reaches to each side of the trunk and above its foot. A birch has a `shape` instead of
+// `guides`, `crown` (only the place its leaves are lit from), `trop` and `twig` (birchWood.js grows it).
 
-/** How much taller than wide the birch is drawn: its trunks and crown are stretched upward, its leaves are not. */
-const TALL = 1.25;
-const up = ([x, y]) => [x, y * TALL];
-
-// White birch: two slim white stems running nearly straight to the top, fine dark twigs that hang.
+// The two white birches (birchWood.js grows them; the numbers of `shape` are in the unit of that file, 1/0.44 of a
+// unit of the yard). Alike: white bark with black marks, a dark cracked foot, dark twigs that hang, small hanging leaves.
 const birch = {
   bark: '#dedacf',
-  fine: '#59463f',
+  fine: '#4a3d37',
   texture: 'birch',
-  trunk: 14,
-  crook: 0.15,
-  frame: { half: 118, top: 335 },
-  guides: [
-    [
-      [-6, 0],
-      [-10, -51],
-      [-14, -102],
-      [-17, -153],
-      [-19, -204],
-    ],
-    [
-      [6, 0],
-      [10, -54],
-      [14, -109],
-      [18, -163],
-      [21, -218],
-    ],
-    [
-      [-16, -96],
-      [-30, -122],
-      [-40, -140],
-    ],
-    [
-      [11, -108],
-      [30, -132],
-      [40, -150],
-    ],
-  ].map((guide) => guide.map(up)),
-  crown: [
-    [-22, -142, 36, 62, 150],
-    [22, -156, 36, 66, 162],
-    [0, -200, 30, 34, 50],
-  ].map(([x, y, rx, ry, points]) => [x, y * TALL, rx, ry * TALL, points]),
-  trop: [0, -0.34],
-  jitter: 0.24,
-  twig: {
-    angle: [0.5, 1.0],
-    len: [10, 24],
-    opposite: false,
-    trop: [0, 0.85],
-    kink: 0.2,
-    width: 0.62,
-    spurs: 1,
-  },
-  leafSize: [5.4, 3.9],
-  density: 0.85,
+  trunk: 13,
+  twig: { width: 0.55 },
+  leafSize: [5.6, 4],
+  cluster: [5, 8],
   hanging: true,
   green: ['#6d9443', '#7ca24e', '#5f853a'],
   young: '#a3c25c',
@@ -67,6 +22,78 @@ const birch = {
 };
 
 export const SPECIES = {
+  // Silver birch: one tall leader with a slight lean and an uneven crown, long limbs that arch over and hang.
+  birchSilver: {
+    ...birch,
+    frame: { half: 140, top: 340 },
+    crown: [[0, -188, 85, 95, 0]],
+    density: 0.95,
+    shape: {
+      d1: 24,
+      d2: 19,
+      d3: 12,
+      up: 0.35,
+      d1len: 1.15,
+      sideLen: [0.8, 1.2],
+      skip: 0.14,
+      g: 1,
+      angLow: 1.05,
+      angHigh: 0.55,
+      len0: 40,
+      len1: 150,
+      trunks: [
+        { bx: 0, H: 620, lean: 40, sway: 22, phase: 0.5, w0: 24, w1: 3.2, branches: 24, t0: 0.34 },
+      ],
+    },
+  },
+  // Paper-birch clump: three stems from one root that lean apart, rising limbs and a fuller, rounder crown.
+  birchClump: {
+    ...birch,
+    frame: { half: 140, top: 340 },
+    crown: [[0, -188, 95, 95, 0]],
+    density: 1.15,
+    shape: {
+      d1: 21,
+      d2: 18,
+      d3: 12,
+      up: 0.55,
+      d1len: 1,
+      sideLen: [1, 1],
+      skip: 0.1,
+      g: 0.55,
+      angLow: 0.85,
+      angHigh: 0.42,
+      len0: 30,
+      len1: 125,
+      trunks: [
+        {
+          bx: -34,
+          H: 540,
+          lean: -85,
+          sway: 14,
+          phase: 1.9,
+          w0: 21,
+          w1: 2.8,
+          branches: 12,
+          t0: 0.4,
+          crown: 0.9,
+        },
+        { bx: 4, H: 630, lean: 14, sway: 20, phase: 4.1, w0: 26, w1: 3.4, branches: 13, t0: 0.36 },
+        {
+          bx: 38,
+          H: 500,
+          lean: 100,
+          sway: -15,
+          phase: 2.6,
+          w0: 19,
+          w1: 2.6,
+          branches: 13,
+          t0: 0.42,
+          crown: 0.85,
+        },
+      ],
+    },
+  },
   // Yoshino flowering cherry: short trunk, forks low into rising then spreading limbs, a wide umbrella of a crown.
   cherry: {
     bark: '#70504a',
@@ -193,12 +220,5 @@ export const SPECIES = {
     green: ['#48692f', '#557a37', '#3d5c2b'],
     young: '#8cab52',
     autumn: ['#8c2f3a', '#a33d3c', '#74263a', '#b0503c'],
-  },
-  birch,
-  // the same birch seen from the other side, so that neighbours are not copies
-  birchMirrored: {
-    ...birch,
-    guides: birch.guides.map((guide) => guide.map(([x, y]) => [-x, y])),
-    crown: birch.crown.map(([x, ...rest]) => [-x, ...rest]),
   },
 };
