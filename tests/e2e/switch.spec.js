@@ -49,6 +49,21 @@ test.describe('switching the scene', () => {
     }
   });
 
+  test("lists a scene's action only where no double click does it (DEC-243)", async () => {
+    const run = await launch();
+    try {
+      expect(await switchTo(run, 'farmhouse')).toEqual({ ok: true });
+      await ready(run);
+      const { labels } = await trayShape(run);
+      expect(labels[0]).toMatch(/weather\)$/); // the scene answered: its status line is there
+      expect(labels.some((label) => label.startsWith('Scatter hay'))).toBe(
+        process.platform !== 'win32',
+      );
+    } finally {
+      await run.close();
+    }
+  });
+
   test('shows the other scene, keeps its record, and comes back to the tank (which keeps none)', async () => {
     const dir = makeDataDir();
     try {
