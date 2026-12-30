@@ -1,6 +1,9 @@
 // The 3D rock (DEC-123): its shape and what grows on it, as the owner asked for them, and a mesh the graphics card can draw.
 import { describe, expect, it } from 'vitest';
+import { packReef } from '../../../scripts/bake-reef.mjs';
 import { makeRng } from '../../../shared/rng.js';
+import { DECOR_SEED } from '../game/tank.js';
+import { unpackReef } from '../view/reef3d/baked.js';
 import { Stream, createMesh, finish, release } from '../view/reef3d/mesh.js';
 import { plant } from '../view/reef3d/coralShape.js';
 import { ballsAround, buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
@@ -344,6 +347,30 @@ describe('the grid of distances, with the far limbs left out block by block', ()
             if (values[n] !== Math.fround(d) && !(d < 0 && values[n] === 0.5)) others++;
           }
       expect(others).toBe(0);
+    }
+  }, 30_000);
+});
+
+describe('the rocks built with the app (DEC-248)', () => {
+  it('are read back as they were built, every number the same', async () => {
+    const built = buildReef(DECOR_SEED);
+    const stored = JSON.parse(JSON.stringify(packReef(built)));
+    const read = await unpackReef(stored);
+    for (const name of ['main', 'side']) {
+      const { positions, colors, flex, indices, ...rest } = built[name];
+      const got = read[name];
+      for (const [key, array] of Object.entries({ positions, colors, flex, indices })) {
+        expect(got[key].constructor, key).toBe(array.constructor);
+        // Byte by byte: `toEqual` on a few hundred thousand numbers is slow, and this is the stricter question.
+        expect(Buffer.from(got[key].buffer).equals(Buffer.from(array.buffer)), key).toBe(true);
+      }
+      expect({ ...got, positions: 0, colors: 0, flex: 0, indices: 0 }).toEqual({
+        ...rest,
+        positions: 0,
+        colors: 0,
+        flex: 0,
+        indices: 0,
+      });
     }
   }, 30_000);
 });
