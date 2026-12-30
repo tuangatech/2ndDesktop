@@ -1,45 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { seededRandomScript } from '../../../scripts/seeded-random.mjs';
 import { launch } from '../../../tests/e2e/helpers.js';
+import { drawnBy, shapeIn } from './pixels.js';
 
 // The 3D fish (DEC-121): their shaders are compiled by the graphics driver of the machine, in the built app with its
 // Content-Security-Policy, so only a run of the app can tell that they draw.
 
 const species = ['clownfish', 'bluetang', 'angelfish', 'copperband'];
-
-/** How many pixels of the window change when the fish are hidden: what the fish draw. */
-async function drawnBy(page) {
-  const shot = async (visible) => {
-    await page.evaluate(async (visible) => {
-      window.__scene.scene.water.fish.visible = visible;
-      // Two frames: one to draw, one to be sure it is on the screen.
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    }, visible);
-    return (await page.screenshot()).toString('base64');
-  };
-  const [shown, hidden] = [await shot(true), await shot(false)];
-  await page.evaluate(() => (window.__scene.scene.water.fish.visible = true));
-  return page.evaluate(
-    async ([a, b]) => {
-      const pixels = async (data) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${data}`;
-        await image.decode();
-        const canvas = new OffscreenCanvas(image.width, image.height);
-        const context = canvas.getContext('2d');
-        context.drawImage(image, 0, 0);
-        return context.getImageData(0, 0, image.width, image.height).data;
-      };
-      const [one, two] = [await pixels(a), await pixels(b)];
-      let changed = 0;
-      for (let i = 0; i < one.length; i += 4) {
-        if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) > 24) changed++;
-      }
-      return changed;
-    },
-    [shown, hidden],
-  );
-}
 
 test('the fish are drawn by their shaders, without an error', async () => {
   const { page, close } = await launch();
@@ -47,7 +14,7 @@ test('the fish are drawn by their shaders, without an error', async () => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
-      // The driver's note that reading the pixels back for a screenshot is slow is not about the app.
+      // The driver's note that reading the pixels back is slow is not about the app.
       if (
         ['error', 'warning'].includes(message.type()) &&
         !/GL Driver Message \(OpenGL, Performance/.test(message.text())
@@ -63,7 +30,7 @@ test('the fish are drawn by their shaders, without an error', async () => {
       }, id);
       expect(bodies, id).toEqual([true, true, true]);
       // Three adult fish cover a good few thousand pixels of the default window.
-      expect(await drawnBy(page), id).toBeGreaterThan(900);
+      expect(await drawnBy(page, 'fish'), id).toBeGreaterThan(900);
     }
     expect(errors).toEqual([]);
   } finally {
@@ -301,54 +268,19 @@ test('a fish seen from the side changes its shape as it swims and as it turns', 
         },
         [wave, bend],
       );
-      const shot = async (visible) => {
-        await page.evaluate(async (visible) => {
-          window.__scene.scene.water.fish.visible = visible;
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        }, visible);
-        return (await page.screenshot()).toString('base64');
-      };
-      const [shown, hidden] = [await shot(true), await shot(false)];
-      await page.evaluate(() => (window.__scene.scene.water.fish.visible = true));
-      // The pixels of the window round the fish that change when the fish is hidden: its shape, as a list of numbers.
-      return page.evaluate(
-        async ([a, b]) => {
-          const pixels = async (data) => {
-            const image = new Image();
-            image.src = `data:image/png;base64,${data}`;
-            await image.decode();
-            const canvas = new OffscreenCanvas(image.width, image.height);
-            const context = canvas.getContext('2d');
-            context.drawImage(image, 0, 0);
-            return [context.getImageData(0, 0, image.width, image.height).data, image.width];
-          };
-          const [[one, width], [two]] = [await pixels(a), await pixels(b)];
-          const k = width / 1280; // a screen of 2 pixels to the point has more pixels than the window
-          const shape = [];
-          for (let y = 190; y < 410; y++) {
-            for (let x = 480; x < 800; x++) {
-              const i = (Math.round(y * k) * width + Math.round(x * k)) * 4;
-              const changed = Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) > 24;
-              shape.push(changed ? 1 : 0);
-            }
-          }
-          return shape;
-        },
-        [shown, hidden],
-      );
+      // The pixels round the fish that change when the fish is hidden: its shape, as a list of numbers.
+      return shapeIn(page, 'fish', [480, 190, 800, 410]);
     };
     await page.evaluate(() => {
       const { tank } = window.__scene;
       tank.dev.setFish([{ species: 'clownfish', seed: 5 }]);
     });
-    // The straight body is the first pose again: the same numbers give the same picture, so it is not drawn and
-    // read back a second time (a screenshot takes seconds on a runner without a graphics card).
     const [up, down, curled] = [await pose(0, 0), await pose(Math.PI, 0), await pose(0, 0.9)];
     const straight = up;
     const area = up.reduce((sum, v) => sum + v, 0);
     const differ = (a, b) => a.reduce((sum, v, i) => sum + (v === b[i] ? 0 : 1), 0);
-    // The fish was found: 2143 pixels at 1280 x 720, 917 in a window of 1024 x 576 (a CI runner's screen is smaller than a
-    // laptop's, and the window is cut to it), so the limit is low; what the test is about is the two ratios below.
+    // The fish was found: about 2000 pixels of a window of 1280 x 720. The limit is low, for a screen that cuts the window
+    // smaller (a CI runner); what the test is about is the two ratios below.
     expect(area).toBeGreaterThan(400);
     // Between the two ends of the beat more than 8% of the fish's pixels are another thing, and between a straight
     // body and a curled one (before DEC-178: 4% and 5%; now 14% and 14%).

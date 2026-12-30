@@ -12,6 +12,8 @@ The farm house animals walk round the hay instead of through it.
 
 **Mac.** On the desktop, the bottom of every scene and the city label are no longer cut off on a screen without a Dock.
 
+**The farm house fence has aged.** Its posts lean a little, its boards sag and the white paint has worn through to silver wood. Snow now settles on it.
+
 ## [0.4.2] - 2026-12-29
 
 A year in 12 hours, new trees at the farm house, and a lake with more life. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.4.1 it is not signed, so each system warns once when it is first opened.
