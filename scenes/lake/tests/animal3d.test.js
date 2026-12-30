@@ -202,6 +202,42 @@ describe('the deer drinking', () => {
   });
 });
 
+describe('the deer grazing', () => {
+  const shape = deerShape(0, false);
+  const posed = (extra) => deerPose(shape, { seconds: 1, heading: 0, gait: 0, ...extra });
+  const muzzle = (graze) => apply(posed({ graze })[DJ.head], [84, 109, 0]);
+  // how straight a leg is: the foot's distance from the hip over the two bones' length (1 is a straight leg)
+  const straight = (m, i) => {
+    const r = DREST.leg[i];
+    const hip = apply(m[DJ.upper[i]], r.hip);
+    const foot = apply(m[DJ.lower[i]], r.end);
+    const bones = length(sub(r.joint, r.hip)) + length(sub(r.end, r.joint));
+    return length(sub(foot, hip)) / bones;
+  };
+
+  it('puts its head to the grass by degrees, the shoulders a little lower', () => {
+    expect(muzzle(1)[1]).toBeLessThan(20);
+    expect(muzzle(0.5)[1]).toBeLessThan(muzzle(0)[1]);
+    expect(muzzle(1)[1]).toBeLessThan(muzzle(0.5)[1]);
+    const withers = (graze) => apply(posed({ graze })[DJ.body], [31, 88, 0])[1];
+    expect(withers(1)).toBeLessThan(withers(0) - 4);
+  });
+
+  it('keeps all four legs straight and all four feet on the ground, unlike a drinking deer', () => {
+    const m = posed({ graze: 1 });
+    for (let i = 0; i < 4; i++) {
+      expect(straight(m, i)).toBeGreaterThan(0.96);
+      expect(Math.abs(footOf(m, DJ.lower[i], DREST.leg[i].end)[1])).toBeLessThan(2);
+    }
+    const drinking = posed({ lower: 1 });
+    expect(straight(drinking, 2)).toBeLessThan(0.9);
+  });
+
+  it('leaves a drinking deer as it was, and the drink wins where both are asked', () => {
+    expect(posed({ lower: 1, graze: 1 })).toEqual(posed({ lower: 1 }));
+  });
+});
+
 describe('the heron in the air', () => {
   const shape = heronShape();
   const pose = (extra) =>

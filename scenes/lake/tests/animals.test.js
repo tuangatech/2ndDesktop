@@ -1223,6 +1223,23 @@ describe('the does of the far shore', () => {
     }
   });
 
+  it('graze on the grass with the legs straight, and kneel only at the water', () => {
+    let grazed = 0;
+    for (const e of visits()) {
+      for (const doe of frames(e).flat()) {
+        if (doe.mode === 'graze' && doe.graze > 0.9) {
+          grazed++;
+          expect(doe.lower).toBe(0);
+          expect(doe.y).toBeLessThan(695);
+        }
+        if (doe.lower > 0) expect(doe.graze).toBe(0);
+        if (doe.mode !== 'graze') expect(doe.graze).toBe(0);
+        if (doe.mode !== 'drink') expect(doe.lower).toBe(0);
+      }
+    }
+    expect(grazed).toBeGreaterThan(20);
+  });
+
   it('come out of the trees, drink, and are gone again before the window ends', () => {
     for (const e of visits()) {
       const all = frames(e);
