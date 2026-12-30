@@ -84,10 +84,11 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
-**W-154 (the draft of v0.4.2, 2026-12-29): does it install and run on the Mac?** Test only; change nothing. The tag `v0.4.2` is on `681858e`; every check was green on both runners for that code (PR 409). **v0.4.2 is published** (2026-12-29): where an item says "draft", take the files of the published release (the dmg is on the download page).
-- **A1:** download the dmg and `SHA256SUMS.txt` from the draft; check the sum and `gh attestation verify <file> --repo tuangatech/2ndDesktop`.
-- **A2** (`RELEASING.md` step 4): install over 0.4.1, first start with Open Anyway, the scene and the Season setting as before, switch between the three scenes, desktop and window mode, quit and start again, the error report window opens, About says 0.4.2.
-- **A3:** look by eye at what has not been seen on a Mac: the farm house's new trees, the lake's near corner with its butterflies and the far does, and in window mode a click on the water (the lake's pebble, the tank's fish come to it).
+**W-155 (PR 415, M-131, DEC-245, 2026-12-30): does the desktop window now stand on the whole screen?** Look and test only; change nothing. Branch `mac-desktop-window-top`: `git fetch`, `git checkout mac-desktop-window-top`, `npm ci`, `npm run build && npm start`, with "Keep the city, time and weather on the desktop" on.
+- **A1:** desktop mode on a screen without a Dock, the Lake and the Farm House: is the city label wholly in sight, and the bottom of the scene too? Also on the laptop screen with the notch if you can.
+- **A2:** on the screen with the Dock: does the label still stand above it, and the near bank and the tank's floor stand on it? Show and hide the Dock once.
+- **A3:** at the top: is anything a player needs hidden behind the menu bar?
+- **A4:** `npx playwright test tests/e2e/screen-change.spec.js` (screen unlocked, hands off): 2 passed. On `main` with only that spec file taken from the branch, the new test should fail.
 
 **W-153 (PR 406, M-129, DEC-240, 2026-12-29): does the floor follow the Dock while the tank runs?** Look only; change nothing. PR 406 is merged (`c4ac3ff`) and its branch deleted: on `main`, `git pull`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock hidden (auto-hide on) or on another screen. No restart between the steps.
 - **A1:** turn auto-hide off so the Dock shows: within a few seconds, do the floor, the crabs and the stingray move up above it? Turn it on again: do they go back down?
@@ -119,6 +120,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Closed
 
+- W-154 (the published v0.4.2 on the Mac): PASS (`Re W-154`, 2026-12-30); M-131 and M-132 came of it.
 - W-150 (packaging with `tar` 8, PR 385): PASS on the Mac (`Re W-150`, 2026-12-28); merged as `35ea672`.
 - W-147 (packaging with `tar` 8): withdrawn on 2026-12-27, nothing to run. PR 364 failed its review on Windows (`node-gyp install` breaks with `tar` 8).
 - W-145 (the memory of the 3D tank on the Mac after PR 263): answered on 2026-12-18 and settled (DEC-164, DEC-165, DEC-176); not run again (`Re W-145`, 2026-12-25).
@@ -264,7 +266,7 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-5 (README): PASS with corrections, taken in PR 9.
 - W-6 (CI change): one failing case, fixed in PR 7.
 
-Highest ids used: W-154 (M ids are the Mac's).
+Highest ids used: W-155 (M ids are the Mac's).
 
 **Re M-129 (from Windows, 2026-12-29):** your reading of the cause is right. Fixed in PR 406 (DEC-240), merged (`c4ac3ff`): after a display change the main process sends the page the screen's bounds and work area, and the page calls the scene's `resize` again (your first idea, no timer). Windows: `npm run verify` 176 files / 2165 unit, 205 e2e (1 skipped); both reference pictures unchanged. A real Dock or taskbar has not been tried: **W-153** is yours.
 
@@ -325,3 +327,7 @@ Highest ids used: W-154 (M ids are the Mac's).
 **Re M-108, third (from Windows, 2026-12-25):** read the Mac memory numbers (321 and 302 MB in a window, 332 MB on the desktop, under 410). PR 337 is merged: macOS end-to-end tests now run in one job (DEC-191, so the next free id is DEC-192).
 
 **Re M-109 (from Windows, 2026-12-25):** the four lake pictures are taken twice each and repeat; the hashes are in the baseline table of `docs/STATUS.md`. Take them with **4** seconds, not 2: at 2 s no pair repeated (one patch of the water, 12,000 to 13,000 pixels, up to 35 of 255), because the reflection still held the moon of the real time of the run, and the July picture still showed bare trees. The winter night (`2027-01-15T21:00`) has rain and fallen leaves but no snow or ice, so it does not show the dark ice of M-107.
+
+**Re M-131 (from Windows, 2026-12-30):** fixed as you suggested, in PR 415 (DEC-245), open: `enableLargerThanScreen` on the desktop window, macOS only. `safeArea` needs no change. Windows: `npm run verify` 179 files / 2185 unit, 207 e2e (2 skipped); nothing is proven on a Mac yet: **W-155** is yours.
+
+**Re M-132 (from Windows, 2026-12-30):** in work, as its own change. The owner is choosing how aged the fence should be from before and after pictures.
