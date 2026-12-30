@@ -35,9 +35,10 @@ export class TankScene {
   /**
    * @param {{textures: Record<string, import('pixi.js').Texture>, decor: Record<string, object>, species: object}} art
    * @param {ReturnType<typeof import('../game/tank.js').createTank>} tank
-   * @param {{rock3d?: boolean}} [options]  `rock3d`: the 3D rock of DEC-123 in place of the flat decor (not on by default)
+   * @param {{rock3d?: boolean, reef?: object|null}} [options]  `rock3d`: the 3D rock of DEC-123 in place of the flat decor
+   *   (not on by default); `reef`: that rock as built with the app (reef3d/baked.js), or null to build it here
    */
-  constructor(art, tank, { rock3d = false } = {}) {
+  constructor(art, tank, { rock3d = false, reef = null } = {}) {
     this.art = art;
     this.tank = tank;
     /** @type {Map<string, Fish>} */
@@ -133,7 +134,7 @@ export class TankScene {
     this.crabs = new Crabs();
     this.water.crabs.addChild(this.crabs.container, this.ray.container);
     /** The 3D rock in place of the flat decor, or null. */
-    this.reef = rock3d ? new Reef3D() : null;
+    this.reef = rock3d ? new Reef3D(reef) : null;
     if (this.reef) {
       this.water.shadows.addChild(this.reef.shadows);
       // After the crabs, which it hides; before the bubbles and the fish.

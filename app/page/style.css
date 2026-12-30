@@ -18,13 +18,14 @@ body {
   display: block;
 }
 
-/* A page loaded again for a scene switch shows the new scene with a short fade (0.3 s); a first start has none. */
+/* A page loaded again for a scene switch shows the new scene with a short fade (0.12 s: long enough to be no hard cut,
+   short enough not to be a wait); a first start has none. */
 .switched #stage {
   opacity: 0;
 }
 .switched.ready #stage {
   opacity: 1;
-  transition: opacity 0.3s ease-out;
+  transition: opacity 0.12s ease-out;
 }
 
 /* The strip belongs to window mode only; desktop mode shows no HTML at all. */

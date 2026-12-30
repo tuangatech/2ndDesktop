@@ -8,25 +8,66 @@ const FOOT = 6;
 const CELL = 2.0; // rock units between two points of the grid
 const BLEND = 6; // how far two limbs melt into each other
 
-/** Distance to a limb: a capsule whose radius changes from one end to the other. `limb` is [a, b, ra, rb]. */
-function toLimb([a, b, ra, rb], x, y, z) {
-  const bx = b[0] - a[0];
-  const by = b[1] - a[1];
-  const bz = b[2] - a[2];
-  const px = x - a[0];
-  const py = y - a[1];
-  const pz = z - a[2];
-  const t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz || 1));
+/** How many numbers a limb is, in the flat list `pack` makes. */
+const LIMB = 10;
+
+/**
+ * The limbs as one flat list, for the grid's inner loop: the start, the way to the end, its length squared, the radius at the
+ * start and how much it grows, and how much faster than a step the distance can change (the radius changes on the way).
+ */
+export function pack(limbs) {
+  const flat = new Float64Array(limbs.length * LIMB);
+  limbs.forEach(([a, b, ra, rb], i) => {
+    const [bx, by, bz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const long = bx * bx + by * by + bz * bz || 1;
+    flat.set(
+      [a[0], a[1], a[2], bx, by, bz, long, ra, rb - ra, Math.sqrt(1 + (rb - ra) ** 2 / long)],
+      i * LIMB,
+    );
+  });
+  return flat;
+}
+
+/** Distance to a limb: a capsule whose radius changes from one end to the other. `o` is where it starts in `flat`. */
+function toLimb(flat, o, x, y, z) {
+  const bx = flat[o + 3];
+  const by = flat[o + 4];
+  const bz = flat[o + 5];
+  const px = x - flat[o];
+  const py = y - flat[o + 1];
+  const pz = z - flat[o + 2];
+  const t = clamp((px * bx + py * by + pz * bz) / flat[o + 6]);
   const dx = px - bx * t;
   const dy = py - by * t;
   const dz = pz - bz * t;
-  return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t);
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) - (flat[o + 7] + flat[o + 8] * t);
 }
 
-function distance(limbs, offset, x, y, z) {
+/** Points on one side of a block of the grid: the limbs too far to matter are left out for the whole block at once. */
+const BLOCK = 6;
+
+/**
+ * Writes into `near` the limbs that can change the distance anywhere in the block round (x, y, z), and says how many. The
+ * limbs are melted in order, and one that is at least `BLEND` further than what is there already changes nothing.
+ */
+function nearLimbs(flat, near, x, y, z) {
+  const reach = (Math.sqrt(3) * (BLOCK - 1) * CELL) / 2; // from the middle of a block to its corners
+  let most = 1e3; // no point of the block is further than this from what has been melted so far
+  let count = 0;
+  for (let o = 0; o < flat.length; o += LIMB) {
+    const e = toLimb(flat, o, x, y, z);
+    const slack = flat[o + 9] * reach;
+    if (e - slack >= most + BLEND + 1e-6) continue;
+    near[count++] = o;
+    most = Math.min(most, e + slack);
+  }
+  return count;
+}
+
+export function distance(flat, near, count, offset, x, y, z) {
   let d = 1e3;
-  for (let i = 0; i < limbs.length; i++) {
-    const e = toLimb(limbs[i], x, y, z);
+  for (let i = 0; i < count; i++) {
+    const e = toLimb(flat, near[i], x, y, z);
     const h = clamp(0.5 + (0.5 * (e - d)) / BLEND);
     d = e + (d - e) * h - BLEND * h * (1 - h);
   }
@@ -39,7 +80,8 @@ function distance(limbs, offset, x, y, z) {
     const pit = noise3(x / 4.6, y / 4.6, (z + o) / 4.6);
     if (pit > 0.24) d += (pit - 0.24) * 10;
   }
-  // It sits unevenly in the sand.
+  // It sits unevenly in the sand. Well above it, the sand cannot win and its noise is not asked for.
+  if (d > 0.5001 - y) return d;
   return Math.max(d, -(y + 3 + 3.5 * noise3((x + offset) / 11, 0.5, z / 11)));
 }
 
@@ -97,17 +139,32 @@ function sampleGrid(limbs, offset) {
   const size = high.map((v, i) => Math.ceil((v - low[i]) / CELL) + 1);
   const [nx, ny, nz] = size;
   const values = new Float32Array(nx * ny * nz);
-  let n = 0;
-  for (let k = 0; k < nz; k++)
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++)
-        values[n++] = distance(
-          limbs,
-          offset,
-          low[0] + i * CELL,
-          low[1] + j * CELL,
-          low[2] + k * CELL,
+  const flat = pack(limbs);
+  const near = new Int32Array(limbs.length);
+  const middle = (BLOCK - 1) / 2;
+  for (let bk = 0; bk < nz; bk += BLOCK)
+    for (let bj = 0; bj < ny; bj += BLOCK)
+      for (let bi = 0; bi < nx; bi += BLOCK) {
+        const count = nearLimbs(
+          flat,
+          near,
+          low[0] + (bi + middle) * CELL,
+          low[1] + (bj + middle) * CELL,
+          low[2] + (bk + middle) * CELL,
         );
+        for (let k = bk; k < Math.min(bk + BLOCK, nz); k++)
+          for (let j = bj; j < Math.min(bj + BLOCK, ny); j++)
+            for (let i = bi; i < Math.min(bi + BLOCK, nx); i++)
+              values[i + nx * (j + ny * k)] = distance(
+                flat,
+                near,
+                count,
+                offset,
+                low[0] + i * CELL,
+                low[1] + j * CELL,
+                low[2] + k * CELL,
+              );
+      }
 
   dropChips(values, nx, ny);
 
