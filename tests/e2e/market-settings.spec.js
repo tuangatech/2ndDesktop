@@ -51,6 +51,19 @@ test('the key is saved encrypted and the holdings are what the board is given', 
     await expect(
       page.getByText(/^Connected · (updated \d\d:\d\d ET|\w+ \d+ close)$/),
     ).toBeVisible();
+
+    // The minute that passes changes the words alone: a section drawn again would close an open list.
+    const remove = page.getByRole('button', { name: 'Remove key' });
+    await remove.evaluate((node) => (node.dataset.kept = '1'));
+    const later = await page.evaluate(() => window.desktop2Settings.getState());
+    later.market.key.updated = { open: true, time: '03:33', day: 'Dec 31' };
+    await run.app.evaluate(({ BrowserWindow }, state) => {
+      const all = BrowserWindow.getAllWindows();
+      const win = all.find((w) => w.webContents.getURL().includes('settings.html'));
+      win.webContents.send('settings-window:changed', state);
+    }, later);
+    await expect(page.getByText('Connected · updated 03:33 ET')).toBeVisible();
+    await expect(remove).toHaveAttribute('data-kept', '1');
     await expect(page.getByLabel('Secret')).toHaveCount(0);
     const file = read(dir, 'market-key.json');
     expect(file).not.toBe('');
