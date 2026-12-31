@@ -1,0 +1,109 @@
+# Market board (scene `market`, v0.5): design
+
+2026-12-30 (DEC-249). Not built yet. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
+
+A quiet, professional board of the owner's holdings and the US market on the desktop. Numbers and charts only: no weather, no objects, no sound, no notifications, no highlight for a big move.
+
+## Owner's answers
+
+- One portfolio, up to 30 US stocks and ETFs, entered as symbol and number of shares, decimals allowed (15.05). No purchase price.
+- One big chart compares today: the portfolio and two references, VOO (S&P 500) and ONEQ (Nasdaq Composite) unless changed. Below it, the portfolio over the last 30 days and up to 12 favourites. No Dow.
+- Favourites are in alphabetical order, the same places every day.
+- Money amounts are hidden until switched on, in Settings only (no tray item).
+- Data every 30 seconds, every 3 minutes while the desktop is covered. Outside market hours, the last close.
+- For the owner's own use, with the owner's own free API key. Others may download or fork the repository.
+
+## The board
+
+| Area | Shows |
+| --- | --- |
+| Top, full width | Today: one chart with three lines (portfolio, reference 1, reference 2), each with its % change |
+| Bottom left | My portfolio over the last 30 days: a smaller chart |
+| Bottom right | 12 favourites, 4 across and 3 down: symbol, % change, a small chart |
+
+- **Today's chart** runs from 9:30 to 16:00 New York time and fills as the day goes. All three lines are % change from the previous close, on one scale; the dashed line is 0%. Each line is named at its end.
+- **Line colours:** portfolio blue (thicker, also on the 30-day chart), references yellow and magenta, checked to stay distinct for colour-blind readers.
+- **Colour:** green up, red down, always with ▲ or ▼ and a sign, so colour is not the only cue.
+- **Favourites:** ticked in Settings, at most 12. With none ticked, the first 12 from A to Z. Fewer than 12 leave empty places at the end.
+- **The portfolio figures count every holding**, not only the favourites.
+- **Amounts on:** the portfolio figures add the value and the change in dollars; each tile adds the same for its holding.
+- **Fit:** it stays above the taskbar or Dock, and can leave the left side free for desktop icons.
+- Desktop mode takes no clicks, so the board is made to be read at a glance. Window mode shows the same board.
+
+Today's change of the portfolio is `sum(shares × (price − previous close)) / sum(shares × previous close)`.
+
+**The 30-day chart uses today's share counts.** It shows what the present holdings would have done, not the account's history: a purchase or sale in those days is not seen. Splits are adjusted; dividends are not counted.
+
+| State | What the board shows |
+| --- | --- |
+| No key yet | A sample board marked "Sample data", and where to add the key |
+| No holdings | The two reference lines, and one line: add holdings in Settings |
+| Market closed | "Closed" and the day of the close; the last close stays |
+| No answer for 10 minutes | The values dim, and the time of the last update shows in amber |
+| Unknown symbol | A dash on its tile; Settings says it was not found, and the totals leave it out |
+
+## Settings
+
+The scene is in the tray's list like the others. Choose it, then open **Settings → This scene**:
+
+- **Alpaca API key:** key ID and secret, with **Save and test**. Once saved they are not shown again; **Remove** deletes them.
+- **Holdings:** rows of symbol, shares and a **Favourite** tick, **Add** and **Remove**, and a box to paste a list (`MSFT 15.05`, one a line). At most 30.
+- **Reference 1** (`VOO`) and **Reference 2** (`ONEQ`): any US stock or ETF. An empty box hides that line.
+- **Hide money amounts** (on) and **Room for desktop icons** (none, left).
+
+No file is edited by hand. The scene is not hidden: anyone who installs the app can choose it and use their own key, and without a key sees the sample board. (The key and holdings rows are a new part of the Settings window: a scene's ordinary options are saved in `settings.json` and handed to the scene, so neither may be an option.)
+
+## Where the key is saved
+
+Encrypted by the main process with Electron's `safeStorage` (Windows: DPAPI, tied to the Windows account; macOS: the Keychain), in a file of its own in the app's data folder:
+
+- installed app: `%APPDATA%\2ndDesktop` (macOS: `~/Library/Application Support/2ndDesktop`);
+- run from source: `2ndDesktop (dev)` beside it, so the key is entered once for each.
+
+It is never in `settings.json`, the repository, a log, the error report or the page. Encryption protects a copied file; a program that already runs as the same user could still read it. **Use the key of a paper (practice) account**, so that a leaked key cannot place a real order.
+
+## Data: Alpaca, free plan
+
+Checked on 2026-12-30 on Alpaca's pages ([plans](https://docs.alpaca.markets/docs/about-market-data-api), [snapshots](https://docs.alpaca.markets/reference/stocksnapshots-1), [bars](https://docs.alpaca.markets/reference/stockbars), [FAQ](https://docs.alpaca.markets/docs/market-data-faq)):
+
+- Free, 200 requests a minute. One request covers all 32 symbols (30 holdings, 2 references), so every 30 seconds is 2 a minute.
+- Prices come from `data.alpaca.markets`, with the same key as the trading address `paper-api.alpaca.markets`, which the app uses only to read the market's hours.
+- Live prices come from one exchange only (IEX), so a price can differ a little from a broker's, and a thinly traded symbol may not move for a while.
+- Full-market history is free once it is 15 minutes old. So the daily closes and the earlier part of today's charts use it, and the newest point uses the live price.
+- Requests: the prices every 30 seconds; today's 5-minute bars at the start; the daily bars of the last 30 days once a day (they hold the previous close).
+
+**Step 0, run by the owner on 2026-12-30 after the close (6 of 6 checks passed, 32 sample symbols):**
+
+- A paper account's key works. All 32 prices came in one request (85 ms, 19 KB); the run made 9 requests.
+- Full-market 5-minute bars: 77 to 78 a symbol, the whole session. Live (IEX) bars: 20 to 78, with gaps for ONEQ, BND, COST, JPM, SCHD, TSM and VXUS. So the charts are drawn from the full-market bars, and the newest point of a thinly traded symbol can lag by minutes.
+- 30 days are 22 trading days.
+- IEX's own previous close differs from the full-market one by a few cents; the board uses the full-market one.
+
+**Not checked yet:** whether prices change every 30 seconds while the market is open, and the terms of use (not read).
+
+No requests while the computer is asleep or locked, on battery saver (the platform's rule), or while another scene is active. After the close, one last request, then none until the next session.
+
+## How it fits the app
+
+- The scene never touches the network or the key. A connector in the main process fetches, as for the weather, and hands the page a `quotes@1` table. The manifest declares it.
+- Holdings are a local file in the data folder. They stay out of logs, the error report and diagnostics. Alpaca learns the symbols, not the share counts.
+- The usage ping already sends an unknown scene as `other` (`docs/platform/07`), so nothing changes there.
+- `PRIVACY.md` says that the market board, once a key is added, sends the symbols to Alpaca.
+- Tests use a stub server (`DESKTOP2_MARKET_URL`); no test needs a key or the network.
+
+## Steps (one pull request each)
+
+0. **Prove the data with a real key.** A throwaway script, not committed, that the owner runs; it asks for the key without showing it.
+1. This design and the decision (DEC-249).
+2. The board with sample data. The folder exists, so `npm run new-scene` refuses it: the scene's files are copied from `templates/scene/` by hand.
+3. The connector, against the stub server.
+4. Settings: key and holdings; `PRIVACY.md`.
+5. Live data on the board: closed, stale and error states.
+6. A check on the real desktop, memory, and a Mac test (the Keychain may ask for a password on an unsigned build).
+
+## Done when
+
+- The board has followed one whole trading day on the owner's desktop, and its closing figures match the broker's to within a few cents a share.
+- Money amounts are hidden until switched on.
+- The key is in no file but the encrypted one, and in no log or report.
+- Memory is within the limits, `npm run verify` is green, and the golden hash is unchanged.
