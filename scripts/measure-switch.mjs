@@ -161,7 +161,10 @@ const frameSummary = ({ gaps, work }) => {
   };
 };
 
-/** A market session of a real day's length (6.5 hours) that is open now, in New York time. */
+/**
+ * A market session of a real day's length (6.5 hours) that is open now, in New York time. Not in the last five minutes
+ * before New York's midnight: the last line of the report then shows too few price requests.
+ */
 function sessionNow() {
   const [hours, minutes] = inNewYork(Date.now()).time.split(':').map(Number);
   const opened = Math.max(0, Math.min(hours * 60 + minutes - 300, 24 * 60 - 395));
