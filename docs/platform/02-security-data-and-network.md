@@ -118,6 +118,8 @@ tasks@1    { updatedAt, items: [{ id, title, due?: iso, done: bool, priority?: 1
 events@1   { updatedAt, items: [{ id, title, start: iso, end?: iso, allDay?: bool }] }            (private)
 feed@1     { updatedAt, items: [{ id, title, link?, publishedAt? }] }
 place@1    { country, region?, timeZone, lat, lon (rounded), source: "player"|"timezone"|"ip" }
+quotes@1   { updatedAt, time, open, day, steps, dates: [..],
+             symbols: { SYM: { previousClose, price, today: [..], daily: [..] } } }      (with the holdings: private; DEC-249)
 ```
 
 `updatedAt` is always there, so a scene can show how old the data is. Text fields are plain text, trimmed (200 characters) and stripped of control characters by the host.

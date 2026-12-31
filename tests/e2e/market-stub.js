@@ -1,0 +1,103 @@
+import http from 'node:http';
+import { newYorkMs } from '../../app/main/market/session.js';
+
+// A stand-in for Alpaca (DEC-249): the calendar, the bars and the last trades for whatever symbols are asked, with made-up
+// prices, every weekday a full session. The app is pointed at it with DESKTOP2_MARKET_URL (development and test runs only),
+// and the unit tests call `marketAnswer` directly. A symbol that starts with ZZ is unknown: it is left out of every answer.
+const DAY_MS = 86_400_000;
+const STEP_MS = 5 * 60_000;
+
+const weekdays = (from, to) => {
+  const dates = [];
+  for (
+    let ms = Date.parse(`${from}T12:00:00Z`);
+    ms <= Date.parse(`${to}T12:00:00Z`);
+    ms += DAY_MS
+  ) {
+    const day = new Date(ms).getUTCDay();
+    if (day !== 0 && day !== 6) dates.push(new Date(ms).toISOString().slice(0, 10));
+  }
+  return dates;
+};
+
+/** A price that depends on the symbol only, so a test knows it. */
+export const basePrice = (symbol) =>
+  50 + ([...symbol].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 400);
+
+/**
+ * The answer to one request, as `{status, body}`.
+ * @param {URL} url  only its path and its query are read
+ * @param {number} [now]
+ */
+export function marketAnswer(url, now = Date.now()) {
+  const query = url.searchParams;
+  const symbols = (query.get('symbols') ?? '').split(',').filter((s) => s && !s.startsWith('ZZ'));
+  if (url.pathname === '/v2/calendar') {
+    const days = weekdays(query.get('start'), query.get('end'));
+    return { status: 200, body: days.map((date) => ({ date, open: '09:30', close: '16:00' })) };
+  }
+  if (url.pathname === '/v2/stocks/snapshots') {
+    const t = new Date(now - 1000).toISOString();
+    return {
+      status: 200,
+      body: Object.fromEntries(
+        symbols.map((s) => [s, { latestTrade: { p: basePrice(s) + 2, t } }]),
+      ),
+    };
+  }
+  if (url.pathname === '/v2/stocks/bars') {
+    const start = Date.parse(query.get('start'));
+    const end = Date.parse(query.get('end'));
+    const dates = weekdays(
+      new Date(start).toISOString().slice(0, 10),
+      new Date(end).toISOString().slice(0, 10),
+    );
+    const times =
+      query.get('timeframe') === '1Day'
+        ? dates.map((date) => Date.parse(`${date}T05:00:00Z`))
+        : dates.flatMap((date) =>
+            Array.from({ length: 78 }, (_, i) => newYorkMs(date, '09:30') + i * STEP_MS),
+          );
+    const inside = times.filter((ms) => ms >= start && ms <= end);
+    const bars = Object.fromEntries(
+      symbols.map((s) => [
+        s,
+        inside.map((ms) => ({
+          t: new Date(ms).toISOString(),
+          // A day's close by its date, a step's close by its hour: enough to tell them apart.
+          c:
+            basePrice(s) +
+            (query.get('timeframe') === '1Day' ? new Date(ms).getUTCDate() / 100 : 1),
+        })),
+      ]),
+    );
+    return { status: 200, body: { bars, next_page_token: null } };
+  }
+  return { status: 404, body: { message: 'not found' } };
+}
+
+/** Starts the stub: `{url, requests, close}`; each request is noted with its path, query and the key it carried. */
+export async function startMarketStub() {
+  const requests = [];
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://127.0.0.1');
+    requests.push({
+      path: url.pathname,
+      symbols: url.searchParams.get('symbols'),
+      key: request.headers['apca-api-key-id'],
+    });
+    const { status, body } = marketAnswer(url);
+    response.writeHead(status, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(body));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    requests,
+    close: () =>
+      new Promise((resolve) => {
+        server.closeAllConnections();
+        server.close(resolve);
+      }),
+  };
+}

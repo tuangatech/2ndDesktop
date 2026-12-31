@@ -58,6 +58,10 @@ import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState } from './scene-options.js';
+import { createMarketConnector } from './market/connector.js';
+import { hasQuotesGrant } from './market/grant.js';
+import { readHoldings, symbolsOf } from './market/holdings.js';
+import { createMarketFilter } from './market/url.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
 import { createWeatherFilter } from './weather/url.js';
@@ -882,6 +886,47 @@ const weather = createWeatherConnector({
   },
   log,
 });
+// The market connector (v0.5, DEC-249; scenes/market/DESIGN.md). It asks only while the active scene declares `quotes@1`, there
+// is a key, and the computer is neither asleep nor locked; every 3 minutes instead of 30 seconds while the scene is paused.
+// The key is not stored yet (Settings comes next): only a test run has one, when DESKTOP2_MARKET_URL points at a stub server
+// (an installed release removes that variable, dev-switches.js). So a real run asks for nothing.
+const marketStub = process.env.DESKTOP2_MARKET_URL || null;
+const marketKey = () => (marketStub ? { id: 'stub-key', secret: 'stub-secret' } : null);
+// The owner's own file: nothing of it is logged, only that it could not be read.
+const holdings = readHoldings(userData, () => log('market: market.json is damaged, set aside'));
+const marketFetch = restrictedFetch({
+  fromPartition: (name) => session.fromPartition(name),
+  partition: 'market',
+  userAgent: `${PRODUCT_NAME}/${app.getVersion()}`,
+  allow: createMarketFilter(marketStub),
+  fixed: { redirect: 'error', cache: 'no-store', credentials: 'omit' },
+});
+const marketPace = () => {
+  if (!hasQuotesGrant(manifestOf(chosenScene()))) return 'stop';
+  if (controller?.hasPauseReason('locked') || controller?.hasPauseReason('asleep')) return 'stop';
+  return controller?.isPaused() ? 'slow' : 'normal';
+};
+/** What a page is given: `{ quotes, holdings, references }`, or null (nothing fetched, or no grant). */
+const quotesFor = (webContents) => {
+  const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
+  if (!hasQuotesGrant(manifestOf(id))) return null;
+  const quotes = market.quotes();
+  return quotes ? { quotes, ...holdings } : null;
+};
+const market = createMarketConnector({
+  fetch: (url, init) =>
+    marketFetch(
+      marketStub ? url.replace(/^https:\/\/[^/]+/, marketStub.replace(/\/$/, '')) : url,
+      init,
+    ),
+  isOnline: () => net.isOnline(),
+  getContext: () => ({ pace: marketPace(), key: marketKey(), symbols: symbolsOf(holdings) }),
+  onChange: () => {
+    const win = controller?.getWindow();
+    if (win && !win.isDestroyed()) win.webContents.send('quotes:table', quotesFor(win.webContents));
+  },
+  log,
+});
 // What the city box of "Time and weather" may send before the player has said yes (DEC-110): the letters typed there go to the
 // provider's search, and the one guess of the city from the IP address goes to the two IP services. Nothing in a simulated
 // world, and nothing in a test run that has no stub server (a test never reaches a real service).
@@ -906,10 +951,11 @@ function choosePlace(place) {
   if ((moved || named) && hasPlaceGrant(manifestOf(chosenScene()))) void applyOptionChange(true);
   return true;
 }
-/** Remembers the scene (settings.json); the connector looks again, since a scene that reads the weather may be the active one now. */
+/** Remembers the scene (settings.json); the connectors look again, since a scene that reads them may be the active one now. */
 const activateScene = (id) => {
   const done = settingsStore.setActiveScene(id);
   weather.poke();
+  market.poke();
   return done;
 };
 // The label "London 11:02 PM · Clear, 9 °C" for a minute after a city is chosen or live weather is turned on (DEC-114). The test
@@ -1380,6 +1426,8 @@ const pageCalls = {
   }),
   // The hourly table of the weather for the page that asks: only a scene with the grant is given one.
   'weather:table': (event) => weatherTableFor(event.sender),
+  // The market's prices with the holdings: only a scene with the quotes grant is given them.
+  'quotes:table': (event) => quotesFor(event.sender),
   // The options in the answer are those of the scene the main process assigned to the page that asks.
   'settings:get': (event) => {
     const id = sceneOf.get(event.sender) ?? chosenScene();
@@ -1513,7 +1561,10 @@ app.whenReady().then(async () => {
       syncPointerPolling();
       refreshAppMenu();
     },
-    onPausedChanged: () => syncPointerPolling(),
+    onPausedChanged: () => {
+      syncPointerPolling();
+      market.poke(); // covered or uncovered: the other pace
+    },
     getAlwaysOnTop: () => readSettings().alwaysOnTop,
     shouldPauseWhenCovered: () =>
       shouldPauseWhenCovered(readSettings().whenCovered, onBatteryPower()),
@@ -1535,6 +1586,8 @@ app.whenReady().then(async () => {
   weather.start();
   // After a wake or an unlock the network needs a few seconds: the connector forgives the first errors (V7b `RESUME_RETRY_MS`).
   for (const event of ['resume', 'unlock-screen']) powerMonitor.on(event, () => weather.resumed());
+  market.start();
+  for (const event of ['resume', 'unlock-screen']) powerMonitor.on(event, () => market.resumed());
   // After the computer wakes up or is unlocked a page may answer late: the watch leaves it alone for 30 seconds.
   for (const event of ['resume', 'unlock-screen']) {
     powerMonitor.on(event, () => {
@@ -1625,6 +1678,7 @@ app.on('before-quit', () => {
   pageWatch?.stop();
   frameWatch?.stop();
   weather.stop();
+  market.stop();
   usage.stop();
   usage.flush();
   usagePing?.stop();

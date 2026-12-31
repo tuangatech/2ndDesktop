@@ -753,6 +753,8 @@ export function createDesktopController({
       return true;
     },
     isPaused: () => pauseReasons.size > 0,
+    /** Whether this one reason holds: 'locked', 'asleep', 'cover' ... */
+    hasPauseReason: (reason) => pauseReasons.has(reason),
     setPauseReason,
     /** The cover check found the desktop covered or visible (the monitor calls this; tests call it without native code). */
     setCovered,

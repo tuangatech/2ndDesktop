@@ -104,7 +104,7 @@ main process (Node, trusted)           host UI pages (trusted)        scene page
   packs, thumbnails          feeds, a player's own URL       "Send error report")
 ```
 
-- **Only the main process talks to the outside.** A scene gets data only as a data kind that a connector has fetched, checked and mapped. Today the one kind, `weather@1`, arrives inside `host.world`.
+- **Only the main process talks to the outside.** A scene gets data only as a data kind that a connector has fetched, checked and mapped. `weather@1` arrives inside `host.world`; `quotes@1` (v0.5, DEC-249) reaches the page of a scene that declares it over the bridge (`window.desktop2.getQuotes`), and is not part of `host` yet.
 - **The project runs one small server**, which only takes the daily usage ping (document 7). The store is static files.
 - **Exactly one scene is active.** Installed scenes are only files on disk.
 - **Bundled scenes** are inside the app, read-only, and are to use the same pack format as downloaded ones. A downloaded scene with the same id replaces a bundled one only if it is newer and signed in the index; "Remove" brings the bundled one back. **The fallback scene is always the bundled copy**, so a broken update can never be its own fallback.
