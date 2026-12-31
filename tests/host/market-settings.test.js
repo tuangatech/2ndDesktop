@@ -140,28 +140,16 @@ describe('a change of the holdings', () => {
     ]);
   });
 
-  it('takes a pasted list, and names the lines it did not', () => {
-    const text = 'MSFT 15.05\r\nSMH,55\n\nnot a line at all\nKO\t3\nVOO one';
-    const first = changeStored(add(start(), 'KO', '9'), { action: 'paste', text });
-    expect(first.stored.holdings.map((row) => [row.symbol, row.shares])).toEqual([
-      ['KO', 3],
-      ['MSFT', 15.05],
-      ['SMH', 55],
-    ]);
-    expect(first.message).toBe('Added 2, changed 1. Not understood: line 4, 6.');
+  // "Undo" after a removal asks for the row as it was.
+  it('adds a row with its star, unless all the stars are taken', () => {
+    const back = { action: 'add', symbol: 'KO', shares: 3, favourite: true };
+    expect(apply(start(), back).holdings).toEqual([{ symbol: 'KO', shares: 3, favourite: true }]);
 
-    const full = changeStored(many(30), { action: 'paste', text: 'KO 1\nS00 2' });
-    expect(full.stored.holdings).toHaveLength(30);
-    expect(full.message).toBe('Added 0, changed 1. 1 left out: at most 30 holdings.');
-  });
-
-  // Cut at the limit, its last line could be read as a smaller count: none of it is taken.
-  it('refuses a pasted list that is too long, whole', () => {
-    const text = `${'\n'.repeat(3993)}MSFT 15.05`;
-    const before = start();
-    const answer = changeStored(before, { action: 'paste', text });
-    expect(answer.stored).toBe(before);
-    expect(answer.message).toBe('That list is too long: paste at most 4000 characters.');
+    let stored = many(12);
+    for (const row of stored.holdings) {
+      stored = apply(stored, { action: 'favourite', symbol: row.symbol, on: true });
+    }
+    expect(apply(stored, back).holdings[0]).toEqual({ symbol: 'KO', shares: 3, favourite: false });
   });
 });
 

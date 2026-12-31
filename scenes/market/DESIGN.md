@@ -46,10 +46,12 @@ Today's change of the portfolio is `sum(shares × (price − previous close)) / 
 
 The scene is in the tray's list like the others. Choose it, then open **Settings → This scene**:
 
-- **Alpaca API key:** key ID and secret, with **Save and test**. A key that Alpaca refuses is not saved; one that cannot be tested (no network) is. Once saved they are not shown again; **Remove the key** deletes it.
-- **Holdings:** rows of symbol, shares and a **Favourite** tick, from A to Z, **Add** and **Remove**, and a box to paste a list (`MSFT 15.05`, one a line; a symbol that is there takes the new count, and lines not understood are named; a list over 4,000 characters is refused whole). At most 30. A symbol with no prices is marked **not found**.
-- **Reference 1** (`VOO`) and **Reference 2** (`ONEQ`): any US stock or ETF. An empty box hides that line.
-- **Hide money amounts** (on) and **Room for desktop icons** (on).
+- **Board:** **Hide money amounts** (on) and **Room for desktop icons** (on).
+- **Holdings:** first the row to add (symbol, shares, **Add**; Enter after the symbol goes to the shares), then the list from A to Z: a star for a favourite, the symbol, its shares and a button to remove. At most 30. A new row is tinted for a moment; a removed one is offered back (**Undo**) in its place. A symbol with no prices is marked **no prices found**. There is one way to enter holdings, this form (DEC-251).
+- **Compare with** `VOO` and `ONEQ`: any US stock or ETF. An empty box hides that line.
+- **Alpaca key:** with no key that works, this comes first (**Connect Alpaca**: key ID, secret, **Save and test**). A key that Alpaca refuses is not saved; one that cannot be tested (no network) is. Once saved they are not shown again, and the group is one line at the end with **Remove key**.
+
+A change applies at once; there is no Save button.
 
 No file is edited by hand. The scene is not hidden: anyone who installs the app can choose it and use their own key, and without a key sees the sample board. (The key and holdings rows are a new part of the Settings window: a scene's ordinary options are saved in `settings.json` and handed to the scene, so neither may be an option.)
 

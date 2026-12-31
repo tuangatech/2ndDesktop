@@ -268,21 +268,28 @@ function optionControl(option) {
   return optionText(option);
 }
 
-// ---- The market board's key and holdings (DEC-249) ------------------------------------------------------------------------
+// ---- The market board's key and holdings (DEC-249, DEC-251) ---------------------------------------------------------------
 // Rows of their own, not scene options: an option is saved in settings.json and handed to the scene. The page is told only
 // whether a key is saved. What is typed stays in `typed` until the main process has taken it, so a redraw keeps it.
-const typed = { id: '', secret: '', symbol: '', shares: '', paste: '' };
-const said = { key: '', list: '' };
+const typed = { id: '', secret: '', symbol: '', shares: '' };
+// What the last change answered with, and the place it is shown: 'key', 'add', 'compare' or 'row-SYMBOL'.
+let said = { where: '', text: '' };
 let testingKey = false;
+// The holding removed last, offered back in its place, and the one added last, tinted for a moment.
+let removed = null;
+let added = null;
+const TINT_MS = 1600;
 
-/** Asks for one change; the answer brings the state and the line to show under `where`. */
+/** Asks for one change; the answer brings the state and the line to show at `where`. */
 async function askMarket(where, ask) {
   const answer = await ask();
   if (!answer) return false;
   state = answer.state;
-  said[where] = answer.message;
+  said = { where, text: answer.message };
   return answer.ok;
 }
+
+const messageAt = (where) => (said.where === where ? said.text : '');
 
 function actionButton(key, text, onClick, props = {}) {
   const button = el('button', { class: 'action', type: 'button', text, ...props });
@@ -319,7 +326,7 @@ function keepDraft(input, field) {
   });
 }
 
-/** A box for one of the fields of a new row or of the key; Enter does what the button does. */
+/** A box for one of the fields of a new row or of the key; `submit` is what Enter does. */
 function draftBox(field, key, label, submit, props) {
   const input = marketBox(key, label, typed[field], props);
   keepDraft(input, field);
@@ -330,14 +337,15 @@ function draftBox(field, key, label, submit, props) {
 }
 
 /** A box of something that is saved: sent when it is left, on Enter and when the window closes. */
-function savedBox(key, label, value, change, props, { redraws = false } = {}) {
+function savedBox(key, label, value, where, change, props, { redraws = false } = {}) {
   const input = marketBox(key, label, value, props);
   const send = async (redraw) => {
     pendingText.delete(input);
     delete input.dataset.typing;
-    const ok = await askMarket('list', () => api.changeMarket(change(input.value)));
+    const told = messageAt(where);
+    const ok = await askMarket(where, () => api.changeMarket(change(input.value)));
     // A refused value is drawn over with the saved one; a good share count stays as typed, so a click beside it is not lost.
-    if (redraw || !ok) render();
+    if (redraw || !ok || told) render();
   };
   input.addEventListener('input', () => {
     input.dataset.typing = '1';
@@ -348,23 +356,43 @@ function savedBox(key, label, value, change, props, { redraws = false } = {}) {
 }
 
 // Empty most of the time: it takes no room then (settings.css).
-const statusLine = (text) => el('p', { class: 'status said', role: 'status', text });
+const statusLine = (where) =>
+  el('p', { class: 'status said', role: 'status', text: messageAt(where) });
+
+/** A group whose title has something beside it. */
+function headedGroup(title, beside, ...rows) {
+  const head = el('div', { class: 'head' }, el('h2', { text: title }), ...beside);
+  return el('section', { class: 'group' }, head, panel(...rows));
+}
 
 function keyGroup({ key }) {
   if (key.saved) {
-    const remove = actionButton('market-key-remove', 'Remove the key', async () => {
+    const forget = async () => {
       await askMarket('key', () => api.removeMarketKey());
       render();
-    });
+    };
+    const dot = el('span', { class: key.readable ? 'dot' : 'dot bad' });
+    dot.setAttribute('aria-hidden', 'true');
     const text = key.readable
-      ? 'A key is saved, encrypted on this computer.'
-      : 'The saved key cannot be read. Remove it and enter it again.';
-    return group('Alpaca API key', [el('p', { text }), remove, statusLine(said.key)]);
+      ? el('span', { class: 'muted', text: 'Saved, encrypted on this computer' })
+      : el('span', {
+          class: 'warn',
+          text: 'The saved key cannot be read. Remove it and enter it again.',
+        });
+    const line = el(
+      'div',
+      { class: 'line' },
+      el('span', { class: 'name', text: 'Alpaca key' }),
+      dot,
+      text,
+      actionButton('market-key-remove', 'Remove key', forget, { class: 'link end' }),
+    );
+    return el('section', { class: 'group' }, panel([line, statusLine('key')]));
   }
   const submit = async () => {
     if (testingKey) return;
     testingKey = true;
-    said.key = 'Asking Alpaca...';
+    said = { where: 'key', text: 'Asking Alpaca...' };
     render();
     try {
       if (await askMarket('key', () => api.saveMarketKey(typed.id, typed.secret))) {
@@ -375,7 +403,7 @@ function keyGroup({ key }) {
     }
     render();
   };
-  return group('Alpaca API key', [
+  return group('Connect Alpaca', [
     el('p', {
       class: 'muted',
       text: 'Use the key of a paper (practice) account, so that a leaked key cannot place a real order.',
@@ -388,123 +416,204 @@ function keyGroup({ key }) {
         type: 'password',
         maxLength: 200,
       }),
-      actionButton('market-key-save', 'Save and test', submit, { disabled: testingKey }),
+      actionButton('market-key-save', 'Save and test', submit, {
+        class: 'action primary',
+        disabled: testingKey,
+      }),
     ),
-    statusLine(said.key),
+    statusLine('key'),
   ]);
 }
 
+/** A holding's row, and under it what a change of it was answered with. */
 function holdingRow({ symbol, shares, favourite, unknown }) {
+  const where = `row-${symbol}`;
+  const star = el('input', {
+    type: 'checkbox',
+    class: 'star',
+    checked: favourite,
+    title: 'Favourite',
+  });
+  star.dataset.key = `market-favourite-${symbol}`;
+  star.setAttribute('aria-label', `${symbol} is a favourite`);
+  star.addEventListener('change', async () => {
+    const change = { action: 'favourite', symbol, on: star.checked };
+    await askMarket(where, () => api.changeMarket(change));
+    render();
+  });
   const name = el('span', { class: 'symbol' }, symbol);
-  if (unknown) name.append(el('span', { class: 'muted hint', text: 'not found' }));
+  if (unknown) name.append(el('span', { class: 'tag', text: 'no prices found' }));
   const count = savedBox(
     `market-shares-${symbol}`,
     `Shares of ${symbol}`,
     String(shares),
+    where,
     (value) => ({ action: 'shares', symbol, shares: value }),
-    { inputMode: 'decimal', maxLength: 17 },
+    { class: 'shares', inputMode: 'decimal', maxLength: 17 },
   );
-  const tick = el('input', { type: 'checkbox', checked: favourite });
-  tick.dataset.key = `market-favourite-${symbol}`;
-  tick.setAttribute('aria-label', `${symbol} is a favourite`);
-  tick.addEventListener('change', async () => {
-    const change = { action: 'favourite', symbol, on: tick.checked };
-    await askMarket('list', () => api.changeMarket(change));
+  const drop = async () => {
+    // The row as it is saved now: the count may have changed since this was drawn.
+    const was = state.market.holdings.find((row) => row.symbol === symbol);
+    if (await askMarket(where, () => api.changeMarket({ action: 'remove', symbol }))) {
+      removed = was ?? null;
+    }
     render();
-  });
-  const remove = actionButton(`market-remove-${symbol}`, 'Remove', async () => {
-    await askMarket('list', () => api.changeMarket({ action: 'remove', symbol }));
-    render();
+    document.querySelector('[data-key="market-undo"]')?.focus();
+  };
+  const remove = actionButton(`market-remove-${symbol}`, '×', drop, {
+    class: 'drop',
+    title: 'Remove',
   });
   remove.setAttribute('aria-label', `Remove ${symbol}`);
-  const label = el('label', { class: 'favourite' }, tick, el('span', { text: 'Favourite' }));
-  return el('div', { class: 'holding' }, name, count, label, remove);
+  const row = el('div', { class: 'holding' }, star, name, count, remove);
+  const age = added?.symbol === symbol ? performance.now() - added.at : TINT_MS;
+  if (age < TINT_MS) {
+    row.classList.add('new');
+    row.style.animationDelay = `-${Math.round(age)}ms`; // a row drawn again goes on where it was
+  }
+  return messageAt(where) ? [row, statusLine(where)] : [row];
+}
+
+/** Stands where the removed row was, so the rows under it do not move. */
+function undoLine({ symbol, shares, favourite }) {
+  const restore = async () => {
+    const change = { action: 'add', symbol, shares, favourite };
+    if (await askMarket('add', () => api.changeMarket(change))) {
+      removed = null;
+      added = { symbol, at: performance.now() };
+    }
+    render();
+  };
+  const undo = actionButton('market-undo', 'Undo', restore, { class: 'link' });
+  undo.setAttribute('aria-label', `Undo removing ${symbol}`);
+  const text = `Removed ${symbol} (${shares} ${shares === 1 ? 'share' : 'shares'}).`;
+  return el('div', { class: 'undo' }, el('span', { text }), undo);
 }
 
 function holdingsGroup({ holdings, maxHoldings, maxFavourites }) {
   const add = async () => {
     const change = { action: 'add', symbol: typed.symbol, shares: typed.shares };
-    const ok = await askMarket('list', () => api.changeMarket(change));
-    if (ok) Object.assign(typed, { symbol: '', shares: '' });
+    const ok = await askMarket('add', () => api.changeMarket(change));
+    if (ok) {
+      added = { symbol: change.symbol.trim().toUpperCase(), at: performance.now() };
+      removed = null;
+      Object.assign(typed, { symbol: '', shares: '' });
+    }
     render();
     if (ok) document.querySelector('[data-key="market-symbol"]')?.focus();
   };
-  const paste = el('textarea', {
-    rows: 4,
-    value: typed.paste,
-    spellcheck: false,
-    placeholder: 'MSFT 15.05\nSMH 55',
+  const count = draftBox('shares', 'market-shares', 'Shares', add, {
+    class: 'shares',
+    inputMode: 'decimal',
+    maxLength: 17,
   });
-  paste.dataset.key = 'market-paste';
-  paste.setAttribute('aria-label', 'A list to paste, a symbol and its shares on each line');
-  keepDraft(paste, 'paste');
-  const addList = actionButton('market-paste-add', 'Add from list', async () => {
-    const change = { action: 'paste', text: typed.paste };
-    const ok = await askMarket('list', () => api.changeMarket(change));
-    // A list with a line that was not taken stays, to be put right.
-    if (ok && !/Not understood|left out/.test(said.list)) typed.paste = '';
-    render();
+  // Enter after a symbol goes on to its shares.
+  const next = () => (typed.shares ? add() : typed.symbol && count.focus());
+  const symbol = draftBox('symbol', 'market-symbol', 'Symbol', next, {
+    maxLength: 8,
+    placeholder: 'Add a symbol',
   });
-  const hint = `At most ${maxHoldings}. The board shows up to ${maxFavourites} favourites; with none ticked, the first ${maxFavourites} from A to Z.`;
-  const rows = [el('p', { class: 'muted', text: hint })];
-  if (holdings.length) rows.push(el('div', {}, ...holdings.map(holdingRow)));
-  rows.push(
-    el(
-      'div',
-      { class: 'entry' },
-      draftBox('symbol', 'market-symbol', 'Symbol', add, { maxLength: 8 }),
-      draftBox('shares', 'market-shares', 'Shares', add, { inputMode: 'decimal', maxLength: 17 }),
-      actionButton('market-add', 'Add', add),
-    ),
-    [el('div', {}, paste, addList), statusLine(said.list)],
+  // The row to add with comes first, so it stays where it is however long the list gets.
+  const adding = el(
+    'div',
+    { class: 'holding adding' },
+    el('span'),
+    symbol,
+    count,
+    actionButton('market-add', 'Add', add),
   );
-  return group('Holdings', ...rows);
-}
 
-function referencesGroup({ references }) {
-  const rows = references.map(({ symbol, unknown }, index) => {
-    const label = `Reference ${index + 1}`;
-    const change = (value) => ({ action: 'reference', index, symbol: value });
-    // Drawn again after a change, for the symbol in capitals.
-    const props = { maxLength: 8 };
-    const box = savedBox(`market-reference-${index}`, label, symbol, change, props, {
-      redraws: true,
-    });
-    const title = el('span', {}, label);
-    if (unknown) title.append(el('span', { class: 'muted hint', text: 'not found' }));
-    return el('label', { class: 'field' }, title, box);
-  });
-  rows.push(
+  const rows = holdings.map((row) => ({ symbol: row.symbol, nodes: holdingRow(row) }));
+  if (removed && !holdings.some((row) => row.symbol === removed.symbol)) {
+    const at = rows.findIndex((row) => row.symbol.localeCompare(removed.symbol) > 0);
+    rows.splice(at < 0 ? rows.length : at, 0, { nodes: [undoLine(removed)] });
+  }
+  const head = holdings.length
+    ? el(
+        'div',
+        { class: 'columns' },
+        el('span', { text: '★' }),
+        el('span', { text: 'Symbol' }),
+        el('span', { class: 'shares', text: 'Shares' }),
+      )
+    : el('p', { class: 'muted', text: 'No holdings yet. Add a symbol and its shares.' });
+
+  const starred = holdings.filter((row) => row.favourite).length;
+  const counts = `${holdings.length} of ${maxHoldings} · ★ ${starred} of ${maxFavourites}`;
+  const node = headedGroup(
+    'Holdings',
+    [el('span', { class: 'count', text: counts })],
+    [adding, statusLine('add')],
+    [el('div', {}, head, ...rows.flatMap((row) => row.nodes))],
+  );
+  node.append(
     el('p', {
-      class: 'muted',
-      text: 'The two lines your portfolio is compared with. An empty box hides its line.',
+      class: 'muted foot',
+      text: `The board shows your starred holdings; with none starred, the first ${maxFavourites} from A to Z.`,
     }),
   );
-  return group('References', rows);
+  return node;
+}
+
+function compareGroup({ references }) {
+  const boxes = references.map(({ symbol, unknown }, index) => {
+    const change = (value) => ({ action: 'reference', index, symbol: value });
+    const props = { class: unknown ? 'ref unknown' : 'ref', maxLength: 8, placeholder: 'None' };
+    // Drawn again after a change, for the symbol in capitals.
+    return savedBox(
+      `market-reference-${index}`,
+      `Reference ${index + 1}`,
+      symbol,
+      'compare',
+      change,
+      props,
+      { redraws: true },
+    );
+  });
+  const rows = [
+    el(
+      'div',
+      { class: 'line' },
+      el('span', { class: 'name', text: 'Compare with' }),
+      ...boxes,
+      el('span', { class: 'muted end', text: 'Empty hides the line' }),
+    ),
+  ];
+  const missing = references.filter((row) => row.unknown).map((row) => row.symbol);
+  if (missing.length) {
+    rows.push(el('p', { class: 'warn', text: `No prices found for ${missing.join(' and ')}.` }));
+  }
+  rows.push(statusLine('compare'));
+  return el('section', { class: 'group' }, panel(rows));
+}
+
+function resetButton(options, props) {
+  const reset = async () => {
+    state = await api.resetSceneOptions();
+    render();
+  };
+  const disabled = options.every((option) => option.atDefault);
+  return actionButton('scene-reset', 'Reset to defaults', reset, { disabled, ...props });
 }
 
 function scene() {
   const { name, options } = state.scene;
   const nodes = name ? [el('p', { class: 'muted', text: name })] : [];
-  const reset = el('button', {
-    class: 'action',
-    type: 'button',
-    text: 'Reset to defaults',
-    disabled: options.every((option) => option.atDefault),
-  });
-  reset.dataset.key = 'scene-reset';
-  reset.addEventListener('click', async () => {
-    state = await api.resetSceneOptions();
-    render();
-  });
-  if (!state.market) return [...nodes, panel(...options.map(optionControl), reset)];
-  return [
-    ...nodes,
-    keyGroup(state.market),
-    holdingsGroup(state.market),
-    referencesGroup(state.market),
-    group('Board', ...options.map(optionControl), reset),
-  ];
+  if (!state.market) {
+    return [...nodes, panel(...options.map(optionControl), resetButton(options))];
+  }
+  const changed = options.some((option) => !option.atDefault);
+  const board = headedGroup(
+    'Board',
+    changed ? [resetButton(options, { class: 'link end' })] : [],
+    ...options.map(optionControl),
+  );
+  const key = keyGroup(state.market);
+  const rest = [holdingsGroup(state.market), compareGroup(state.market)];
+  // With no key that works, the key comes first; after that it is one quiet line at the end.
+  const { saved, readable } = state.market.key;
+  if (saved && readable) return [...nodes, board, ...rest, key];
+  return [...nodes, key, ...rest, board];
 }
 
 // ---- Time and weather (docs/platform/01 section 10.2 and 11.1, DEC-108) --------------------------------------------------
@@ -930,7 +1039,7 @@ const DRAW = { general, scene, time: timeAndWeather, updates, about };
 
 // While a button or a tick box is pressed, the section is not drawn again: the one under the pointer would be swapped and its
 // click lost (leaving a text box saves it, and that draws). The drawing waits for the release.
-const CLICKED = 'button, input[type="checkbox"], input[type="radio"], label.row, label.favourite';
+const CLICKED = 'button, input[type="checkbox"], input[type="radio"], label.row';
 let pressed = false;
 let held = false;
 function release() {
