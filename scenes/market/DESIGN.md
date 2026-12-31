@@ -1,6 +1,6 @@
 # Market board (scene `market`, v0.5): design
 
-2026-12-30 (DEC-249). Built so far: the board with sample data and the connector (which has no key to use yet); the scene is marked `dev`, so only a run from source lists it until it has live data. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
+2026-12-30 (DEC-249). Built so far: the board with sample data, the connector, and the key and holdings in Settings; the board still draws the sample day, and the scene is marked `dev`, so only a run from source lists it until it has live data. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
 
 A quiet, professional board of the owner's holdings and the US market on the desktop. Numbers and charts only: no weather, no objects, no sound, no notifications, no highlight for a big move.
 
@@ -46,8 +46,8 @@ Today's change of the portfolio is `sum(shares × (price − previous close)) / 
 
 The scene is in the tray's list like the others. Choose it, then open **Settings → This scene**:
 
-- **Alpaca API key:** key ID and secret, with **Save and test**. Once saved they are not shown again; **Remove** deletes them.
-- **Holdings:** rows of symbol, shares and a **Favourite** tick, **Add** and **Remove**, and a box to paste a list (`MSFT 15.05`, one a line). At most 30.
+- **Alpaca API key:** key ID and secret, with **Save and test**. A key that Alpaca refuses is not saved; one that cannot be tested (no network) is. Once saved they are not shown again; **Remove the key** deletes it.
+- **Holdings:** rows of symbol, shares and a **Favourite** tick, from A to Z, **Add** and **Remove**, and a box to paste a list (`MSFT 15.05`, one a line; a symbol that is there takes the new count, and lines not understood are named; a list over 4,000 characters is refused whole). At most 30. A symbol with no prices is marked **not found**.
 - **Reference 1** (`VOO`) and **Reference 2** (`ONEQ`): any US stock or ETF. An empty box hides that line.
 - **Hide money amounts** (on) and **Room for desktop icons** (on).
 
@@ -55,7 +55,7 @@ No file is edited by hand. The scene is not hidden: anyone who installs the app 
 
 ## Where the key is saved
 
-Encrypted by the main process with Electron's `safeStorage` (Windows: DPAPI, tied to the Windows account; macOS: the Keychain), in a file of its own in the app's data folder:
+Encrypted by the main process with Electron's `safeStorage` (Windows: DPAPI, tied to the Windows account; macOS: the Keychain), in a file of its own, `market-key.json`, in the app's data folder. It is read the first time it is needed (not at start while another scene is shown):
 
 - installed app: `%APPDATA%\2ndDesktop` (macOS: `~/Library/Application Support/2ndDesktop`);
 - run from source: `2ndDesktop (dev)` beside it, so the key is entered once for each.
@@ -89,7 +89,7 @@ No requests while the computer is asleep or locked, or while another scene is ac
 ## How it fits the app
 
 - The scene never touches the network or the key. A connector in the main process fetches, as for the weather, and hands the page a `quotes@1` table. The manifest declares it.
-- Holdings are a local file in the data folder, `market.json` (`{"holdings": [{"symbol", "shares", "favourite"}], "references": ["VOO", "ONEQ"]}`); until Settings writes it (step 4) it is read at the start. They stay out of logs, the error report and diagnostics. Alpaca learns the symbols, not the share counts.
+- Holdings are a local file in the data folder, `market.json` (`{"holdings": [{"symbol", "shares", "favourite"}], "references": ["VOO", "ONEQ"]}`); Settings writes it, and it is read at the start (a change made by hand while the app runs is lost). They stay out of logs, the error report and diagnostics. Alpaca learns the symbols, not the share counts.
 - The page of a scene that declares `quotes@1` gets `{quotes, holdings, references}` (`window.desktop2.getQuotes` and `onQuotes`). In `quotes` every symbol has the same number of days and of steps; an unknown symbol is not in it (`app/main/market/table.js`).
 - The usage ping already sends an unknown scene as `other` (`docs/platform/07`), so nothing changes there.
 - `PRIVACY.md` says that the market board, once a key is added, sends the symbols to Alpaca.
@@ -102,8 +102,14 @@ No requests while the computer is asleep or locked, or while another scene is ac
 2. The board with sample data.
 3. The connector, against the stub server.
 4. Settings: key and holdings; `PRIVACY.md`. A run with `DESKTOP2_MARKET_URL` never sends the stored key to the stub.
-5. Live data on the board: closed, stale and error states. `updatedAt` is also renewed by a round that asked nothing (after the close), so "no answer for 10 minutes" counts only while the market is open.
-6. A check on the real desktop, memory, and a Mac test (the Keychain may ask for a password on an unsigned build).
+5. Live data on the board: closed, stale and error states. `updatedAt` is also renewed by a round that asked nothing (after the close), so "no answer for 10 minutes" counts only while the market is open. It also takes these (review of PR 426, and M-134):
+   - A change of symbols keeps the last board until the new answer (today the table is cleared, which would show the sample).
+   - A saved key that Alpaca refuses later says so in Settings, not only "A key is saved".
+   - The hour labels come from the session's open and close, so a half day is labelled right.
+   - The last point of the 30-day chart says "Today" only in a session of today; else the day's date.
+   - The holdings go only to a bundled scene that declares `quotes@1`, before outside scenes can load.
+   - After a start in mid-session, the last 16 minutes are not drawn flat and then jumped; a partial last bar does not override the live price.
+6. A check on the real desktop, memory (with live updates on a Retina and a 4K screen), and a Mac test (the Keychain may ask for a password on an unsigned build).
 
 ## Done when
 

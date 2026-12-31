@@ -11,6 +11,12 @@ contextBridge.exposeInMainWorld('desktop2Settings', {
   setSceneOption: (id, value) =>
     ipcRenderer.invoke('settings-window:scene-option', String(id), value),
   resetSceneOptions: () => ipcRenderer.invoke('settings-window:scene-reset'),
+  // The market board's key and holdings. The key goes one way: the page is only told whether one is saved. Each answers
+  // `{ state, ok, message }`.
+  saveMarketKey: (id, secret) =>
+    ipcRenderer.invoke('settings-window:market-key', String(id), String(secret)),
+  removeMarketKey: () => ipcRenderer.invoke('settings-window:market-key-remove'),
+  changeMarket: (change) => ipcRenderer.invoke('settings-window:market-change', change),
   checkNow: () => ipcRenderer.invoke('settings-window:check'),
   openDownloadPage: () => ipcRenderer.send('settings-window:download'),
   openOpenMeteo: () => ipcRenderer.send('settings-window:open-meteo'),

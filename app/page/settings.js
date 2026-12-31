@@ -268,6 +268,221 @@ function optionControl(option) {
   return optionText(option);
 }
 
+// ---- The market board's key and holdings (DEC-249) ------------------------------------------------------------------------
+// Rows of their own, not scene options: an option is saved in settings.json and handed to the scene. The page is told only
+// whether a key is saved. What is typed stays in `typed` until the main process has taken it, so a redraw keeps it.
+const typed = { id: '', secret: '', symbol: '', shares: '', paste: '' };
+const said = { key: '', list: '' };
+let testingKey = false;
+
+/** Asks for one change; the answer brings the state and the line to show under `where`. */
+async function askMarket(where, ask) {
+  const answer = await ask();
+  if (!answer) return false;
+  state = answer.state;
+  said[where] = answer.message;
+  return answer.ok;
+}
+
+function actionButton(key, text, onClick, props = {}) {
+  const button = el('button', { class: 'action', type: 'button', text, ...props });
+  button.dataset.key = key;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+/**
+ * A text box of this section. While it holds something that is not sent yet (`data-typing`), a state that arrives is not
+ * drawn over it; an empty or a saved box does not hold the window back.
+ */
+function marketBox(key, label, value, props = {}) {
+  const input = el('input', {
+    type: 'text',
+    value,
+    spellcheck: false,
+    autocomplete: 'off',
+    placeholder: label,
+    ...props,
+  });
+  input.dataset.key = key;
+  input.setAttribute('aria-label', label);
+  return input;
+}
+
+/** What is typed into a box of something new is kept in `typed`; an empty box holds nothing. */
+function keepDraft(input, field) {
+  const note = () => (input.dataset.typing = input.value ? '1' : '');
+  note();
+  input.addEventListener('input', () => {
+    typed[field] = input.value;
+    note();
+  });
+}
+
+/** A box for one of the fields of a new row or of the key; Enter does what the button does. */
+function draftBox(field, key, label, submit, props) {
+  const input = marketBox(key, label, typed[field], props);
+  keepDraft(input, field);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing) submit();
+  });
+  return input;
+}
+
+/** A box of something that is saved: sent when it is left, on Enter and when the window closes. */
+function savedBox(key, label, value, change, props, { redraws = false } = {}) {
+  const input = marketBox(key, label, value, props);
+  const send = async (redraw) => {
+    pendingText.delete(input);
+    delete input.dataset.typing;
+    const ok = await askMarket('list', () => api.changeMarket(change(input.value)));
+    // A refused value is drawn over with the saved one; a good share count stays as typed, so a click beside it is not lost.
+    if (redraw || !ok) render();
+  };
+  input.addEventListener('input', () => {
+    input.dataset.typing = '1';
+    pendingText.set(input, { send, timer: null });
+  });
+  input.addEventListener('change', () => send(redraws));
+  return input;
+}
+
+// Empty most of the time: it takes no room then (settings.css).
+const statusLine = (text) => el('p', { class: 'status said', role: 'status', text });
+
+function keyGroup({ key }) {
+  if (key.saved) {
+    const remove = actionButton('market-key-remove', 'Remove the key', async () => {
+      await askMarket('key', () => api.removeMarketKey());
+      render();
+    });
+    const text = key.readable
+      ? 'A key is saved, encrypted on this computer.'
+      : 'The saved key cannot be read. Remove it and enter it again.';
+    return group('Alpaca API key', [el('p', { text }), remove, statusLine(said.key)]);
+  }
+  const submit = async () => {
+    if (testingKey) return;
+    testingKey = true;
+    said.key = 'Asking Alpaca...';
+    render();
+    try {
+      if (await askMarket('key', () => api.saveMarketKey(typed.id, typed.secret))) {
+        Object.assign(typed, { id: '', secret: '' });
+      }
+    } finally {
+      testingKey = false;
+    }
+    render();
+  };
+  return group('Alpaca API key', [
+    el('p', {
+      class: 'muted',
+      text: 'Use the key of a paper (practice) account, so that a leaked key cannot place a real order.',
+    }),
+    el(
+      'div',
+      { class: 'entry' },
+      draftBox('id', 'market-key-id', 'Key ID', submit, { maxLength: 200 }),
+      draftBox('secret', 'market-key-secret', 'Secret', submit, {
+        type: 'password',
+        maxLength: 200,
+      }),
+      actionButton('market-key-save', 'Save and test', submit, { disabled: testingKey }),
+    ),
+    statusLine(said.key),
+  ]);
+}
+
+function holdingRow({ symbol, shares, favourite, unknown }) {
+  const name = el('span', { class: 'symbol' }, symbol);
+  if (unknown) name.append(el('span', { class: 'muted hint', text: 'not found' }));
+  const count = savedBox(
+    `market-shares-${symbol}`,
+    `Shares of ${symbol}`,
+    String(shares),
+    (value) => ({ action: 'shares', symbol, shares: value }),
+    { inputMode: 'decimal', maxLength: 17 },
+  );
+  const tick = el('input', { type: 'checkbox', checked: favourite });
+  tick.dataset.key = `market-favourite-${symbol}`;
+  tick.setAttribute('aria-label', `${symbol} is a favourite`);
+  tick.addEventListener('change', async () => {
+    const change = { action: 'favourite', symbol, on: tick.checked };
+    await askMarket('list', () => api.changeMarket(change));
+    render();
+  });
+  const remove = actionButton(`market-remove-${symbol}`, 'Remove', async () => {
+    await askMarket('list', () => api.changeMarket({ action: 'remove', symbol }));
+    render();
+  });
+  remove.setAttribute('aria-label', `Remove ${symbol}`);
+  const label = el('label', { class: 'favourite' }, tick, el('span', { text: 'Favourite' }));
+  return el('div', { class: 'holding' }, name, count, label, remove);
+}
+
+function holdingsGroup({ holdings, maxHoldings, maxFavourites }) {
+  const add = async () => {
+    const change = { action: 'add', symbol: typed.symbol, shares: typed.shares };
+    const ok = await askMarket('list', () => api.changeMarket(change));
+    if (ok) Object.assign(typed, { symbol: '', shares: '' });
+    render();
+    if (ok) document.querySelector('[data-key="market-symbol"]')?.focus();
+  };
+  const paste = el('textarea', {
+    rows: 4,
+    value: typed.paste,
+    spellcheck: false,
+    placeholder: 'MSFT 15.05\nSMH 55',
+  });
+  paste.dataset.key = 'market-paste';
+  paste.setAttribute('aria-label', 'A list to paste, a symbol and its shares on each line');
+  keepDraft(paste, 'paste');
+  const addList = actionButton('market-paste-add', 'Add from list', async () => {
+    const change = { action: 'paste', text: typed.paste };
+    const ok = await askMarket('list', () => api.changeMarket(change));
+    // A list with a line that was not taken stays, to be put right.
+    if (ok && !/Not understood|left out/.test(said.list)) typed.paste = '';
+    render();
+  });
+  const hint = `At most ${maxHoldings}. The board shows up to ${maxFavourites} favourites; with none ticked, the first ${maxFavourites} from A to Z.`;
+  const rows = [el('p', { class: 'muted', text: hint })];
+  if (holdings.length) rows.push(el('div', {}, ...holdings.map(holdingRow)));
+  rows.push(
+    el(
+      'div',
+      { class: 'entry' },
+      draftBox('symbol', 'market-symbol', 'Symbol', add, { maxLength: 8 }),
+      draftBox('shares', 'market-shares', 'Shares', add, { inputMode: 'decimal', maxLength: 17 }),
+      actionButton('market-add', 'Add', add),
+    ),
+    [el('div', {}, paste, addList), statusLine(said.list)],
+  );
+  return group('Holdings', ...rows);
+}
+
+function referencesGroup({ references }) {
+  const rows = references.map(({ symbol, unknown }, index) => {
+    const label = `Reference ${index + 1}`;
+    const change = (value) => ({ action: 'reference', index, symbol: value });
+    // Drawn again after a change, for the symbol in capitals.
+    const props = { maxLength: 8 };
+    const box = savedBox(`market-reference-${index}`, label, symbol, change, props, {
+      redraws: true,
+    });
+    const title = el('span', {}, label);
+    if (unknown) title.append(el('span', { class: 'muted hint', text: 'not found' }));
+    return el('label', { class: 'field' }, title, box);
+  });
+  rows.push(
+    el('p', {
+      class: 'muted',
+      text: 'The two lines your portfolio is compared with. An empty box hides its line.',
+    }),
+  );
+  return group('References', rows);
+}
+
 function scene() {
   const { name, options } = state.scene;
   const nodes = name ? [el('p', { class: 'muted', text: name })] : [];
@@ -282,8 +497,14 @@ function scene() {
     state = await api.resetSceneOptions();
     render();
   });
-  nodes.push(panel(...options.map(optionControl), reset));
-  return nodes;
+  if (!state.market) return [...nodes, panel(...options.map(optionControl), reset)];
+  return [
+    ...nodes,
+    keyGroup(state.market),
+    holdingsGroup(state.market),
+    referencesGroup(state.market),
+    group('Board', ...options.map(optionControl), reset),
+  ];
 }
 
 // ---- Time and weather (docs/platform/01 section 10.2 and 11.1, DEC-108) --------------------------------------------------
@@ -707,9 +928,41 @@ function about() {
 
 const DRAW = { general, scene, time: timeAndWeather, updates, about };
 
+// While a button or a tick box is pressed, the section is not drawn again: the one under the pointer would be swapped and its
+// click lost (leaving a text box saves it, and that draws). The drawing waits for the release.
+const CLICKED = 'button, input[type="checkbox"], input[type="radio"], label.row, label.favourite';
+let pressed = false;
+let held = false;
+function release() {
+  pressed = false;
+  // In a timer: the click comes with the release, and goes first.
+  if (held) {
+    held = false;
+    setTimeout(render);
+  }
+}
+addEventListener(
+  'pointerdown',
+  (event) => (pressed = event.button === 0 && Boolean(event.target.closest(CLICKED))),
+  true,
+);
+addEventListener('pointerup', release, true);
+addEventListener('pointercancel', release, true);
+addEventListener('blur', release); // the window's own: a release outside it may never be told
+
 function render() {
   if (!state) return;
-  const focused = document.activeElement?.dataset?.key ?? null;
+  if (pressed) {
+    held = true;
+    return;
+  }
+  const active = document.activeElement;
+  const focused = active?.dataset?.key ?? null;
+  // What is selected in a text box, or where the caret is: a box that is drawn again keeps it.
+  const selection =
+    typeof active?.selectionStart === 'number'
+      ? [active.selectionStart, active.selectionEnd]
+      : null;
   // The header and the list say the same names: both come from `state.sections`.
   // A scene with no option has no "This scene": the window falls back to General, also when the scene changes under it.
   if (!state.sections.some(({ id }) => id === section)) section = 'general';
@@ -729,12 +982,15 @@ function render() {
     }),
   );
   content.replaceChildren(...(DRAW[section] ?? general)());
-  if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+  if (!focused) return;
+  const next = document.querySelector(`[data-key="${CSS.escape(focused)}"]`);
+  next?.focus();
+  if (selection) next?.setSelectionRange?.(...selection);
 }
 
 api.onState((next) => {
   state = next;
-  // Do not draw over a text box that is being typed in: the typing would be lost.
+  // Do not draw over a text box that holds something not sent yet: the typing would be lost.
   if (document.activeElement?.dataset?.typing) return;
   render();
 });

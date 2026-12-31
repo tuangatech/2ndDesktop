@@ -46,6 +46,7 @@ const REPORT_BRIDGE = ['build', 'cancel', 'copy', 'copyAddress', 'openIssue'];
 // against the manifest) or reset them, ask for a check, copy the diagnostics, open the report window and say that a town of
 // the city list has the Escape key (`escapeIsMine`: it only decides whether the next Escape closes the window).
 const SETTINGS_BRIDGE = [
+  'changeMarket',
   'checkNow',
   'chooseCity',
   'close',
@@ -56,7 +57,9 @@ const SETTINGS_BRIDGE = [
   'onState',
   'openDownloadPage',
   'openOpenMeteo',
+  'removeMarketKey',
   'resetSceneOptions',
+  'saveMarketKey',
   'searchCity',
   'sendErrorReport',
   'set',

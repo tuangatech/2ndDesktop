@@ -109,6 +109,18 @@ export const CHANNELS = Object.freeze({
     refused: null,
     note: 'no argument',
   }),
+  'settings-window:market-key': row('handle', 'settings', ARGS.asSent, {
+    refused: null,
+    note: 'the key ID and the secret; checked by checkKey, never sent back (market/settings.js)',
+  }),
+  'settings-window:market-key-remove': row('handle', 'settings', ARGS.asSent, {
+    refused: null,
+    note: 'no argument',
+  }),
+  'settings-window:market-change': row('handle', 'settings', ARGS.asSent, {
+    refused: null,
+    note: 'one change of the holdings or the references; checked by changeStored',
+  }),
   'settings-window:check': row('handle', 'settings', ARGS.asSent, {
     refused: null,
     note: 'no argument; one check at a time',

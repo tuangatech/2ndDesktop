@@ -193,7 +193,8 @@ input:focus-visible {
 }
 /* A second line under a status line (the note of the live weather switch) is empty most of the time: it takes no room, and
    stays in the page so that a message is announced. */
-.status + .status:empty {
+.status + .status:empty,
+.said:empty {
   min-height: 0;
   margin: 0;
 }
@@ -301,6 +302,63 @@ button.pencil:focus-visible {
 select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* The market board's key and holdings. */
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.entry button.action {
+  margin: 0;
+}
+input[type='text'],
+input[type='password'],
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 8px;
+}
+.entry input {
+  width: 110px;
+  flex: 1 1 110px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  resize: vertical;
+}
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.holding {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.holding button.action {
+  margin: 0;
+}
+.symbol {
+  font-weight: 600;
+}
+.symbol .hint {
+  display: block;
+  font-weight: 400;
+}
+.favourite {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 ul {
   margin: 6px 0 0;
