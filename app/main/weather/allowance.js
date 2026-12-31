@@ -45,7 +45,7 @@ function placeTime(settings, stub) {
 }
 
 /**
- * What the tray says about the weather of a scene that reads it.
+ * Where the weather of a scene that reads it stands.
  * @param {{consent?: {weather?: boolean}}|null|undefined} settings
  * @param {{stub?: boolean, live: boolean}} state  `live`: the world shows a table from the provider now
  * @returns {'live'|'waiting'|'simulated'|'chosen'}

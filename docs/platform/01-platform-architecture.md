@@ -361,7 +361,7 @@ export default async function create(host) {
     pointer(x, y) {},              // or pointer(null) when it left or nobody looks
     click(x, y) {},                // window mode only
     drop(x, y) {},                 // optional: double click on the bare desktop (Windows; DEC-188, DEC-244)
-    status() { return { line, diagnostics }; },   // tray status line, a line of Copy diagnostics
+    status() { return { line, diagnostics }; },   // line: not shown (DEC-254); diagnostics: a line of Copy diagnostics
     menuItems() { return []; },    // [{ id, label, enabled? }]; no id means a greyed line
     onMenu(id) {},
     onOption(id, value) {},        // optional: a player option changed
@@ -470,7 +470,7 @@ Host windows are not a service of a scene: see section 6.
 ### 10.1 The tray menu: host items and scene items
 
 ```
-  Winter night, rain                   the scene's status line, when it has one (greyed)
+  Could not show on the desktop        a note of the host, only when there is one (greyed)
   ---------------------------------
   Feed fish                            the scene's items (menuItems), where nothing else does them
   ---------------------------------
@@ -487,17 +487,17 @@ Host windows are not a service of a scene: see section 6.
 
 What each bundled scene adds:
 
-| Scene | Status line | Items (macOS) |
-| --- | --- | --- |
-| Fish tank | none | "Feed fish" |
-| Farm house | season, weather, temperature | "Scatter hay" |
-| Lake | its own line | none |
+| Scene | Items (macOS) |
+| --- | --- |
+| Fish tank | "Feed fish" |
+| Farm house | "Scatter hay" |
+| Lake | none |
 
 - **The host part is the same for every scene**: a scene cannot add to it, reorder it or hide it, and the host does not edit the scene's items.
 - **A scene's items are listed only where nothing else does them** (DEC-244): on Windows a scene that has `drop` (the three bundled ones) lists none, since a double click on the bare desktop, or a click in the window, does them. On a Mac, and for a scene without `drop`, they are listed. It is all of them or none, so **a scene with `drop` puts no action in `menuItems` that a click or a double click cannot do**: on Windows it could not be reached.
-- **A scene that reads the weather** gets one greyed host line under the status line while live weather is on, saying what is shown; while it is simulated there is none (the switch is in Settings, DEC-216).
+- **No status line and no weather line** (DEC-254): the label that stays on the desktop and Settings, "Time and weather", say it. A scene may still send `line`; the host cleans it and does not show it.
 - **Icons** (DEC-216): a thin-line one on Scenes, the display mode, Settings and Quit (`assets/menu/`, `app/main/menu-icons.js`); the scenes have only their check mark, and a scene's items have none.
-- **A host note** (for example, "could not attach to the desktop") is a greyed line under the status line.
+- **A host note** (for example, "could not attach to the desktop") is a greyed line at the top.
 - **Limits:** at most 12 items, 60 characters a label, plain text. The main process asks the scene when the menu opens, waits at most 300 ms, else uses the last answer, and accepts only an id from the last menu it built.
 - **The scenes** are shown only when there are two or more. With five or more, and for the store's items ("Get more scenes...", "Updates for 2 scenes"), a submenu is planned, not built.
 - **macOS:** the menu bar icon has the same menu. In window mode the app menu bar has About and Settings (Cmd+,), an Edit menu, a menu named after the scene (scenes, mode, and the update notice) and a Window menu with Always on top.
@@ -601,7 +601,7 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 
 ### 11.1 The settings window, and what stays in the tray (DEC-89) [owner]
 
-**The rule.** The tray holds what a player does often: the status line, the scenes, the display mode, Settings, Quit, and a scene's one-shot actions where nothing else does them (10.1). **Every preference, Sound too, and the support actions live in one Settings window** (DEC-216, DEC-244), so the tray does not grow with every scene and version.
+**The rule.** The tray holds what a player does often: the scenes, the display mode, Settings, Quit, and a scene's one-shot actions where nothing else does them (10.1). **Every preference, Sound too, and the support actions live in one Settings window** (DEC-216, DEC-244), so the tray does not grow with every scene and version.
 
 **The window:** sections on the left, one shown on the right; changes apply at once; works with the keyboard alone (Esc closes); one window only; not resizable; destroyed when closed.
 

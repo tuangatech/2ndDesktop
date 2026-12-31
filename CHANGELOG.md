@@ -4,6 +4,8 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**No weather lines in the tray menu.** The menu no longer starts with the season and temperature, or with the place of the live weather. The label on the desktop and Settings, "Time and weather", say it.
+
 **Switches in Settings.** Settings that are on or off are now switches, at the right of their row.
 
 **A quicker change of scene.** The fish tank now comes up in much less time, and every new scene appears with a shorter fade.
