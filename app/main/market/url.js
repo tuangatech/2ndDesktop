@@ -52,16 +52,18 @@ export const snapshotsUrl = (symbols) =>
   address(DATA_HOST, SNAPSHOTS, { symbols: symbols.join(','), feed: 'iex' });
 
 /**
- * Bars of the whole market (free once they are 15 minutes old), adjusted for splits.
- * @param {{symbols: string[], timeframe: '5Min'|'1Day', start: string, end: string, pageToken?: string|null}} request
+ * Bars, adjusted for splits: of the whole market (`sip`, free once they are 15 minutes old), or of the one exchange whose
+ * newest prices are free (`iex`).
+ * @param {{symbols: string[], timeframe: '5Min'|'1Day', start: string, end: string, feed?: 'sip'|'iex',
+ *          pageToken?: string|null}} request
  */
-export const barsUrl = ({ symbols, timeframe, start, end, pageToken = null }) =>
+export const barsUrl = ({ symbols, timeframe, start, end, feed = 'sip', pageToken = null }) =>
   address(DATA_HOST, BARS, {
     symbols: symbols.join(','),
     timeframe,
     start,
     end,
-    feed: 'sip',
+    feed,
     adjustment: 'split',
     limit: '10000',
     ...(pageToken ? { page_token: pageToken } : {}),

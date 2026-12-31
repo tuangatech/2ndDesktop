@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMarketConnector } from '../../app/main/market/connector.js';
 import { newYorkMs } from '../../app/main/market/session.js';
-import { marketAnswer } from '../e2e/market-stub.js';
+import { basePrice, marketAnswer } from '../e2e/market-stub.js';
 
 const MINUTE = 60_000;
 const WEDNESDAY = '2026-12-30';
@@ -35,8 +35,12 @@ function start(time, date = WEDNESDAY) {
 
 const wait = (ms) => vi.advanceTimersByTimeAsync(ms);
 const paths = () => asked.splice(0).map((request) => request.path);
+// 'newest': the bars of the one exchange, for the steps the whole market's do not reach yet.
 const kinds = () =>
-  asked.splice(0).map((r) => (r.path === 'bars' ? r.query.get('timeframe') : r.path));
+  asked.splice(0).map((r) => {
+    if (r.path !== 'bars') return r.path;
+    return r.query.get('feed') === 'iex' ? 'newest' : r.query.get('timeframe');
+  });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -60,7 +64,7 @@ describe('a session', () => {
       'APCA-API-SECRET-KEY': 'hidden',
     });
     expect(asked.every((r) => !r.query.toString().includes('hidden'))).toBe(true);
-    expect(kinds()).toEqual(['calendar', '1Day', '5Min', 'snapshots']);
+    expect(kinds()).toEqual(['calendar', '1Day', '5Min', 'newest', 'snapshots']);
     expect(connector.quotes()).toMatchObject({ open: true, time: '11:00', steps: 78 });
     expect(connector.quotes().symbols.MSFT.today).toHaveLength(19);
 
@@ -75,7 +79,7 @@ describe('a session', () => {
     await start('11:00');
     kinds();
     await wait(15 * MINUTE);
-    expect(kinds().filter((kind) => kind !== 'snapshots')).toEqual(['5Min']);
+    expect(kinds().filter((kind) => kind !== 'snapshots')).toEqual(['5Min', 'newest']);
   });
 
   it('asks the full market for nothing younger than 15 minutes', async () => {
@@ -86,7 +90,7 @@ describe('a session', () => {
 
   it('has a first step at the open, before the full market has a bar', async () => {
     await start('09:31');
-    expect(kinds()).toEqual(['calendar', '1Day', 'snapshots']);
+    expect(kinds()).toEqual(['calendar', '1Day', 'newest', 'snapshots']);
     expect(connector.quotes().symbols.MSFT.today).toHaveLength(1);
   });
 
@@ -106,7 +110,7 @@ describe('a session', () => {
     await wait(40 * MINUTE);
     const after = kinds();
     expect(after.filter((kind) => kind === '1Day')).toHaveLength(1);
-    expect(after.at(-1)).toBe('5Min');
+    expect(after.at(-1)).toBe('5Min'); // the whole session, so nothing newest is left to ask
     expect(connector.quotes()).toMatchObject({ open: false, time: '16:00' });
 
     await wait(6 * 60 * MINUTE); // still Wednesday evening
@@ -122,6 +126,117 @@ describe('a session', () => {
     expect(connector.quotes()).toMatchObject({ open: false, day: 'Jan 1' });
     await wait(6 * 60 * MINUTE);
     expect(paths()).toEqual([]);
+  });
+});
+
+describe('after a start in the middle of a session', () => {
+  // The stub's closes: the previous one is the price of the date, a step is +1 from the whole market and +1.5 from the one
+  // exchange, and the last trade is +2.
+  const steps = () => {
+    const price = basePrice('MSFT');
+    return connector.quotes().symbols.MSFT.today.map((value) => value - price);
+  };
+
+  it('draws the last 16 minutes from the newest bars, not flat and then jumped', async () => {
+    await start('11:02');
+    // Steps 0 to 14 (to 10:45) are whole in the full market; 10:45 is still being made at 10:46, so it is not taken.
+    expect(steps()).toEqual([...Array(15).fill(1), 1.5, 1.5, 1.5, 2]); // the step now running has the last trade
+    const newest = asked.find((r) => r.query.get('feed') === 'iex').query;
+    expect(newest.get('start')).toBe(new Date(newYorkMs(WEDNESDAY, '10:45')).toISOString());
+    expect(newest.get('end')).toBe(new Date(newYorkMs(WEDNESDAY, '11:02')).toISOString());
+  });
+
+  it('lets a price seen at the time win over a bar that was still being made', async () => {
+    await start('10:56');
+    await wait(15 * MINUTE);
+    // At 11:11 the bars are asked up to 10:55, and the stub gives one that starts then. It is not whole, so what was seen
+    // at 10:56 stays: the last trade.
+    expect(steps()[17]).toBe(2);
+  });
+
+  it('still has its prices when the newest bars are not given', async () => {
+    answer = (url) =>
+      url.searchParams.get('feed') === 'iex' && url.pathname.endsWith('/bars')
+        ? { status: 403, body: { message: 'no' } }
+        : marketAnswer(url, Date.now());
+    await start('11:02');
+    expect(connector.quotes().symbols.MSFT.price).toBe(basePrice('MSFT') + 2);
+    expect(connector.health()).toMatchObject({ updated: { time: '11:02' } });
+    expect(logged).toEqual(['market: the newest bars were not given']);
+  });
+});
+
+describe('a change of the symbols or the key', () => {
+  it('keeps the last table until the new one when only the symbols changed', async () => {
+    await start('11:00');
+    tables.length = 0;
+    context.symbols = ['MSFT', 'SMH'];
+    connector.reload({ keepTable: true });
+    expect(Object.keys(connector.quotes().symbols)).toEqual(['MSFT', 'VOO']);
+    expect(connector.unknown()).toEqual([]);
+    await wait(0);
+    expect(tables).toHaveLength(1); // no empty one in between
+    expect(Object.keys(connector.quotes().symbols)).toEqual(['MSFT', 'SMH']);
+  });
+
+  it('drops the table with another key', async () => {
+    await start('11:00');
+    tables.length = 0;
+    connector.reload();
+    expect(tables).toEqual([null]);
+    expect(connector.quotes()).toBeNull();
+  });
+
+  it('drops the kept table when there is nothing left to ask for', async () => {
+    await start('11:00');
+    context.symbols = [];
+    connector.reload({ keepTable: true });
+    await wait(0);
+    expect(connector.quotes()).toBeNull();
+    expect(tables.at(-1)).toBeNull();
+  });
+});
+
+describe('how the key is doing', () => {
+  it('is connected while prices arrive, and says nothing before them', async () => {
+    context.pace = 'stop';
+    await start('11:00');
+    expect(connector.health()).toEqual({});
+    context.pace = 'normal';
+    connector.poke();
+    await wait(0);
+    expect(connector.health()).toEqual({ updated: { open: true, time: '11:00', day: 'Dec 30' } });
+  });
+
+  it('says nothing while the rounds fail, or with a table grown old', async () => {
+    await start('11:00');
+    context.pace = 'stop';
+    await wait(11 * MINUTE);
+    expect(connector.health()).toEqual({});
+    context.pace = 'normal';
+    answer = () => ({ status: 500, body: {} });
+    connector.poke();
+    await wait(0);
+    expect(connector.health()).toEqual({});
+  });
+
+  it('tells a refusal once, and keeps it until a round succeeds or the key changes', async () => {
+    await start('11:00');
+    tables.length = 0;
+    answer = () => ({ status: 401, body: { message: 'forbidden' } });
+    await wait(30_000);
+    expect(connector.health()).toEqual({ refused: true });
+    expect(tables).toHaveLength(1); // the same table, so that Settings looks again
+    expect(tables[0]).toBe(connector.quotes());
+    connector.reload({ keepTable: true });
+    await wait(0);
+    expect(connector.health()).toEqual({ refused: true });
+    expect(tables).toHaveLength(1);
+
+    answer = (url) => marketAnswer(url, Date.now());
+    connector.reload();
+    await wait(0);
+    expect(connector.health()).toMatchObject({ updated: { time: '11:00' } });
   });
 });
 

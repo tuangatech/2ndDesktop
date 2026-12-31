@@ -372,6 +372,12 @@ function headedGroup(title, beside, ...rows) {
   return el('section', { class: 'group' }, head, panel(...rows));
 }
 
+/** What is wrong with the saved key, or null. */
+function keyProblem({ readable, refused }) {
+  if (!readable) return 'The saved key cannot be read.';
+  return refused ? 'Alpaca refuses the saved key.' : null;
+}
+
 function keyGroup({ key }) {
   if (key.saved) {
     const forget = async () => {
@@ -379,13 +385,16 @@ function keyGroup({ key }) {
       render();
       showGroupOf('market-key-id');
     };
-    const dot = el('span', { class: key.readable ? 'dot' : 'dot bad' });
+    const wrong = keyProblem(key);
+    const dot = el('span', { class: wrong ? 'dot bad' : 'dot' });
     dot.setAttribute('aria-hidden', 'true');
-    const text = key.readable
-      ? el('span', { class: 'muted', text: 'Saved, encrypted on this computer' })
+    const { updated } = key;
+    const when = updated && (updated.open ? `updated ${updated.time} ET` : `${updated.day} close`);
+    const text = wrong
+      ? el('span', { class: 'warn', text: `${wrong} Remove it and enter it again.` })
       : el('span', {
-          class: 'warn',
-          text: 'The saved key cannot be read. Remove it and enter it again.',
+          class: 'muted',
+          text: when ? `Connected · ${when}` : 'Saved, encrypted on this computer',
         });
     const line = el(
       'div',
@@ -628,8 +637,8 @@ function scene() {
   const key = keyGroup(state.market);
   const rest = [holdingsGroup(state.market), compareGroup(state.market)];
   // With no key that works, the key comes first; after that it is one quiet line at the end.
-  const { saved, readable } = state.market.key;
-  if (saved && readable) return [...nodes, board, ...rest, key];
+  const { saved } = state.market.key;
+  if (saved && !keyProblem(state.market.key)) return [...nodes, board, ...rest, key];
   return [...nodes, key, ...rest, board];
 }
 

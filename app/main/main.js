@@ -910,15 +910,15 @@ const sendQuotes = () => {
   const win = controller?.getWindow();
   if (win && !win.isDestroyed()) win.webContents.send('quotes:table', quotesFor(win.webContents));
 };
-/** The symbols Settings was last told are unknown. */
-let unknownShown = '';
+/** What Settings was last told of the prices: the symbols the provider does not know, and how the key is doing. */
+let marketTold = JSON.stringify([[], {}]);
 const marketSettings = createMarketSettings({
   dir: userData,
   safeStorage,
   fetch: marketRequest,
   stub: marketStub !== null,
-  onSymbols: () => {
-    market.reload();
+  onSymbols: ({ newKey = false } = {}) => {
+    market.reload({ keepTable: !newKey });
     sendQuotes(); // also with no table yet: the board learns of a saved or removed key
   },
   onHoldings: sendQuotes,
@@ -949,10 +949,10 @@ const market = createMarketConnector({
   },
   onChange: () => {
     sendQuotes();
-    // Settings marks a symbol the provider does not know.
-    const unknown = market.unknown().join();
-    if (unknown !== unknownShown) {
-      unknownShown = unknown;
+    // The time it shows changes at most once a minute, so an open window is not drawn again with every answer.
+    const told = JSON.stringify([market.unknown(), market.health()]);
+    if (told !== marketTold) {
+      marketTold = told;
       pushSettingsState();
     }
   },
@@ -1105,7 +1105,9 @@ function settingsState() {
       shows: hasWeatherGrant(manifestOf(scene)),
     }),
     world: worldView(settingsStore.get().world, { shows: hasWeatherGrant(manifestOf(scene)) }),
-    market: hasQuotesGrant(manifestOf(scene)) ? marketSettings.view(market.unknown()) : null,
+    market: hasQuotesGrant(manifestOf(scene))
+      ? marketSettings.view(market.unknown(), market.health())
+      : null,
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),

@@ -52,9 +52,9 @@ The scene is in the tray's list like the others. Choose it, then open **Settings
 - **Board:** **Hide money amounts** (on) and **Room for desktop icons** (on).
 - **Holdings:** first the row to add (symbol, shares, **Add**; Enter after the symbol goes to the shares), then the list from A to Z: a star for a favourite, the symbol, its shares and a button to remove. At most 30. A new row is tinted for a moment; each removed one is offered back (**Undo**) in its place until the section is left. A symbol with no prices is marked **no prices found**. There is one way to enter holdings, this form (DEC-251).
 - **Compare with** `VOO` and `ONEQ`: any US stock or ETF. An empty box hides that line.
-- **Alpaca key:** with no key that works, this comes first (**Connect Alpaca**: key ID, secret, **Save and test**). A key that Alpaca refuses is not saved; one that cannot be tested (no network) is. Once saved they are not shown again, and the group is one line at the end with **Remove key**.
+- **Alpaca key:** with no key that works, this comes first (**Connect Alpaca**: key ID, secret, **Save and test**). A key that Alpaca refuses is not saved; one that cannot be tested (no network) is. Once saved they are not shown again, and the group is one line at the end with **Remove key**. The line says **Connected** with the time of the prices (or the day of the close) while they arrive. A saved key that Alpaca refuses later, or that cannot be read, is said there, and the group comes first again.
 
-A change applies at once; there is no Save button.
+A change applies at once; there is no Save button. After a change of the symbols the board keeps its last figures until the new ones come (a new holding shows a dash for that moment).
 
 No file is edited by hand. The scene is not hidden: anyone who installs the app can choose it and use their own key, and without a key sees the sample board. (The key and holdings rows are a new part of the Settings window: a scene's ordinary options are saved in `settings.json` and handed to the scene, so neither may be an option.)
 
@@ -74,7 +74,7 @@ Checked on 2026-12-30 on Alpaca's pages ([plans](https://docs.alpaca.markets/doc
 - Free, 200 requests a minute. One request covers all 32 symbols (30 holdings, 2 references), so every 30 seconds is 2 a minute.
 - Prices come from `data.alpaca.markets`, with the same key as the trading address `paper-api.alpaca.markets`, which the app uses only to read the market's hours.
 - Live prices come from one exchange only (IEX), so a price can differ a little from a broker's, and a thinly traded symbol may not move for a while.
-- Full-market history is free once it is 15 minutes old. So the daily closes and the earlier part of today's charts use it, and the newest point uses the live price.
+- Full-market history is free once it is 15 minutes old. So the daily closes and the earlier part of today's charts use it, the last 16 minutes come from IEX's bars (step 5b), and the newest point uses the live price.
 - Requests: the prices every 30 seconds; today's 5-minute bars at the start; the daily bars of the last 30 days once a day (they hold the previous close).
 
 **Step 0, run by the owner on 2026-12-30 after the close (6 of 6 checks passed, 32 sample symbols):**
@@ -89,7 +89,7 @@ Checked on 2026-12-30 on Alpaca's pages ([plans](https://docs.alpaca.markets/doc
 
 No requests while the computer is asleep or locked, or while another scene is active. (The platform's rule also names battery saver; the app has no way to see it yet.) After the close the day is asked for once more, 16 minutes later, then nothing until the next session but the market's days, once a day.
 
-**When what is asked** (`app/main/market/connector.js`): the market's days once a day; the daily closes once for each session and again after its close; the session's 5-minute bars at the start and then every 15 minutes, so the gap behind the live price closes; the last trades every 30 seconds (3 minutes while covered) while the market is open. An error waits 30 seconds, then twice as long each time, at most 10 minutes; a refused key waits an hour.
+**When what is asked** (`app/main/market/connector.js`): the market's days once a day; the daily closes once for each session and again after its close; the session's 5-minute bars at the start and then every 15 minutes, so the gap behind the live price closes. Those of the whole market end 16 minutes ago, so the steps since then are asked from IEX in the same round (a price seen at the time stays; if IEX does not give them, the round goes on without); the last trades every 30 seconds (3 minutes while covered) while the market is open. An error waits 30 seconds, then twice as long each time, at most 10 minutes; a refused key waits an hour.
 
 ## How it fits the app
 
@@ -109,7 +109,7 @@ No requests while the computer is asleep or locked, or while another scene is ac
 4. Settings: key and holdings; `PRIVACY.md`. A run with `DESKTOP2_MARKET_URL` never sends the stored key to the stub.
 5. Live data on the board, in two pull requests (the list is from the review of PR 426, and M-134).
    - 5a: the board draws the owner's figures, with its states. `updatedAt` is also renewed by a round that asked nothing (after the close), so "no answer for 10 minutes" counts only while the market is open. The hour labels come from the session's open and close, so a half day is labelled right. The charts say "Today" only in a session of today, from a table that is not stale; else the day's date. The holdings go only to the bundled board.
-   - 5b: a change of symbols keeps the last board until the new answer (today it shows the empty places for a moment). A saved key that Alpaca refuses later says so in Settings, not only "Saved, encrypted on this computer", with the time of the last update when all is well. After a start in mid-session, the last 16 minutes are not drawn flat and then jumped; a partial last bar does not override the live price.
+   - 5b: a change of symbols keeps the last board until the new answer. A saved key that Alpaca refuses later says so in Settings, and the time of the prices is there when all is well. After a start in mid-session, the last 16 minutes are drawn from IEX's bars instead of flat and then jumped; a bar still being made does not override a price seen.
 6. A check on the real desktop, memory (with live updates on a Retina and a 4K screen), and a Mac test (the Keychain may ask for a password on an unsigned build).
 
 ## Done when

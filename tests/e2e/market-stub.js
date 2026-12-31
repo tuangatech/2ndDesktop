@@ -64,10 +64,14 @@ export function marketAnswer(url, now = Date.now()) {
         s,
         inside.map((ms) => ({
           t: new Date(ms).toISOString(),
-          // A day's close by its date, a step's close by its hour: enough to tell them apart.
+          // A day's close by its date, a step's close by its feed: enough to tell them apart.
           c:
             basePrice(s) +
-            (query.get('timeframe') === '1Day' ? new Date(ms).getUTCDate() / 100 : 1),
+            (query.get('timeframe') === '1Day'
+              ? new Date(ms).getUTCDate() / 100
+              : query.get('feed') === 'iex'
+                ? 1.5
+                : 1),
         })),
       ]),
     );
