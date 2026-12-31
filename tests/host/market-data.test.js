@@ -1,6 +1,9 @@
 // The pure pieces of the market connector: the addresses, the market's days, the table and the holdings file.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkHoldings, symbolsOf } from '../../app/main/market/holdings.js';
+import { checkHoldings, readHoldings, symbolsOf } from '../../app/main/market/holdings.js';
 import { hasQuotesGrant } from '../../app/main/market/grant.js';
 import {
   dayLabel,
@@ -224,6 +227,20 @@ describe('the holdings file', () => {
     expect(checkHoldings(undefined).references.map((r) => r.symbol)).toEqual(['VOO', 'ONEQ']);
     const many = Array.from({ length: 40 }, (_, i) => ({ symbol: `A${i}`, shares: 1 }));
     expect(checkHoldings({ holdings: many }).holdings).toHaveLength(30);
+  });
+
+  it('says when the file cannot be read, and not when there is none', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'market-'));
+    let damaged = 0;
+    try {
+      expect(readHoldings(dir, () => damaged++).holdings).toEqual([]);
+      expect(damaged).toBe(0);
+      fs.writeFileSync(path.join(dir, 'market.json'), '{"holdings": [,]}');
+      expect(readHoldings(dir, () => damaged++).holdings).toEqual([]);
+      expect(damaged).toBe(1);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('is granted by the manifest only', () => {

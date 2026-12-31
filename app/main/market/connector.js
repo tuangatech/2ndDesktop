@@ -28,6 +28,7 @@ const MAX_WAIT_MS = 60 * 60_000;
 /** Enough calendar days for the 30-day chart behind, and the next open after a long weekend ahead. */
 const CALENDAR_BACK = 45;
 const CALENDAR_AHEAD = 10;
+const TOO_LONG = 'the answer is too long';
 
 /**
  * @param {object} deps
@@ -86,6 +87,11 @@ export function createMarketConnector({
     const { pace, key } = getContext();
     if (pace === 'stop' || !key) return; // `poke` or `reload` looks again
     const at = now();
+    // A clock that was set back leaves the last round in the future: it would hold the requests until the clock caught up.
+    if (lastRoundAt > at) {
+      lastRoundAt = null;
+      retryAt = null;
+    }
     if (retryAt !== null && at < retryAt) return look(retryAt);
     const { settled } = view(at);
     const sameDay = data.calendar?.date === inNewYork(at).date;
@@ -137,16 +143,17 @@ export function createMarketConnector({
     const limit = AbortSignal.timeout(TIMEOUT_MS);
     let response;
     let text;
+    let failure = null;
     try {
       response = await fetch(url, {
         headers: keyHeaders(key),
         signal: AbortSignal.any([signal, limit]),
       });
-      text = await readCappedText(response, MAX_BYTES, 'the answer is too long');
+      text = await readCappedText(response, MAX_BYTES, TOO_LONG);
     } catch (error) {
-      const reason = limit.aborted ? 'the request timed out' : errorText(error);
-      throw new Error(reason, { cause: error });
+      failure = limit.aborted ? 'the request timed out' : reasonOf(error);
     }
+    if (failure) throw new Error(failure); // no `cause`: the first error may quote the key
     signal.throwIfAborted();
     let json = null;
     try {
@@ -213,7 +220,7 @@ export function createMarketConnector({
     const own = data.bars;
     const barsDue =
       own?.session !== session.date ||
-      (at < settledAt ? at - own.at >= BARS_MS : own.at < settledAt);
+      (at < settledAt ? Math.abs(at - own.at) >= BARS_MS : own.at < settledAt);
     if (barsDue) {
       // In the first 16 minutes of a session the whole market has nothing to give yet.
       const bars =
@@ -303,4 +310,12 @@ function required(value, reason) {
   return value;
 }
 
-const errorText = (error) => String(error?.message ?? error).slice(0, 200);
+/**
+ * Why a request could not be made, in words that are safe to log. Never the error's own: the one about a header that cannot
+ * be sent quotes the header, and that is the key.
+ */
+function reasonOf(error) {
+  const message = String(error?.message);
+  if (message === TOO_LONG) return TOO_LONG;
+  return /net::\w+/.exec(message)?.[0] ?? 'the request failed';
+}

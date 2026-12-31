@@ -20,6 +20,7 @@ function start(time, date = WEDNESDAY) {
     fetch: async (url, init) => {
       const parsed = new URL(url);
       asked.push({ path: parsed.pathname.split('/').at(-1), query: parsed.searchParams, init });
+      new Headers(init.headers); // a real fetch refuses a header it cannot send, in words that quote it
       const { status, body, headers } = answer(parsed);
       return new Response(JSON.stringify(body), { status, headers });
     },
@@ -193,6 +194,32 @@ describe('errors', () => {
     await wait(119_000);
     expect(asked).toEqual([]);
     expect(connector.quotes().symbols.MSFT).toBeDefined();
+  });
+
+  it('keeps the key out of the log when a request cannot be made', async () => {
+    context.key = { id: 'id', secret: 'hid\nden' };
+    await start('11:00');
+    expect(logged).toEqual(['market: the request failed (error 1, next try in 30 s)']);
+  });
+
+  it('logs the network code of a failed request, and nothing else of it', async () => {
+    answer = () => {
+      throw new Error('net::ERR_NAME_NOT_RESOLVED at https://data.alpaca.markets/?symbols=MSFT');
+    };
+    await start('11:00');
+    expect(logged).toEqual(['market: net::ERR_NAME_NOT_RESOLVED (error 1, next try in 30 s)']);
+  });
+
+  it.each([
+    ['in a session', 200],
+    ['while an error waits', 500],
+  ])('goes on when the clock is set back, %s', async (_, status) => {
+    if (status !== 200) answer = failing(status);
+    await start('11:00');
+    asked.length = 0;
+    vi.setSystemTime(Date.now() - 60 * MINUTE);
+    await wait(30_000);
+    expect(asked.length).toBeGreaterThan(0);
   });
 
   it('leaves out a symbol the provider refuses', async () => {

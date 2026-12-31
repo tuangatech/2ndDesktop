@@ -101,8 +101,8 @@ No requests while the computer is asleep or locked, or while another scene is ac
 1. This design and the decision (DEC-249).
 2. The board with sample data.
 3. The connector, against the stub server.
-4. Settings: key and holdings; `PRIVACY.md`.
-5. Live data on the board: closed, stale and error states.
+4. Settings: key and holdings; `PRIVACY.md`. A run with `DESKTOP2_MARKET_URL` never sends the stored key to the stub.
+5. Live data on the board: closed, stale and error states. `updatedAt` is also renewed by a round that asked nothing (after the close), so "no answer for 10 minutes" counts only while the market is open.
 6. A check on the real desktop, memory, and a Mac test (the Keychain may ask for a password on an unsigned build).
 
 ## Done when

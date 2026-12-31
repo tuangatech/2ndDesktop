@@ -892,7 +892,8 @@ const weather = createWeatherConnector({
 // (an installed release removes that variable, dev-switches.js). So a real run asks for nothing.
 const marketStub = process.env.DESKTOP2_MARKET_URL || null;
 const marketKey = () => (marketStub ? { id: 'stub-key', secret: 'stub-secret' } : null);
-const holdings = readHoldings(userData); // the owner's own file: never logged
+// The owner's own file: nothing of it is logged, only that it could not be read.
+const holdings = readHoldings(userData, () => log('market: market.json is damaged, set aside'));
 const marketFetch = restrictedFetch({
   fromPartition: (name) => session.fromPartition(name),
   partition: 'market',

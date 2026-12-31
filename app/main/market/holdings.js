@@ -39,9 +39,15 @@ export function checkHoldings(raw) {
   return { holdings, references };
 }
 
-/** What is saved in `dir`; with no file, no holdings and the two references. */
-export function readHoldings(dir) {
-  return checkHoldings(readJson(path.join(dir, HOLDINGS_FILE)).data);
+/**
+ * What is saved in `dir`; with no file, no holdings and the two references.
+ * @param {string} dir
+ * @param {() => void} [onDamaged]  the file could not be read and was moved aside
+ */
+export function readHoldings(dir, onDamaged = () => {}) {
+  const read = readJson(path.join(dir, HOLDINGS_FILE));
+  if (read.status === 'corrupt') onDamaged();
+  return checkHoldings(read.data);
 }
 
 /** The symbols to ask for: the holdings and the references, each once. */
