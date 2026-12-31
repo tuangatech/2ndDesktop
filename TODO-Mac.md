@@ -43,6 +43,11 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 ## Requests
 
+**W-157 (PR 433, step 6 of the market board, 2026-12-31): the board's memory with live updates, the Keychain and the Dock on the Mac.** Test only; change nothing on `main`. `git pull`, check out `market-measure` (or `main` once PR 433 is merged), `npm ci`, `npm run build`.
+- **A1:** `npm run measure:switch -- --switches 0 --scene market --mode desktop --settle 120`, then the same with `--settle 600`, on the Retina screen, and on a 4K screen if one is at hand. It shows a made-up board on the desktop and needs no key and no network. Report both totals and the last line (price requests answered). The limit is 410 MB; Windows read 271.6 and 293.0 MB.
+- **A2:** `npm start`, choose the Market board and show it on the desktop with no key (the sample). Is it fully in sight above the Dock and below the menu bar, with room left for icons at both sides, and readable? Once with the Dock at the left or right.
+- **A3, with the owner:** the Keychain on an unsigned build. A packaged build does not list a `dev` scene, so for this build only delete the line `"dev": true,` in `scenes/market/scene.json`, run `npm run dist -- --publish never`, then `git checkout -- scenes/market/scene.json`. Quit an installed 2ndDesktop first (the test build shares its data folder). With the network off (this also cuts off the session, so the owner does these steps by hand): choose the Market board, Settings, This scene, Connect Alpaca, type a **made-up** key ID and secret, Save and test (a key that cannot be tested is saved). Does macOS ask for a password or for Keychain access? Quit and start again: does it ask again? Then Remove key, choose the earlier scene, and remove `release/`. Do not use or report a real key.
+
 **W-156 (PRs 411, 412 and 414, 2026-12-30): the shorter tray menu, the tooltip and the new picture tests on the Mac.** Test only; change nothing. All three are merged with Windows green and no macOS end-to-end run (no runner, or cancelled). On `main` (`e8546c1` or later), `git pull` and `npm ci`.
 - **A1:** `npm run verify` (screen unlocked, hands off the keyboard). Report the summary line. It has the two fish tank specs that now read the canvas instead of taking screenshots (PR 414), which have not run on a Mac.
 - **A2:** `npm run build && npm start`, then the menu bar icon's menu, in the light and the dark appearance. Expected: no "2ndDesktop" line at the top (a scene's status line stays where it has one); "Feed fish" or "Scatter hay" still there, as a Mac has no double click on the desktop; the scenes as items of the menu itself, the running one marked, one click to change; no "Sound"; small icons only on "Show on desktop" (or "Show in a window"), "Settings" and "Quit 2ndDesktop". Does the mark sit well beside those icons?
@@ -69,4 +74,4 @@ One writer per file means the two sessions never edit the same lines, so there a
 - W-154 (the published v0.4.2 on the Mac): PASS (`Re W-154`, 2026-12-30); M-131 and M-132 came of it.
 - All other closed items up to W-150: one line each is in `git show dfc16ac:TODO-Mac.md`.
 
-Highest ids used: W-156 (M ids are the Mac's).
+Highest ids used: W-157 (M ids are the Mac's).
