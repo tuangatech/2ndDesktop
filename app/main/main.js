@@ -70,13 +70,7 @@ import { createCitySearch } from './weather/geocode.js';
 import { createIpGuess } from './weather/ip-guess.js';
 import { placeOf } from './weather/default-place.js';
 import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
-import {
-  clockZone,
-  networkView,
-  shownWeather,
-  weatherAllowed,
-  weatherState,
-} from './weather/allowance.js';
+import { clockZone, networkView, weatherAllowed, weatherState } from './weather/allowance.js';
 import { NOTICE_MS, createPlaceNotice, msToNextMinute } from './place-notice.js';
 import { isSimulated, NEW_INSTALL_WORLD, pageWorld, worldView } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
@@ -1397,10 +1391,6 @@ const menuSettings = () => ({
   mode: controller?.getMode(),
   alwaysOnTop: readSettings().alwaysOnTop,
   updateVersion: updates.available(),
-  // Only for a scene that reads the weather: what it shows now.
-  weather: hasWeatherGrant(manifestOf(chosenScene()))
-    ? shownWeather(settingsStore.get(), weatherInputs())
-    : null,
 });
 const menuHandlers = () => ({
   setMode: (mode) => controller.setMode(mode),

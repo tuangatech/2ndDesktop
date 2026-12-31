@@ -32,7 +32,7 @@ The pictures are mock-ups (still, 16:9, drawn by a throw-away script). The scene
 
 - **A skipping pebble (DEC-226).** Click the water and a flat stone flies in low from the middle of the near shore, skips two or three times with small rings and drops at each touch, and sinks where you clicked. It turns as it flies, with a faint reflection under it, and shrinks strongly with distance, to a speck far out; its rings are smaller and flatter the farther they are. A place close to the near shore gets two skips, a farther one three. About one time in five a fish jumps there a moment later (not with snow lying). At most three stones at once; no sound, no score, nothing saved. A click on the sky, the far shore or a bank (the near corner and its flowers too) does nothing.
 - **Window mode:** one click. **Desktop mode:** on Windows a double click on the bare desktop over the water (DEC-188); on a Mac nothing, as the desktop gives a scene no clicks there.
-- **Tray:** the status line (for example "Lake: autumn evening, light rain") and the host's usual items. **No scene actions**, the pebble has none by the owner's choice.
+- **Tray:** the host's usual items; no status line (DEC-254). **No scene actions**, the pebble has none by the owner's choice.
 - **Options:** one, "Animals" (DEC-234), in the "This scene" section of Settings: **Lively** (the default) or **Calm**. It says how often the animals, the fish and the birds come; a choice applies at once. The host's "Time and weather" section applies too (4.4).
 - **Reduce motion:** no sway or shimmer, slower ripples and clouds, no flocks, no jumping fish, none of the visiting animals and no shooting star; a click on the water makes one faint ring, with no stone. The picture still follows the day and the year.
 

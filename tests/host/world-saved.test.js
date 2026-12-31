@@ -8,7 +8,6 @@ import {
   networkView,
   shownWeather,
   weatherAllowed,
-  weatherMenuItems,
 } from '../../app/main/weather/allowance.js';
 import {
   changedWorld,
@@ -158,10 +157,9 @@ describe('a simulated world and the weather', () => {
     expect(clockZone(real, { granted: true })).toBe('Europe/Oslo');
   });
 
-  it('says so in the tray and in Settings, and offers no live weather there', () => {
+  it('says so in Settings, and offers no live weather there', () => {
     const shown = shownWeather(settings, { live: true });
     expect(shown.state).toBe('chosen');
-    expect(weatherMenuItems(shown)).toEqual([]); // nothing to say in the tray (DEC-216)
     expect(networkView(settings, { live: true })).toMatchObject({
       status: 'Time and weather are simulated, so nothing is asked.',
       liveWeather: true, // the player's yes is kept for real time

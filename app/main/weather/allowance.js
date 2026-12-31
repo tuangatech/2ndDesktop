@@ -45,7 +45,7 @@ function placeTime(settings, stub) {
 }
 
 /**
- * What the tray says about the weather of a scene that reads it.
+ * Where the weather of a scene that reads it stands.
  * @param {{consent?: {weather?: boolean}}|null|undefined} settings
  * @param {{stub?: boolean, live: boolean}} state  `live`: the world shows a table from the provider now
  * @returns {'live'|'waiting'|'simulated'|'chosen'}
@@ -137,21 +137,4 @@ export function networkView(settings, { shows = true, ...now }) {
     placeSaved: Boolean(settings?.place),
     placeTime: placeTime(settings, stub),
   };
-}
-
-/**
- * The line of the tray for a scene that reads the weather: what it shows, while live weather is on. While the weather is
- * simulated there is none: the switch is in Settings, "Time and weather" (DEC-216).
- * @param {ReturnType<typeof shownWeather>} shown
- */
-export function weatherMenuItems(shown) {
-  if (shown.state === 'simulated' || shown.state === 'chosen') return [];
-  return [{ label: trayLine(shown).slice(0, 60), enabled: false }];
-}
-
-function trayLine({ state, place, city, there }) {
-  if (state === 'live') {
-    return there ? `Live weather for ${city}, ${there.time} there` : `Live weather for ${place}`;
-  }
-  return 'Live weather is on, no answer yet';
 }
