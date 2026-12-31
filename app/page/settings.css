@@ -161,6 +161,64 @@ p {
 .row .hint {
   display: block;
 }
+/* On or off: a switch at the right end of its row (DEC-253). It comes first in the page and is drawn after its words. */
+.row:has(input[role='switch']) {
+  gap: 16px;
+}
+.row:has(input[role='switch']) > span {
+  flex: 1;
+}
+.row input[role='switch'] {
+  appearance: none;
+  order: 1;
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: transparent;
+}
+.row input[role='switch']::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.row input[role='switch']:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+/* The window's own background: white on the light blue of the dark theme would be hard to see. */
+.row input[role='switch']:checked::before {
+  left: 19px;
+  background: var(--bg);
+}
+.row input[role='switch']:disabled {
+  opacity: 0.5;
+}
+/* Windows contrast themes draw no backgrounds of the page's own. */
+@media (forced-colors: active) {
+  .row input[role='switch'] {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+  .row input[role='switch']::before {
+    background: CanvasText;
+  }
+  .row input[role='switch']:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .row input[role='switch']:checked::before {
+    background: HighlightText;
+  }
+}
 .choices {
   min-width: 0;
   margin: 6px 0 0;

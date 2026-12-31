@@ -64,8 +64,15 @@ function choiceGroup(title, ...rows) {
   return el('fieldset', { class: 'choices group' }, el('legend', { text: title }), panel(...rows));
 }
 
+/** An on or off setting: a checkbox underneath, said and drawn as a switch at the right of its row (DEC-253). */
+function switchBox(checked, { disabled = false } = {}) {
+  const input = el('input', { type: 'checkbox', checked, disabled });
+  input.setAttribute('role', 'switch');
+  return input;
+}
+
 function toggle(key, label, { hint = '', disabled = false } = {}) {
-  const input = el('input', { type: 'checkbox', checked: Boolean(state[key]), disabled });
+  const input = switchBox(Boolean(state[key]), { disabled });
   input.dataset.key = key;
   input.addEventListener('change', async () => {
     state = await api.set(key, input.checked);
@@ -107,7 +114,7 @@ function general() {
 }
 
 // ---- This scene (docs/platform/01 section 11.1 and 11.2) -----------------------------------------------------------------
-// The host draws the scene's declared options: a checkbox for a toggle, a group of radio buttons (up to 4 values) or a menu
+// The host draws the scene's declared options: a switch for a toggle, a group of radio buttons (up to 4 values) or a menu
 // for a choice, the same for a number with a fixed list, a slider for a number with limits (whole numbers only), and a text
 // box for a text. A change applies at once; the main process checks it and answers with the state, so what is drawn is
 // what was kept. A control that is not at its default has a small mark, and "Reset to defaults" returns them all.
@@ -136,7 +143,7 @@ function optionNotes(option) {
 }
 
 function optionToggle(option) {
-  const input = el('input', { type: 'checkbox', checked: option.value === true });
+  const input = switchBox(option.value === true);
   input.dataset.key = `opt-${option.id}`;
   input.addEventListener('change', () => changeOption(option.id, input.checked));
   const text = el('span', {}, option.label, ...mark(option), ...optionNotes(option));
@@ -711,10 +718,7 @@ function simulatedRows(world) {
 }
 
 function realRows(view) {
-  const input = el('input', {
-    type: 'checkbox',
-    checked: view.liveWeather,
-  });
+  const input = switchBox(view.liveWeather);
   input.dataset.key = 'liveWeather';
   const note = el('p', { class: 'status', role: 'status', text: '' });
   input.addEventListener('change', async () => {

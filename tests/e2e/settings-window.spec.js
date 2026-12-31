@@ -59,6 +59,20 @@ test('a change in the window applies at once and is saved, and the tray holds no
   }
 });
 
+test('every on or off setting is a switch', async () => {
+  const run = await launch();
+  try {
+    const page = await openSettings(run);
+    for (const name of ['General', 'This scene', 'Time and weather', 'Updates']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      await expect(page.getByRole('switch').first()).toBeVisible();
+      await expect(page.locator('#content input[type=checkbox]:not([role=switch])')).toHaveCount(0);
+    }
+  } finally {
+    await run.close();
+  }
+});
+
 test('a change in the tray shows in the open window', async () => {
   const run = await launch();
   try {

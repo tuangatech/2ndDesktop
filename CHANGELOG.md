@@ -4,6 +4,8 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
+**Switches in Settings.** Settings that are on or off are now switches, at the right of their row.
+
 **A quicker change of scene.** The fish tank now comes up in much less time, and every new scene appears with a shorter fade.
 
 **A shorter tray menu.** Your scenes are listed in the menu itself, so one click changes the scene. Sound is now only in Settings, General. On Windows, "Feed fish" and "Scatter hay" have left the menu: click the window or double-click the desktop. In the farm house, a click in the window now scatters hay. On a Mac both are still in the menu.
