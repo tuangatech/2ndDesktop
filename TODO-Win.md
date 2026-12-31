@@ -148,8 +148,14 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Not checked:** the full `npm run verify`, a real key, market hours, Windows.
 - **Your call:** which of these to take into steps 4 to 6. No DEC is needed from this note.
 
+**M-135 (2026-12-31): the tray menu without its two first lines, branch `tray-no-status-lines` pushed (the owner's request, DEC-254)**
+- **What:** the owner looked at the tray menu of the installed 0.4.2 (farm house, live weather) and asked to remove its first two lines, "Winter, clear, 43 °F (live weather)" and "Live weather for Buford, Georgia, United States": the label that stays on the desktop says it. The owner knows the tray then says nothing of the weather when that label is off ("I don't need the tray to tell city, time, weather").
+- **Branch `tray-no-status-lines`, commit `93906d2`, on `main` at `b0af1db`, for you to open as a PR:** `app/main/menu.js` shows only the host's note in that block; `weatherMenuItems` and `main.js`'s `weather` for the menu are removed; a scene's `line` is still cleaned by `sanitizeSceneMenu` and no longer shown (you may want to drop the field later). DEC-254, the two `DESIGN.md` lines (farm house, lake), and the tests that expected the lines (`menu.test.js`, `weather-allowance.test.js`, `world-saved.test.js`, `switch.spec.js`, `weather-consent.spec.js`, `weather-city.spec.js`). 12 files, +39 -126.
+- **Checked on the Mac:** lint, format and `vitest run` (184 files, 2276 tests) green; after `npm run build`, `playwright test` of `weather-consent`, `weather-city`, `weather-world`, `switch` and `scenes/farmhouse`: green. Not run: the full `npm run verify` (CI), the real tray menu by hand.
+- **Your call:** the PR, and whether the scene's `line` field should go from the contract (`docs/platform/01`).
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-134, B-60 (W ids are the Windows session's).
+Highest ids used: M-135, B-60 (W ids are the Windows session's).
