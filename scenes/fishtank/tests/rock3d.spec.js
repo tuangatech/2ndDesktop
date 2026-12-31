@@ -8,6 +8,10 @@ import { drawnBy } from './pixels.js';
 // Content-Security-Policy, so only a run of the app can tell that they draw. It is on unless the scene option says false.
 
 const on = { DESKTOP2_SCENE_OPTIONS: '{"rock3d":true}', DESKTOP2_WINDOW_SIZE: '1280x720' };
+// For the two tests that run the tank in one call that blocks the page, for far longer on a busy computer or with the
+// window behind others: the app's hang watch (app/main/page-watch.js, DEC-74) would end the page ("Target crashed"), so
+// these apps ask every few minutes instead.
+const onLong = { ...on, DESKTOP2_TEST_WATCH_MS: '180000' };
 
 test('with the option on, the rocks and the far rocks are drawn, without an error', async () => {
   const { page, close } = await launch({ env: on });
@@ -93,8 +97,8 @@ const SIZES = [
 ];
 
 test('with the rock the fish swim round it: they are almost never in the stone', async () => {
-  test.setTimeout(180_000);
-  const { page, close } = await launch({ env: on });
+  test.slow();
+  const { page, close } = await launch({ env: onLong });
   try {
     const result = await page.evaluate(
       ([sizes]) => {
@@ -178,8 +182,8 @@ test('with the rock the fish swim round it: they are almost never in the stone',
 });
 
 test('with the rock the fish still catch the flakes before the sand', async () => {
-  test.setTimeout(180_000);
-  const { page, close } = await launch({ env: on });
+  test.slow();
+  const { page, close } = await launch({ env: onLong });
   try {
     const result = await page.evaluate(
       ([sizes]) => {

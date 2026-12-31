@@ -152,8 +152,12 @@ const snapshot = `(steps) => {
 const sha = (value) =>
   crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
+// The scripted session is one call that blocks the page: a few seconds, but far longer on a busy computer or with the
+// window behind others. The app's hang watch (app/main/page-watch.js, DEC-74) ends a page that does not answer, which the
+// test sees as "Target crashed", so this app asks every few minutes instead, and the test has longer.
 test('the tank after a scripted session has the same state and scene graph as before (golden hash)', async () => {
-  const { page, close } = await launch();
+  test.slow();
+  const { page, close } = await launch({ env: { DESKTOP2_TEST_WATCH_MS: '180000' } });
   try {
     // The seeded random numbers must be there before the page starts, so the page is started again.
     await page.addInitScript(seededRandomScript());
