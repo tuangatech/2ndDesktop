@@ -1,0 +1,21 @@
+{
+  "id": "market",
+  "name": "Market board",
+  "version": "0.1.0",
+  "summary": "Your portfolio against the market, today and over the last 30 days.",
+  "authors": ["2ndDesktop"],
+  "license": { "code": "MIT" },
+  "schema": 1,
+  "atlas": null,
+  "dev": true,
+  "options": [
+    { "id": "hideAmounts", "type": "toggle", "label": "Hide money amounts", "default": true },
+    {
+      "id": "iconRoom",
+      "type": "toggle",
+      "label": "Room for desktop icons",
+      "description": "Keeps the left and right sides of the desktop free for icons.",
+      "default": true
+    }
+  ]
+}
