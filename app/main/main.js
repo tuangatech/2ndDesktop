@@ -42,7 +42,7 @@ import {
 import { buildAppMenuTemplate, buildTrayTemplate, sanitizeSceneMenu } from './menu.js';
 import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-restart.js';
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
-import { createLogFile } from './log-file.js';
+import { createLogFile, ignoreConsoleErrors } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
 import { createSoundGate } from './sound-gate.js';
 import { createDoubleClick } from './double-click.js';
@@ -117,6 +117,8 @@ const logFile = createLogFile({
     return sanitize(text, whoAmI);
   },
 });
+// Before the first line: a console that is gone must not be an error (app/main/log-file.js).
+ignoreConsoleErrors();
 function log(message) {
   const line = `${new Date().toISOString()} ${message}`;
   console.log(`[2nddesktop] ${line}`);

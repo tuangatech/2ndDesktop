@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -5,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createLineLimiter,
   createLogFile,
+  ignoreConsoleErrors,
   limitHandler,
   pageLine,
 } from '../../app/main/log-file.js';
@@ -146,5 +148,13 @@ describe('limitHandler', () => {
     expect(lines).toEqual([
       'renderer: 8 record saves left out (more than 2 a second), the newest kept',
     ]);
+  });
+});
+
+describe('ignoreConsoleErrors', () => {
+  it('drops the error of a console that is gone, and takes a missing stream', () => {
+    const stream = new EventEmitter();
+    ignoreConsoleErrors([stream, undefined, null]);
+    expect(() => stream.emit('error', new Error('write EPIPE'))).not.toThrow();
   });
 });
