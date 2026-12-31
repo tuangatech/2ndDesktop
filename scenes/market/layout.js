@@ -1,11 +1,15 @@
 // Where the board stands (pure). It is laid out once in a design space and scaled as a whole to fit what the taskbar,
 // menu bar or Dock leaves free, so the figures keep their proportions on every screen.
 
-export const BOARD = { width: 1776, height: 1000 };
-export const MAIN = { x: 24, y: 72, width: 1728, height: 544 };
-export const MONTH = { x: 24, y: 632, width: 736, height: 344 };
+// Narrower than 16:9, so that beside the room for the icons it still has nearly the height of the screen.
+export const BOARD = { width: 1600, height: 1000 };
+export const MAIN = { x: 24, y: 72, width: 1552, height: 544 };
+export const MONTH = { x: 24, y: 632, width: 656, height: 344 };
 
-const TILE = { x: 776, width: 232, height: 104, gap: 16 };
+const TILE = { x: 696, width: 208, height: 104, gap: 16 };
+
+// The room left free at each side for desktop icons, about two columns of them: a share of the width, at most this.
+const ICON_ROOM = { share: 0.09, max: 170 };
 
 /** The place of tile `i`: 4 across, 3 down, under the right part of the main chart. */
 export const tileRect = (i) => ({
@@ -19,12 +23,13 @@ export const tileRect = (i) => ({
  * The scale and position of the board on a screen of `width` x `height`.
  * @param {{top: number, right: number, bottom: number, left: number,
  *          iconStrip: {side: 'left'|'right', width: number}|null}} safe  `host.safeArea.get()`
- * @param {boolean} iconRoom  leave the column of desktop icons free too
+ * @param {boolean} iconRoom  keep both sides free for desktop icons; a window has none (`iconStrip` is null there)
  */
 export function fitBoard(width, height, safe, iconRoom) {
-  const strip = iconRoom ? safe.iconStrip : null;
-  const left = safe.left + (strip?.side === 'left' ? strip.width : 0);
-  const right = safe.right + (strip?.side === 'right' ? strip.width : 0);
+  const icons =
+    iconRoom && safe.iconStrip ? Math.round(Math.min(width * ICON_ROOM.share, ICON_ROOM.max)) : 0;
+  const left = safe.left + icons;
+  const right = safe.right + icons;
   const w = Math.max(1, width - left - right);
   const h = Math.max(1, height - safe.top - safe.bottom);
   const scale = Math.min(w / BOARD.width, h / BOARD.height);

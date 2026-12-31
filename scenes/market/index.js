@@ -16,7 +16,7 @@ const BACKGROUND = 0x0b0f14;
 export default async function create(host) {
   // A text drawn before its font has arrived keeps the fallback font.
   await Promise.all(['400', '600'].map((weight) => document.fonts.load(`${weight} 20px Nunito`)));
-  const options = { hideAmounts: true, iconRoom: false, ...host.settings?.options };
+  const options = { hideAmounts: true, iconRoom: true, ...host.settings?.options };
   const { quotes, holdings, references } = sampleBoard();
   const model = boardModel(quotes, holdings, references);
 

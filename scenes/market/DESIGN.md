@@ -27,7 +27,7 @@ A quiet, professional board of the owner's holdings and the US market on the des
 - **Favourites:** ticked in Settings, at most 12. With none ticked, the first 12 from A to Z. Fewer than 12 leave empty places at the end.
 - **The portfolio figures count every holding**, not only the favourites.
 - **Amounts on:** the portfolio figures add the value and the change in dollars; each tile adds the same for its holding.
-- **Fit:** it stays above the taskbar or Dock, and can leave the left side free for desktop icons.
+- **Fit:** it stays above the taskbar or Dock. On the desktop it keeps about two columns of icons free at the left and at the right (up to 170 px each); the board is narrower than the screen is wide, so the text stays about as large.
 - Desktop mode takes no clicks, so the board is made to be read at a glance. Window mode shows the same board.
 
 Today's change of the portfolio is `sum(shares × (price − previous close)) / sum(shares × previous close)`.
@@ -49,7 +49,7 @@ The scene is in the tray's list like the others. Choose it, then open **Settings
 - **Alpaca API key:** key ID and secret, with **Save and test**. Once saved they are not shown again; **Remove** deletes them.
 - **Holdings:** rows of symbol, shares and a **Favourite** tick, **Add** and **Remove**, and a box to paste a list (`MSFT 15.05`, one a line). At most 30.
 - **Reference 1** (`VOO`) and **Reference 2** (`ONEQ`): any US stock or ETF. An empty box hides that line.
-- **Hide money amounts** (on) and **Room for desktop icons** (off).
+- **Hide money amounts** (on) and **Room for desktop icons** (on).
 
 No file is edited by hand. The scene is not hidden: anyone who installs the app can choose it and use their own key, and without a key sees the sample board. (The key and holdings rows are a new part of the Settings window: a scene's ordinary options are saved in `settings.json` and handed to the scene, so neither may be an option.)
 

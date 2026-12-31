@@ -131,26 +131,28 @@ export function createView(renderer) {
       },
       ...model.references.map((r) => ({ ...r, name: r.symbol, short: r.symbol, sub: r.name })),
     ];
-    // The references step aside when the portfolio's amounts are long.
+    // A reference steps aside when the figures before it are long, the portfolio's amounts above all.
     let clear = 0;
     series.forEach((line, i) => {
       if (!line) return;
       const x = Math.max(MAIN.x + 24 + i * 400, clear);
       ops.push({ t: 'rect', x, y: MAIN.y + 30, w: 22, h: 5, rx: 2.5, fill: LINES[i] });
       const name = write(`name${i}`, x + 34, MAIN.y + 32, line.name, { size: 22, bold: true });
-      write(`sub${i}`, name.x + name.width + 10, MAIN.y + 34, line.sub, {
+      const sub = write(`sub${i}`, name.x + name.width + 10, MAIN.y + 34, line.sub, {
         size: 17,
         ink: INK.muted,
       });
       const style = { size: 42, bold: true, ink: inkOf(line.change) };
       const big = write(`change${i}`, x + 34, MAIN.y + 76, arrowPercent(line.change), style);
+      let end = Math.max(sub.x + sub.width, big.x + big.width);
       if (amounts && line.gain !== undefined) {
         const text = `${money(own.value)}  ${signedMoney(line.gain)}`;
         const amount = write('amount', big.x + big.width + 16, MAIN.y + 80, text, {
           ink: INK.muted,
         });
-        clear = amount.x + amount.width + 40;
+        end = Math.max(end, amount.x + amount.width);
       }
+      clear = end + 40;
     });
     write('note', MAIN.x + MAIN.width - 24, MAIN.y + 32, 'Today, from the previous close', {
       ink: INK.muted,

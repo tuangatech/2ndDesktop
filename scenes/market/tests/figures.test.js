@@ -82,10 +82,18 @@ describe('the layout of the board', () => {
     expect(fit.x).toBeGreaterThanOrEqual(0);
   });
 
-  it('leaves the icons their side when asked', () => {
-    const safe = { ...none, iconStrip: { side: 'left', width: 140 } };
-    expect(fitBoard(1920, 1080, safe, false).x).toBeLessThan(140);
-    expect(fitBoard(1920, 1080, safe, true).x).toBeCloseTo(140);
+  it('keeps both sides of the desktop free for icons, at nearly full size', () => {
+    const safe = { ...none, bottom: 48, iconStrip: { side: 'left', width: 140 } };
+    const fit = fitBoard(1920, 1080, safe, true);
+    expect(fit.x).toBeGreaterThanOrEqual(170);
+    expect(fit.x + BOARD.width * fit.scale).toBeLessThanOrEqual(1920 - 170);
+    expect(fit.scale).toBeGreaterThan(0.95);
+  });
+
+  it('takes the width when asked to, and in a window, which has no icons', () => {
+    const desktop = { ...none, iconStrip: { side: 'right', width: 140 } };
+    expect(fitBoard(1920, 1080, desktop, false).x).toBeLessThan(120);
+    expect(fitBoard(1920, 1080, none, true).x).toBeLessThan(120);
   });
 
   it('keeps the 12 tiles inside the board', () => {

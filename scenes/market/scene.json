@@ -14,8 +14,8 @@
       "id": "iconRoom",
       "type": "toggle",
       "label": "Room for desktop icons",
-      "description": "Leaves the side of the desktop where the icons are free.",
-      "default": false
+      "description": "Keeps the left and right sides of the desktop free for icons.",
+      "default": true
     }
   ]
 }
