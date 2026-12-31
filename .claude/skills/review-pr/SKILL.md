@@ -20,7 +20,7 @@ Review PRs whoever opened them, also when this computer did: read the diff as a 
 ## Steps
 
 1. `git pull --rebase` on `main` (PR comments are where reviews live; the `TODO-*.md` files may add requests), then `gh pr view <n>` (body, files, comments) and `gh pr checks <n> | cut -f1,2`. **Read the status column before you say anything about CI**; "pending" is not green.
-2. Check out the head detached (`git fetch origin <branch> && git checkout --detach origin/<branch>`). Run `npm run verify -- --quick`; run the full `npm run verify` when the table "When to run what locally" (`CLAUDE.md`, DEC-99) asks for it (`app/main/`, `app/page/`, `tests/e2e/`, the build, windows, focus, settings; not for wording or style alone, DEC-104, nor for a change inside a scene's folder, DEC-241: there run the quick check, a build and the specs of that window or scene). **Tell the owner before a full run** (about 8 minutes of the screen and keyboard). When you run a Playwright spec by hand, run `npm run build` first: the specs use the renderer in `dist/`, which is the one of the last build, not of the head you checked out. If a test fails, run it alone and on `origin/main` before blaming the PR.
+2. Check out the head detached (`git fetch origin <branch> && git checkout --detach origin/<branch>`). **When `Check (macos-latest)` and `Check (windows-latest)` are green on that head, do not run the suite again** (DEC-252): read the run's `flaky` count (`gh run list --commit <head sha>` gives the run, then `gh run view <run-id> --log | grep -E "[0-9]+ flaky"`) and run a flaky test of the area the PR changed here, alone. Run here only the tests and probes for what looks doubtful, and what CI cannot show (the table "When to run what locally" in `CLAUDE.md`: focus, the baseline pictures, macOS behaviour, packaging). When a check is pending or red, say so in the status line: a local run does not stand in for CI. When you run a Playwright spec by hand, run `npm run build` first: the specs use the renderer in `dist/`, which is the one of the last build, not of the head you checked out. If a test fails, run it alone and on `origin/main` before blaming the PR.
 3. Read the whole diff (`git diff origin/main...HEAD`), not only the summary. Read the files around it when a change relies on them.
 4. Prove claims you can: run the code in a throwaway script (in the session's scratchpad folder, never in the repo or its parent folder), turn a fix off and see its test fail, build with `npm run dist -- --publish never` when packaging changes. Remove what you built (`release/`) and any app you started.
 5. Write the review to `review-pr<n>.md` in the session's scratchpad folder (the full path is in the environment section of the session; if there is none, `$env:TEMP` on Windows or `$TMPDIR` on macOS; never in the repo or in `Weekend-Projects`), post it with `gh pr comment <n> --body-file <that full path>`, then `git checkout main`.
@@ -42,7 +42,7 @@ Start with one status line, then the lists. Leave a heading out when it is empty
 ```
 [Reviewer] Review of PR <n> at head `<sha>`. Status: **PASS** | **PASS WITH CHANGES** | **CHANGES REQUESTED** | **NOT CHECKED** (and one line why)
 
-**Checked** (what you ran or read, with the result): verify, CI status column, diff read in full, probes, builds.
+**Checked** (what you ran or read, with the result): CI status column and `flaky` count, diff read in full, tests run here, probes, builds.
 **Not checked** (and why): ...
 **Must fix** (blocks the merge: a bug, a security or privacy problem, a broken rule, a wrong claim in the docs): 1. ...
 **Should fix** (real but small, before or right after the merge): 1. ...
@@ -50,4 +50,4 @@ Start with one status line, then the lists. Leave a heading out when it is empty
 **Questions** (things you cannot decide from the code): 1. ...
 ```
 
-Status rules: any must-fix means CHANGES REQUESTED; only should-fix or optional means PASS WITH CHANGES or PASS; PASS only when nothing blocks. Prefix the comment with `[Reviewer]`. On a second look at a new head, say which earlier points are fixed (confirm against the new head, not the reply) and which are not, and run the checks again.
+Status rules: any must-fix means CHANGES REQUESTED; only should-fix or optional means PASS WITH CHANGES or PASS; PASS only when nothing blocks. Prefix the comment with `[Reviewer]`. On a second look at a new head, say which earlier points are fixed (confirm against the new head, not the reply) and which are not, and check CI again on the new head.
