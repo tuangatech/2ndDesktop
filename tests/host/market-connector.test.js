@@ -13,6 +13,7 @@ let context;
 let answer;
 let logged;
 let tables;
+let online;
 
 function start(time, date = WEDNESDAY) {
   vi.setSystemTime(newYorkMs(date, time));
@@ -24,7 +25,7 @@ function start(time, date = WEDNESDAY) {
       const { status, body, headers } = answer(parsed);
       return new Response(JSON.stringify(body), { status, headers });
     },
-    isOnline: () => true,
+    isOnline: () => online,
     getContext: () => context,
     onChange: (table) => tables.push(table),
     log: (line) => logged.push(line),
@@ -47,6 +48,7 @@ beforeEach(() => {
   asked = [];
   logged = [];
   tables = [];
+  online = true;
   context = { pace: 'normal', key: { id: 'id', secret: 'hidden' }, symbols: ['MSFT', 'VOO'] };
   answer = (url) => marketAnswer(url, Date.now());
 });
@@ -218,6 +220,33 @@ describe('how the key is doing', () => {
     connector.poke();
     await wait(0);
     expect(connector.health()).toEqual({});
+  });
+
+  it.each([
+    ['the rounds fail', () => (answer = () => ({ status: 500, body: {} }))],
+    ['the network is gone', () => (online = false)],
+  ])('tells once that the prices stopped when %s, and again when they are back', async (_, cut) => {
+    await start('11:00');
+    tables.length = 0;
+    cut();
+    await wait(5 * MINUTE);
+    expect(connector.health()).toEqual({});
+    expect(tables).toEqual([connector.quotes()]); // the same table, so that Settings looks again
+    online = true;
+    answer = (url) => marketAnswer(url, Date.now());
+    await wait(10 * MINUTE);
+    expect(connector.health()).toMatchObject({ updated: { open: true } });
+    expect(tables.length).toBeGreaterThan(1);
+  });
+
+  it('does not take a 403 about the plan for a refused key', async () => {
+    const body = { message: 'subscription does not permit querying recent SIP data' };
+    answer = () => ({ status: 403, body });
+    await start('11:00');
+    expect(connector.health()).toEqual({});
+    expect(logged).toEqual([
+      'market: the provider answered with status 403 (error 1, next try in 30 s)',
+    ]);
   });
 
   it('tells a refusal once, and keeps it until a round succeeds or the key changes', async () => {

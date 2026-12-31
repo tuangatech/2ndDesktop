@@ -40,6 +40,8 @@ const MAX_WAIT_MS = 60 * 60_000;
 const CALENDAR_BACK = 45;
 const CALENDAR_AHEAD = 10;
 const TOO_LONG = 'the answer is too long';
+/** A 403 with these words is about what the plan gives (too recent a time, say), not about the key. */
+const NOT_IN_PLAN = /subscription does not permit/i;
 
 /**
  * One request with a key that was just typed, for "Save and test": 'ok', 'refused' (Alpaca does not take it) or
@@ -67,7 +69,7 @@ export async function testKey({ fetch, key, now = Date.now }) {
  * @param {() => boolean} deps.isOnline
  * @param {() => {pace: 'normal'|'slow'|'stop', key: {id: string, secret: string}|null, symbols: string[]}} deps.getContext
  * @param {(quotes: object|null) => void} [deps.onChange]  a new table, or null: there is none any more; also the same one
- *   again when the key is first refused
+ *   again when `health()` changes without a new table
  * @param {() => number} [deps.now]
  * @param {(message: string) => void} [deps.log]
  */
@@ -88,6 +90,7 @@ export function createMarketConnector({
   let retryAt = null;
   let failures = 0;
   let refused = false; // the provider does not take the key, until a round with it succeeds
+  let toldHealth = '{}'; // what `health()` was at the last `onChange`
 
   function clear() {
     data = {
@@ -140,8 +143,21 @@ export function createMarketConnector({
       if (settled) return look(nextOpen(data.calendar.sessions, at) ?? at + MAX_WAIT_MS);
       if (at < lastRoundAt + INTERVAL_MS[pace]) return look(lastRoundAt + INTERVAL_MS[pace]);
     }
-    if (!isOnline()) return look(at + INTERVAL_MS.normal);
+    if (!isOnline()) {
+      tellHealth();
+      return look(at + INTERVAL_MS.normal);
+    }
     void round();
+  }
+
+  function publish() {
+    toldHealth = JSON.stringify(health());
+    onChange(table);
+  }
+
+  /** The prices stopped or the key was refused: the listener hears of it though the table is the same. */
+  function tellHealth() {
+    if (JSON.stringify(health()) !== toldHealth) publish();
   }
 
   async function round() {
@@ -176,10 +192,8 @@ export function createMarketConnector({
     );
     retryAt = now() + wait;
     log(`market: ${error.message} (error ${failures}, next try in ${Math.round(wait / 1000)} s)`);
-    if (error.keyRefused && !refused) {
-      refused = true;
-      onChange(table);
-    }
+    if (error.keyRefused) refused = true;
+    tellHealth();
   }
 
   async function ask(url, signal) {
@@ -208,7 +222,9 @@ export function createMarketConnector({
     }
     if (!response.ok) {
       const error = new Error(`the provider answered with status ${response.status}`);
-      error.keyRefused = response.status === 401 || response.status === 403;
+      error.keyRefused =
+        response.status === 401 ||
+        (response.status === 403 && !NOT_IN_PLAN.test(json?.message ?? ''));
       const after = Number(response.headers?.get?.('retry-after'));
       error.waitMs = Number.isFinite(after) && after > 0 ? after * 1000 : 0;
       const unknown = /^invalid symbol: ([A-Z0-9.]+)$/.exec(json?.message ?? '')?.[1];
@@ -250,7 +266,7 @@ export function createMarketConnector({
       // Nothing is asked for any more, so a table kept from before would only grow old.
       if (table) {
         table = null;
-        onChange(null);
+        publish();
       }
       return;
     }
@@ -313,7 +329,7 @@ export function createMarketConnector({
       trades: data.trades,
       now: now(),
     });
-    onChange(table);
+    publish();
   }
 
   const sessionBars = (symbols, from, to, signal, feed) =>
@@ -355,6 +371,17 @@ export function createMarketConnector({
     running = null;
   }
 
+  /**
+   * How the key is doing, for Settings: `{refused: true}`; `{updated: {open, time, day}}` while the prices arrive; else
+   * `{}`, when nothing can be said.
+   */
+  function health() {
+    if (refused) return { refused: true };
+    if (!table || failures || !isOnline()) return {};
+    if (table.open && now() - table.updatedAt > FRESH_MS) return {};
+    return { updated: { open: table.open, time: table.time, day: table.day } };
+  }
+
   return {
     start() {
       stopped = false;
@@ -371,16 +398,7 @@ export function createMarketConnector({
     ],
     /** The scene, the cover or the power may have changed: look at once. */
     poke: () => evaluate(),
-    /**
-     * How the key is doing, for Settings: `{refused: true}`; `{updated: {open, time, day}}` while the prices arrive; else
-     * `{}`, when nothing can be said.
-     */
-    health() {
-      if (refused) return { refused: true };
-      if (!table || failures || !isOnline()) return {};
-      if (table.open && now() - table.updatedAt > FRESH_MS) return {};
-      return { updated: { open: table.open, time: table.time, day: table.day } };
-    },
+    health,
     /** The computer woke up or was unlocked: the errors before are forgotten. */
     resumed() {
       failures = 0;
@@ -401,7 +419,7 @@ export function createMarketConnector({
         refused = false;
         if (table) {
           table = null;
-          onChange(null);
+          publish();
         }
       }
       evaluate();
