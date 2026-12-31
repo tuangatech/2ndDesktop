@@ -183,14 +183,21 @@ describe('the market board in Settings', () => {
     expect(settings.key()).toEqual({ id: ID, secret: SECRET });
     expect(settings.keyState()).toEqual({ keySaved: true, keyUnreadable: false });
     expect(onSymbols).toHaveBeenCalledTimes(1);
+    expect(onSymbols).toHaveBeenCalledWith({ newKey: true });
     expect(settings.view().key).toEqual({ saved: true, readable: true });
+    expect(settings.view([], { refused: true }).key).toEqual({
+      saved: true,
+      readable: true,
+      refused: true,
+    });
     expect(JSON.stringify(settings.view())).not.toContain(SECRET);
     expect(JSON.stringify(settings.view())).not.toContain(ID);
 
     expect(settings.removeKey().ok).toBe(true);
     expect(settings.key()).toBeNull();
     expect(settings.keyState()).toEqual({ keySaved: false, keyUnreadable: false });
-    expect(settings.view().key.saved).toBe(false);
+    // Nothing is said of a key that is not there.
+    expect(settings.view([], { refused: true }).key).toEqual({ saved: false, readable: true });
   });
 
   it('tells the board that a key is saved which cannot be read', () => {

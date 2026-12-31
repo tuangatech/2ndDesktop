@@ -372,6 +372,27 @@ function headedGroup(title, beside, ...rows) {
   return el('section', { class: 'group' }, head, panel(...rows));
 }
 
+/** What is wrong with the saved key, or null. */
+function keyProblem({ readable, refused }) {
+  if (!readable) return 'The saved key cannot be read.';
+  return refused ? 'Alpaca refuses the saved key.' : null;
+}
+
+/** The key's line when nothing is wrong: `updated` is the time of the prices while they arrive. */
+function keyFine(updated) {
+  if (!updated) return 'Saved, encrypted on this computer';
+  return `Connected · ${updated.open ? `updated ${updated.time} ET` : `${updated.day} close`}`;
+}
+
+/**
+ * Whether two states differ in the time of the prices alone. It moves every minute the market is open, and drawing the
+ * section again for it would close a list that is open.
+ */
+function onlyThePriceTimeMoved(before, after) {
+  const rest = (s) => JSON.stringify(s, (name, value) => (name === 'updated' ? !!value : value));
+  return JSON.stringify(before) !== JSON.stringify(after) && rest(before) === rest(after);
+}
+
 function keyGroup({ key }) {
   if (key.saved) {
     const forget = async () => {
@@ -379,14 +400,12 @@ function keyGroup({ key }) {
       render();
       showGroupOf('market-key-id');
     };
-    const dot = el('span', { class: key.readable ? 'dot' : 'dot bad' });
+    const wrong = keyProblem(key);
+    const dot = el('span', { class: wrong ? 'dot bad' : 'dot' });
     dot.setAttribute('aria-hidden', 'true');
-    const text = key.readable
-      ? el('span', { class: 'muted', text: 'Saved, encrypted on this computer' })
-      : el('span', {
-          class: 'warn',
-          text: 'The saved key cannot be read. Remove it and enter it again.',
-        });
+    const text = wrong
+      ? el('span', { class: 'warn', text: `${wrong} Remove it and enter it again.` })
+      : el('span', { class: 'muted key-fine', text: keyFine(key.updated) });
     const line = el(
       'div',
       { class: 'line' },
@@ -628,8 +647,8 @@ function scene() {
   const key = keyGroup(state.market);
   const rest = [holdingsGroup(state.market), compareGroup(state.market)];
   // With no key that works, the key comes first; after that it is one quiet line at the end.
-  const { saved, readable } = state.market.key;
-  if (saved && readable) return [...nodes, board, ...rest, key];
+  const { saved } = state.market.key;
+  if (saved && !keyProblem(state.market.key)) return [...nodes, board, ...rest, key];
   return [...nodes, key, ...rest, board];
 }
 
@@ -1116,7 +1135,13 @@ function render() {
 }
 
 api.onState((next) => {
+  const tick = state && onlyThePriceTimeMoved(state, next);
   state = next;
+  if (tick) {
+    const line = document.querySelector('.key-fine');
+    if (line) line.textContent = keyFine(next.market.key.updated);
+    return;
+  }
   // Do not draw over a text box that holds something not sent yet: the typing would be lost.
   if (document.activeElement?.dataset?.typing) return;
   render();

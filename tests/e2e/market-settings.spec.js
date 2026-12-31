@@ -47,7 +47,23 @@ test('the key is saved encrypted and the holdings are what the board is given', 
 
     stub.refuse = false;
     await page.getByRole('button', { name: 'Save and test' }).click();
-    await expect(page.getByText('Saved, encrypted on this computer')).toBeVisible();
+    // The first prices have come: the key's line says so, with the time of them or the day of the close.
+    await expect(
+      page.getByText(/^Connected · (updated \d\d:\d\d ET|\w+ \d+ close)$/),
+    ).toBeVisible();
+
+    // The minute that passes changes the words alone: a section drawn again would close an open list.
+    const remove = page.getByRole('button', { name: 'Remove key' });
+    await remove.evaluate((node) => (node.dataset.kept = '1'));
+    const later = await page.evaluate(() => window.desktop2Settings.getState());
+    later.market.key.updated = { open: true, time: '03:33', day: 'Dec 31' };
+    await run.app.evaluate(({ BrowserWindow }, state) => {
+      const all = BrowserWindow.getAllWindows();
+      const win = all.find((w) => w.webContents.getURL().includes('settings.html'));
+      win.webContents.send('settings-window:changed', state);
+    }, later);
+    await expect(page.getByText('Connected · updated 03:33 ET')).toBeVisible();
+    await expect(remove).toHaveAttribute('data-kept', '1');
     await expect(page.getByLabel('Secret')).toHaveCount(0);
     const file = read(dir, 'market-key.json');
     expect(file).not.toBe('');
@@ -114,6 +130,14 @@ test('the key is saved encrypted and the holdings are what the board is given', 
     expect(read(dir, 'settings.json')).not.toMatch(/MSFT|PKTEST/);
     expect(stub.requests.every((request) => request.key === 'stub-key')).toBe(true);
     expect(read(dir, 'desktop-spike.log')).not.toMatch(/PKTEST|testSecret|MSFT/);
+
+    // Alpaca stops taking the saved key: the open window says so by itself, and the key's group comes first.
+    stub.refuse = true;
+    await page.getByLabel('Symbol', { exact: true }).fill('KO');
+    await page.getByLabel('Shares', { exact: true }).fill('1');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByText('Alpaca refuses the saved key.')).toBeVisible();
+    await expect(page.locator('section.group').first()).toContainText('Alpaca key');
 
     await page.getByRole('button', { name: 'Remove key' }).click();
     await expect(page.getByLabel('Secret')).toBeVisible();

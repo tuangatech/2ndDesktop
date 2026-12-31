@@ -22,7 +22,8 @@ const STUB_KEY = Object.freeze({ id: 'stub-key', secret: 'stub-secret' });
  * @param {Parameters<typeof createKeyStore>[0]['safeStorage']} deps.safeStorage
  * @param {(url: string, init: object) => Promise<Response>} deps.fetch
  * @param {boolean} deps.stub  a test run that points at the stub server
- * @param {() => void} deps.onSymbols  the key or the symbols changed: everything is to be fetched again
+ * @param {(changed?: {newKey: boolean}) => void} deps.onSymbols  the key or the symbols changed: everything is to be
+ *   fetched again
  * @param {() => void} deps.onHoldings  only the share counts or the favourites changed
  * @param {(message: string) => void} [deps.log]
  */
@@ -57,11 +58,14 @@ export function createMarketSettings({
     },
     symbols: () => symbolsOf(board),
 
-    /** @param {string[]} unknown  the symbols the provider does not know */
-    view(unknown = []) {
+    /**
+     * @param {string[]} unknown  the symbols the provider does not know
+     * @param {{refused?: boolean, updated?: object}} [health]  how the saved key is doing (the connector's `health`)
+     */
+    view(unknown = [], health = {}) {
       const saved = keys.saved();
       return {
-        key: { saved, readable: !saved || keys.read() !== null },
+        key: { saved, readable: !saved || keys.read() !== null, ...(saved ? health : {}) },
         holdings: stored.holdings.map((row) => ({ ...row, unknown: unknown.includes(row.symbol) })),
         references: stored.references.map((symbol) => ({
           symbol,
@@ -88,7 +92,7 @@ export function createMarketSettings({
         return failed('Alpaca refused this key. It must be of a paper account. Nothing was saved.');
       }
       if (!keys.save(key)) return failed('The key could not be saved.');
-      onSymbols();
+      onSymbols({ newKey: true });
       return {
         ok: true,
         message:
@@ -101,7 +105,7 @@ export function createMarketSettings({
     /** @returns {{ok: boolean, message: string}} */
     removeKey() {
       const ok = keys.remove();
-      onSymbols();
+      onSymbols({ newKey: true });
       return { ok, message: ok ? 'The key is removed.' : 'The key could not be removed.' };
     },
 

@@ -4,13 +4,22 @@
 // One round at a time: whatever is due, one request after the other, then the new `quotes@1` table.
 //   - the market's days and hours: once a day;
 //   - the daily closes: once for each session, and again when the session has closed (its close);
-//   - the session's 5-minute bars: at the start, then every 15 minutes, and once when the session has closed;
+//   - the session's 5-minute bars: at the start, then every 15 minutes, and once when the session has closed. The whole
+//     market's are 16 minutes late, so the steps since then are taken from the one exchange whose newest bars are free;
 //   - the last trades: each round while the market is open, every 30 seconds, every 3 minutes while the desktop is covered.
 // After the close nothing is asked until the next session, but for the calendar of a new day. Nothing is asked without a key,
 // while another scene is active, or while the computer sleeps or is locked (`pace: 'stop'`). An error waits longer each time.
 // It never logs the key, a symbol, an address or an answer: a reason, and nothing else.
 import { readCappedText } from '../capped-body.js';
-import { daysBefore, inNewYork, nextOpen, parseCalendar, sessionAt, stepAt } from './session.js';
+import {
+  daysBefore,
+  inNewYork,
+  nextOpen,
+  parseCalendar,
+  sessionAt,
+  STEP_MS,
+  stepAt,
+} from './session.js';
 import { dailyCloses, parseBars, parseSnapshots, quotesTable, stepCloses } from './table.js';
 import { barsUrl, calendarUrl, keyHeaders, snapshotsUrl } from './url.js';
 
@@ -24,11 +33,15 @@ export const DELAY_MS = 16 * 60_000;
 export const MAX_BACKOFF_MS = 10 * 60_000;
 /** A refused key does not get better by asking; a new key starts over (`reload`). */
 export const KEY_WAIT_MS = 60 * 60_000;
+/** A table older than this while the market is open is not called up to date. */
+const FRESH_MS = 10 * 60_000;
 const MAX_WAIT_MS = 60 * 60_000;
 /** Enough calendar days for the 30-day chart behind, and the next open after a long weekend ahead. */
 const CALENDAR_BACK = 45;
 const CALENDAR_AHEAD = 10;
 const TOO_LONG = 'the answer is too long';
+/** A 403 with these words is about what the plan gives (too recent a time, say), not about the key. */
+const NOT_IN_PLAN = /subscription does not permit/i;
 
 /**
  * One request with a key that was just typed, for "Save and test": 'ok', 'refused' (Alpaca does not take it) or
@@ -55,7 +68,8 @@ export async function testKey({ fetch, key, now = Date.now }) {
  * @param {(url: string, init: object) => Promise<Response>} deps.fetch
  * @param {() => boolean} deps.isOnline
  * @param {() => {pace: 'normal'|'slow'|'stop', key: {id: string, secret: string}|null, symbols: string[]}} deps.getContext
- * @param {(quotes: object|null) => void} [deps.onChange]  a new table, or null: there is none any more
+ * @param {(quotes: object|null) => void} [deps.onChange]  a new table, or null: there is none any more; also the same one
+ *   again when `health()` changes without a new table
  * @param {() => number} [deps.now]
  * @param {(message: string) => void} [deps.log]
  */
@@ -75,6 +89,8 @@ export function createMarketConnector({
   let lastRoundAt = null;
   let retryAt = null;
   let failures = 0;
+  let refused = false; // the provider does not take the key, until a round with it succeeds
+  let toldHealth = '{}'; // what `health()` was at the last `onChange`
 
   function clear() {
     data = {
@@ -127,8 +143,21 @@ export function createMarketConnector({
       if (settled) return look(nextOpen(data.calendar.sessions, at) ?? at + MAX_WAIT_MS);
       if (at < lastRoundAt + INTERVAL_MS[pace]) return look(lastRoundAt + INTERVAL_MS[pace]);
     }
-    if (!isOnline()) return look(at + INTERVAL_MS.normal);
+    if (!isOnline()) {
+      tellHealth();
+      return look(at + INTERVAL_MS.normal);
+    }
     void round();
+  }
+
+  function publish() {
+    toldHealth = JSON.stringify(health());
+    onChange(table);
+  }
+
+  /** The prices stopped or the key was refused: the listener hears of it though the table is the same. */
+  function tellHealth() {
+    if (JSON.stringify(health()) !== toldHealth) publish();
   }
 
   async function round() {
@@ -163,6 +192,8 @@ export function createMarketConnector({
     );
     retryAt = now() + wait;
     log(`market: ${error.message} (error ${failures}, next try in ${Math.round(wait / 1000)} s)`);
+    if (error.keyRefused) refused = true;
+    tellHealth();
   }
 
   async function ask(url, signal) {
@@ -191,7 +222,9 @@ export function createMarketConnector({
     }
     if (!response.ok) {
       const error = new Error(`the provider answered with status ${response.status}`);
-      error.keyRefused = response.status === 401 || response.status === 403;
+      error.keyRefused =
+        response.status === 401 ||
+        (response.status === 403 && !NOT_IN_PLAN.test(json?.message ?? ''));
       const after = Number(response.headers?.get?.('retry-after'));
       error.waitMs = Number.isFinite(after) && after > 0 ? after * 1000 : 0;
       const unknown = /^invalid symbol: ([A-Z0-9.]+)$/.exec(json?.message ?? '')?.[1];
@@ -229,7 +262,14 @@ export function createMarketConnector({
     const at = now();
     const { session, settledAt } = view(at);
     if (!session) throw new Error('the calendar has no past session');
-    if (!symbols.length) return;
+    if (!symbols.length) {
+      // Nothing is asked for any more, so a table kept from before would only grow old.
+      if (table) {
+        table = null;
+        publish();
+      }
+      return;
+    }
     if (data.bars && data.bars.session !== session.date) {
       data.live = {};
       data.trades = {};
@@ -251,19 +291,19 @@ export function createMarketConnector({
       (at < settledAt ? Math.abs(at - own.at) >= BARS_MS : own.at < settledAt);
     if (barsDue) {
       // In the first 16 minutes of a session the whole market has nothing to give yet.
+      const until = Math.min(at - DELAY_MS, session.closeMs);
       const bars =
-        at - DELAY_MS > session.openMs
-          ? await allBars(
-              {
-                symbols,
-                timeframe: '5Min',
-                start: new Date(session.openMs).toISOString(),
-                end: new Date(Math.min(at - DELAY_MS, session.closeMs)).toISOString(),
-              },
-              signal,
-            )
-          : {};
-      data.bars = { session: session.date, at, closes: stepCloses(bars, session) };
+        until > session.openMs ? await sessionBars(symbols, session.openMs, until, signal) : {};
+      // A step that is still being made at `until` would hold an older price than the one seen since.
+      const whole = Object.fromEntries(
+        Object.entries(bars).map(([symbol, list]) => [
+          symbol,
+          list.filter((bar) => bar.ms + STEP_MS <= until),
+        ]),
+      );
+      data.bars = { session: session.date, at, closes: stepCloses(whole, session) };
+      const steps = Math.max(0, Math.floor((until - session.openMs) / STEP_MS));
+      await fillNewest(symbols, session, session.openMs + steps * STEP_MS, at, signal);
     }
 
     if (at < session.closeMs) {
@@ -276,6 +316,7 @@ export function createMarketConnector({
       }
     }
 
+    refused = false;
     data.asked = symbols;
     table = quotesTable({
       sessions: data.calendar.sessions,
@@ -288,7 +329,39 @@ export function createMarketConnector({
       trades: data.trades,
       now: now(),
     });
-    onChange(table);
+    publish();
+  }
+
+  const sessionBars = (symbols, from, to, signal, feed) =>
+    allBars(
+      {
+        symbols,
+        timeframe: '5Min',
+        start: new Date(from).toISOString(),
+        end: new Date(to).toISOString(),
+        feed,
+      },
+      signal,
+    );
+
+  /**
+   * The steps the whole market's bars do not reach yet, after a start or a sleep: without them the line of today would lie
+   * flat and then jump. A price seen at the time stays. It is only a nicety, so a failure does not stop the prices.
+   */
+  async function fillNewest(symbols, session, from, at, signal) {
+    const to = Math.min(at, session.closeMs);
+    if (from >= to) return;
+    let bars;
+    try {
+      bars = await sessionBars(symbols, from, to, signal, 'iex');
+    } catch (error) {
+      if (error.quiet || signal.aborted) throw error;
+      log('market: the newest bars were not given');
+      return;
+    }
+    for (const [symbol, steps] of Object.entries(stepCloses(bars, session))) {
+      for (const [step, close] of Object.entries(steps)) (data.live[symbol] ??= {})[step] ??= close;
+    }
   }
 
   function giveUp() {
@@ -296,6 +369,17 @@ export function createMarketConnector({
     timer = null;
     running?.abort();
     running = null;
+  }
+
+  /**
+   * How the key is doing, for Settings: `{refused: true}`; `{updated: {open, time, day}}` while the prices arrive; else
+   * `{}`, when nothing can be said.
+   */
+  function health() {
+    if (refused) return { refused: true };
+    if (!table || failures || !isOnline()) return {};
+    if (table.open && now() - table.updatedAt > FRESH_MS) return {};
+    return { updated: { open: table.open, time: table.time, day: table.day } };
   }
 
   return {
@@ -314,22 +398,29 @@ export function createMarketConnector({
     ],
     /** The scene, the cover or the power may have changed: look at once. */
     poke: () => evaluate(),
+    health,
     /** The computer woke up or was unlocked: the errors before are forgotten. */
     resumed() {
       failures = 0;
       retryAt = null;
       evaluate();
     },
-    /** The key or the holdings changed: everything is fetched again. */
-    reload() {
+    /**
+     * The key or the symbols changed: everything is fetched again. With `keepTable` (the same key, other symbols) the last
+     * table stays until the new one, so the board does not empty for a moment.
+     */
+    reload({ keepTable = false } = {}) {
       giveUp();
       clear();
       lastRoundAt = null;
       retryAt = null;
       failures = 0;
-      if (table) {
-        table = null;
-        onChange(null);
+      if (!keepTable) {
+        refused = false;
+        if (table) {
+          table = null;
+          publish();
+        }
       }
       evaluate();
     },
