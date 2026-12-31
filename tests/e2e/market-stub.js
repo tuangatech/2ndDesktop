@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { newYorkMs } from '../../app/main/market/session.js';
+import { inNewYork, newYorkMs } from '../../app/main/market/session.js';
 
 // A stand-in for Alpaca (DEC-249): the calendar, the bars and the last trades for whatever symbols are asked, with made-up
 // prices, every weekday a full session. The app is pointed at it with DESKTOP2_MARKET_URL (development and test runs only),
@@ -57,11 +57,8 @@ export function marketAnswer(url, now = Date.now(), live = null) {
   if (url.pathname === '/v2/stocks/bars') {
     const start = Date.parse(query.get('start'));
     const end = Date.parse(query.get('end'));
-    const dates = weekdays(
-      new Date(start).toISOString().slice(0, 10),
-      new Date(end).toISOString().slice(0, 10),
-      live !== null,
-    );
+    // New York's dates, as the sessions are: late in its day, UTC is already on the next one.
+    const dates = weekdays(inNewYork(start).date, inNewYork(end).date, live !== null);
     const times =
       query.get('timeframe') === '1Day'
         ? dates.map((date) => Date.parse(`${date}T05:00:00Z`))
