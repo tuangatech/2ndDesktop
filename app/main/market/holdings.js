@@ -62,11 +62,11 @@ export const writeStored = (dir, stored) => writeJsonAtomic(path.join(dir, HOLDI
 
 const byName = (rows) => [...rows].sort((a, b) => a.symbol.localeCompare(b.symbol));
 
-/** A share count as typed: digits with at most one point, more than zero. */
+/** A share count as typed: digits with at most one point, from a millionth (under it a number is written as 1e-7). */
 function sharesOf(value) {
   const text = String(value ?? '').trim();
   const shares = /^(\d+(\.\d*)?|\.\d+)$/.test(text) ? Number(text) : 0;
-  return shares > 0 && shares <= 1e9 ? shares : null;
+  return shares >= 1e-6 && shares <= 1e9 ? shares : null;
 }
 
 const FULL = `At most ${MAX_HOLDINGS} holdings.`;

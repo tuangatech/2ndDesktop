@@ -169,6 +169,84 @@ test('the window catches up while a box has the focus, and no click is lost', as
   }
 });
 
+/** This scene of the market board, with these holdings saved before the start. */
+async function withHoldings(symbols, check) {
+  const stub = await startMarketStub();
+  const dir = makeDataDir();
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'market' }));
+  const holdings = symbols.map((symbol) => ({ symbol, shares: 1 }));
+  fs.writeFileSync(path.join(dir, 'market.json'), JSON.stringify({ holdings }));
+  const run = await launch({ dataDir: dir, env: { DESKTOP2_MARKET_URL: stub.url } });
+  try {
+    await check(await openScene(run));
+  } finally {
+    await run.close();
+    await stub.close();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+const addOne = async (page, symbol) => {
+  await page.getByLabel('Symbol', { exact: true }).fill(symbol);
+  await page.getByLabel('Shares', { exact: true }).fill('1');
+  await page.getByLabel('Shares', { exact: true }).press('Enter');
+};
+
+test('the answer to the key is in view, though the group moves', async () => {
+  const symbols = ['AMD', 'COST', 'JPM', 'KO', 'MSFT', 'SMH', 'VT', 'VXUS'];
+  await withHoldings(symbols, async (page) => {
+    await page.getByLabel('Key ID').fill(ID);
+    await page.getByLabel('Secret').fill(SECRET);
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.getByText('Saved. Alpaca accepted the key.')).toBeInViewport();
+    await page.getByRole('button', { name: 'Remove key' }).click();
+    await expect(page.getByText('The key is removed.')).toBeInViewport();
+  });
+});
+
+test('a removal leaves the rows under the pointer alone', async () => {
+  await withHoldings(['AMD', 'COST', 'JPM', 'KO'], async (page) => {
+    // A refusal stands above the list; it goes with the next change, and the rows move up.
+    await addOne(page, 'ko');
+    await expect(page.getByText('already in the list')).toBeVisible();
+    const box = await page.getByRole('button', { name: 'Remove AMD' }).boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByText('Removed AMD (1 share).')).toBeVisible();
+    // The second click of a slow double click.
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.waitForTimeout(300);
+    await expect(page.getByLabel('Shares of COST')).toHaveCount(1);
+
+    // Every removed row keeps its line, so the rows under a later removal stay where they are.
+    const before = await page.getByRole('button', { name: 'Remove KO' }).boundingBox();
+    await page.getByRole('button', { name: 'Remove JPM' }).click();
+    await expect(page.getByText('Removed JPM')).toBeVisible();
+    await expect(page.getByText('Removed AMD')).toBeVisible();
+    expect(await page.getByRole('button', { name: 'Remove KO' }).boundingBox()).toEqual(before);
+
+    // "Undo" leaves a keyboard user at the row that is back.
+    await page.getByRole('button', { name: 'Undo removing AMD' }).press('Enter');
+    await expect(page.getByLabel('AMD is a favourite')).toBeFocused();
+    await expect(page.getByText('Removed JPM')).toBeVisible();
+
+    await page.getByRole('button', { name: 'General' }).click();
+    await page.getByRole('button', { name: 'This scene' }).click();
+    await expect(page.getByLabel('Shares of AMD')).toHaveCount(1);
+    await expect(page.getByText('Removed JPM')).toHaveCount(0);
+  });
+});
+
+test('a refusal goes with the next good change', async () => {
+  await withHoldings(['COST', 'KO'], async (page) => {
+    await addOne(page, 'ko');
+    await expect(page.getByText('already in the list')).toBeVisible();
+    await page.getByLabel('Shares of COST').fill('9');
+    await page.getByLabel('Shares of COST').press('Enter');
+    await expect(page.getByText('already in the list')).toHaveCount(0);
+  });
+});
+
 test('the rows are only there for the market board', async () => {
   const run = await launch();
   try {

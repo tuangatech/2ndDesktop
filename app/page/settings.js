@@ -275,8 +275,8 @@ const typed = { id: '', secret: '', symbol: '', shares: '' };
 // What the last change answered with, and the place it is shown: 'key', 'add', 'compare' or 'row-SYMBOL'.
 let said = { where: '', text: '' };
 let testingKey = false;
-// The holding removed last, offered back in its place, and the one added last, tinted for a moment.
-let removed = null;
+// The holdings removed, by symbol, each offered back in its place until the section is left; the one added last is tinted.
+const removed = new Map();
 let added = null;
 const TINT_MS = 1600;
 
@@ -342,7 +342,7 @@ function savedBox(key, label, value, where, change, props, { redraws = false } =
   const send = async (redraw) => {
     pendingText.delete(input);
     delete input.dataset.typing;
-    const told = messageAt(where);
+    const told = said.text;
     const ok = await askMarket(where, () => api.changeMarket(change(input.value)));
     // A refused value is drawn over with the saved one; a good share count stays as typed, so a click beside it is not lost.
     if (redraw || !ok || told) render();
@@ -359,6 +359,13 @@ function savedBox(key, label, value, where, change, props, { redraws = false } =
 const statusLine = (where) =>
   el('p', { class: 'status said', role: 'status', text: messageAt(where) });
 
+/** The group that holds a control, brought into the window: the key's group moves when a key is saved or removed. */
+function showGroupOf(key) {
+  document.querySelector(`[data-key="${key}"]`)?.closest('.group')?.scrollIntoView({
+    block: 'nearest',
+  });
+}
+
 /** A group whose title has something beside it. */
 function headedGroup(title, beside, ...rows) {
   const head = el('div', { class: 'head' }, el('h2', { text: title }), ...beside);
@@ -370,6 +377,7 @@ function keyGroup({ key }) {
     const forget = async () => {
       await askMarket('key', () => api.removeMarketKey());
       render();
+      showGroupOf('market-key-id');
     };
     const dot = el('span', { class: key.readable ? 'dot' : 'dot bad' });
     dot.setAttribute('aria-hidden', 'true');
@@ -402,6 +410,7 @@ function keyGroup({ key }) {
       testingKey = false;
     }
     render();
+    showGroupOf('market-key-remove');
   };
   return group('Connect Alpaca', [
     el('p', {
@@ -451,14 +460,16 @@ function holdingRow({ symbol, shares, favourite, unknown }) {
     (value) => ({ action: 'shares', symbol, shares: value }),
     { class: 'shares', inputMode: 'decimal', maxLength: 17 },
   );
-  const drop = async () => {
+  const drop = async (event) => {
+    // The second click of a double click: the rows may have moved, and it would take another one.
+    if (event.detail > 1) return;
     // The row as it is saved now: the count may have changed since this was drawn.
     const was = state.market.holdings.find((row) => row.symbol === symbol);
     if (await askMarket(where, () => api.changeMarket({ action: 'remove', symbol }))) {
-      removed = was ?? null;
+      if (was) removed.set(symbol, was);
     }
     render();
-    document.querySelector('[data-key="market-undo"]')?.focus();
+    document.querySelector(`[data-key="${CSS.escape(`market-undo-${symbol}`)}"]`)?.focus();
   };
   const remove = actionButton(`market-remove-${symbol}`, '×', drop, {
     class: 'drop',
@@ -478,13 +489,17 @@ function holdingRow({ symbol, shares, favourite, unknown }) {
 function undoLine({ symbol, shares, favourite }) {
   const restore = async () => {
     const change = { action: 'add', symbol, shares, favourite };
-    if (await askMarket('add', () => api.changeMarket(change))) {
-      removed = null;
+    const ok = await askMarket('add', () => api.changeMarket(change));
+    if (ok) {
+      removed.delete(symbol);
       added = { symbol, at: performance.now() };
     }
     render();
+    // The keyboard stays at the row that is back.
+    const star = CSS.escape(`market-favourite-${symbol}`);
+    if (ok) document.querySelector(`[data-key="${star}"]`)?.focus();
   };
-  const undo = actionButton('market-undo', 'Undo', restore, { class: 'link' });
+  const undo = actionButton(`market-undo-${symbol}`, 'Undo', restore, { class: 'link' });
   undo.setAttribute('aria-label', `Undo removing ${symbol}`);
   const text = `Removed ${symbol} (${shares} ${shares === 1 ? 'share' : 'shares'}).`;
   return el('div', { class: 'undo' }, el('span', { text }), undo);
@@ -496,7 +511,7 @@ function holdingsGroup({ holdings, maxHoldings, maxFavourites }) {
     const ok = await askMarket('add', () => api.changeMarket(change));
     if (ok) {
       added = { symbol: change.symbol.trim().toUpperCase(), at: performance.now() };
-      removed = null;
+      removed.delete(added.symbol);
       Object.assign(typed, { symbol: '', shares: '' });
     }
     render();
@@ -523,11 +538,13 @@ function holdingsGroup({ holdings, maxHoldings, maxFavourites }) {
     actionButton('market-add', 'Add', add),
   );
 
-  const rows = holdings.map((row) => ({ symbol: row.symbol, nodes: holdingRow(row) }));
-  if (removed && !holdings.some((row) => row.symbol === removed.symbol)) {
-    const at = rows.findIndex((row) => row.symbol.localeCompare(removed.symbol) > 0);
-    rows.splice(at < 0 ? rows.length : at, 0, { nodes: [undoLine(removed)] });
-  }
+  // Every removed row keeps its line: one that went would move the rows under the pointer.
+  const gone = [...removed.values()].filter(
+    (row) => !holdings.some((held) => held.symbol === row.symbol),
+  );
+  const rows = [...holdings, ...gone]
+    .sort((a, b) => a.symbol.localeCompare(b.symbol))
+    .flatMap((row) => (gone.includes(row) ? [undoLine(row)] : holdingRow(row)));
   const head = holdings.length
     ? el(
         'div',
@@ -544,7 +561,7 @@ function holdingsGroup({ holdings, maxHoldings, maxFavourites }) {
     'Holdings',
     [el('span', { class: 'count', text: counts })],
     [adding, statusLine('add')],
-    [el('div', {}, head, ...rows.flatMap((row) => row.nodes))],
+    [el('div', {}, head, ...rows)],
   );
   node.append(
     el('p', {
@@ -1083,6 +1100,7 @@ function render() {
       if (id === section) button.setAttribute('aria-current', 'page');
       button.addEventListener('click', () => {
         if (section === 'time' && id !== 'time') dropSearch(); // a half-made change of the city is dropped
+        if (id !== 'scene') removed.clear();
         section = id;
         render();
         content.focus();

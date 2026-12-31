@@ -107,6 +107,8 @@ describe('a change of the holdings', () => {
       [{ action: 'add', symbol: 'KO', shares: '-1' }, /above zero/],
       [{ action: 'add', symbol: 'KO', shares: '1,000' }, /above zero/],
       [{ action: 'shares', symbol: 'MSFT', shares: '0' }, /above zero/],
+      // Shown as 1e-7, a count "Undo" could not hand back.
+      [{ action: 'shares', symbol: 'MSFT', shares: '0.0000001' }, /above zero/],
       [{ action: 'reference', index: 0, symbol: '???' }, /symbol/],
       [{ action: 'reference', index: 1, symbol: 'voo' }, /other reference/],
       [{ action: 'remove', symbol: 'KO' }, /^$/],
