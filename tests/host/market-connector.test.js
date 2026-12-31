@@ -385,3 +385,15 @@ describe('errors', () => {
     expect(connector.unknown()).toEqual(['ZZZZ']);
   });
 });
+
+// The stub's `live` session is for reading the board's memory at any hour (scripts/measure-switch.mjs).
+it('the stub has the bars of a live session late in the New York day, when UTC is on the next one', () => {
+  const url = new URL(
+    'http://stub/v2/stocks/bars?symbols=MSFT&timeframe=5Min&start=2027-01-01T00:30:00Z&end=2027-01-01T00:46:00Z',
+  );
+  const { body } = marketAnswer(url, Date.parse('2027-01-01T00:46:00Z'), {
+    open: '17:25',
+    close: '23:55',
+  });
+  expect(body.bars.MSFT).toHaveLength(4);
+});
