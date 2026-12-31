@@ -7,11 +7,11 @@ import { launch, makeDataDir } from '../../../tests/e2e/helpers.js';
 // value (`changeSceneOption`, the test hook of the window's control) and the page tells the scene with `onOption`.
 // Bubbles are a look: no test here touches a game number, and the golden hash runs at the default.
 
-async function start(saved) {
+async function start(saved, env) {
   const dir = makeDataDir();
   const file = path.join(dir, 'settings.json');
   if (saved) fs.writeFileSync(file, JSON.stringify(saved));
-  const run = await launch({ dataDir: dir });
+  const run = await launch({ dataDir: dir, env });
   return { run, dir, file };
 }
 const finish = async ({ run, dir }) => {
@@ -94,8 +94,13 @@ test.describe('the Bubbles option of the fish tank', () => {
     }
   });
 
+  // Each `watch` of ten minutes of the tank is one call that blocks the page: a few seconds, but far longer when the
+  // computer is busy or the window is behind others. The app asks its page a question every 10 s and ends the renderer
+  // after three it does not answer (app/main/page-watch.js, DEC-74), which the test saw as "Target crashed". So this app
+  // asks every few minutes instead, and the test has longer.
   test('Fewer makes a third of the bubbles Normal makes, in both directions', async () => {
-    const ctx = await start();
+    test.slow();
+    const ctx = await start(undefined, { DESKTOP2_TEST_WATCH_MS: '180000' });
     try {
       const normal = await watch(ctx.run, 600);
       expect(await change(ctx.run, 'fewer')).toBe(true);

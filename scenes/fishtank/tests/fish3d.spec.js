@@ -38,8 +38,13 @@ test('the fish are drawn by their shaders, without an error', async () => {
   }
 });
 
+// The drops are one call that blocks the page: about 10 s, but far longer when the computer is busy or the window is
+// behind others. The app asks its page a question every 10 s and ends the renderer after three it does not answer
+// (app/main/page-watch.js, DEC-74), which the test saw as "Target crashed". So this app asks every few minutes instead,
+// and the test has longer.
 test('fish catch flakes dropped anywhere, in quick succession', async () => {
-  const { page, close } = await launch();
+  test.slow();
+  const { page, close } = await launch({ env: { DESKTOP2_TEST_WATCH_MS: '180000' } });
   try {
     // Seeded before the page starts, as in the golden test: the bubble chains draw from the same generator.
     await page.addInitScript(seededRandomScript());
