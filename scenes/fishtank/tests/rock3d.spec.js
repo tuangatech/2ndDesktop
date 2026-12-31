@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { launch } from '../../../tests/e2e/helpers.js';
+import { DECOR_SEED } from '../game/tank.js';
+import { buildReef } from '../view/reef3d/reefPlan.js';
 import { drawnBy } from './pixels.js';
 
 // The 3D rock (DEC-123): its shaders are compiled by the graphics driver of the machine, in the built app with its
@@ -31,6 +33,30 @@ test('with the option on, the rocks and the far rocks are drawn, without an erro
     if (wide) expect(await drawnBy(page, 'side')).toBeGreaterThan(20_000);
     expect(await drawnBy(page, 'far')).toBeGreaterThan(50_000);
     expect(errors).toEqual([]);
+  } finally {
+    await close();
+  }
+});
+
+/** One number for all the points, colours and triangles of the two rocks. Runs in the page and here. */
+function fingerprint(reef) {
+  let h = 0x811c9dc5;
+  for (const rock of [reef.main, reef.side])
+    for (const array of [rock.positions, rock.colors, rock.flex, rock.indices])
+      for (const byte of new Uint8Array(array.buffer, array.byteOffset, array.byteLength))
+        h = Math.imul(h ^ byte, 16777619) >>> 0;
+  return h;
+}
+
+test('the tank reads the rock that was built with the app, the same as one built here', async () => {
+  const { page, close } = await launch({ env: on });
+  try {
+    const shown = await page.evaluate(`(() => {
+      const { data } = window.__scene.scene.reef;
+      return { prebuilt: data.prebuilt, number: (${fingerprint})(data) };
+    })()`);
+    expect(shown.prebuilt).toBe(true);
+    expect(shown.number).toBe(fingerprint(buildReef(DECOR_SEED)));
   } finally {
     await close();
   }

@@ -1,6 +1,9 @@
 // The one entry point of the fish tank: the host calls `create(host)` and gets back a scene that
 // follows the contract in app/page/host.js. Everything outside this folder talks to the tank through it: the host
 // knows nothing of pellets, fish or the tank's tuning.
+import { Assets } from 'pixi.js';
+import reefUrl from '../../assets/meshes/fishtank-reef.json?url';
+import { unpackReef } from './view/reef3d/baked.js';
 import { TankScene } from './view/TankScene.js';
 import { usableArea } from './view/layout.js';
 import { createTank } from './game/tank.js';
@@ -13,6 +16,22 @@ import speciesData from './data/species.json';
 export const FISHTANK_ID = 'fishtank';
 
 /**
+ * The rocks built with the app (DEC-248), or null to build them on the spot: in a development run, so a change of the
+ * rock is seen at once, and when the file cannot be read, since the tank must always start.
+ */
+async function loadReef(log) {
+  if (import.meta.env.DEV) return null;
+  try {
+    const reef = await unpackReef(await Assets.load(reefUrl));
+    await Assets.unload(reefUrl); // the arrays are all that is kept
+    return { ...reef, prebuilt: true };
+  } catch (error) {
+    log?.(`the prebuilt rock could not be read, building it instead: ${error?.message ?? error}`);
+    return null;
+  }
+}
+
+/**
  * @param {import('../../app/page/host.js').SceneHost} host
  * @returns {Promise<import('../../app/page/host.js').Scene>}
  */
@@ -21,11 +40,11 @@ export default async function create(host) {
   const speciesIds = Object.keys(art.species);
   // The same six fish on every launch: the tank saves nothing and reads no record (DEC-131).
   const tank = createTank({ speciesIds, rng: host.rng });
-  const scene = new TankScene(art, tank, {
-    // The 3D rock of DEC-123 is the tank. DESKTOP2_SCENE_OPTIONS='{"rock3d":false}' brings back the flat scenery (tests and
-    // measurements); it goes in the last step of implementation-plan/fishtank-3d-rock.md.
-    rock3d: host.options?.rock3d !== false,
-  });
+  // The 3D rock of DEC-123 is the tank. DESKTOP2_SCENE_OPTIONS='{"rock3d":false}' brings back the flat scenery (tests and
+  // measurements); it goes in the last step of implementation-plan/fishtank-3d-rock.md.
+  const rock3d = host.options?.rock3d !== false;
+  const reef = rock3d ? await loadReef(host.log) : null;
+  const scene = new TankScene(art, tank, { rock3d, reef });
   if (host.sound) scene.sound = host.sound;
   defineSounds(host.sound);
 

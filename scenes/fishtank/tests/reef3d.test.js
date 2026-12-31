@@ -1,10 +1,13 @@
 // The 3D rock (DEC-123): its shape and what grows on it, as the owner asked for them, and a mesh the graphics card can draw.
 import { describe, expect, it } from 'vitest';
+import { packReef } from '../../../scripts/bake-reef.mjs';
 import { makeRng } from '../../../shared/rng.js';
+import { DECOR_SEED } from '../game/tank.js';
+import { unpackReef } from '../view/reef3d/baked.js';
 import { Stream, createMesh, finish, release } from '../view/reef3d/mesh.js';
 import { plant } from '../view/reef3d/coralShape.js';
 import { ballsAround, buildReef, COLOURS, ROCKS } from '../view/reef3d/reefPlan.js';
-import { addRock } from '../view/reef3d/rockShape.js';
+import { addRock, distance, pack } from '../view/reef3d/rockShape.js';
 
 const STEP = 2;
 
@@ -318,4 +321,56 @@ describe('the memory of the build (DEC-164)', () => {
       expect(indices).toBeInstanceOf(Uint16Array);
     }
   });
+});
+
+describe('the grid of distances, with the far limbs left out block by block', () => {
+  it('is bit for bit the grid of all the limbs (but for the chips taken out of it)', () => {
+    for (const { limbs, offset } of Object.values(ROCKS)) {
+      const { low, size, values } = addRock(createMesh(), limbs, offset);
+      const [nx, ny, nz] = size;
+      const flat = pack(limbs);
+      const all = Int32Array.from(limbs, (_, i) => i * (flat.length / limbs.length));
+      let others = 0;
+      let n = 0;
+      for (let k = 0; k < nz; k++)
+        for (let j = 0; j < ny; j++)
+          for (let i = 0; i < nx; i++, n++) {
+            const d = distance(
+              flat,
+              all,
+              limbs.length,
+              offset,
+              low[0] + i * STEP,
+              low[1] + j * STEP,
+              low[2] + k * STEP,
+            );
+            if (values[n] !== Math.fround(d) && !(d < 0 && values[n] === 0.5)) others++;
+          }
+      expect(others).toBe(0);
+    }
+  }, 30_000);
+});
+
+describe('the rocks built with the app (DEC-248)', () => {
+  it('are read back as they were built, every number the same', async () => {
+    const built = buildReef(DECOR_SEED);
+    const stored = JSON.parse(JSON.stringify(packReef(built)));
+    const read = await unpackReef(stored);
+    for (const name of ['main', 'side']) {
+      const { positions, colors, flex, indices, ...rest } = built[name];
+      const got = read[name];
+      for (const [key, array] of Object.entries({ positions, colors, flex, indices })) {
+        expect(got[key].constructor, key).toBe(array.constructor);
+        // Byte by byte: `toEqual` on a few hundred thousand numbers is slow, and this is the stricter question.
+        expect(Buffer.from(got[key].buffer).equals(Buffer.from(array.buffer)), key).toBe(true);
+      }
+      expect({ ...got, positions: 0, colors: 0, flex: 0, indices: 0 }).toEqual({
+        ...rest,
+        positions: 0,
+        colors: 0,
+        flex: 0,
+        indices: 0,
+      });
+    }
+  }, 30_000);
 });

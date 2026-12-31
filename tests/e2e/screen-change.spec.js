@@ -32,6 +32,9 @@ test('on a Mac the desktop window stands exactly on its screen, under the menu b
 test('on the desktop the sea floor moves up when the taskbar or Dock grows', async () => {
   const { app, page, close } = await launch({ env: { DESKTOP2_MODE: 'desktop' } });
   try {
+    // The window starts small and grows to the screen when it is attached, and the page can be ready before that.
+    const height = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().bounds.height);
+    await expect.poll(() => page.evaluate(() => innerHeight)).toBeGreaterThan(height - 5);
     await expect.poll(async () => (await floorGap(page)).gap).toBeLessThan(1);
     const before = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
     // A fifth of the screen covered at the bottom, whatever this computer covers. A share and not a number of units: the

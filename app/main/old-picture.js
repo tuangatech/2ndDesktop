@@ -6,7 +6,7 @@
 
 /** How long a picture may take: a hidden or paused page can give none, and the switch must not wait for it. */
 export const CAPTURE_TIMEOUT_MS = 800;
-/** How long the picture stays after the scene says it is ready: the page fades the scene in over 0.3 s. */
+/** How long the picture stays after the scene says it is ready: the page fades the scene in over 0.12 s (style.css). */
 export const KEEP_AFTER_READY_MS = 600;
 /** A scene that never says it is ready (it fails to start) does not keep the picture for ever. */
 export const KEEP_AT_MOST_MS = 15_000;

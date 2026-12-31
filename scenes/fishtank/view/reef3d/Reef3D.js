@@ -115,20 +115,21 @@ function makeMesh(data) {
 }
 
 export class Reef3D {
-  constructor() {
+  /** `data`: the rocks built with the app (baked.js), or null to build them here. */
+  constructor(data = null) {
     this.container = new Container();
     this.shadows = new Container();
     /** What a fish swims round, in pixels of the tank (x, y, r) and tank depth (z, rz). */
     this.balls = [];
     /** Where bubbles rise from, in pixels, and at what depth of the tank. */
     this.vents = [];
-    this.data = null;
+    this.data = data;
     this.parts = null;
   }
 
   setLayout(layout, seed) {
-    if (!this.data) {
-      this.data = buildReef(seed);
+    if (!this.parts) {
+      this.data ??= buildReef(seed);
       this.parts = { main: makeMesh(this.data.main), side: makeMesh(this.data.side) };
       this.container.addChild(this.parts.side.mesh, this.parts.main.mesh);
     }

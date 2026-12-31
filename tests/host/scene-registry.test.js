@@ -162,7 +162,14 @@ describe('readSceneManifests', () => {
   it('finds the scenes of the repository and rejects none', () => {
     const { scenes, rejected } = readSceneManifests(scenesDir);
     expect(rejected).toEqual([]);
-    expect(scenes.map((s) => s.id)).toEqual(['empty', 'farmhouse', 'fishtank', 'lake', 'plain']);
+    expect(scenes.map((s) => s.id)).toEqual([
+      'empty',
+      'farmhouse',
+      'fishtank',
+      'lake',
+      'market',
+      'plain',
+    ]);
   });
 
   it('lists the three bundled scenes in an installed app, the lake among them (v0.4.1, DEC-223)', () => {
