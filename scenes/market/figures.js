@@ -1,6 +1,7 @@
 // The figures of the market board (pure). `quotes` is the table a connector will hand the scene (`quotes@1`; today the
 // sample of sample.js):
-//   { time: '14:10', open: true, steps: 78, dates: ['Nov 30', ...],
+//   { time: '14:10', open: true, day: 'Dec 30', isToday: true, hours: { open: '09:30', close: '16:00' }, updatedAt,
+//     steps: 78, dates: ['Nov 30', ...],
 //     symbols: { MSFT: { previousClose, price, today: [5-minute closes so far, null for none], daily: [closes] } } }
 // `daily` ends with the previous close and has one entry for each of `dates`. All changes are in percent.
 
@@ -66,6 +67,21 @@ export function portfolio(holdings, symbols) {
   };
 }
 
+const MARKS = ['10:00', '12:00', '14:00'];
+const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
+/** The labels under today's chart as `[share of the width, text]`: the open, the close, and the hours between with room. */
+export function hourMarks({ open, close }) {
+  const span = minutes(close) - minutes(open);
+  const text = (time) => time.replace(/^0/, '');
+  const between = MARKS.map((time) => [(minutes(time) - minutes(open)) / span, text(time)]);
+  return [
+    [0, text(open)],
+    ...between.filter(([share]) => share > 0.06 && share < 0.94),
+    [1, text(close)],
+  ];
+}
+
 /** Everything the board draws. */
 export function boardModel(quotes, holdings, references) {
   const own = portfolio(holdings, quotes.symbols);
@@ -73,6 +89,9 @@ export function boardModel(quotes, holdings, references) {
   return {
     time: quotes.time,
     open: quotes.open,
+    day: quotes.day,
+    isToday: quotes.isToday,
+    hours: quotes.hours,
     // How much of the session the lines cover.
     share: Math.min(1, (Object.values(quotes.symbols)[0]?.today.length ?? 0) / quotes.steps),
     dates: quotes.dates,

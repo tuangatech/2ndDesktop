@@ -2,7 +2,7 @@
 // on the desktop: the fish tank today). It is a typedef only; the host loads a scene through app/page/scenes.js, which
 // lists `scenes/<id>/index.js`, and calls its default export `create(host)`. The contract is v0 until a third scene
 // exists. This file is the one source of truth for what is built (DEC-132): docs/platform/01 section 8.3 follows it and
-// lists the members that are planned but not built (host.data, host.assets, host.net).
+// lists the members that are planned but not built (host.assets, host.net).
 
 /**
  * What the host gives to a scene. Nothing else: no Node, no files, no window control.
@@ -30,6 +30,8 @@
  *           in `resize`, which is called again when they change (DEC-240)
  * @property {ReturnType<typeof import('../../shared/units.js').createFormat>} format  numbers written the way of the computer's region, not
  *           of a place the player looked up: `temperature(celsius)` gives "48 °F" or "9 °C" (a scene gives degrees Celsius)
+ * @property {{get: (kind: string) => object|null}} data  other data kinds the scene declares in `scene.json` (today only
+ *           `quotes@1`): the newest of each, or null; each later one comes to the scene's `onData`
  * @property {ReturnType<typeof import('../../shared/rng.js').makeRng>} rng
  * @property {Record<string, unknown>|null} tuning  not part of the contract: numbers a test build may change (tuning.json); the
  *           scene checks them
@@ -72,6 +74,7 @@
  * @property {(id: string) => void} onMenu  an item of `menuItems()` was chosen
  * @property {(id: string, value: boolean|number|string) => void} [onOption]  optional: a preference declared in
  *           `scene.json` changed (a valid value; the one with `applies: "reload"` reloads the page instead)
+ * @property {(kind: string, data: object|null) => void} [onData]  optional: a new answer of a data kind in `host.data`
  * @property {(settings: {reducedMotion: boolean}) => void} [onSettings]  optional: a host setting the scene may follow
  *           changed (today only `reducedMotion`)
  * @property {() => object} serialize  the state as plain data, for the tests and tools (the golden hash, the contract test).

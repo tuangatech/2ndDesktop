@@ -31,8 +31,9 @@ test.describe('the market connector', () => {
       env: { DESKTOP2_MARKET_URL: stub.url },
     });
     try {
-      await expect.poll(() => quotes(run)).not.toBeNull();
+      await expect.poll(async () => (await quotes(run))?.quotes ?? null).not.toBeNull();
       const given = await quotes(run);
+      expect(given.keySaved).toBe(true);
       expect(given.holdings).toEqual([{ symbol: 'MSFT', shares: 15.05, favourite: true }]);
       expect(given.references.map((r) => r.symbol)).toEqual(['VOO', 'ONEQ']);
       expect(Object.keys(given.quotes.symbols).sort()).toEqual(['MSFT', 'ONEQ', 'VOO']);
@@ -43,6 +44,15 @@ test.describe('the market connector', () => {
       expect(stub.requests.every((request) => request.key === 'stub-key')).toBe(true);
       expect(stub.requests.map((request) => request.symbols).join()).not.toContain('15.05');
       expect(stub.requests.map((request) => request.path)).toContain('/v2/stocks/bars');
+      // The board draws it: one tile, no sample.
+      const texts = () => run.page.evaluate(() => window.__scene.fishtank.debug.texts());
+      await expect
+        .poll(async () => (await texts()).join('|'))
+        .toMatch(/Market (open|closed) .*Alpaca/);
+      const shown = await texts();
+      expect(shown).toContain('MSFT');
+      expect(shown).not.toContain('TSLA');
+      expect(shown.join()).not.toMatch(/sample/i);
     } finally {
       await run.close();
     }

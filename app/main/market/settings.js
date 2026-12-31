@@ -45,6 +45,16 @@ export function createMarketSettings({
     key: () => (stub ? STUB_KEY : keys.read()),
     /** What the page of the board is given beside the prices. */
     board: () => board,
+    /**
+     * For the board: whether there is a key to ask with (without one it shows its sample day), and whether one is saved
+     * that cannot be read.
+     */
+    keyState() {
+      if (stub) return { keySaved: true, keyUnreadable: false };
+      const saved = keys.saved();
+      const readable = saved && keys.read() !== null;
+      return { keySaved: readable, keyUnreadable: saved && !readable };
+    },
     symbols: () => symbolsOf(board),
 
     /** @param {string[]} unknown  the symbols the provider does not know */

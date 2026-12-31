@@ -83,7 +83,16 @@ export function sampleBoard() {
     symbols[symbol] = quote(price, change);
   }
   return {
-    quotes: { time: '14:10', open: true, steps: STEPS, dates: DATES, symbols },
+    quotes: {
+      time: '14:10',
+      open: true,
+      day: 'Dec 30',
+      isToday: true,
+      hours: { open: '09:30', close: '16:00' },
+      steps: STEPS,
+      dates: DATES,
+      symbols,
+    },
     holdings: HOLDINGS.map(([symbol, , shares, favourite]) => ({ symbol, shares, favourite })),
     references: REFERENCES,
   };

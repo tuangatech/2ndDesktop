@@ -1,10 +1,9 @@
-// The market board (DEC-249; DESIGN.md): the owner's portfolio against two references. Figures and charts only. So far
-// it draws the invented day of sample.js; the connector and the key come in the later steps. It takes no clicks and has
-// no tray items; its two preferences are in Settings, This scene.
+// The market board (DEC-249; DESIGN.md): the owner's portfolio against two references. Figures and charts only. The host
+// gives it `quotes@1` (prices with the holdings); with no key it draws the invented day of sample.js. It takes no clicks and
+// has no tray items; its two preferences are in Settings, This scene.
 import { Container, Graphics } from 'pixi.js';
-import { boardModel } from './figures.js';
 import { fitBoard } from './layout.js';
-import { sampleBoard } from './sample.js';
+import { boardState, dayName, isStale, statusLine, statusText } from './state.js';
 import { createView } from './view.js';
 
 const BACKGROUND = 0x0b0f14;
@@ -17,8 +16,12 @@ export default async function create(host) {
   // A text drawn before its font has arrived keeps the fallback font.
   await Promise.all(['400', '600'].map((weight) => document.fonts.load(`${weight} 20px Nunito`)));
   const options = { hideAmounts: true, iconRoom: true, ...host.settings?.options };
-  const { quotes, holdings, references } = sampleBoard();
-  const model = boardModel(quotes, holdings, references);
+  let state = boardState(host.data?.get('quotes@1'));
+  let stale = false;
+  let day = '';
+  let looked = 0; // when the age of the table was last looked at
+  let visible = true;
+  let waiting = false; // an answer came while nobody could see the board
 
   const root = new Container();
   const background = new Graphics();
@@ -29,7 +32,19 @@ export default async function create(host) {
   let height = 1;
   let fit = { scale: 1, x: 0, y: 0 };
 
-  const draw = () => view.show(model, { amounts: !options.hideAmounts, source: 'sample data' });
+  const draw = () => {
+    const now = host.clock.now();
+    stale = isStale(state, now);
+    day = dayName(state, now);
+    waiting = false;
+    view.show(state.model, {
+      amounts: !options.hideAmounts,
+      status: statusText(state, stale),
+      stale,
+      note: state.note,
+      day,
+    });
+  };
   const place = () => {
     fit = fitBoard(width, height, host.safeArea.get(), options.iconRoom);
     background.clear().rect(0, 0, width, height).fill(BACKGROUND);
@@ -49,11 +64,31 @@ export default async function create(host) {
       height = h;
       place();
     },
-    update() {},
-    setVisible() {},
+    // The board is drawn when something changed: an answer, an option, the answers having stopped, or New York's midnight.
+    // Once a second is often enough to look.
+    update() {
+      const now = host.clock.now();
+      if (Math.abs(now - looked) < 1000) return;
+      looked = now;
+      if (isStale(state, now) !== stale || dayName(state, now) !== day) draw();
+    },
+    setVisible(now) {
+      visible = now;
+      if (visible && waiting) draw();
+    },
+    onData(kind, data) {
+      if (kind !== 'quotes@1') return;
+      state = boardState(data);
+      if (visible) draw();
+      else waiting = true;
+    },
     pointer() {},
     click() {},
-    status: () => ({ line: 'Market board: sample data', diagnostics: 'market, sample data' }),
+    // Neither line says anything of the holdings.
+    status: () => ({
+      line: statusLine(state, isStale(state, host.clock.now())),
+      diagnostics: `market, ${state.kind}`,
+    }),
     menuItems: () => [],
     onMenu() {},
     onOption(id, value) {
@@ -67,6 +102,10 @@ export default async function create(host) {
       view.dispose();
       root.destroy({ children: true });
     },
-    debug: { fit: () => ({ ...fit }), texts: () => view.visibleTexts() },
+    debug: {
+      fit: () => ({ ...fit }),
+      texts: () => view.visibleTexts(),
+      state: () => ({ kind: state.kind, stale }),
+    },
   };
 }

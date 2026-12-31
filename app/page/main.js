@@ -197,6 +197,22 @@ async function boot() {
   } catch {
     /* no table: the weather is simulated */
   }
+  // Other data kinds (docs/platform/01 section 8.3): today only `quotes@1` (v0.5), which main gives only to a page whose
+  // scene may have it. The listener comes first, as for the weather.
+  const data = new Map();
+  let tellScene = () => {}; // set when the scene is made
+  if (manifest.capabilities?.data?.includes('quotes@1')) {
+    api?.onQuotes?.((given) => {
+      data.set('quotes@1', given);
+      tellScene('quotes@1', given);
+    });
+    try {
+      const asked = await api?.getQuotes?.();
+      if (!data.has('quotes@1')) data.set('quotes@1', asked ?? null);
+    } catch {
+      /* no quotes: the scene shows its sample */
+    }
+  }
   // The season, the weather and the time of day as one snapshot, the same for every scene (docs/platform/01 section 10.2).
   const world = createWorld({
     clock,
@@ -259,6 +275,7 @@ async function boot() {
     place,
     safeArea,
     format: createFormat(),
+    data: { get: (kind) => data.get(kind) ?? null },
     rng: makeRng(info.test?.seed ?? (Date.now() ^ Math.floor(Math.random() * 2 ** 32)) >>> 0),
     tuning: info.tuning ?? null,
     ui: { root: mode === 'window' ? document.getElementById('hud') : null },
@@ -271,8 +288,18 @@ async function boot() {
       api?.reportNote?.(message);
     },
   };
+  const before = host.data.get('quotes@1');
   const scene = await create(host);
   app.stage.addChild(scene.root);
+  tellScene = (kind, given) => {
+    try {
+      scene.onData?.(kind, given);
+    } catch (error) {
+      api?.reportError(`onData ${kind}: ${String(error?.stack ?? error)}`);
+    }
+  };
+  // What arrived while the scene was being made.
+  if (host.data.get('quotes@1') !== before) tellScene('quotes@1', host.data.get('quotes@1'));
   fitScene = () => scene.resize(app.screen.width, app.screen.height);
   fitScene();
   // A change of an option: only the values that differ from what the scene was told reach `onOption`. A scene that throws

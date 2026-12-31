@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkHoldings, readStored, symbolsOf } from '../../app/main/market/holdings.js';
-import { hasQuotesGrant } from '../../app/main/market/grant.js';
+import { hasQuotesGrant, maySeeHoldings } from '../../app/main/market/grant.js';
 import {
   dayLabel,
   inNewYork,
@@ -162,6 +162,7 @@ describe('the table', () => {
     const table = make();
     expect(table.dates).toEqual(['Dec 28', 'Dec 29']);
     expect(table).toMatchObject({ open: true, time: '09:46', day: 'Dec 30', steps: 78 });
+    expect(table).toMatchObject({ isToday: true, hours: { open: '09:30', close: '16:00' } });
     expect(Object.keys(table.symbols)).toEqual(['OLD', 'NEW', 'GAP']);
     expect(table.symbols.OLD).toEqual({
       previousClose: 100,
@@ -179,6 +180,10 @@ describe('the table', () => {
     expect(make({ now: closed, final: true }).symbols.OLD.price).toBe(111);
     expect(make({ now: closed, final: true })).toMatchObject({ open: false, time: '16:00' });
     expect(make({ now: closed }).symbols.OLD.today).toHaveLength(78);
+  });
+
+  it('says when the session shown is not of today', () => {
+    expect(make({ now: session.closeMs + 24 * 60 * 60_000 }).isToday).toBe(false);
   });
 
   it('ignores a trade from before the open', () => {
@@ -247,5 +252,10 @@ describe('the holdings file', () => {
     expect(hasQuotesGrant({ capabilities: { data: ['quotes@1'] } })).toBe(true);
     expect(hasQuotesGrant({ capabilities: { data: ['weather@1'] } })).toBe(false);
     expect(hasQuotesGrant(undefined)).toBe(false);
+  });
+
+  it('gives the share counts to the bundled board only', () => {
+    expect(maySeeHoldings('market')).toBe(true);
+    expect(maySeeHoldings('someone-elses-board')).toBe(false);
   });
 });

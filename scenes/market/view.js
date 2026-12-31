@@ -4,21 +4,23 @@
 import { Container, Sprite, Text, Texture } from 'pixi.js';
 import { makePicture } from '../../shared/picture/paint.js';
 import { rasterize } from '../../shared/picture/raster.js';
-import { arrowPercent, direction, money, signedMoney, signedPercent } from './figures.js';
+import {
+  arrowPercent,
+  direction,
+  hourMarks,
+  money,
+  signedMoney,
+  signedPercent,
+} from './figures.js';
 import { BOARD, MAIN, MONTH, tileRect } from './layout.js';
 
 const INK = { text: '#e6edf3', muted: '#7d8a9a', up: '#3fb68b', down: '#e5646e' };
 const PANEL = { fill: '#121922', line: '#1f2a37', grid: '#1a2430' };
 // Portfolio, then the two references: checked to stay distinct for colour-blind readers.
 export const LINES = ['#338ced', '#d28e05', '#e24d8b'];
+const AMBER = '#d9a23a';
+const DIM = 0.5; // the values of a board that has had no answer for a while
 const inkOf = (change) => [INK.down, INK.muted, INK.up][direction(change) + 1];
-const HOURS = [
-  [0, '9:30'],
-  [0.5 / 6.5, '10:00'],
-  [2.5 / 6.5, '12:00'],
-  [4.5 / 6.5, '14:00'],
-  [1, '16:00'],
-];
 
 /** SVG path text through the points. */
 const through = (points) =>
@@ -119,7 +121,7 @@ export function createView(renderer) {
     }
   }
 
-  function drawMain(model, amounts) {
+  function drawMain(model, amounts, note, day) {
     panel(MAIN);
     const own = model.portfolio;
     const series = [
@@ -154,7 +156,9 @@ export function createView(renderer) {
       }
       clear = end + 40;
     });
-    write('note', MAIN.x + MAIN.width - 24, MAIN.y + 32, 'Today, from the previous close', {
+    // Where the portfolio's figures would stand.
+    if (note) write('message', MAIN.x + 24, MAIN.y + 76, note, { size: 19 });
+    write('note', MAIN.x + MAIN.width - 24, MAIN.y + 32, `${day}, from the previous close`, {
       ink: INK.muted,
       align: 1,
     });
@@ -168,7 +172,7 @@ export function createView(renderer) {
     };
     const [lo, hi] = range(series.map((line) => line?.values ?? []));
     axis('main', box, lo, hi, 'left');
-    for (const [at, label] of HOURS) {
+    for (const [at, label] of hourMarks(model.hours)) {
       const align = at === 0 ? 0 : at === 1 ? 1 : 0.5;
       const style = { size: 14, ink: INK.muted, align };
       write(`hour${label}`, box.x + box.width * at, box.y + box.height + 22, label, style);
@@ -191,7 +195,7 @@ export function createView(renderer) {
     }
   }
 
-  function drawMonth(model, amounts) {
+  function drawMonth(model, amounts, day) {
     panel(MONTH);
     const own = model.portfolio?.month;
     const title = 'My portfolio · last 30 days';
@@ -216,7 +220,7 @@ export function createView(renderer) {
     const under = `${through(at)} L${box.x + box.width} ${zero} L${box.x} ${zero} Z`;
     ops.push({ t: 'path', d: under, fill: LINES[0], alpha: 0.1 });
     path(at, LINES[0], 2.6);
-    const dates = [...model.dates, 'Today'];
+    const dates = [...model.dates, day];
     [0, 1, 2, 3].forEach((n) => {
       const label = dates[Math.round((n * (dates.length - 1)) / 3)];
       write(`date${n}`, box.x + (box.width * n) / 3, box.y + box.height + 22, label, {
@@ -254,17 +258,20 @@ export function createView(renderer) {
 
   return {
     root,
-    show(model, { amounts, source }) {
+    show(model, { amounts, status, day, stale = false, note = null }) {
       ops = [];
       used = new Set();
       write('title', MAIN.x, 36, 'MARKET BOARD', { size: 24, bold: true });
-      const state = model.open ? 'Market open' : 'Market closed';
-      const status = `${state} · updated ${model.time} ET · ${source}`;
-      write('status', BOARD.width - 24, 36, status, { size: 19, ink: INK.muted, align: 1 });
-      drawMain(model, amounts);
-      drawMonth(model, amounts);
+      const ink = stale ? AMBER : INK.muted;
+      write('status', BOARD.width - 24, 36, status, { size: 19, ink, align: 1 });
+      drawMain(model, amounts, note, day);
+      drawMonth(model, amounts, day);
       model.tiles.forEach((tile, i) => drawTile(tile, i, model.share, amounts));
-      for (const [key, text] of texts) if (!used.has(key)) text.visible = false;
+      for (const [key, text] of texts) {
+        if (!used.has(key)) text.visible = false;
+        text.alpha = stale && key !== 'title' && key !== 'status' ? DIM : 1;
+      }
+      picture.alpha = stale ? DIM : 1;
       paint();
     },
     // As sharp as the board has been large on the screen. It is only ever raised, because every new resolution makes new

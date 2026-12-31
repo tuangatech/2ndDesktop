@@ -104,7 +104,7 @@ main process (Node, trusted)           host UI pages (trusted)        scene page
   packs, thumbnails          feeds, a player's own URL       "Send error report")
 ```
 
-- **Only the main process talks to the outside.** A scene gets data only as a data kind that a connector has fetched, checked and mapped. `weather@1` arrives inside `host.world`; `quotes@1` (v0.5, DEC-249) reaches the page of a scene that declares it over the bridge (`window.desktop2.getQuotes`), and is not part of `host` yet.
+- **Only the main process talks to the outside.** A scene gets data only as a data kind that a connector has fetched, checked and mapped. `weather@1` arrives inside `host.world`; `quotes@1` (v0.5, DEC-249) comes as `host.data` and `onData`, to the bundled market board only.
 - **The project runs one small server**, which only takes the daily usage ping (document 7). The store is static files.
 - **Exactly one scene is active.** Installed scenes are only files on disk.
 - **Bundled scenes** are inside the app, read-only, and are to use the same pack format as downloaded ones. A downloaded scene with the same id replaces a bundled one only if it is newer and signed in the index; "Remove" brings the bundled one back. **The fallback scene is always the bundled copy**, so a broken update can never be its own fallback.
@@ -366,6 +366,7 @@ export default async function create(host) {
     onMenu(id) {},
     onOption(id, value) {},        // optional: a player option changed
     onSettings(settings) {},       // optional: today { reducedMotion }
+    onData(kind, data) {},         // optional: a new answer of a data kind in host.data
     serialize() { return {}; },    // plain data for tests and tools; the host never calls it
     dispose() {},                  // free textures, tickers, listeners
     debug: {},                     // optional: for tests, on window.__scene with ?debug=1
@@ -387,6 +388,7 @@ What `host` gives, and nothing else (no Node, files, window control or `fetch`):
 | `host.place` | `get()`: `{ name, latitude, longitude, source }`, rounded to 0.1 degree; the saved city only with `place: "coarse"` |
 | `host.safeArea` | `get()`: insets of taskbar, menu bar, Dock and icon strip; zero in a window |
 | `host.format` | numbers in the computer's regional style, e.g. `temperature(celsius)` (DEC-113) |
+| `host.data` | `get(kind)`: the newest answer of a data kind the scene declares, or `null`; later ones come to `onData(kind, data)`. Today only `quotes@1` (DEC-249) |
 | `host.sound` | `define(name, recipe)` at creation (at most 16); `play(name)` only for the player's own actions |
 | `host.settings` | `{ options, reducedMotion }`, frozen (11.2, 7.4) |
 | `host.ui` | `{ root }` for the scene's HTML; `null` in desktop mode |
@@ -401,7 +403,6 @@ A scene switch reloads the page, so the product never calls `serialize()` or `di
 | Member | What | Brought by |
 | --- | --- | --- |
 | Host setting "Reduce motion", power state in `onSettings` | 7.4 | a Settings PR |
-| `host.data`, `onData(kind, data)` | other data kinds, with `updatedAt` and `source` | the desk |
 | `host.assets` | files of the scene's `assets/` beyond the atlas | the pack loader (8.6) |
 | `host.net` | a named request to a declared host | the first scene that needs one |
 | `host.ui.prompt(text)` | a one-line host dialog | the desk |

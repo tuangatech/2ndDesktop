@@ -118,7 +118,7 @@ tasks@1    { updatedAt, items: [{ id, title, due?: iso, done: bool, priority?: 1
 events@1   { updatedAt, items: [{ id, title, start: iso, end?: iso, allDay?: bool }] }            (private)
 feed@1     { updatedAt, items: [{ id, title, link?, publishedAt? }] }
 place@1    { country, region?, timeZone, lat, lon (rounded), source: "player"|"timezone"|"ip" }
-quotes@1   { updatedAt, time, open, day, steps, dates: [..],
+quotes@1   { updatedAt, time, open, day, isToday, hours: { open, close }, steps, dates: [..],
              symbols: { SYM: { previousClose, price, today: [..], daily: [..] } } }      (with the holdings: private; DEC-249)
 ```
 

@@ -181,6 +181,7 @@ describe('the market board in Settings', () => {
     });
     expect(sent(fetch)).toBe(ID);
     expect(settings.key()).toEqual({ id: ID, secret: SECRET });
+    expect(settings.keyState()).toEqual({ keySaved: true, keyUnreadable: false });
     expect(onSymbols).toHaveBeenCalledTimes(1);
     expect(settings.view().key).toEqual({ saved: true, readable: true });
     expect(JSON.stringify(settings.view())).not.toContain(SECRET);
@@ -188,7 +189,14 @@ describe('the market board in Settings', () => {
 
     expect(settings.removeKey().ok).toBe(true);
     expect(settings.key()).toBeNull();
+    expect(settings.keyState()).toEqual({ keySaved: false, keyUnreadable: false });
     expect(settings.view().key.saved).toBe(false);
+  });
+
+  it('tells the board that a key is saved which cannot be read', () => {
+    fs.writeFileSync(path.join(dir, KEY_FILE), '{"data":"bm90IGEga2V5"}');
+    const { settings } = make();
+    expect(settings.keyState()).toEqual({ keySaved: false, keyUnreadable: true });
   });
 
   it('does not save a key that Alpaca refuses, or words that cannot be a key', async () => {
