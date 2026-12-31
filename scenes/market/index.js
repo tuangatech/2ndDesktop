@@ -3,7 +3,7 @@
 // has no tray items; its two preferences are in Settings, This scene.
 import { Container, Graphics } from 'pixi.js';
 import { fitBoard } from './layout.js';
-import { boardState, isStale, statusLine, statusText } from './state.js';
+import { boardState, dayName, isStale, statusLine, statusText } from './state.js';
 import { createView } from './view.js';
 
 const BACKGROUND = 0x0b0f14;
@@ -18,6 +18,8 @@ export default async function create(host) {
   const options = { hideAmounts: true, iconRoom: true, ...host.settings?.options };
   let state = boardState(host.data?.get('quotes@1'));
   let stale = false;
+  let day = '';
+  let looked = 0; // when the age of the table was last looked at
   let visible = true;
   let waiting = false; // an answer came while nobody could see the board
 
@@ -31,13 +33,16 @@ export default async function create(host) {
   let fit = { scale: 1, x: 0, y: 0 };
 
   const draw = () => {
-    stale = isStale(state, host.clock.now());
+    const now = host.clock.now();
+    stale = isStale(state, now);
+    day = dayName(state, now);
     waiting = false;
     view.show(state.model, {
       amounts: !options.hideAmounts,
-      status: statusText(state),
+      status: statusText(state, stale),
       stale,
       note: state.note,
+      day,
     });
   };
   const place = () => {
@@ -59,9 +64,13 @@ export default async function create(host) {
       height = h;
       place();
     },
-    // The board is drawn when something changed: an answer, an option, or the answers having stopped.
+    // The board is drawn when something changed: an answer, an option, the answers having stopped, or New York's midnight.
+    // Once a second is often enough to look.
     update() {
-      if (isStale(state, host.clock.now()) !== stale) draw();
+      const now = host.clock.now();
+      if (Math.abs(now - looked) < 1000) return;
+      looked = now;
+      if (isStale(state, now) !== stale || dayName(state, now) !== day) draw();
     },
     setVisible(now) {
       visible = now;
@@ -76,7 +85,10 @@ export default async function create(host) {
     pointer() {},
     click() {},
     // Neither line says anything of the holdings.
-    status: () => ({ line: statusLine(state), diagnostics: `market, ${state.kind}` }),
+    status: () => ({
+      line: statusLine(state, isStale(state, host.clock.now())),
+      diagnostics: `market, ${state.kind}`,
+    }),
     menuItems: () => [],
     onMenu() {},
     onOption(id, value) {

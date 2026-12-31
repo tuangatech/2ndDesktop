@@ -54,10 +54,21 @@ test.describe('the market board', () => {
           });
           return window.__scene.fishtank.debug.state();
         }, minutesAgo);
-      expect(await tell(1)).toEqual({ kind: 'live', stale: false });
+      expect(await tell(9)).toEqual({ kind: 'live', stale: false });
       expect((await texts(run)).join()).toContain('Add your holdings');
       expect(await texts(run)).not.toContain('AAPL');
+      // With no further answer the scene sees in `update` that the table has grown old (a test calls it itself).
+      const later = await run.page.evaluate(() => {
+        window.__scene.clock.jump(2 * 60_000);
+        window.__scene.fishtank.update(0.1);
+        return window.__scene.fishtank.debug.state();
+      });
+      expect(later.stale).toBe(true);
       expect(await tell(11)).toEqual({ kind: 'live', stale: true });
+      const old = await texts(run);
+      expect(old).toContain('No answer from Alpaca since 10:00 ET, Dec 30');
+      expect(old).toContain('Dec 30, from the previous close');
+      expect(old.join()).not.toMatch(/Market open|Today/);
     } finally {
       await run.close();
     }

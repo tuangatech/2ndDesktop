@@ -17,16 +17,22 @@ const NOTHING = {
   symbols: {},
 };
 
-/** @param {{keySaved: boolean, quotes: object|null, holdings: object[], references: object[]}|null|undefined} given */
+/**
+ * @param {{keySaved: boolean, keyUnreadable?: boolean, quotes: object|null, holdings: object[],
+ *          references: object[]}|null|undefined} given
+ */
 export function boardState(given) {
   if (!given?.keySaved) {
     const { quotes, holdings, references } = sampleBoard();
     const model = boardModel(quotes, holdings, references);
-    return { kind: 'sample', model, updatedAt: null, note: null };
+    const unreadable = given?.keyUnreadable === true;
+    return { kind: 'sample', model, updatedAt: null, note: null, unreadable };
   }
   const { quotes, holdings, references } = given;
+  // With no symbol at all nothing is asked for, so no table will come.
+  const asked = holdings.length > 0 || references.length > 0;
   return {
-    kind: quotes ? 'live' : 'waiting',
+    kind: quotes ? 'live' : asked ? 'waiting' : 'empty',
     model: boardModel(quotes ?? NOTHING, holdings, references),
     updatedAt: quotes?.updatedAt ?? null,
     note: holdings.length ? null : 'Add your holdings in Settings \u203a This scene',
@@ -37,17 +43,43 @@ export function boardState(given) {
 export const isStale = ({ kind, model, updatedAt }, now) =>
   kind === 'live' && model.open && now - updatedAt > STALE_MS;
 
-/** The line at the top right of the board. */
-export function statusText({ kind, model }) {
-  if (kind === 'sample') return 'Sample data · add your Alpaca key in Settings \u203a This scene';
+const newYorkDay = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  dateStyle: 'short',
+});
+
+/**
+ * What the charts call the day of the session. "Today" was true when the table was made: it is said only while the table is
+ * not stale and New York is still on the day it was made (the sample has no time of making).
+ */
+export function dayName(state, now) {
+  const { model, updatedAt } = state;
+  const today =
+    model.isToday &&
+    !isStale(state, now) &&
+    (updatedAt === null || newYorkDay.format(updatedAt) === newYorkDay.format(now));
+  return today ? 'Today' : model.day;
+}
+
+/** The line at the top right of the board. `stale`: no table has come for a while, so the market is not said to be open. */
+export function statusText({ kind, model, unreadable }, stale = false) {
+  if (kind === 'sample') {
+    return unreadable
+      ? 'Sample data · the saved key cannot be read · Settings \u203a This scene'
+      : 'Sample data · add your Alpaca key in Settings \u203a This scene';
+  }
+  if (kind === 'empty') return 'No symbols to show · add them in Settings \u203a This scene';
   if (kind === 'waiting') return 'Waiting for prices from Alpaca';
+  if (stale) return `No answer from Alpaca since ${model.time} ET, ${model.day}`;
   if (model.open) return `Market open · updated ${model.time} ET · Alpaca`;
   return `Market closed · ${model.day} close · Alpaca`;
 }
 
 /** The first line of the tray menu. */
-export function statusLine({ kind, model }) {
+export function statusLine({ kind, model }, stale = false) {
   if (kind === 'sample') return 'Market board: sample data';
+  if (kind === 'empty') return 'Market board: no symbols yet';
   if (kind === 'waiting') return 'Market board: waiting for prices';
+  if (stale) return `Market board: no answer since ${model.time} ET, ${model.day}`;
   return model.open ? `Market board: updated ${model.time} ET` : `Market board: ${model.day} close`;
 }

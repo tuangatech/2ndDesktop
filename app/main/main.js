@@ -929,11 +929,14 @@ const marketPace = () => {
   if (controller?.hasPauseReason('locked') || controller?.hasPauseReason('asleep')) return 'stop';
   return controller?.isPaused() ? 'slow' : 'normal';
 };
-/** What a page is given: `{ keySaved, quotes, holdings, references }` (`quotes` null: nothing fetched), or null: no grant. */
+/**
+ * What the board is given: `{ keySaved, keyUnreadable, quotes, holdings, references }` (`quotes` null: nothing fetched).
+ * Null for any other page: the bundled board alone gets `quotes@1` (grant.js).
+ */
 const quotesFor = (webContents) => {
   const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
   if (!hasQuotesGrant(manifestOf(id)) || !maySeeHoldings(id)) return null;
-  return { keySaved: marketSettings.hasKey(), quotes: market.quotes(), ...marketSettings.board() };
+  return { ...marketSettings.keyState(), quotes: market.quotes(), ...marketSettings.board() };
 };
 const market = createMarketConnector({
   fetch: marketRequest,

@@ -121,7 +121,7 @@ export function createView(renderer) {
     }
   }
 
-  function drawMain(model, amounts, note) {
+  function drawMain(model, amounts, note, day) {
     panel(MAIN);
     const own = model.portfolio;
     const series = [
@@ -158,7 +158,6 @@ export function createView(renderer) {
     });
     // Where the portfolio's figures would stand.
     if (note) write('message', MAIN.x + 24, MAIN.y + 76, note, { size: 19 });
-    const day = model.isToday ? 'Today' : model.day;
     write('note', MAIN.x + MAIN.width - 24, MAIN.y + 32, `${day}, from the previous close`, {
       ink: INK.muted,
       align: 1,
@@ -196,7 +195,7 @@ export function createView(renderer) {
     }
   }
 
-  function drawMonth(model, amounts) {
+  function drawMonth(model, amounts, day) {
     panel(MONTH);
     const own = model.portfolio?.month;
     const title = 'My portfolio · last 30 days';
@@ -221,7 +220,7 @@ export function createView(renderer) {
     const under = `${through(at)} L${box.x + box.width} ${zero} L${box.x} ${zero} Z`;
     ops.push({ t: 'path', d: under, fill: LINES[0], alpha: 0.1 });
     path(at, LINES[0], 2.6);
-    const dates = [...model.dates, model.isToday ? 'Today' : model.day];
+    const dates = [...model.dates, day];
     [0, 1, 2, 3].forEach((n) => {
       const label = dates[Math.round((n * (dates.length - 1)) / 3)];
       write(`date${n}`, box.x + (box.width * n) / 3, box.y + box.height + 22, label, {
@@ -259,14 +258,14 @@ export function createView(renderer) {
 
   return {
     root,
-    show(model, { amounts, status, stale = false, note = null }) {
+    show(model, { amounts, status, day, stale = false, note = null }) {
       ops = [];
       used = new Set();
       write('title', MAIN.x, 36, 'MARKET BOARD', { size: 24, bold: true });
       const ink = stale ? AMBER : INK.muted;
       write('status', BOARD.width - 24, 36, status, { size: 19, ink, align: 1 });
-      drawMain(model, amounts, note);
-      drawMonth(model, amounts);
+      drawMain(model, amounts, note, day);
+      drawMonth(model, amounts, day);
       model.tiles.forEach((tile, i) => drawTile(tile, i, model.share, amounts));
       for (const [key, text] of texts) {
         if (!used.has(key)) text.visible = false;

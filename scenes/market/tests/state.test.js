@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hourMarks } from '../figures.js';
-import { boardState, isStale, STALE_MS, statusLine, statusText } from '../state.js';
+import { boardState, dayName, isStale, STALE_MS, statusLine, statusText } from '../state.js';
 
 const quote = { previousClose: 100, price: 101, today: [100.5], daily: [99, 100] };
 const quotes = (over) => ({
@@ -68,6 +68,54 @@ describe('what the board is to show', () => {
     expect(isStale(boardState(given()), late)).toBe(true);
     expect(isStale(boardState(given({ quotes: quotes({ open: false }) })), late)).toBe(false);
     expect(isStale(boardState(null), late)).toBe(false);
+  });
+});
+
+describe('what an old table may still claim', () => {
+  // 2026-12-30 14:00 in New York.
+  const made = Date.UTC(2026, 11, 30, 19, 0);
+  const at = (over) =>
+    boardState(given({ quotes: quotes({ updatedAt: made, time: '14:00', ...over }) }));
+
+  it('does not say that the market is open, or "Today", once the answers have stopped', () => {
+    const state = at();
+    for (const now of [made + STALE_MS + 1, made + 20 * 3_600_000]) {
+      const stale = isStale(state, now);
+      expect(stale).toBe(true);
+      expect(statusText(state, stale)).toBe('No answer from Alpaca since 14:00 ET, Dec 30');
+      expect(statusLine(state, stale)).toBe('Market board: no answer since 14:00 ET, Dec 30');
+      expect(dayName(state, now)).toBe('Dec 30');
+    }
+    expect(dayName(state, made + STALE_MS)).toBe('Today');
+  });
+
+  it('stops saying "Today" of a closed session at New York\'s midnight', () => {
+    const state = at({ open: false, time: '16:00' });
+    expect(dayName(state, made + 9 * 3_600_000)).toBe('Today'); // 23:00
+    expect(dayName(state, made + 11 * 3_600_000)).toBe('Dec 30'); // 01:00
+  });
+
+  it('keeps "Today" for the sample, and the day of a table that was never of today', () => {
+    expect(dayName(boardState(null), made)).toBe('Today');
+    expect(dayName(at({ isToday: false }), made)).toBe('Dec 30');
+  });
+});
+
+describe('a board with nothing to ask for, or a key that cannot be read', () => {
+  it('says so instead of waiting for prices for good', () => {
+    const state = boardState(given({ quotes: null, holdings: [], references: [] }));
+    expect(state.kind).toBe('empty');
+    expect(statusText(state)).toContain('No symbols to show');
+    expect(statusLine(state)).toBe('Market board: no symbols yet');
+    const references = boardState(given({ quotes: null, holdings: [] }));
+    expect(references.kind).toBe('waiting');
+  });
+
+  it('does not ask for a key that is saved already', () => {
+    const state = boardState(given({ keySaved: false, keyUnreadable: true }));
+    expect(state.kind).toBe('sample');
+    expect(statusText(state)).toContain('the saved key cannot be read');
+    expect(statusText(state)).not.toContain('add your');
   });
 });
 
