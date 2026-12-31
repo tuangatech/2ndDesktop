@@ -48,6 +48,10 @@ export const CHANNELS = Object.freeze({
     refused: null,
     note: 'no argument; only a scene with the weather grant gets rows (weatherTableFor)',
   }),
+  'quotes:table': row('handle', 'scene', ARGS.asSent, {
+    refused: null,
+    note: 'no argument; only a scene with the quotes grant gets prices and holdings (quotesFor)',
+  }),
   'record:load': row('handle', 'scene', ARGS.asSent, {
     refused: MISSING_RECORD,
     note: 'the generation; a call of an older load reaches no record (scene-binding.js)',

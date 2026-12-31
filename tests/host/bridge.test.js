@@ -8,6 +8,7 @@ import { CHANNELS } from '../../app/main/ipc-channels.js';
 const BRIDGE = [
   'answerHint', // the first-launch hint only: it can hide it for the rest of the run
   'getAppInfo',
+  'getQuotes',
   'getSettings',
   'getWeatherTable',
   'keepRecordCopy',
@@ -18,6 +19,7 @@ const BRIDGE = [
   'onMenuRequest',
   'onPause',
   'onPointer',
+  'onQuotes',
   'onSaveAndClose',
   'onScreenChange', // the screen numbers the page can read from `screen` anyway, after a change
   'onSettingsChanged',

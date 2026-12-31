@@ -1,0 +1,209 @@
+// The market connector with a fake provider (the answers of tests/e2e/market-stub.js), fake timers and a fake clock.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMarketConnector } from '../../app/main/market/connector.js';
+import { newYorkMs } from '../../app/main/market/session.js';
+import { marketAnswer } from '../e2e/market-stub.js';
+
+const MINUTE = 60_000;
+const WEDNESDAY = '2026-12-30';
+
+let connector;
+let asked;
+let context;
+let answer;
+let logged;
+let tables;
+
+function start(time, date = WEDNESDAY) {
+  vi.setSystemTime(newYorkMs(date, time));
+  connector = createMarketConnector({
+    fetch: async (url, init) => {
+      const parsed = new URL(url);
+      asked.push({ path: parsed.pathname.split('/').at(-1), query: parsed.searchParams, init });
+      const { status, body, headers } = answer(parsed);
+      return new Response(JSON.stringify(body), { status, headers });
+    },
+    isOnline: () => true,
+    getContext: () => context,
+    onChange: (table) => tables.push(table),
+    log: (line) => logged.push(line),
+  });
+  connector.start();
+  return vi.advanceTimersByTimeAsync(0);
+}
+
+const wait = (ms) => vi.advanceTimersByTimeAsync(ms);
+const paths = () => asked.splice(0).map((request) => request.path);
+const kinds = () =>
+  asked.splice(0).map((r) => (r.path === 'bars' ? r.query.get('timeframe') : r.path));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  asked = [];
+  logged = [];
+  tables = [];
+  context = { pace: 'normal', key: { id: 'id', secret: 'hidden' }, symbols: ['MSFT', 'VOO'] };
+  answer = (url) => marketAnswer(url, Date.now());
+});
+
+afterEach(() => {
+  connector.stop();
+  vi.useRealTimers();
+});
+
+describe('a session', () => {
+  it('asks for everything at the start, then for the prices every 30 seconds', async () => {
+    await start('11:00');
+    expect(asked[0].init.headers).toEqual({
+      'APCA-API-KEY-ID': 'id',
+      'APCA-API-SECRET-KEY': 'hidden',
+    });
+    expect(asked.every((r) => !r.query.toString().includes('hidden'))).toBe(true);
+    expect(kinds()).toEqual(['calendar', '1Day', '5Min', 'snapshots']);
+    expect(connector.quotes()).toMatchObject({ open: true, time: '11:00', steps: 78 });
+    expect(connector.quotes().symbols.MSFT.today).toHaveLength(19);
+
+    await wait(30_000);
+    expect(paths()).toEqual(['snapshots']);
+    await wait(30_000);
+    expect(paths()).toEqual(['snapshots']);
+    expect(tables.length).toBe(3);
+  });
+
+  it('asks for the bars again after 15 minutes', async () => {
+    await start('11:00');
+    kinds();
+    await wait(15 * MINUTE);
+    expect(kinds().filter((kind) => kind !== 'snapshots')).toEqual(['5Min']);
+  });
+
+  it('asks the full market for nothing younger than 15 minutes', async () => {
+    await start('11:00');
+    const bars = asked.find((r) => r.query.get('timeframe') === '5Min');
+    expect(Date.parse(bars.query.get('end'))).toBeLessThanOrEqual(Date.now() - 15 * MINUTE);
+  });
+
+  it('has a first step at the open, before the full market has a bar', async () => {
+    await start('09:31');
+    expect(kinds()).toEqual(['calendar', '1Day', 'snapshots']);
+    expect(connector.quotes().symbols.MSFT.today).toHaveLength(1);
+  });
+
+  it('asks every 3 minutes while the desktop is covered', async () => {
+    context.pace = 'slow';
+    await start('11:00');
+    paths();
+    await wait(2 * MINUTE);
+    expect(paths()).toEqual([]);
+    await wait(MINUTE);
+    expect(paths()).toEqual(['snapshots']);
+  });
+
+  it('after the close asks once more for the whole day, then nothing until the next open', async () => {
+    await start('15:59');
+    paths();
+    await wait(40 * MINUTE);
+    const after = kinds();
+    expect(after.filter((kind) => kind === '1Day')).toHaveLength(1);
+    expect(after.at(-1)).toBe('5Min');
+    expect(connector.quotes()).toMatchObject({ open: false, time: '16:00' });
+
+    await wait(6 * 60 * MINUTE); // still Wednesday evening
+    expect(paths()).toEqual([]);
+    await wait(newYorkMs('2026-12-31', '09:31') - Date.now());
+    expect(kinds()).toContain('snapshots');
+    expect(connector.quotes()).toMatchObject({ open: true, day: 'Dec 31' });
+  });
+
+  it('shows the last close on a weekend', async () => {
+    await start('12:00', '2027-01-02');
+    expect(kinds()).toEqual(['calendar', '1Day', '5Min']);
+    expect(connector.quotes()).toMatchObject({ open: false, day: 'Jan 1' });
+    await wait(6 * 60 * MINUTE);
+    expect(paths()).toEqual([]);
+  });
+});
+
+describe('when nothing may be asked', () => {
+  it.each([
+    ['without a key', { key: null }],
+    ['while stopped', { pace: 'stop' }],
+  ])('asks nothing %s', async (_, over) => {
+    Object.assign(context, over);
+    await start('11:00');
+    await wait(5 * MINUTE);
+    expect(asked).toEqual([]);
+    expect(connector.quotes()).toBeNull();
+  });
+
+  it('stops in the middle of a session and goes on when allowed again', async () => {
+    await start('11:00');
+    paths();
+    context.pace = 'stop';
+    await wait(5 * MINUTE);
+    expect(paths()).toEqual([]);
+    context.pace = 'normal';
+    connector.poke();
+    await wait(0);
+    expect(paths()).toEqual(['snapshots']);
+  });
+
+  it('asks nothing without a symbol', async () => {
+    context.symbols = [];
+    await start('11:00');
+    expect(paths()).toEqual(['calendar']);
+  });
+});
+
+describe('errors', () => {
+  const failing =
+    (status, body = { message: 'no' }, headers) =>
+    () => ({ status, body, headers });
+
+  it('waits longer each time and logs no symbol or key', async () => {
+    answer = failing(500);
+    await start('11:00');
+    await wait(29_000);
+    expect(asked).toHaveLength(1);
+    await wait(1000);
+    expect(asked).toHaveLength(2);
+    await wait(59_000);
+    expect(asked).toHaveLength(2);
+    await wait(1000);
+    expect(asked).toHaveLength(3);
+    expect(logged.join()).not.toMatch(/MSFT|hidden|alpaca/i);
+  });
+
+  it('waits an hour for a refused key, and starts over with a new one', async () => {
+    answer = failing(403);
+    await start('11:00');
+    await wait(30 * MINUTE);
+    expect(asked).toHaveLength(1);
+    answer = (url) => marketAnswer(url, Date.now());
+    connector.reload();
+    await wait(0);
+    expect(connector.quotes().symbols.MSFT).toBeDefined();
+  });
+
+  it('keeps the last table through an error', async () => {
+    await start('11:00');
+    answer = failing(429, {}, { 'retry-after': '120' });
+    await wait(30_000);
+    asked.length = 0;
+    await wait(119_000);
+    expect(asked).toEqual([]);
+    expect(connector.quotes().symbols.MSFT).toBeDefined();
+  });
+
+  it('leaves out a symbol the provider refuses', async () => {
+    context.symbols = ['MSFT', 'QQQQ'];
+    answer = (url) =>
+      url.searchParams.get('symbols')?.includes('QQQQ')
+        ? { status: 400, body: { message: 'invalid symbol: QQQQ' } }
+        : marketAnswer(url, Date.now());
+    await start('11:00');
+    await wait(0);
+    expect(Object.keys(connector.quotes().symbols)).toEqual(['MSFT']);
+    expect(logged).toHaveLength(1);
+  });
+});

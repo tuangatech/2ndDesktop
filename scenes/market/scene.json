@@ -7,6 +7,7 @@
   "license": { "code": "MIT" },
   "schema": 1,
   "atlas": null,
+  "capabilities": { "data": ["quotes@1"], "net": null },
   "dev": true,
   "options": [
     { "id": "hideAmounts", "type": "toggle", "label": "Hide money amounts", "default": true },

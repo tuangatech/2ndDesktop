@@ -1,6 +1,6 @@
 # Market board (scene `market`, v0.5): design
 
-2026-12-30 (DEC-249). Built so far: the board with sample data; the scene is marked `dev`, so only a run from source lists it until it has live data. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
+2026-12-30 (DEC-249). Built so far: the board with sample data and the connector (which has no key to use yet); the scene is marked `dev`, so only a run from source lists it until it has live data. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
 
 A quiet, professional board of the owner's holdings and the US market on the desktop. Numbers and charts only: no weather, no objects, no sound, no notifications, no highlight for a big move.
 
@@ -82,15 +82,18 @@ Checked on 2026-12-30 on Alpaca's pages ([plans](https://docs.alpaca.markets/doc
 
 **Not checked yet:** whether prices change every 30 seconds while the market is open, and the terms of use (not read).
 
-No requests while the computer is asleep or locked, on battery saver (the platform's rule), or while another scene is active. After the close, one last request, then none until the next session.
+No requests while the computer is asleep or locked, or while another scene is active. (The platform's rule also names battery saver; the app has no way to see it yet.) After the close the day is asked for once more, 16 minutes later, then nothing until the next session but the market's days, once a day.
+
+**When what is asked** (`app/main/market/connector.js`): the market's days once a day; the daily closes once for each session and again after its close; the session's 5-minute bars at the start and then every 15 minutes, so the gap behind the live price closes; the last trades every 30 seconds (3 minutes while covered) while the market is open. An error waits 30 seconds, then twice as long each time, at most 10 minutes; a refused key waits an hour.
 
 ## How it fits the app
 
 - The scene never touches the network or the key. A connector in the main process fetches, as for the weather, and hands the page a `quotes@1` table. The manifest declares it.
-- Holdings are a local file in the data folder. They stay out of logs, the error report and diagnostics. Alpaca learns the symbols, not the share counts.
+- Holdings are a local file in the data folder, `market.json` (`{"holdings": [{"symbol", "shares", "favourite"}], "references": ["VOO", "ONEQ"]}`); until Settings writes it (step 4) it is read at the start. They stay out of logs, the error report and diagnostics. Alpaca learns the symbols, not the share counts.
+- The page of a scene that declares `quotes@1` gets `{quotes, holdings, references}` (`window.desktop2.getQuotes` and `onQuotes`). In `quotes` every symbol has the same number of days and of steps; an unknown symbol is not in it (`app/main/market/table.js`).
 - The usage ping already sends an unknown scene as `other` (`docs/platform/07`), so nothing changes there.
 - `PRIVACY.md` says that the market board, once a key is added, sends the symbols to Alpaca.
-- Tests use a stub server (`DESKTOP2_MARKET_URL`); no test needs a key or the network.
+- Tests use a stub server (`DESKTOP2_MARKET_URL`, `tests/e2e/market-stub.js`; such a run has a made-up key); no test needs a key or the network.
 
 ## Steps (one pull request each)
 
