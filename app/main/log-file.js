@@ -46,6 +46,17 @@ export function createLogFile({ file, maxBytes = MAX_LOG_BYTES, clean = (text) =
 }
 
 /**
+ * The app's console is a pipe when a terminal or a test runner started it. When that one goes away, a write ends in an
+ * `error` event on the stream; with no listener that is an uncaught exception, which is logged, which writes to the
+ * console again: a loop that takes a whole processor core until the app is killed. The log file has every line, so an
+ * error of the console is dropped.
+ * @param {Array<import('node:events').EventEmitter | null | undefined>} [streams]
+ */
+export function ignoreConsoleErrors(streams = [process.stdout, process.stderr]) {
+  for (const stream of streams) stream?.on('error', () => {});
+}
+
+/**
  * Text from the page, made fit for one log line: anything that is not text becomes empty, control characters (a new
  * line would let a page write a line that looks like the app's own) become spaces, and the rest is cut to `max`.
  * The main process does this itself; it does not rely on the page or the preload having done it
