@@ -28,3 +28,5 @@ Thumbs.db
 # reviews of the code stay on this computer, out of the public repository (DEC-202)
 docs/reviews/
 
+# the owner's private notes, never for the public repository
+docs/private.txt
