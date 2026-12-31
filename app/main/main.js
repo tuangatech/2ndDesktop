@@ -60,7 +60,7 @@ import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState } from './scene-options.js';
 import { createMarketConnector } from './market/connector.js';
-import { hasQuotesGrant } from './market/grant.js';
+import { hasQuotesGrant, maySeeHoldings } from './market/grant.js';
 import { createMarketSettings } from './market/settings.js';
 import { createMarketFilter } from './market/url.js';
 import { createWeatherCache } from './weather/cache.js';
@@ -917,7 +917,10 @@ const marketSettings = createMarketSettings({
   safeStorage,
   fetch: marketRequest,
   stub: marketStub !== null,
-  onSymbols: () => market.reload(),
+  onSymbols: () => {
+    market.reload();
+    sendQuotes(); // also with no table yet: the board learns of a saved or removed key
+  },
   onHoldings: sendQuotes,
   log,
 });
@@ -926,12 +929,11 @@ const marketPace = () => {
   if (controller?.hasPauseReason('locked') || controller?.hasPauseReason('asleep')) return 'stop';
   return controller?.isPaused() ? 'slow' : 'normal';
 };
-/** What a page is given: `{ quotes, holdings, references }`, or null (nothing fetched, or no grant). */
+/** What a page is given: `{ keySaved, quotes, holdings, references }` (`quotes` null: nothing fetched), or null: no grant. */
 const quotesFor = (webContents) => {
   const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
-  if (!hasQuotesGrant(manifestOf(id))) return null;
-  const quotes = market.quotes();
-  return quotes ? { quotes, ...marketSettings.board() } : null;
+  if (!hasQuotesGrant(manifestOf(id)) || !maySeeHoldings(id)) return null;
+  return { keySaved: marketSettings.hasKey(), quotes: market.quotes(), ...marketSettings.board() };
 };
 const market = createMarketConnector({
   fetch: marketRequest,

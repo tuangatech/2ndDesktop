@@ -1,6 +1,6 @@
 # Market board (scene `market`, v0.5): design
 
-2026-12-30 (DEC-249). Built so far: the board with sample data, the connector, and the key and holdings in Settings; the board still draws the sample day, and the scene is marked `dev`, so only a run from source lists it until it has live data. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
+2026-12-30 (DEC-249). Built so far: the board, the connector, the key and holdings in Settings, and live data on the board; the scene is marked `dev`, so only a run from source lists it until it has been checked on a real desktop (step 6). Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
 
 A quiet, professional board of the owner's holdings and the US market on the desktop. Numbers and charts only: no weather, no objects, no sound, no notifications, no highlight for a big move.
 
@@ -38,6 +38,7 @@ Today's change of the portfolio is `sum(shares × (price − previous close)) / 
 | --- | --- |
 | No key yet | A sample board marked "Sample data", and where to add the key |
 | No holdings | The two reference lines, and one line: add holdings in Settings |
+| Key saved, no prices yet | Empty places and "Waiting for prices" |
 | Market closed | "Closed" and the day of the close; the last close stays |
 | No answer for 10 minutes | The values dim, and the time of the last update shows in amber |
 | Unknown symbol | A dash on its tile; Settings says it was not found, and the totals leave it out |
@@ -92,7 +93,7 @@ No requests while the computer is asleep or locked, or while another scene is ac
 
 - The scene never touches the network or the key. A connector in the main process fetches, as for the weather, and hands the page a `quotes@1` table. The manifest declares it.
 - Holdings are a local file in the data folder, `market.json` (`{"holdings": [{"symbol", "shares", "favourite"}], "references": ["VOO", "ONEQ"]}`); Settings writes it, and it is read at the start (a change made by hand while the app runs is lost). They stay out of logs, the error report and diagnostics. Alpaca learns the symbols, not the share counts.
-- The page of a scene that declares `quotes@1` gets `{quotes, holdings, references}` (`window.desktop2.getQuotes` and `onQuotes`). In `quotes` every symbol has the same number of days and of steps; an unknown symbol is not in it (`app/main/market/table.js`).
+- A scene that declares `quotes@1` gets `{keySaved, quotes, holdings, references}` from `host.data.get('quotes@1')` and `onData`; the holdings go to the bundled board only (`app/main/market/grant.js`). `quotes` is null until prices have come. In `quotes` every symbol has the same number of days and of steps; an unknown symbol is not in it (`app/main/market/table.js`).
 - The usage ping already sends an unknown scene as `other` (`docs/platform/07`), so nothing changes there.
 - `PRIVACY.md` says that the market board, once a key is added, sends the symbols to Alpaca.
 - Tests use a stub server (`DESKTOP2_MARKET_URL`, `tests/e2e/market-stub.js`; such a run has a made-up key); no test needs a key or the network.
@@ -104,13 +105,9 @@ No requests while the computer is asleep or locked, or while another scene is ac
 2. The board with sample data.
 3. The connector, against the stub server.
 4. Settings: key and holdings; `PRIVACY.md`. A run with `DESKTOP2_MARKET_URL` never sends the stored key to the stub.
-5. Live data on the board: closed, stale and error states. `updatedAt` is also renewed by a round that asked nothing (after the close), so "no answer for 10 minutes" counts only while the market is open. It also takes these (review of PR 426, and M-134):
-   - A change of symbols keeps the last board until the new answer (today the table is cleared, which would show the sample).
-   - A saved key that Alpaca refuses later says so in Settings, not only "Saved, encrypted on this computer".
-   - The hour labels come from the session's open and close, so a half day is labelled right.
-   - The last point of the 30-day chart says "Today" only in a session of today; else the day's date.
-   - The holdings go only to a bundled scene that declares `quotes@1`, before outside scenes can load.
-   - After a start in mid-session, the last 16 minutes are not drawn flat and then jumped; a partial last bar does not override the live price.
+5. Live data on the board, in two pull requests (the list is from the review of PR 426, and M-134).
+   - 5a: the board draws the owner's figures, with its states. `updatedAt` is also renewed by a round that asked nothing (after the close), so "no answer for 10 minutes" counts only while the market is open. The hour labels come from the session's open and close, so a half day is labelled right. The last point of the 30-day chart says "Today" only in a session of today; else the day's date. The holdings go only to the bundled board.
+   - 5b: a change of symbols keeps the last board until the new answer (today it shows the empty places for a moment). A saved key that Alpaca refuses later says so in Settings, not only "Saved, encrypted on this computer", with the time of the last update when all is well. After a start in mid-session, the last 16 minutes are not drawn flat and then jumped; a partial last bar does not override the live price.
 6. A check on the real desktop, memory (with live updates on a Retina and a 4K screen), and a Mac test (the Keychain may ask for a password on an unsigned build).
 
 ## Done when

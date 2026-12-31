@@ -116,6 +116,9 @@ export function quotesTable(data) {
     time: inNewYork(Math.min(now, session.closeMs)).time,
     open,
     day: dayLabel(session.date),
+    // False outside a trading day and before its open: the board then names the day.
+    isToday: session.date === inNewYork(now).date,
+    hours: { open: inNewYork(session.openMs).time, close: inNewYork(session.closeMs).time },
     steps: stepCount(session),
     dates: dates.map(dayLabel),
     symbols: table,

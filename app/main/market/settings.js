@@ -45,6 +45,8 @@ export function createMarketSettings({
     key: () => (stub ? STUB_KEY : keys.read()),
     /** What the page of the board is given beside the prices. */
     board: () => board,
+    /** Whether there is a key to ask with: without one the board shows its sample day. */
+    hasKey: () => stub || (keys.saved() && keys.read() !== null),
     symbols: () => symbolsOf(board),
 
     /** @param {string[]} unknown  the symbols the provider does not know */

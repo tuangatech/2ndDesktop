@@ -181,6 +181,7 @@ describe('the market board in Settings', () => {
     });
     expect(sent(fetch)).toBe(ID);
     expect(settings.key()).toEqual({ id: ID, secret: SECRET });
+    expect(settings.hasKey()).toBe(true);
     expect(onSymbols).toHaveBeenCalledTimes(1);
     expect(settings.view().key).toEqual({ saved: true, readable: true });
     expect(JSON.stringify(settings.view())).not.toContain(SECRET);
@@ -188,6 +189,7 @@ describe('the market board in Settings', () => {
 
     expect(settings.removeKey().ok).toBe(true);
     expect(settings.key()).toBeNull();
+    expect(settings.hasKey()).toBe(false);
     expect(settings.view().key.saved).toBe(false);
   });
 

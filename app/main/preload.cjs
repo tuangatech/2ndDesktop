@@ -76,7 +76,7 @@ contextBridge.exposeInMainWorld('desktop2', {
   onWeatherTable: (callback) => {
     ipcRenderer.on('weather:table', (_event, rows) => callback(rows));
   },
-  // The market's prices with the holdings (`{ quotes, holdings, references }`, or null). Only a page whose scene declares
+  // The market's prices with the holdings (`{ keySaved, quotes, holdings, references }`, or null). Only a page whose scene declares
   // `quotes@1` is given them (app/main/market/grant.js); the key stays in the main process.
   getQuotes: () => ipcRenderer.invoke('quotes:table'),
   onQuotes: (callback) => {

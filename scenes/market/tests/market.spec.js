@@ -23,8 +23,41 @@ test.describe('the market board', () => {
       for (const expected of ['My portfolio', 'VOO', 'ONEQ', 'AAPL', 'TSLA']) {
         expect(shown).toContain(expected);
       }
-      expect(shown.some((text) => text.includes('sample data'))).toBe(true);
+      expect(shown.some((text) => text.startsWith('Sample data'))).toBe(true);
       expect(shown.filter((text) => text.includes('$'))).toEqual([]);
+    } finally {
+      await run.close();
+    }
+  });
+
+  test('takes what the host tells it, and dims when the answers have stopped', async () => {
+    const run = await launch({ dataDir: marketDir({}) });
+    try {
+      const tell = (minutesAgo) =>
+        run.page.evaluate((ago) => {
+          const quote = { previousClose: 100, price: 101, today: [100.5], daily: [99, 100] };
+          window.__scene.fishtank.onData('quotes@1', {
+            keySaved: true,
+            holdings: [],
+            references: [{ symbol: 'VOO', name: 'S&P 500' }],
+            quotes: {
+              updatedAt: window.__scene.clock.now() - ago * 60_000,
+              time: '10:00',
+              open: true,
+              day: 'Dec 30',
+              isToday: true,
+              hours: { open: '09:30', close: '16:00' },
+              steps: 78,
+              dates: ['Dec 28', 'Dec 29'],
+              symbols: { VOO: quote },
+            },
+          });
+          return window.__scene.fishtank.debug.state();
+        }, minutesAgo);
+      expect(await tell(1)).toEqual({ kind: 'live', stale: false });
+      expect((await texts(run)).join()).toContain('Add your holdings');
+      expect(await texts(run)).not.toContain('AAPL');
+      expect(await tell(11)).toEqual({ kind: 'live', stale: true });
     } finally {
       await run.close();
     }

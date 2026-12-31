@@ -7,3 +7,10 @@ export function hasQuotesGrant(manifest) {
   const data = manifest?.capabilities?.data;
   return Array.isArray(data) && data.includes('quotes@1');
 }
+
+// The share counts are the owner's money, so declaring `quotes@1` is not enough for them: only the bundled board is given
+// them. A list by id, so that a scene from outside cannot ask for them, once such scenes can load.
+const HOLDINGS_SCENES = new Set(['market']);
+
+/** @param {string} id  the scene id */
+export const maySeeHoldings = (id) => HOLDINGS_SCENES.has(id);
