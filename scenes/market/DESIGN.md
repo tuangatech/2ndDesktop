@@ -46,10 +46,12 @@ Today's change of the portfolio is `sum(shares × (price − previous close)) / 
 
 The scene is in the tray's list like the others. Choose it, then open **Settings → This scene**:
 
-- **Alpaca API key:** key ID and secret, with **Save and test**. A key that Alpaca refuses is not saved; one that cannot be tested (no network) is. Once saved they are not shown again; **Remove the key** deletes it.
-- **Holdings:** rows of symbol, shares and a **Favourite** tick, from A to Z, **Add** and **Remove**, and a box to paste a list (`MSFT 15.05`, one a line; a symbol that is there takes the new count, and lines not understood are named; a list over 4,000 characters is refused whole). At most 30. A symbol with no prices is marked **not found**.
-- **Reference 1** (`VOO`) and **Reference 2** (`ONEQ`): any US stock or ETF. An empty box hides that line.
-- **Hide money amounts** (on) and **Room for desktop icons** (on).
+- **Board:** **Hide money amounts** (on) and **Room for desktop icons** (on).
+- **Holdings:** first the row to add (symbol, shares, **Add**; Enter after the symbol goes to the shares), then the list from A to Z: a star for a favourite, the symbol, its shares and a button to remove. At most 30. A new row is tinted for a moment; each removed one is offered back (**Undo**) in its place until the section is left. A symbol with no prices is marked **no prices found**. There is one way to enter holdings, this form (DEC-251).
+- **Compare with** `VOO` and `ONEQ`: any US stock or ETF. An empty box hides that line.
+- **Alpaca key:** with no key that works, this comes first (**Connect Alpaca**: key ID, secret, **Save and test**). A key that Alpaca refuses is not saved; one that cannot be tested (no network) is. Once saved they are not shown again, and the group is one line at the end with **Remove key**.
+
+A change applies at once; there is no Save button.
 
 No file is edited by hand. The scene is not hidden: anyone who installs the app can choose it and use their own key, and without a key sees the sample board. (The key and holdings rows are a new part of the Settings window: a scene's ordinary options are saved in `settings.json` and handed to the scene, so neither may be an option.)
 
@@ -104,7 +106,7 @@ No requests while the computer is asleep or locked, or while another scene is ac
 4. Settings: key and holdings; `PRIVACY.md`. A run with `DESKTOP2_MARKET_URL` never sends the stored key to the stub.
 5. Live data on the board: closed, stale and error states. `updatedAt` is also renewed by a round that asked nothing (after the close), so "no answer for 10 minutes" counts only while the market is open. It also takes these (review of PR 426, and M-134):
    - A change of symbols keeps the last board until the new answer (today the table is cleared, which would show the sample).
-   - A saved key that Alpaca refuses later says so in Settings, not only "A key is saved".
+   - A saved key that Alpaca refuses later says so in Settings, not only "Saved, encrypted on this computer".
    - The hour labels come from the session's open and close, so a half day is labelled right.
    - The last point of the 30-day chart says "Today" only in a session of today; else the day's date.
    - The holdings go only to a bundled scene that declares `quotes@1`, before outside scenes can load.

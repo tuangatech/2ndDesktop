@@ -62,48 +62,20 @@ export const writeStored = (dir, stored) => writeJsonAtomic(path.join(dir, HOLDI
 
 const byName = (rows) => [...rows].sort((a, b) => a.symbol.localeCompare(b.symbol));
 
-/** A share count as typed: digits with at most one point, more than zero. */
+/** A share count as typed: digits with at most one point, from a millionth (under it a number is written as 1e-7). */
 function sharesOf(value) {
   const text = String(value ?? '').trim();
   const shares = /^(\d+(\.\d*)?|\.\d+)$/.test(text) ? Number(text) : 0;
-  return shares > 0 && shares <= 1e9 ? shares : null;
+  return shares >= 1e-6 && shares <= 1e9 ? shares : null;
 }
 
 const FULL = `At most ${MAX_HOLDINGS} holdings.`;
 const NOT_A_SYMBOL = 'That is not the symbol of a US stock or ETF.';
 const NOT_A_NUMBER = 'Shares are a number above zero, such as 15.05.';
-/** More than any list of 30 lines. A longer text is refused whole: cut, its last line could be read as a smaller count. */
-const PASTE_MAX = 4000;
-const PASTE_TOO_LONG = `That list is too long: paste at most ${PASTE_MAX} characters.`;
-
-/** A pasted list, a symbol and its shares on each line. A symbol that is there takes the new count. */
-function pasted(holdings, text) {
-  const rows = new Map(holdings.map((row) => [row.symbol, row]));
-  const wrong = [];
-  let added = 0;
-  let changed = 0;
-  let over = 0;
-  text.split('\n').forEach((line, index) => {
-    if (!line.trim()) return;
-    const parts = line.trim().split(/[\s,;:]+/);
-    const symbol = symbolOf(parts[0]);
-    const shares = parts.length === 2 ? sharesOf(parts[1]) : null;
-    if (!symbol || shares === null) return void wrong.push(index + 1);
-    if (rows.has(symbol)) changed++;
-    else if (rows.size === MAX_HOLDINGS) return void over++;
-    else added++;
-    rows.set(symbol, { favourite: false, ...rows.get(symbol), symbol, shares });
-  });
-  const said = [`Added ${added}, changed ${changed}.`];
-  if (wrong.length) said.push(`Not understood: line ${wrong.join(', ')}.`);
-  if (over) said.push(`${over} left out: at most ${MAX_HOLDINGS} holdings.`);
-  return { holdings: [...rows.values()], message: said.join(' ') };
-}
-
 /**
  * One change asked by Settings. The page is not trusted: what does not fit changes nothing and is answered with why.
  * @param {ReturnType<typeof readStored>} stored
- * @param {{action?: string, symbol?: unknown, shares?: unknown, on?: unknown, text?: unknown, index?: unknown}} change
+ * @param {{action?: string, symbol?: unknown, shares?: unknown, favourite?: unknown, on?: unknown, index?: unknown}} change
  * @returns {{stored: ReturnType<typeof readStored>, message: string}}  `stored` is the same object when nothing changed
  */
 export function changeStored(stored, change) {
@@ -116,6 +88,7 @@ export function changeStored(stored, change) {
   const symbol = symbolOf(change?.symbol);
   const row = holdings.find((item) => item.symbol === symbol);
   const others = holdings.filter((item) => item !== row);
+  const starsFull = () => others.filter((item) => item.favourite).length >= MAX_FAVOURITES;
 
   switch (change?.action) {
     case 'add': {
@@ -124,7 +97,9 @@ export function changeStored(stored, change) {
       if (row) return refused(`${symbol} is already in the list: change its shares there.`);
       if (shares === null) return refused(NOT_A_NUMBER);
       if (holdings.length >= MAX_HOLDINGS) return refused(FULL);
-      return done([...holdings, { symbol, shares, favourite: false }]);
+      // "Undo" after a removal asks for the star too; with all the stars taken by now, the row comes back without it.
+      const favourite = change.favourite === true && !starsFull();
+      return done([...holdings, { symbol, shares, favourite }]);
     }
     case 'shares': {
       const shares = sharesOf(change.shares);
@@ -135,19 +110,13 @@ export function changeStored(stored, change) {
     case 'favourite': {
       if (!row) return refused('');
       const on = change.on === true;
-      if (on && others.filter((item) => item.favourite).length >= MAX_FAVOURITES) {
-        return refused(`At most ${MAX_FAVOURITES} favourites: untick one first.`);
+      if (on && starsFull()) {
+        return refused(`At most ${MAX_FAVOURITES} favourites: unstar one first.`);
       }
       return done([...others, { ...row, favourite: on }]);
     }
     case 'remove':
       return row ? done(others) : refused('');
-    case 'paste': {
-      const text = String(change.text ?? '');
-      if (text.length > PASTE_MAX) return refused(PASTE_TOO_LONG);
-      const { holdings: next, message } = pasted(holdings, text);
-      return done(next, message);
-    }
     case 'reference': {
       const index = change.index === 1 ? 1 : 0;
       const empty = String(change.symbol ?? '').trim() === '';
