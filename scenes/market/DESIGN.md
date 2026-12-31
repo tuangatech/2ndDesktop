@@ -113,6 +113,8 @@ No requests while the computer is asleep or locked, or while another scene is ac
    - 5b: a change of symbols keeps the last board until the new answer. A saved key that Alpaca refuses later says so in Settings, and the time of the prices is there when all is well. After a start in mid-session, the last 16 minutes are drawn from IEX's bars instead of flat and then jumped; a bar still being made does not override a price seen.
 6. A check on the real desktop, memory (with live updates on a Retina and a 4K screen), and a Mac test (the Keychain may ask for a password on an unsigned build).
 
+**Step 6, memory on Windows (2026-12-31).** `npm run measure:switch -- --switches 0 --scene market --mode desktop` reads the board with live updates: a stub server, 30 holdings, a market open now, so the board is painted again every 30 seconds. On one screen of 1707x1067 it read 271.6 MB after 100 s and 293.0 MB after 10 minutes (21 updates); the limit is 320. 1,200 repaints forced within minutes (10 hours of updates) stayed between 290 and 295 MB, and 281.6 MB after a garbage collection, so the growth stops. Not measured: a 4K screen. Still open: the Mac, and a whole trading day on the owner's desktop.
+
 ## Done when
 
 - The board has followed one whole trading day on the owner's desktop, and its closing figures match the broker's to within a few cents a share.

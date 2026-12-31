@@ -8,10 +8,13 @@
 // the new scene together); the memory limits are read settled, as here (DEC-180).
 //
 // Usage (after `npm run build`):
-//   npm run measure:switch -- [--switches 20] [--scene fishtank|empty|farmhouse|lake] [--mode window|desktop] [--seconds 10] [--settle 8] [--gc 0|1]
+//   npm run measure:switch -- [--switches 20] [--scene fishtank|empty|farmhouse|lake|market] [--mode window|desktop] [--seconds 10] [--settle 8] [--gc 0|1]
 //   npm run measure:switch                                   20 switches, starting on the tank, in a window
 //   npm run measure:switch -- --switches 0 --scene empty     a baseline: the empty scene alone, no switch
 //   npm run measure:switch -- --switches 0 --mode desktop    the tank alone attached to the real desktop
+// `--scene market` reads the board with live updates: a stub server stands for Alpaca, with 30 made-up holdings and a
+// market that is open now, so the board is painted again every 30 seconds (use `--settle 120` or more). The last line says
+// how many price requests were answered: a reading with one or two is not of live updates.
 // `desktop` really attaches the scene to the desktop (behind the icons) for the length of the run. The run sets
 // "When the desktop is covered" to "never pause" in its own throwaway settings: with the default a window over the
 // desktop (an editor, a terminal) pauses the scene, and the script would measure a paused scene (on the Mac: 146 MB
@@ -27,6 +30,8 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { inNewYork } from '../app/main/market/session.js';
+import { startMarketStub } from '../tests/e2e/market-stub.js';
 
 const SCENES = ['fishtank', 'empty', 'farmhouse', 'lake', 'market'];
 const SAMPLES = 5; // memory is read this many times, a second apart, and the median is used
@@ -156,6 +161,23 @@ const frameSummary = ({ gaps, work }) => {
   };
 };
 
+/** A market session of a real day's length (6.5 hours) that is open now, in New York time. */
+function sessionNow() {
+  const [hours, minutes] = inNewYork(Date.now()).time.split(':').map(Number);
+  const opened = Math.max(0, Math.min(hours * 60 + minutes - 300, 24 * 60 - 395));
+  const clock = (total) =>
+    [Math.floor(total / 60), total % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  const open = opened - (opened % 5);
+  return { open: clock(open), close: clock(open + 390) };
+}
+
+/** Thirty made-up holdings, the most the board takes (the stub server knows any symbol but those that start with ZZ). */
+const HOLDINGS = Array.from({ length: 30 }, (_, i) => ({
+  symbol: `M${String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26))}`,
+  shares: 10.5 + i,
+  favourite: false,
+}));
+
 const options = parseArgs(process.argv.slice(2));
 const SETTLE_MS = options.settle * 1000; // after a start or the last switch: the early high stretch, the garbage collector
 const root = path.join(import.meta.dirname, '..');
@@ -170,6 +192,15 @@ fs.writeFileSync(
   }),
 );
 
+let marketStub = null;
+if (options.scene === 'market') {
+  marketStub = await startMarketStub({ live: sessionNow() });
+  fs.writeFileSync(
+    path.join(dataDir, 'market.json'),
+    JSON.stringify({ holdings: HOLDINGS, references: ['VOO', 'ONEQ'] }),
+  );
+}
+
 const app = await electron.launch({
   args: [root],
   env: {
@@ -178,6 +209,7 @@ const app = await electron.launch({
     DESKTOP2_MODE: options.mode,
     DESKTOP2_TEST: '1', // the hook that switches the scene exists only with this
     DESKTOP2_DEBUG: '1', // window.__scene.app, for the ticker
+    ...(marketStub ? { DESKTOP2_MARKET_URL: marketStub.url } : {}),
   },
 });
 try {
@@ -291,7 +323,12 @@ try {
       `switch to ready: median ${median(switchTimes).toFixed(0)} ms, largest ${Math.max(...switchTimes).toFixed(0)} ms (${switchTimes.length} switches)`,
     );
   }
+  if (marketStub) {
+    const prices = marketStub.requests.filter((r) => r.path === '/v2/stocks/snapshots').length;
+    console.log(`market: ${HOLDINGS.length} holdings, ${prices} price requests answered`);
+  }
 } finally {
   await app.close();
+  await marketStub?.close();
   fs.rmSync(dataDir, { recursive: true, force: true });
 }
