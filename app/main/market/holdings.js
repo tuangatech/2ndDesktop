@@ -72,8 +72,9 @@ function sharesOf(value) {
 const FULL = `At most ${MAX_HOLDINGS} holdings.`;
 const NOT_A_SYMBOL = 'That is not the symbol of a US stock or ETF.';
 const NOT_A_NUMBER = 'Shares are a number above zero, such as 15.05.';
-/** More than any list of 30 lines. */
+/** More than any list of 30 lines. A longer text is refused whole: cut, its last line could be read as a smaller count. */
 const PASTE_MAX = 4000;
+const PASTE_TOO_LONG = `That list is too long: paste at most ${PASTE_MAX} characters.`;
 
 /** A pasted list, a symbol and its shares on each line. A symbol that is there takes the new count. */
 function pasted(holdings, text) {
@@ -82,20 +83,17 @@ function pasted(holdings, text) {
   let added = 0;
   let changed = 0;
   let over = 0;
-  String(text ?? '')
-    .slice(0, PASTE_MAX)
-    .split('\n')
-    .forEach((line, index) => {
-      if (!line.trim()) return;
-      const parts = line.trim().split(/[\s,;:]+/);
-      const symbol = symbolOf(parts[0]);
-      const shares = parts.length === 2 ? sharesOf(parts[1]) : null;
-      if (!symbol || shares === null) return void wrong.push(index + 1);
-      if (rows.has(symbol)) changed++;
-      else if (rows.size === MAX_HOLDINGS) return void over++;
-      else added++;
-      rows.set(symbol, { favourite: false, ...rows.get(symbol), symbol, shares });
-    });
+  text.split('\n').forEach((line, index) => {
+    if (!line.trim()) return;
+    const parts = line.trim().split(/[\s,;:]+/);
+    const symbol = symbolOf(parts[0]);
+    const shares = parts.length === 2 ? sharesOf(parts[1]) : null;
+    if (!symbol || shares === null) return void wrong.push(index + 1);
+    if (rows.has(symbol)) changed++;
+    else if (rows.size === MAX_HOLDINGS) return void over++;
+    else added++;
+    rows.set(symbol, { favourite: false, ...rows.get(symbol), symbol, shares });
+  });
   const said = [`Added ${added}, changed ${changed}.`];
   if (wrong.length) said.push(`Not understood: line ${wrong.join(', ')}.`);
   if (over) said.push(`${over} left out: at most ${MAX_HOLDINGS} holdings.`);
@@ -145,7 +143,9 @@ export function changeStored(stored, change) {
     case 'remove':
       return row ? done(others) : refused('');
     case 'paste': {
-      const { holdings: next, message } = pasted(holdings, change.text);
+      const text = String(change.text ?? '');
+      if (text.length > PASTE_MAX) return refused(PASTE_TOO_LONG);
+      const { holdings: next, message } = pasted(holdings, text);
       return done(next, message);
     }
     case 'reference': {

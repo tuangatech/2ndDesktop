@@ -291,7 +291,10 @@ function actionButton(key, text, onClick, props = {}) {
   return button;
 }
 
-/** A text box of this section: the window does not draw over it while it has the focus (`data-typing`). */
+/**
+ * A text box of this section. While it holds something that is not sent yet (`data-typing`), a state that arrives is not
+ * drawn over it; an empty or a saved box does not hold the window back.
+ */
 function marketBox(key, label, value, props = {}) {
   const input = el('input', {
     type: 'text',
@@ -302,15 +305,24 @@ function marketBox(key, label, value, props = {}) {
     ...props,
   });
   input.dataset.key = key;
-  input.dataset.typing = '1';
   input.setAttribute('aria-label', label);
   return input;
+}
+
+/** What is typed into a box of something new is kept in `typed`; an empty box holds nothing. */
+function keepDraft(input, field) {
+  const note = () => (input.dataset.typing = input.value ? '1' : '');
+  note();
+  input.addEventListener('input', () => {
+    typed[field] = input.value;
+    note();
+  });
 }
 
 /** A box for one of the fields of a new row or of the key; Enter does what the button does. */
 function draftBox(field, key, label, submit, props) {
   const input = marketBox(key, label, typed[field], props);
-  input.addEventListener('input', () => (typed[field] = input.value));
+  keepDraft(input, field);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.isComposing) submit();
   });
@@ -322,11 +334,15 @@ function savedBox(key, label, value, change, props, { redraws = false } = {}) {
   const input = marketBox(key, label, value, props);
   const send = async (redraw) => {
     pendingText.delete(input);
+    delete input.dataset.typing;
     const ok = await askMarket('list', () => api.changeMarket(change(input.value)));
     // A refused value is drawn over with the saved one; a good share count stays as typed, so a click beside it is not lost.
     if (redraw || !ok) render();
   };
-  input.addEventListener('input', () => pendingText.set(input, { send, timer: null }));
+  input.addEventListener('input', () => {
+    input.dataset.typing = '1';
+    pendingText.set(input, { send, timer: null });
+  });
   input.addEventListener('change', () => send(redraws));
   return input;
 }
@@ -420,9 +436,8 @@ function holdingsGroup({ holdings, maxHoldings, maxFavourites }) {
     placeholder: 'MSFT 15.05\nSMH 55',
   });
   paste.dataset.key = 'market-paste';
-  paste.dataset.typing = '1';
   paste.setAttribute('aria-label', 'A list to paste, a symbol and its shares on each line');
-  paste.addEventListener('input', () => (typed.paste = paste.value));
+  keepDraft(paste, 'paste');
   const addList = actionButton('market-paste-add', 'Add from list', async () => {
     const change = { action: 'paste', text: typed.paste };
     const ok = await askMarket('list', () => api.changeMarket(change));
@@ -913,9 +928,41 @@ function about() {
 
 const DRAW = { general, scene, time: timeAndWeather, updates, about };
 
+// While a button or a tick box is pressed, the section is not drawn again: the one under the pointer would be swapped and its
+// click lost (leaving a text box saves it, and that draws). The drawing waits for the release.
+const CLICKED = 'button, input[type="checkbox"], input[type="radio"], label.row, label.favourite';
+let pressed = false;
+let held = false;
+function release() {
+  pressed = false;
+  // In a timer: the click comes with the release, and goes first.
+  if (held) {
+    held = false;
+    setTimeout(render);
+  }
+}
+addEventListener(
+  'pointerdown',
+  (event) => (pressed = event.button === 0 && Boolean(event.target.closest(CLICKED))),
+  true,
+);
+addEventListener('pointerup', release, true);
+addEventListener('pointercancel', release, true);
+addEventListener('blur', release); // the window's own: a release outside it may never be told
+
 function render() {
   if (!state) return;
-  const focused = document.activeElement?.dataset?.key ?? null;
+  if (pressed) {
+    held = true;
+    return;
+  }
+  const active = document.activeElement;
+  const focused = active?.dataset?.key ?? null;
+  // What is selected in a text box, or where the caret is: a box that is drawn again keeps it.
+  const selection =
+    typeof active?.selectionStart === 'number'
+      ? [active.selectionStart, active.selectionEnd]
+      : null;
   // The header and the list say the same names: both come from `state.sections`.
   // A scene with no option has no "This scene": the window falls back to General, also when the scene changes under it.
   if (!state.sections.some(({ id }) => id === section)) section = 'general';
@@ -935,12 +982,15 @@ function render() {
     }),
   );
   content.replaceChildren(...(DRAW[section] ?? general)());
-  if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+  if (!focused) return;
+  const next = document.querySelector(`[data-key="${CSS.escape(focused)}"]`);
+  next?.focus();
+  if (selection) next?.setSelectionRange?.(...selection);
 }
 
 api.onState((next) => {
   state = next;
-  // Do not draw over a text box that is being typed in: the typing would be lost.
+  // Do not draw over a text box that holds something not sent yet: the typing would be lost.
   if (document.activeElement?.dataset?.typing) return;
   render();
 });

@@ -107,6 +107,50 @@ test('the key is saved encrypted and the holdings are what the board is given', 
   }
 });
 
+test('the window catches up while a box has the focus, and no click is lost', async () => {
+  const stub = await startMarketStub();
+  const dir = makeDataDir();
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'market' }));
+  const run = await launch({ dataDir: dir, env: { DESKTOP2_MARKET_URL: stub.url } });
+  try {
+    const page = await openScene(run);
+    const symbol = page.getByLabel('Symbol', { exact: true });
+    const add = async (name) => {
+      await symbol.fill(name);
+      await page.getByLabel('Shares', { exact: true }).fill('1');
+      await page.getByLabel('Shares', { exact: true }).press('Enter');
+      await expect(page.getByLabel(`Shares of ${name}`)).toHaveValue('1');
+      await expect(symbol).toBeFocused();
+    };
+    await add('MSFT');
+    // The focus is back in the empty Symbol box, and the prices that miss the symbol arrive later.
+    await add('ZZZQ');
+    await expect(page.getByText('not found')).toHaveCount(1);
+    await expect(symbol).toBeFocused();
+
+    // A reference that was typed is saved by the press on "Remove", and the click still lands.
+    const first = page.getByLabel('Reference 1');
+    await first.fill('qqq');
+    await page.getByRole('button', { name: 'Remove MSFT' }).click({ delay: 150 });
+    await expect(page.getByLabel('Shares of MSFT')).toHaveCount(0);
+    await expect(first).toHaveValue('QQQ');
+
+    // Tab selects the next box's symbol, and it stays selected when the section is drawn again: typing replaces it.
+    await first.fill('spy');
+    await first.press('Tab');
+    await expect(first).toHaveValue('SPY');
+    const second = page.getByLabel('Reference 2');
+    await expect(second).toBeFocused();
+    await page.keyboard.type('vt');
+    await page.keyboard.press('Enter');
+    await expect(second).toHaveValue('VT');
+  } finally {
+    await run.close();
+    await stub.close();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});
+
 test('the rows are only there for the market board', async () => {
   const run = await launch();
   try {

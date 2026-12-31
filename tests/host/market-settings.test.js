@@ -154,6 +154,15 @@ describe('a change of the holdings', () => {
     expect(full.stored.holdings).toHaveLength(30);
     expect(full.message).toBe('Added 0, changed 1. 1 left out: at most 30 holdings.');
   });
+
+  // Cut at the limit, its last line could be read as a smaller count: none of it is taken.
+  it('refuses a pasted list that is too long, whole', () => {
+    const text = `${'\n'.repeat(3993)}MSFT 15.05`;
+    const before = start();
+    const answer = changeStored(before, { action: 'paste', text });
+    expect(answer.stored).toBe(before);
+    expect(answer.message).toBe('That list is too long: paste at most 4000 characters.');
+  });
 });
 
 describe('the market board in Settings', () => {
