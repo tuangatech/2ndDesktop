@@ -38,13 +38,12 @@ describe('the tray template with the items of the tank', () => {
     expect(labels(items).join('|')).not.toMatch(/collect|pellet|stash/i);
   });
 
-  it('shows the status line of a scene that has one, and a note under it', () => {
+  it('shows a note, and not the status line of a scene, which the label and Settings say (DEC-254)', () => {
     const lake = sanitizeSceneMenu({ line: 'Winter night, rain' });
     const items = tray(lake, { mode: 'window' }, "Couldn't show on the desktop", handlers());
-    expect(labels(items).slice(0, 2)).toEqual([
-      'Winter night, rain',
-      "Couldn't show on the desktop",
-    ]);
+    expect(labels(items)[0]).toBe("Couldn't show on the desktop");
+    expect(labels(items)).not.toContain('Winter night, rain');
+    expect(labels(tray(lake, { mode: 'window' }, null, handlers()))[0]).toBe('Show on desktop');
   });
 
   it('still has the mode switch and Quit when the scene has not answered', () => {
@@ -116,7 +115,7 @@ describe('the look of the tray menu (DEC-216)', () => {
   const build = (mode, scene = tankMenu(), extra = {}) =>
     buildTrayTemplate(scene, { mode, scenes, ...extra }, null, handlers(), icons);
 
-  it("gives the host's own items an icon, and not the scenes, the scene's items or the status line", () => {
+  it("gives the host's own items an icon, and not the scenes or the scene's items", () => {
     const iconsOf = (items) => items.filter((i) => i.icon).map((i) => [i.label, i.icon]);
     expect(iconsOf(build('desktop'))).toEqual([
       ['Show in a window', 'W'],
@@ -127,11 +126,17 @@ describe('the look of the tray menu (DEC-216)', () => {
     expect(build('window')[0].icon).toBeUndefined();
   });
 
-  it('never has two separators together, with or without scene actions and a weather line', () => {
+  it('never has two separators together, with or without scene actions and a note', () => {
     const lake = sanitizeSceneMenu({ line: 'Lake: winter night, rain', items: [] });
     for (const scene of [null, lake, tankMenu()]) {
-      for (const state of ['simulated', 'live']) {
-        const items = build('desktop', scene, { weather: { state, place: 'Atlanta, GA' } });
+      for (const note of [null, "Couldn't show on the desktop"]) {
+        const items = buildTrayTemplate(
+          scene,
+          { mode: 'desktop', scenes },
+          note,
+          handlers(),
+          icons,
+        );
         const types = items.map((i) => i.type ?? 'item');
         expect(types.join(' ')).not.toContain('separator separator');
         expect(types[0]).not.toBe('separator');
@@ -388,32 +393,12 @@ describe('the scenes in the menu (work package 7.4, DEC-244)', () => {
   });
 });
 
-describe('the weather lines of the tray (V8)', () => {
-  const settings = { mode: 'window', scenes: [], sound: true };
-  const withWeather = (state) =>
-    tray(tankMenu(), { ...settings, weather: { state, place: 'Atlanta, GA' } }, null, handlers());
-
-  it('has none for a scene that does not read the weather (the fish tank)', () => {
-    const items = labels(tray(tankMenu(), settings, null, handlers()));
-    expect(items.join('|')).not.toMatch(/weather/i);
-  });
-
-  it('has no line while the weather is simulated, by chance or by choice (DEC-216)', () => {
-    for (const state of ['simulated', 'chosen']) {
-      expect(labels(withWeather(state)).join('|')).not.toMatch(/weather|simulated/i);
-    }
-  });
-
-  it('says what is shown once it is allowed, and offers no button to ask again', () => {
-    expect(find(withWeather('live'), 'Live weather for Atlanta, GA')).toMatchObject({
-      enabled: false,
-    });
-    expect(labels(withWeather('waiting')).join('|')).toMatch(/Live weather is on, no answer yet/);
-  });
-
-  it('sits above the actions of the scene', () => {
-    const items = labels(withWeather('live'));
-    expect(items[0]).toBe('Live weather for Atlanta, GA');
-    expect(items[1]).toBe('Feed fish');
+describe('the weather and the status line are not in the tray (DEC-254)', () => {
+  it('shows nothing of them, whatever the host knows of the weather', () => {
+    const lake = sanitizeSceneMenu({ line: 'Winter, clear, 43 °F (live weather)' });
+    const weather = { state: 'live', place: 'Atlanta, GA' };
+    const items = tray(lake, { mode: 'window', scenes: [], weather }, null, handlers());
+    expect(labels(items).join('|')).not.toMatch(/weather|winter/i);
+    expect(labels(items)[0]).toBe('Show on desktop');
   });
 });

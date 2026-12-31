@@ -298,14 +298,7 @@ test('a typed city is searched once, saved rounded, and told to the scene and th
     await expect.poll(async () => (await scenePlace(ctx))?.latitude).toBe(-33.9);
     expect((await scenePlace(ctx)).source).toBe('player');
     await expect.poll(() => forecasts(stub).at(-1).searchParams.get('latitude')).toBe('-33.9');
-    await expect
-      .poll(async () =>
-        ctx.run.app.evaluate(async () =>
-          (await globalThis.__desktop2Test.menuTemplate()).map((item) => item.label).join('|'),
-        ),
-      )
-      .toMatch(/Live weather for Oslo, \d{1,2}[:.]\d{2}[^|]* there/);
-    // The status line says the same: the city, its time, and how far that is from this computer's.
+    // The status line says the city, its time, and how far that is from this computer's.
     await expect(
       page.getByText(
         /^The scene shows the live weather and the time in Oslo \(.+ (ahead of|behind) this computer\)\.$/,

@@ -138,20 +138,3 @@ export function networkView(settings, { shows = true, ...now }) {
     placeTime: placeTime(settings, stub),
   };
 }
-
-/**
- * The line of the tray for a scene that reads the weather: what it shows, while live weather is on. While the weather is
- * simulated there is none: the switch is in Settings, "Time and weather" (DEC-216).
- * @param {ReturnType<typeof shownWeather>} shown
- */
-export function weatherMenuItems(shown) {
-  if (shown.state === 'simulated' || shown.state === 'chosen') return [];
-  return [{ label: trayLine(shown).slice(0, 60), enabled: false }];
-}
-
-function trayLine({ state, place, city, there }) {
-  if (state === 'live') {
-    return there ? `Live weather for ${city}, ${there.time} there` : `Live weather for ${place}`;
-  }
-  return 'Live weather is on, no answer yet';
-}

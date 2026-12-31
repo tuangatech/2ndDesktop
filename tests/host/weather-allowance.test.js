@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  networkView,
-  shownWeather,
-  weatherAllowed,
-  weatherMenuItems,
-  weatherState,
-} from '../../app/main/weather/allowance.js';
+import { networkView, weatherAllowed, weatherState } from '../../app/main/weather/allowance.js';
 
 // Whether the player has allowed live weather (v0.3, V8; DEC-107): the one answer to "Use live weather". Pure.
 
@@ -63,24 +57,6 @@ describe('the section "Time and weather"', () => {
   });
 });
 
-describe('the tray lines for a scene that reads the weather', () => {
-  it('has no line while the weather is simulated: the switch is in Settings (DEC-216)', () => {
-    expect(weatherMenuItems({ state: 'simulated' })).toEqual([]);
-    expect(weatherMenuItems({ state: 'chosen' })).toEqual([]);
-  });
-
-  it('says what is shown, in a line that is not a button, and not longer than a menu line', () => {
-    const line = (place) => weatherMenuItems({ state: 'live', place });
-    expect(line('Atlanta, GA')).toEqual([
-      { label: 'Live weather for Atlanta, GA', enabled: false },
-    ]);
-    const [waiting] = weatherMenuItems({ state: 'waiting', place: 'Atlanta, GA' });
-    expect(waiting.enabled).toBe(false);
-    expect(waiting.label.length).toBeLessThanOrEqual(60);
-    expect(line('x'.repeat(100))[0].label).toHaveLength(60);
-  });
-});
-
 // M-29: the words say what the scene shows, not only whether a table exists (DEC-105, DEC-106).
 describe('what the scene shows, in words', () => {
   const london = {
@@ -99,8 +75,7 @@ describe('what the scene shows, in words', () => {
   const words = (settings, more = {}) => {
     const inputs = { ...now, ...more };
     const view = networkView(settings, inputs);
-    const [item] = weatherMenuItems(shownWeather(settings, inputs));
-    return { state: view.state, status: plain(view.status), tray: plain(item.label) };
+    return { state: view.state, status: plain(view.status) };
   };
 
   it('names the city, its time and how far it is, while the live weather is shown', () => {
@@ -108,7 +83,6 @@ describe('what the scene shows, in words', () => {
       state: 'live',
       status:
         'The scene shows the live weather and the time in London (7:00 PM, 5 hours ahead of this computer).',
-      tray: 'Live weather for London, 7:00 PM there',
     });
     const status = (computerZone) => words(london, { computerZone }).status;
     expect(status('Asia/Kolkata')).toContain('(7:00 PM, 5 hours 30 minutes behind this computer)');
@@ -116,15 +90,10 @@ describe('what the scene shows, in words', () => {
     expect(status('Asia/Kathmandu')).toContain('5 hours 45 minutes behind');
   });
 
-  it('writes the time the way of the locale', () => {
-    expect(words(london, { locale: 'de-DE' }).tray).toBe('Live weather for London, 19:00 there');
-  });
-
   it('leaves the bracket out when both clocks show the same time', () => {
     expect(words(london, { computerZone: 'Europe/Lisbon' })).toEqual({
       state: 'live',
       status: 'The scene shows the live weather and the time in London.',
-      tray: 'Live weather for London, England, United Kingdom',
     });
   });
 
@@ -133,7 +102,6 @@ describe('what the scene shows, in words', () => {
     expect(zone).toBe('Europe/London');
     for (const settings of [{ consent: { weather: true } }, { ...london, place }]) {
       expect(words(settings).status).toBe('The scene shows live weather now.');
-      expect(words(settings).tray).toMatch(/^Live weather for (Atlanta, GA|London, England)/);
     }
   });
 });

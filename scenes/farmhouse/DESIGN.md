@@ -12,7 +12,7 @@ Reference: a photograph the owner supplied (not in the repository, used for comp
 
 ## 2. The player's experience
 
-- **First minute:** a picture of the real time of day in today's season with today's weather. While live weather is on the tray menu says so ("Live weather for Zürich, 5:09 AM there"). The City box (type-ahead from the provider's city search, or a guess from the IP address) and the switch "Use live weather" are in Settings, "Time and weather" (DEC-88, DEC-107, DEC-110, DEC-216).
+- **First minute:** a picture of the real time of day in today's season with today's weather. While live weather is on, the label that stays on the desktop says so, if the player kept it ("Zürich 5:09 AM"); the tray menu has no weather line (DEC-254). The City box (type-ahead from the provider's city search, or a guess from the IP address) and the switch "Use live weather" are in Settings, "Time and weather" (DEC-88, DEC-107, DEC-110, DEC-216).
 - **A normal day:** the sky follows the sun, the windows light at dusk, light smoke rises from the chimney for two minutes at every full hour, the truck drives out and home every quarter hour, the animals graze and wander and go into the red barn at dusk (and come out at dawn), clouds drift, rain falls when it rains at the player's place. The player does nothing.
 - **After a gap** (Win+D, the end of a meeting): the scene settles what happened (`resume(gapMs)`): the light and the weather are right at once, the animals are in new places.
 - **Over the year:** the forest goes through the seasons day by day, from the fresh green of spring to the reds of October, to bare trees and snow.

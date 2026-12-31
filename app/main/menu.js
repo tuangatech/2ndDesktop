@@ -1,4 +1,4 @@
-// The tray menu as a pure function: the scene gives a status line and its items, so the menu is always current and nothing
+// The tray menu as a pure function: the scene gives its items (its status line is not shown here, DEC-254), so the menu is always current and nothing
 // updates in the background. It holds no preference (docs/platform/01 sections 10.1 and 11.1): Sound, Always on top,
 // Launch at login, When the desktop is covered and Tell me about updates are in the Settings window, which the tray opens
 // (DEC-244). So are the support actions, Check now, Send error report, Copy diagnostics and what About says (DEC-216).
@@ -6,7 +6,6 @@
 // menu of the macOS menu bar.
 
 import { PRODUCT_NAME } from './product.js';
-import { weatherMenuItems } from './weather/allowance.js';
 
 const MAX_LABEL = 60;
 const MAX_ITEMS = 12;
@@ -106,15 +105,14 @@ export function sceneSwitchItems(settings, handlers) {
 }
 
 /**
- * The tray menu, in blocks with a separator between them: what there is to read, the scene's actions, the scenes, the
+ * The tray menu, in blocks with a separator between them: the note to read (if there is one), the scene's actions, the scenes, the
  * mode and Settings, Quit. An empty block leaves no separator behind.
  *
  * A scene's actions are listed only where nothing else does them (DEC-244): on Windows a double click on the bare
  * desktop, or a click in the window, reaches a scene that has `drop`, so its actions are left out there. A Mac has no
  * such double click, and a scene without `drop` has no other way.
  * @param {ReturnType<typeof sanitizeSceneMenu>} sceneMenu  what the scene reported when the menu opened, or null
- * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof sceneSwitchItems>[0] & {mode: 'desktop'|'window',
- *          weather?: ReturnType<typeof import('./weather/allowance.js').shownWeather>|null}} settings  `weather`: only for a scene that reads it
+ * @param {Parameters<typeof settingsItems>[0] & Parameters<typeof sceneSwitchItems>[0] & {mode: 'desktop'|'window'}} settings
  * @param {string|null} note  a one-line note, for example the desktop fallback message
  * @param {Parameters<typeof settingsItems>[1] & Parameters<typeof sceneSwitchItems>[1] & {action: (id: string) => void,
  *          setMode: (mode: string) => void, quit: () => void}} handlers
@@ -129,10 +127,9 @@ export function buildTrayTemplate(
   icons = {},
   platform = process.platform,
 ) {
-  const reading = [sceneMenu?.line, note]
-    .filter(Boolean)
-    .map((label) => ({ label, enabled: false }));
-  if (settings.weather) reading.push(...weatherMenuItems(settings.weather));
+  // What there is to read is the note and nothing else: the scene's status line and the weather say the same in the label
+  // that stays on the desktop and in Settings, "Time and weather" (DEC-254).
+  const reading = [note].filter(Boolean).map((label) => ({ label, enabled: false }));
   const offered = platform === 'win32' && sceneMenu?.drop ? [] : (sceneMenu?.items ?? []);
   const actions = offered.map((item) =>
     item.id

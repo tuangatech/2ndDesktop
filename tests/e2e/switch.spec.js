@@ -56,7 +56,7 @@ test.describe('switching the scene', () => {
       expect(await switchTo(run, 'farmhouse')).toEqual({ ok: true });
       await ready(run);
       const { labels } = await trayShape(run);
-      expect(labels[0]).toMatch(/weather\)$/); // the scene answered: its status line is there
+      expect(labels.some((label) => /weather\)$/.test(label))).toBe(false); // its status line is not in the tray (DEC-254)
       expect(labels.some((label) => label.startsWith('Scatter hay'))).toBe(
         process.platform !== 'win32',
       );
