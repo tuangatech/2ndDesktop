@@ -45,6 +45,11 @@ export const LEAVES = Object.freeze([
     when: 'once, when you open “Time and weather” and no city is chosen yet',
   },
   {
+    what: 'The symbols of your holdings and references, with your Alpaca key',
+    to: 'Alpaca, the market data service',
+    when: 'while the market board is the scene and a key is saved',
+  },
+  {
     what: 'The scene, app version, system, mode and a monthly random number',
     to: 'This project’s server (Cloudflare)',
     when: 'once a day; it cannot be turned off',
@@ -81,6 +86,8 @@ export const CREDITS = Object.freeze([
  * @param {object} [input.network]  the live weather and the place of "Time and weather" (`networkView`,
  *        app/main/weather/allowance.js)
  * @param {object} [input.world]  real time or simulated, in "Time and weather" (`worldView`, app/main/world-choice.js)
+ * @param {object} [input.market]  the key and holdings rows of "This scene", for a scene with the quotes grant
+ *        (`view`, app/main/market/settings.js)
  */
 export function settingsView(input) {
   const scene = input.scene ?? { name: '', options: [] };
@@ -102,6 +109,7 @@ export function settingsView(input) {
     scene,
     network: input.network ?? null,
     world: input.world ?? null,
+    market: input.market ?? null,
     leaves: LEAVES,
     leavesNote: LEAVES_NOTE,
     credits: CREDITS,

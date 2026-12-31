@@ -231,6 +231,13 @@ describe('errors', () => {
     await start('11:00');
     await wait(0);
     expect(Object.keys(connector.quotes().symbols)).toEqual(['MSFT']);
+    expect(connector.unknown()).toEqual(['QQQQ']);
     expect(logged).toHaveLength(1);
+  });
+
+  it('names a symbol the provider leaves out of its answers', async () => {
+    context.symbols = ['MSFT', 'ZZZZ'];
+    await start('11:00');
+    expect(connector.unknown()).toEqual(['ZZZZ']);
   });
 });

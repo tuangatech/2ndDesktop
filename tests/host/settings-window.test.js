@@ -78,9 +78,11 @@ describe('settingsView', () => {
     expect(LEAVES.map((row) => row.what)).toEqual([
       'Your place, rounded to about 11 km',
       'A guess of your city from your IP address',
+      'The symbols of your holdings and references, with your Alpaca key',
       'The scene, app version, system, mode and a monthly random number',
     ]);
-    expect(LEAVES[2].when).toMatch(/cannot be turned off/);
+    expect(LEAVES[2].to).toMatch(/^Alpaca/);
+    expect(LEAVES[3].when).toMatch(/cannot be turned off/);
     expect(LEAVES[0].when).toMatch(/while “Use live weather” is on/);
     expect(LEAVES[1].to).toMatch(/FreeIPAPI.*GeoJS/);
     expect(JSON.stringify(LEAVES)).not.toMatch(/Allow|Never/);

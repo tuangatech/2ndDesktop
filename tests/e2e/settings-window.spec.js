@@ -125,8 +125,9 @@ test('the sections: Updates checks now, Privacy and About lists what leaves and 
 
     await page.getByRole('button', { name: 'Privacy and About' }).click();
     await expect(page.locator('h1')).toHaveText('Privacy and About');
-    // A short list (DEC-116): the place for the weather and the guess of the city; the rest is in PRIVACY.md.
-    await expect(page.locator('tbody tr')).toHaveCount(3);
+    // A short list (DEC-116): the place for the weather, the guess of the city, the market board and the daily count; the
+    // rest is in PRIVACY.md.
+    await expect(page.locator('tbody tr')).toHaveCount(4);
     await expect(page.locator('body')).toContainText('No account, no ads');
     await expect(page.locator('table')).not.toContainText(
       /error report|version number|letters you type/i,
@@ -217,6 +218,7 @@ test('the page can ask for nothing but its own few things', async () => {
     const page = await openSettings(run);
     expect(await page.evaluate(() => typeof window.desktop2)).toBe('undefined');
     expect(await page.evaluate(() => Object.keys(window.desktop2Settings).sort())).toEqual([
+      'changeMarket',
       'checkNow',
       'chooseCity',
       'close',
@@ -227,7 +229,9 @@ test('the page can ask for nothing but its own few things', async () => {
       'onState',
       'openDownloadPage',
       'openOpenMeteo',
+      'removeMarketKey',
       'resetSceneOptions',
+      'saveMarketKey',
       'searchCity',
       'sendErrorReport',
       'set',

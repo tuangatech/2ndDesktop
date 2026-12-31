@@ -9,6 +9,7 @@ import {
   nativeTheme,
   net,
   powerMonitor,
+  safeStorage,
   screen,
   session,
   shell,
@@ -60,7 +61,7 @@ import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState } from './scene-options.js';
 import { createMarketConnector } from './market/connector.js';
 import { hasQuotesGrant } from './market/grant.js';
-import { readHoldings, symbolsOf } from './market/holdings.js';
+import { createMarketSettings } from './market/settings.js';
 import { createMarketFilter } from './market/url.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
@@ -214,6 +215,8 @@ for (const flag of (process.env.DESKTOP2_CHROMIUM_FLAGS ?? '').split(',').filter
 
 // Test runs open real windows; the sounds still run (a test can check them) but nothing reaches the speakers.
 if (process.env.DESKTOP2_TEST === '1') app.commandLine.appendSwitch('mute-audio');
+// A test must not meet the macOS Keychain (safeStorage, the market board's key): it asks with a dialog nobody answers.
+if (process.env.DESKTOP2_TEST === '1') app.commandLine.appendSwitch('use-mock-keychain');
 
 // Attach test only: software drawing instead of the GPU, to see whether GPU compositing is the problem.
 if (process.env.DESKTOP2_NO_GPU === '1') app.disableHardwareAcceleration();
@@ -887,19 +890,36 @@ const weather = createWeatherConnector({
   log,
 });
 // The market connector (v0.5, DEC-249; scenes/market/DESIGN.md). It asks only while the active scene declares `quotes@1`, there
-// is a key, and the computer is neither asleep nor locked; every 3 minutes instead of 30 seconds while the scene is paused.
-// The key is not stored yet (Settings comes next): only a test run has one, when DESKTOP2_MARKET_URL points at a stub server
-// (an installed release removes that variable, dev-switches.js). So a real run asks for nothing.
+// is a key (saved in Settings), and the computer is neither asleep nor locked; every 3 minutes instead of 30 seconds while
+// the scene is paused. A run with DESKTOP2_MARKET_URL asks a stub server instead, with a made-up key (an installed release
+// removes that variable, dev-switches.js).
 const marketStub = process.env.DESKTOP2_MARKET_URL || null;
-const marketKey = () => (marketStub ? { id: 'stub-key', secret: 'stub-secret' } : null);
-// The owner's own file: nothing of it is logged, only that it could not be read.
-const holdings = readHoldings(userData, () => log('market: market.json is damaged, set aside'));
 const marketFetch = restrictedFetch({
   fromPartition: (name) => session.fromPartition(name),
   partition: 'market',
   userAgent: `${PRODUCT_NAME}/${app.getVersion()}`,
   allow: createMarketFilter(marketStub),
   fixed: { redirect: 'error', cache: 'no-store', credentials: 'omit' },
+});
+const marketRequest = (url, init) =>
+  marketFetch(
+    marketStub ? url.replace(/^https:\/\/[^/]+/, marketStub.replace(/\/$/, '')) : url,
+    init,
+  );
+const sendQuotes = () => {
+  const win = controller?.getWindow();
+  if (win && !win.isDestroyed()) win.webContents.send('quotes:table', quotesFor(win.webContents));
+};
+/** The symbols Settings was last told are unknown. */
+let unknownShown = '';
+const marketSettings = createMarketSettings({
+  dir: userData,
+  safeStorage,
+  fetch: marketRequest,
+  stub: marketStub !== null,
+  onSymbols: () => market.reload(),
+  onHoldings: sendQuotes,
+  log,
 });
 const marketPace = () => {
   if (!hasQuotesGrant(manifestOf(chosenScene()))) return 'stop';
@@ -911,19 +931,25 @@ const quotesFor = (webContents) => {
   const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
   if (!hasQuotesGrant(manifestOf(id))) return null;
   const quotes = market.quotes();
-  return quotes ? { quotes, ...holdings } : null;
+  return quotes ? { quotes, ...marketSettings.board() } : null;
 };
 const market = createMarketConnector({
-  fetch: (url, init) =>
-    marketFetch(
-      marketStub ? url.replace(/^https:\/\/[^/]+/, marketStub.replace(/\/$/, '')) : url,
-      init,
-    ),
+  fetch: marketRequest,
   isOnline: () => net.isOnline(),
-  getContext: () => ({ pace: marketPace(), key: marketKey(), symbols: symbolsOf(holdings) }),
+  getContext: () => {
+    const pace = marketPace();
+    // The key is read only when it is about to be used: on a Mac that may ask for the Keychain.
+    const key = pace === 'stop' ? null : marketSettings.key();
+    return { pace, key, symbols: marketSettings.symbols() };
+  },
   onChange: () => {
-    const win = controller?.getWindow();
-    if (win && !win.isDestroyed()) win.webContents.send('quotes:table', quotesFor(win.webContents));
+    sendQuotes();
+    // Settings marks a symbol the provider does not know.
+    const unknown = market.unknown().join();
+    if (unknown !== unknownShown) {
+      unknownShown = unknown;
+      pushSettingsState();
+    }
   },
   log,
 });
@@ -1074,6 +1100,7 @@ function settingsState() {
       shows: hasWeatherGrant(manifestOf(scene)),
     }),
     world: worldView(settingsStore.get().world, { shows: hasWeatherGrant(manifestOf(scene)) }),
+    market: hasQuotesGrant(manifestOf(scene)) ? marketSettings.view(market.unknown()) : null,
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),
@@ -1172,6 +1199,19 @@ const settingsCalls = {
     return checkAnswer(result, app.getVersion());
   },
   'settings-window:download': () => openDownloadPage(),
+  // The market board's key and holdings (market/settings.js): the answer says what was done, with the state as it is now.
+  'settings-window:market-key': async (_event, id, secret) => {
+    const result = await marketSettings.saveKey(id, secret);
+    return { ...result, state: settingsState() };
+  },
+  'settings-window:market-key-remove': () => {
+    const result = marketSettings.removeKey();
+    return { ...result, state: settingsState() };
+  },
+  'settings-window:market-change': (_event, change) => {
+    const result = marketSettings.change(change);
+    return { ...result, state: settingsState() };
+  },
   // The city box: a search, the choice of one of its results (by number: the page never writes a place of its own), and
   // going back to the default place.
   'settings-window:city-search': (_event, typed) => citySearch.search(typed),

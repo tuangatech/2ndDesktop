@@ -1,0 +1,122 @@
+import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { launch, makeDataDir } from './helpers.js';
+import { startMarketStub } from './market-stub.js';
+
+// The key and the holdings of the market board in Settings, "This scene" (DEC-249), against the stub server. The rules of
+// each change are tests/host/market-settings.test.js; here it is the window, the bridge and the board's page.
+
+const ID = 'PKTESTKEYID1234';
+const SECRET = 'testSecret0123456789abcdef';
+
+async function openScene(run) {
+  const opened = run.app.waitForEvent('window');
+  await run.app.evaluate(() => globalThis.__desktop2Test.settings());
+  const page = await opened;
+  await page.getByRole('button', { name: 'This scene' }).click();
+  await expect(page.locator('h1')).toHaveText('This scene');
+  return page;
+}
+
+const read = (dir, name) => {
+  try {
+    return fs.readFileSync(path.join(dir, name), 'utf8');
+  } catch {
+    return '';
+  }
+};
+
+test('the key is saved encrypted and the holdings are what the board is given', async () => {
+  const stub = await startMarketStub();
+  const dir = makeDataDir();
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ activeScene: 'market' }));
+  const run = await launch({ dataDir: dir, env: { DESKTOP2_MARKET_URL: stub.url } });
+  const given = () => run.page.evaluate(() => window.desktop2.getQuotes());
+  try {
+    const page = await openScene(run);
+
+    // A key that is refused is not saved, and what was typed stays to be put right.
+    stub.refuse = true;
+    await page.getByLabel('Key ID').fill(ID);
+    await page.getByLabel('Secret').fill(SECRET);
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.getByRole('status').first()).toContainText('Nothing was saved');
+    await expect(page.getByLabel('Secret')).toHaveValue(SECRET);
+    expect(read(dir, 'market-key.json')).toBe('');
+
+    stub.refuse = false;
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.getByText('A key is saved')).toBeVisible();
+    await expect(page.getByLabel('Secret')).toHaveCount(0);
+    const file = read(dir, 'market-key.json');
+    expect(file).not.toBe('');
+    expect(file).not.toContain(ID);
+    expect(file).not.toContain(SECRET);
+
+    await page.getByLabel('Symbol', { exact: true }).fill('msft');
+    await page.getByLabel('Shares', { exact: true }).fill('15.05');
+    await page.getByLabel('Shares', { exact: true }).press('Enter');
+    await expect(page.getByLabel('Shares of MSFT')).toHaveValue('15.05');
+    await page.getByLabel('A list to paste').fill('SMH 55\nZZZZ 1');
+    await page.getByRole('button', { name: 'Add from list' }).click();
+    await expect(page.getByLabel('Shares of SMH')).toHaveValue('55');
+    await page.getByLabel('SMH is a favourite').check();
+
+    // Saved without Enter: leaving the box is enough.
+    await page.getByLabel('Shares of MSFT').fill('20');
+    await page.getByLabel('Symbol', { exact: true }).focus();
+    await expect
+      .poll(async () => (await given())?.holdings)
+      .toEqual([
+        { symbol: 'MSFT', shares: 20, favourite: false },
+        { symbol: 'SMH', shares: 55, favourite: true },
+        { symbol: 'ZZZZ', shares: 1, favourite: false },
+      ]);
+    // The stub does not know a symbol that starts with ZZ; it answers without it, and the row says so.
+    expect(Object.keys((await given()).quotes.symbols)).not.toContain('ZZZZ');
+    await expect(page.getByText('not found')).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Remove ZZZZ' }).click();
+    await expect(page.getByLabel('Shares of ZZZZ')).toHaveCount(0);
+    await page.getByLabel('Reference 1').fill('');
+    await page.getByLabel('Reference 1').press('Enter');
+    await expect
+      .poll(async () => (await given())?.references.map((r) => r.symbol))
+      .toEqual(['ONEQ']);
+
+    expect(JSON.parse(read(dir, 'market.json'))).toEqual({
+      holdings: [
+        { symbol: 'MSFT', shares: 20, favourite: false },
+        { symbol: 'SMH', shares: 55, favourite: true },
+      ],
+      references: ['', 'ONEQ'],
+    });
+    // The settings the scene is handed hold neither, and the stub saw neither the typed key nor a share count.
+    expect(read(dir, 'settings.json')).not.toMatch(/MSFT|PKTEST/);
+    expect(stub.requests.every((request) => request.key === 'stub-key')).toBe(true);
+    expect(read(dir, 'desktop-spike.log')).not.toMatch(/PKTEST|testSecret|MSFT/);
+
+    await page.getByRole('button', { name: 'Remove the key' }).click();
+    await expect(page.getByLabel('Secret')).toBeVisible();
+    expect(read(dir, 'market-key.json')).toBe('');
+  } finally {
+    await run.close();
+    await stub.close();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});
+
+test('the rows are only there for the market board', async () => {
+  const run = await launch();
+  try {
+    const opened = run.app.waitForEvent('window');
+    await run.app.evaluate(() => globalThis.__desktop2Test.settings());
+    const page = await opened;
+    await page.getByRole('button', { name: 'This scene' }).click();
+    await expect(page.getByRole('button', { name: 'Reset to defaults' })).toBeVisible();
+    await expect(page.getByText('Alpaca API key')).toHaveCount(0);
+  } finally {
+    await run.close();
+  }
+});

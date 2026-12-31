@@ -76,9 +76,13 @@ export function marketAnswer(url, now = Date.now()) {
   return { status: 404, body: { message: 'not found' } };
 }
 
-/** Starts the stub: `{url, requests, close}`; each request is noted with its path, query and the key it carried. */
+/**
+ * Starts the stub: `{url, requests, refuse, close}`; each request is noted with its path, query and the key it carried.
+ * While `refuse` is true every request is answered 401, as for a key Alpaca does not take.
+ */
 export async function startMarketStub() {
   const requests = [];
+  const stub = { requests, refuse: false };
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
     requests.push({
@@ -86,18 +90,19 @@ export async function startMarketStub() {
       symbols: url.searchParams.get('symbols'),
       key: request.headers['apca-api-key-id'],
     });
-    const { status, body } = marketAnswer(url);
+    const { status, body } = stub.refuse
+      ? { status: 401, body: { message: 'forbidden' } }
+      : marketAnswer(url);
     response.writeHead(status, { 'content-type': 'application/json' });
     response.end(JSON.stringify(body));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return {
+  return Object.assign(stub, {
     url: `http://127.0.0.1:${server.address().port}`,
-    requests,
     close: () =>
       new Promise((resolve) => {
         server.closeAllConnections();
         server.close(resolve);
       }),
-  };
+  });
 }

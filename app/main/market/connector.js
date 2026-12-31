@@ -31,6 +31,26 @@ const CALENDAR_AHEAD = 10;
 const TOO_LONG = 'the answer is too long';
 
 /**
+ * One request with a key that was just typed, for "Save and test": 'ok', 'refused' (Alpaca does not take it) or
+ * 'unreachable'. Nothing of it is logged.
+ * @param {{fetch: (url: string, init: object) => Promise<Response>, key: {id: string, secret: string}, now?: () => number}} deps
+ * @returns {Promise<'ok'|'refused'|'unreachable'>}
+ */
+export async function testKey({ fetch, key, now = Date.now }) {
+  try {
+    const response = await fetch(calendarUrl(daysBefore(now(), 0), daysBefore(now(), -7)), {
+      headers: keyHeaders(key),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    await response.body?.cancel();
+    if (response.status === 401 || response.status === 403) return 'refused';
+    return response.ok ? 'ok' : 'unreachable';
+  } catch {
+    return 'unreachable';
+  }
+}
+
+/**
  * @param {object} deps
  * @param {(url: string, init: object) => Promise<Response>} deps.fetch
  * @param {() => boolean} deps.isOnline
@@ -57,7 +77,15 @@ export function createMarketConnector({
   let failures = 0;
 
   function clear() {
-    data = { calendar: null, daily: null, bars: null, live: {}, trades: {}, unknown: new Set() };
+    data = {
+      calendar: null,
+      daily: null,
+      bars: null,
+      live: {},
+      trades: {},
+      asked: [], // the symbols of the last table
+      unknown: new Set(), // the symbols the provider refused
+    };
   }
   clear();
 
@@ -248,6 +276,7 @@ export function createMarketConnector({
       }
     }
 
+    data.asked = symbols;
     table = quotesTable({
       sessions: data.calendar.sessions,
       session,
@@ -278,6 +307,11 @@ export function createMarketConnector({
       stopped = true;
       giveUp();
     },
+    /** The symbols with no prices since the last `reload`: refused by the provider, or left out of its answers. */
+    unknown: () => [
+      ...data.unknown,
+      ...(table ? data.asked.filter((symbol) => !Object.hasOwn(table.symbols, symbol)) : []),
+    ],
     /** The scene, the cover or the power may have changed: look at once. */
     poke: () => evaluate(),
     /** The computer woke up or was unlocked: the errors before are forgotten. */
