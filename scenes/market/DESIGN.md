@@ -1,6 +1,6 @@
 # Market board (scene `market`, v0.5): design
 
-2026-12-30 (DEC-249). Not built yet. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
+2026-12-30 (DEC-249). Built so far: the board with sample data; the scene is marked `dev`, so only a run from source lists it until it has live data. Mock-up with invented numbers: [`mockups/board.svg`](mockups/board.svg).
 
 A quiet, professional board of the owner's holdings and the US market on the desktop. Numbers and charts only: no weather, no objects, no sound, no notifications, no highlight for a big move.
 
@@ -49,7 +49,7 @@ The scene is in the tray's list like the others. Choose it, then open **Settings
 - **Alpaca API key:** key ID and secret, with **Save and test**. Once saved they are not shown again; **Remove** deletes them.
 - **Holdings:** rows of symbol, shares and a **Favourite** tick, **Add** and **Remove**, and a box to paste a list (`MSFT 15.05`, one a line). At most 30.
 - **Reference 1** (`VOO`) and **Reference 2** (`ONEQ`): any US stock or ETF. An empty box hides that line.
-- **Hide money amounts** (on) and **Room for desktop icons** (none, left).
+- **Hide money amounts** (on) and **Room for desktop icons** (off).
 
 No file is edited by hand. The scene is not hidden: anyone who installs the app can choose it and use their own key, and without a key sees the sample board. (The key and holdings rows are a new part of the Settings window: a scene's ordinary options are saved in `settings.json` and handed to the scene, so neither may be an option.)
 
@@ -75,9 +75,10 @@ Checked on 2026-12-30 on Alpaca's pages ([plans](https://docs.alpaca.markets/doc
 **Step 0, run by the owner on 2026-12-30 after the close (6 of 6 checks passed, 32 sample symbols):**
 
 - A paper account's key works. All 32 prices came in one request (85 ms, 19 KB); the run made 9 requests.
-- Full-market 5-minute bars: 77 to 78 a symbol, the whole session. Live (IEX) bars: 20 to 78, with gaps for ONEQ, BND, COST, JPM, SCHD, TSM and VXUS. So the charts are drawn from the full-market bars, and the newest point of a thinly traded symbol can lag by minutes.
+- Full-market 5-minute bars: 77 to 78 a symbol, the whole session. Live (IEX) bars: 20 to 78, with gaps for ONEQ, BND, COST, JPM, SCHD, TSM and VXUS. So the charts are drawn from the full-market bars, and the newest point of a thinly traded symbol can lag by minutes. A step with no bar keeps the price before it.
 - 30 days are 22 trading days.
-- IEX's own previous close differs from the full-market one by a few cents; the board uses the full-market one.
+- IEX's own previous close differs from the full-market one by up to 12 cents (AMD, of 12 symbols shown); the board uses the full-market one.
+- The bars came in 3 pages, though far fewer than 10,000 points: the connector follows the page token.
 
 **Not checked yet:** whether prices change every 30 seconds while the market is open, and the terms of use (not read).
 
@@ -95,7 +96,7 @@ No requests while the computer is asleep or locked, on battery saver (the platfo
 
 0. **Prove the data with a real key.** A throwaway script, not committed, that the owner runs; it asks for the key without showing it.
 1. This design and the decision (DEC-249).
-2. The board with sample data. The folder exists, so `npm run new-scene` refuses it: the scene's files are copied from `templates/scene/` by hand.
+2. The board with sample data.
 3. The connector, against the stub server.
 4. Settings: key and holdings; `PRIVACY.md`.
 5. Live data on the board: closed, stale and error states.
