@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hourMarks } from '../figures.js';
-import { boardState, dayName, isStale, STALE_MS, statusLine, statusText } from '../state.js';
+import { boardState, dayName, isStale, STALE_MS, statusText } from '../state.js';
 
 const quote = { previousClose: 100, price: 101, today: [100.5], daily: [99, 100] };
 const quotes = (over) => ({
@@ -47,7 +47,7 @@ describe('what the board is to show', () => {
     expect(state.kind).toBe('waiting');
     expect(state.model.tiles).toEqual([{ symbol: 'MSFT', missing: true }]);
     expect(state.model.portfolio).toBeNull();
-    expect(statusLine(state)).toBe('Market board: waiting for prices');
+    expect(statusText(state)).toBe('Waiting for prices from Alpaca');
   });
 
   it('keeps the references and asks for holdings when there are none', () => {
@@ -83,7 +83,6 @@ describe('what an old table may still claim', () => {
       const stale = isStale(state, now);
       expect(stale).toBe(true);
       expect(statusText(state, stale)).toBe('No answer from Alpaca since 14:00 ET, Dec 30');
-      expect(statusLine(state, stale)).toBe('Market board: no answer since 14:00 ET, Dec 30');
       expect(dayName(state, now)).toBe('Dec 30');
     }
     expect(dayName(state, made + STALE_MS)).toBe('Today');
@@ -106,7 +105,6 @@ describe('a board with nothing to ask for, or a key that cannot be read', () => 
     const state = boardState(given({ quotes: null, holdings: [], references: [] }));
     expect(state.kind).toBe('empty');
     expect(statusText(state)).toContain('No symbols to show');
-    expect(statusLine(state)).toBe('Market board: no symbols yet');
     const references = boardState(given({ quotes: null, holdings: [] }));
     expect(references.kind).toBe('waiting');
   });

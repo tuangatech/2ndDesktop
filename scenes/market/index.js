@@ -3,7 +3,7 @@
 // has no tray items; its two preferences are in Settings, This scene.
 import { Container, Graphics } from 'pixi.js';
 import { fitBoard } from './layout.js';
-import { boardState, dayName, isStale, statusLine, statusText } from './state.js';
+import { boardState, dayName, isStale, statusText } from './state.js';
 import { createView } from './view.js';
 
 const BACKGROUND = 0x0b0f14;
@@ -84,11 +84,8 @@ export default async function create(host) {
     },
     pointer() {},
     click() {},
-    // Neither line says anything of the holdings.
-    status: () => ({
-      line: statusLine(state, isStale(state, host.clock.now())),
-      diagnostics: `market, ${state.kind}`,
-    }),
+    // No line in the tray menu: the board says when its prices are from. The diagnostics say nothing of the holdings.
+    status: () => ({ diagnostics: `market, ${state.kind}` }),
     menuItems: () => [],
     onMenu() {},
     onOption(id, value) {
