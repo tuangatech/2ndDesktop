@@ -10,6 +10,7 @@ A quiet, professional board of the owner's holdings and the US market on the des
 - One big chart compares today: the portfolio and two references, VOO (S&P 500) and ONEQ (Nasdaq Composite) unless changed. Below it, the portfolio over the last 30 days and up to 12 favourites. No Dow.
 - Favourites are in alphabetical order, the same places every day.
 - Money amounts are hidden until switched on, in Settings only (no tray item).
+- The tray menu has no status line for the board: the board itself says when its prices are from.
 - Data every 30 seconds, every 3 minutes while the desktop is covered. Outside market hours, the last close.
 - For the owner's own use, with the owner's own free API key. Others may download or fork the repository.
 

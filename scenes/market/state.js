@@ -74,12 +74,3 @@ export function statusText({ kind, model, unreadable }, stale = false) {
   if (model.open) return `Market open · updated ${model.time} ET · Alpaca`;
   return `Market closed · ${model.day} close · Alpaca`;
 }
-
-/** The first line of the tray menu. */
-export function statusLine({ kind, model }, stale = false) {
-  if (kind === 'sample') return 'Market board: sample data';
-  if (kind === 'empty') return 'Market board: no symbols yet';
-  if (kind === 'waiting') return 'Market board: waiting for prices';
-  if (stale) return `Market board: no answer since ${model.time} ET, ${model.day}`;
-  return model.open ? `Market board: updated ${model.time} ET` : `Market board: ${model.day} close`;
-}

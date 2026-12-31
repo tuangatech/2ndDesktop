@@ -53,6 +53,12 @@ test.describe('the market connector', () => {
       expect(shown).toContain('MSFT');
       expect(shown).not.toContain('TSLA');
       expect(shown.join()).not.toMatch(/sample/i);
+      // The tray menu says nothing of the board: it has no status line.
+      const menu = await run.app.evaluate(async () =>
+        (await globalThis.__desktop2Test.menuTemplate()).map((item) => item.label ?? ''),
+      );
+      expect(menu).toContain('Market board'); // the scene in the list
+      expect(menu.filter((label) => label.startsWith('Market board:'))).toEqual([]);
     } finally {
       await run.close();
     }
