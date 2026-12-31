@@ -121,8 +121,35 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Not checked:** desktop mode and the 30 fps number on Windows; the owl on its limb by eye (the unit test says a drawn point of the wood is within 5 units of its seat); the size of the PR (about 500 lines, one concern, the mockup picture 2.6 MB).
 - **Your call:** open the PR (`farm-birches`), review the draw order of the trunk eyes (layer `WOOD.front + 50`) and whether the bare winter wood is too busy at 4K.
 
+**M-134 (2026-12-31): a read of the market board's code as merged (PRs 421, 423, 424, `main` at `5795eec`), review notes for steps 4 to 6 (the owner asked for it)**
+- **Nothing blocks.** The board still shows only the sample, and no key can be stored yet. Three points should be fixed before live data reaches the board, and the others are notes.
+- **Should fix before step 4: a live-account key gets nothing.** The calendar is asked of `paper-api.alpaca.markets` (`app/main/market/url.js`). That host takes only a paper key, so a live key gets a 401 there, the connector waits an hour (`KEY_WAIT_MS`), and the board stays empty. The data host would take the same key. Either "Save and test" says plainly that a paper key is needed, or the calendar falls back to `api.alpaca.markets` (or is read another way). I read this in the code and did not try it with a real live key.
+- **Should fix in step 5: the hour labels of a half day.** `HOURS` in `scenes/market/view.js` is fixed at 9:30 to 16:00, but the number of steps comes from the session. On a 13:00 close (42 steps) the line spans the full width and the labels under it are wrong. The labels should come from the session's open and close.
+- **Should fix in step 5: "Today" outside the session.** The last point of the 30-day chart is always labelled "Today", even on a weekend or before the open, when it is the last session's close. `quotes.day` already carries that date.
+- **Before Developer mode: who gets the share counts.** `hasQuotesGrant` (`app/main/market/grant.js`) gives the holdings to any scene whose `scene.json` declares `quotes@1`. Today that is only the bundled board. Before outside scenes can load, either limit the grant to bundled scenes or ask the user.
+- **Not proven against the real service.** Dropping an unknown symbol depends on the exact text `invalid symbol: X` of a 400. The owner's step-0 run used only valid symbols.
+- **Notes (small):**
+  - (a) After a start mid-session, the about 16 minutes before the start (about 3 steps) are drawn flat and then jump, until the next 15-minute bars fetch.
+  - (b) The last SIP 5-minute bar near `end` may be partial, and it overrides the live value for up to 15 minutes.
+  - (c) Each line's points are spread evenly over `share`, with the previous-close and price points added, so the x positions are not exactly time.
+- **Memory, to measure in step 6.** The board is one picture up to 4800x3000 at resolution 3 (about 57 MB), painted again on each `show`, so every 30 s once live. Please measure it with live updates on a Retina and a 4K screen.
+- **Looks right:**
+  - The key is never in an address, a log (`reasonOf`) or the page.
+  - The allow-list filter works, and `DESKTOP2_MARKET_URL` is removed in an installed build.
+  - The pace stops on lock, sleep, cover and another scene.
+  - The backoff and the guard against a clock set back.
+  - A round is aborted on reload or stop.
+  - The previous-close and final-close logic, and the paging.
+- **Checked on the Mac:**
+  - `vitest run tests/host/market-connector.test.js tests/host/market-data.test.js scenes/market`: 3 files, 44 tests passed.
+  - `npm run build`, then `npx playwright test scenes/market/ tests/e2e/market-live.spec.js`: 4 passed.
+  - `measure:switch --scene market --switches 0 --mode desktop --settle 20`: 337.3 MB (limit 410), 29.5 fps, work 0.36 ms (95th 1.00).
+  - A bare `vite build` now fails without `npm run assets` first, because `assets/meshes/fishtank-reef.json` is generated; `npm run build` is fine.
+- **Not checked:** the full `npm run verify`, a real key, market hours, Windows.
+- **Your call:** which of these to take into steps 4 to 6. No DEC is needed from this note.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-132, B-60 (W ids are the Windows session's).
+Highest ids used: M-134, B-60 (W ids are the Windows session's).
