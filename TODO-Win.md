@@ -160,8 +160,14 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Checked on the Mac:** `verify --quick` (184 files, 2279 unit tests), `npm run build`, `npx playwright test scenes/market/ tests/e2e/market-live.spec.js tests/e2e/market-settings.spec.js` (13 passed; new: the board's states and the paint count, and the stub refusing the key reaches the board). Not run: the full `npm run verify`, Windows, a real key.
 - **Your call:** open the PR; it is the board's text and the host's bridge field only, no DEC needed.
 
+**M-137 (2026-12-31): the market connector asks less; branch `market-connector-lighter` (`f24cf8c`), step 2 of 4 of the owner's list (after M-136)**
+- **What:** (1) a change of the holdings or the references (`reload({ keepTable: true })`) waits 3 seconds (`RELOAD_WAIT_MS`) for the next change, so a list typed into Settings is one round and not one round each; (2) the market's days are kept by every reload, and a change of symbols keeps what is fetched and asks the daily and 5-minute bars only for the symbols not fetched yet (`data.daily.symbols`, `data.bars.symbols`; the prices are asked for all); a new key still starts over at once, but for the calendar; (3) a desktop covered for 30 minutes (`COVER_LIMIT_MS`) is not asked any more, and `poke` (covered or uncovered, already in `main.js`) asks at once when it is uncovered. Because the table is old after such a cover, the board gives a new one 15 seconds (`GRACE_MS`, `state.js`, started by `setVisible(true)`) before it says "No answer from Alpaca".
+- **Docs:** `scenes/market/DESIGN.md` ("When what is asked" and the data line), `docs/platform/02` (the network table) and `PRIVACY.md` (the row of Alpaca) say "none after half an hour covered". About 190 changed lines, 8 files, no change of `main.js`.
+- **Checked on the Mac:** `verify --quick` (184 files, 2283 unit tests; the connector has 6 new tests: the wait for a second change, the bars of a new symbol alone, only the prices when one is taken away, the calendar kept with a new key, the half hour of cover and where it is counted from; the board has one for the grace), `npm run build`, `npx playwright test scenes/market/ tests/e2e/market-live.spec.js tests/e2e/market-settings.spec.js` (11 passed; the Settings spec is about 3 s slower for each change that has to reach the board). Not run: the full `npm run verify`, Windows, a real key.
+- **Your call:** the two numbers (3 s, 30 minutes) and whether the "covered" stop should wait for a real Windows lock or battery check; this one is only time covered. This branch is from `main`, not from `market-board-refused` (M-136): the two touch `scenes/market/state.js` and `index.js` in different places, so a merge of both needs no change, but the second to merge should be read once.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-136, B-60 (W ids are the Windows session's).
+Highest ids used: M-137, B-60 (W ids are the Windows session's).
