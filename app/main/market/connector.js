@@ -12,7 +12,7 @@
 // After the close nothing is asked until the next session, but for the calendar of a new day. Nothing is asked without a key,
 // while another scene is active, or while the computer sleeps or is locked (`pace: 'stop'`). An error waits longer each time.
 // It never logs the key, a symbol, an address or an answer: a reason, and nothing else.
-import { readCappedText } from '../capped-body.js';
+import { fetchText, TIMED_OUT } from '../provider-fetch.js';
 import {
   daysBefore,
   inNewYork,
@@ -215,18 +215,20 @@ export function createMarketConnector({
   async function ask(url, signal) {
     const { key, pace } = getContext();
     if (!key || pace === 'stop') throw Object.assign(new Error('stopped'), { quiet: true });
-    const limit = AbortSignal.timeout(TIMEOUT_MS);
     let response;
     let text;
     let failure = null;
     try {
-      response = await fetch(url, {
+      ({ response, text } = await fetchText(fetch, url, {
         headers: keyHeaders(key),
-        signal: AbortSignal.any([signal, limit]),
-      });
-      text = await readCappedText(response, MAX_BYTES, TOO_LONG);
+        signal,
+        timeoutMs: TIMEOUT_MS,
+        maxBytes: MAX_BYTES,
+        tooLong: TOO_LONG,
+        readFailed: true, // an error answer may say why (an unknown symbol, a plan without the data)
+      }));
     } catch (error) {
-      failure = limit.aborted ? 'the request timed out' : reasonOf(error);
+      failure = reasonOf(error);
     }
     if (failure) throw new Error(failure); // no `cause`: the first error may quote the key
     signal.throwIfAborted();
@@ -485,6 +487,6 @@ function required(value, reason) {
  */
 function reasonOf(error) {
   const message = String(error?.message);
-  if (message === TOO_LONG) return TOO_LONG;
+  if (message === TOO_LONG || message === TIMED_OUT) return message;
   return /net::\w+/.exec(message)?.[0] ?? 'the request failed';
 }

@@ -16,7 +16,7 @@
 //     makes both null at the next look (`poke()`).
 // It never logs the place, the URL or the answer: a reason, and nothing else.
 
-import { readCappedText } from '../capped-body.js';
+import { fetchText } from '../provider-fetch.js';
 import { applyAnswer, forPlace, liveRows, samePlace } from './cache.js';
 import { needsSeed } from './log.js';
 import { MAX_BYTES, parseForecast } from './parse.js';
@@ -40,9 +40,8 @@ const WAKE_WINDOW_MS = 2 * 60_000;
 /** While a request is due but the system says there is no network, the connector looks again this often (Electron has no event for it in main). */
 export const OFFLINE_CHECK_MS = 30_000;
 
-/** Reads the body of a response as text, and gives up (without reading the rest) when it is longer than `maxBytes`. */
-export const readCapped = (response, maxBytes = MAX_BYTES) =>
-  readCappedText(response, maxBytes, 'the answer is too long');
+/** The message of a body over the cap. */
+export const TOO_LONG = 'the answer is too long';
 
 /**
  * @typedef {object} Context
@@ -208,20 +207,24 @@ export function createWeatherConnector({
     dropped = false;
     const controller = new AbortController();
     abort = controller;
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     let failure = null;
     try {
-      const response = await fetch(buildUrl(place, { seed: needsSeed(state.log, now()) }), {
-        signal: controller.signal,
-      });
+      const { response, text } = await fetchText(
+        fetch,
+        buildUrl(place, { seed: needsSeed(state.log, now()) }),
+        {
+          signal: controller.signal,
+          timeoutMs: TIMEOUT_MS,
+          maxBytes: MAX_BYTES,
+          tooLong: TOO_LONG,
+        },
+      );
       if (!response.ok) {
         failure = {
           reason: `the provider answered with status ${response.status}`,
           retryAfterMs: parseRetryAfter(response.headers?.get?.('retry-after'), now()),
         };
-        await response.body?.cancel?.().catch?.(() => {});
       } else {
-        const text = await readCapped(response);
         const parsed = parseForecast(text, place);
         if (!parsed.ok) failure = { reason: parsed.reason };
         else if (stopped || dropped || !samePlace(place, getContext().place)) {
@@ -234,9 +237,8 @@ export function createWeatherConnector({
         }
       }
     } catch (error) {
-      failure = { reason: controller.signal.aborted ? 'the request timed out' : errorText(error) };
+      failure = { reason: errorText(error) };
     } finally {
-      clearTimeout(timeout);
       abort = null;
       busy = false;
     }

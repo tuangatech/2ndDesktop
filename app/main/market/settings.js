@@ -44,6 +44,8 @@ export function createMarketSettings({
   return {
     /** @returns {{id: string, secret: string}|null} */
     key: () => (stub ? STUB_KEY : keys.read()),
+    /** Lets go of the key in memory (the scene that uses it is not the active one): the next `key()` reads the file again. */
+    forgetKey: () => keys.forget(),
     /** What the page of the board is given beside the prices. */
     board: () => board,
     /**
@@ -65,7 +67,7 @@ export function createMarketSettings({
     view(unknown = [], health = {}) {
       const saved = keys.saved();
       return {
-        key: { saved, readable: !saved || keys.read() !== null, ...(saved ? health : {}) },
+        key: { saved, readable: !saved || keys.readable(), ...(saved ? health : {}) },
         holdings: stored.holdings.map((row) => ({ ...row, unknown: unknown.includes(row.symbol) })),
         references: stored.references.map((symbol) => ({
           symbol,

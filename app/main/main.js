@@ -52,6 +52,7 @@ import { createPageRecovery } from './page-recovery.js';
 import { createPageWatch } from './page-watch.js';
 import { createFrameWatch } from './frame-watch.js';
 import { createPageGc } from './page-gc.js';
+import { atStub } from './provider-fetch.js';
 import { restrictedFetch } from './restricted-session.js';
 import { menuIcons } from './menu-icons.js';
 import { wirePowerPause } from './power-pause.js';
@@ -839,15 +840,9 @@ const weatherFetch = restrictedFetch({
   partition: 'weather',
   userAgent: `${PRODUCT_NAME}/${app.getVersion()}`,
   allow: createWeatherFilter(weatherStub),
-  // No cookies sent or kept, no redirect followed, nothing cached: the same rules as the update check.
-  fixed: { redirect: 'error', cache: 'no-store', credentials: 'omit' },
 });
 // Electron's own fetch (of the session above): the system's proxy settings and trusted certificates (the Mac's `Re W-91`).
-const providerFetch = (url, init) =>
-  weatherFetch(
-    weatherStub ? url.replace(/^https:\/\/[^/]+/, weatherStub.replace(/\/$/, '')) : url,
-    init,
-  );
+const providerFetch = atStub(weatherFetch, weatherStub);
 const weatherIsAllowed = () => weatherAllowed(settingsStore.get(), { stub: weatherStub !== null });
 const clockZoneFor = (id) =>
   clockZone(settingsStore.get(), {
@@ -895,13 +890,8 @@ const marketFetch = restrictedFetch({
   partition: 'market',
   userAgent: `${PRODUCT_NAME}/${app.getVersion()}`,
   allow: createMarketFilter(marketStub),
-  fixed: { redirect: 'error', cache: 'no-store', credentials: 'omit' },
 });
-const marketRequest = (url, init) =>
-  marketFetch(
-    marketStub ? url.replace(/^https:\/\/[^/]+/, marketStub.replace(/\/$/, '')) : url,
-    init,
-  );
+const marketRequest = atStub(marketFetch, marketStub);
 const sendQuotes = () => {
   const win = controller?.getWindow();
   if (win && !win.isDestroyed()) win.webContents.send('quotes:table', quotesFor(win.webContents));
@@ -986,6 +976,8 @@ function choosePlace(place) {
 /** Remembers the scene (settings.json); the connectors look again, since a scene that reads them may be the active one now. */
 const activateScene = (id) => {
   const done = settingsStore.setActiveScene(id);
+  // The decrypted key is not kept while another scene is the active one (a Mac may ask for the Keychain when it is read again).
+  if (!hasQuotesGrant(manifestOf(id))) marketSettings.forgetKey();
   weather.poke();
   market.poke();
   return done;

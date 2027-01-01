@@ -28,10 +28,12 @@ export function checkKey(id, secret) {
 export function createKeyStore({ dir, safeStorage, log = () => {} }) {
   const file = path.join(dir, KEY_FILE);
   const backup = file.replace(/\.json$/, '.backup.json');
-  let key; // undefined: not read yet; null: there is none that can be read
+  let key; // undefined: not read (or let go of); null: there is none that can be read
+  let readable = true; // what the last read found; true before any (nothing has shown otherwise)
 
   function load() {
     // With no file, safeStorage is not touched: on a Mac it may ask for the Keychain.
+    readable = true;
     if (!fs.existsSync(file)) return null;
     try {
       const { data } = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -42,6 +44,7 @@ export function createKeyStore({ dir, safeStorage, log = () => {} }) {
       // Said below, without the error's own words.
     }
     log('market: the saved key cannot be read');
+    readable = false;
     return null;
   }
 
@@ -52,6 +55,15 @@ export function createKeyStore({ dir, safeStorage, log = () => {} }) {
     read() {
       if (key === undefined) key = load();
       return key;
+    },
+    /** Whether the saved key could be read, as the last read found. Never reads: on a Mac a read may ask for the Keychain. */
+    readable: () => readable,
+    /**
+     * Lets go of the decrypted key, so it is not kept in memory while nothing uses it; the next `read` decrypts the file again.
+     * (A string cannot be wiped in JavaScript: the memory is given back when the collector runs.)
+     */
+    forget() {
+      key = undefined;
     },
     /** Never writes a key that is not encrypted. @returns {boolean} */
     save({ id, secret }) {
@@ -65,11 +77,13 @@ export function createKeyStore({ dir, safeStorage, log = () => {} }) {
         return false;
       }
       key = { id, secret };
+      readable = true;
       return true;
     },
     /** @returns {boolean} false when a file of the key is still there */
     remove() {
       key = null;
+      readable = true;
       try {
         for (const name of [file, backup, `${file}.tmp`]) fs.rmSync(name, { force: true });
       } catch {
