@@ -64,6 +64,24 @@ test.describe('the market connector', () => {
     }
   });
 
+  test('tells the board when Alpaca refuses the key, instead of waiting for prices', async () => {
+    stub.refuse = true;
+    const run = await launch({
+      dataDir: dataDir('market'),
+      env: { DESKTOP2_MARKET_URL: stub.url },
+    });
+    try {
+      await expect.poll(async () => (await quotes(run))?.keyRefused).toBe(true);
+      const texts = () => run.page.evaluate(() => window.__scene.fishtank.debug.texts());
+      await expect
+        .poll(async () => (await texts()).join('|'))
+        .toContain('Alpaca refuses the saved key');
+    } finally {
+      stub.refuse = false;
+      await run.close();
+    }
+  });
+
   test('asks nothing and gives nothing while another scene is shown', async () => {
     const run = await launch({
       dataDir: dataDir('fishtank'),

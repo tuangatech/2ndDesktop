@@ -76,7 +76,7 @@ contextBridge.exposeInMainWorld('desktop2', {
   onWeatherTable: (callback) => {
     ipcRenderer.on('weather:table', (_event, rows) => callback(rows));
   },
-  // The market's prices with the holdings (`{ keySaved, keyUnreadable, quotes, holdings, references }`, or null). Only the
+  // The market's prices with the holdings (`{ keySaved, keyUnreadable, keyRefused, quotes, holdings, references }`, or null). Only the
   // bundled board is given them (app/main/market/grant.js); the key stays in the main process.
   getQuotes: () => ipcRenderer.invoke('quotes:table'),
   onQuotes: (callback) => {
