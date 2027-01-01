@@ -154,8 +154,14 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Checked on the Mac:** lint, format and `vitest run` (184 files, 2276 tests) green; after `npm run build`, `playwright test` of `weather-consent`, `weather-city`, `weather-world`, `switch` and `scenes/farmhouse`: green. Not run: the full `npm run verify` (CI), the real tray menu by hand.
 - **Your call:** the PR, and whether the scene's `line` field should go from the contract (`docs/platform/01`).
 
+**M-136 (2026-12-31): the market board says when Alpaca refuses the key, and paints no unchanged picture; branch `market-board-refused` (`ffa49e7`), step 1 of 4 of the owner's list of enhancements**
+- **The list (from a review of the board and the platform behind it, the owner asked for it):** 1 step in a group of 2 or 3 items each, one branch each, in this order: **(1)** this one: the board learns of a refused key, and the picture is not made again for the same figures; **(2)** the connector asks less: a change of holdings waits a few seconds and keeps the calendar (and asks only for the new symbols if it is easy), and a long cover stops the asking after a while; **(3)** one shared way to ask a provider (timeout, size cap, JSON, status, the no-redirect options, the stub's address) for the weather and the market, the key held in memory only while it is needed, and a shape check for the channel `settings-window:market-change`; **(4)** a pure move: the market part of `main.js` and of `settings.js` into files of their own. Left out for now: the Keychain prompt on each update of an ad-hoc signed build (the owner has no Apple account yet), and the three time-zone helpers.
+- **What step 1 does:** `quotesFor` (`app/main/main.js`) adds `keyRefused` (from `market.health()`); `boardState` (`scenes/market/state.js`) has a `refused` flag, and the board's status line says "Alpaca refuses the saved key · Settings › This scene" in amber, the last figures staying; it did say "Waiting for prices from Alpaca" for good before. `view.js` keeps what the picture shows (resolution and operations) and paints nothing when they are the same, so an answer with nothing new makes no picture (up to 57 MB at the largest size); `debug.paints()` counts them for the test. `DESIGN.md` has the new state; about 130 changed lines.
+- **Checked on the Mac:** `verify --quick` (184 files, 2279 unit tests), `npm run build`, `npx playwright test scenes/market/ tests/e2e/market-live.spec.js tests/e2e/market-settings.spec.js` (13 passed; new: the board's states and the paint count, and the stub refusing the key reaches the board). Not run: the full `npm run verify`, Windows, a real key.
+- **Your call:** open the PR; it is the board's text and the host's bridge field only, no DEC needed.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-135, B-60 (W ids are the Windows session's).
+Highest ids used: M-136, B-60 (W ids are the Windows session's).
