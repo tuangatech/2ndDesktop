@@ -3,7 +3,7 @@
 //
 // There is one answer, "Use live weather" (`consent.weather`): no weather is requested until the player has said yes, and
 // nothing while the player chose a simulated world (DEC-108), whatever the answer was. The two things a city box sends before the
-// yes (the typed letters, and the one guess from the IP address, DEC-103 and DEC-110) are decided in main.js (`cityLookupAllowed`).
+// yes (the typed letters, and the one guess from the IP address, DEC-103 and DEC-110) are decided in wiring.js (`cityLookupAllowed`).
 // A development or test run that points the connector at a stub server (`DESKTOP2_WEATHER_URL`) counts as the yes for that run,
 // but not against a no: a test that turns live weather off must see no request.
 
