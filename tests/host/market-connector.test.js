@@ -275,6 +275,22 @@ describe('a desktop that stays covered', () => {
     expect(kinds()).toEqual(['5Min', 'newest', 'snapshots']);
   });
 
+  it('asks for a new symbol or a new key, and counts the half hour again', async () => {
+    context.pace = 'slow';
+    await start('11:00');
+    await wait(COVER_LIMIT_MS + 5 * MINUTE);
+    asked.length = 0;
+    context.symbols = ['MSFT', 'VOO', 'SMH'];
+    connector.reload({ keepTable: true });
+    await wait(RELOAD_WAIT_MS);
+    expect(Object.keys(connector.quotes().symbols)).toContain('SMH');
+    await wait(COVER_LIMIT_MS + 5 * MINUTE);
+    asked.length = 0;
+    connector.reload();
+    await wait(0);
+    expect(kinds()).toContain('snapshots');
+  });
+
   it('counts the half hour from the cover, not from the start', async () => {
     await start('11:00');
     await wait(40 * MINUTE);

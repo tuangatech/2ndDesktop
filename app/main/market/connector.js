@@ -8,7 +8,8 @@
 //     market's are 16 minutes late, so the steps since then are taken from the one exchange whose newest bars are free;
 //   - the last trades: each round while the market is open, every 30 seconds, every 3 minutes while the desktop is covered,
 //     and nothing once it has been covered for half an hour (`poke` starts again when it is uncovered).
-// A change of the symbols waits a few seconds for the next one, and asks only for the symbols it has not got. After the close nothing is asked until the next session, but for the calendar of a new day. Nothing is asked without a key,
+// A change of the symbols waits a few seconds for the next one, and asks only for the symbols it has not got.
+// After the close nothing is asked until the next session, but for the calendar of a new day. Nothing is asked without a key,
 // while another scene is active, or while the computer sleeps or is locked (`pace: 'stop'`). An error waits longer each time.
 // It never logs the key, a symbol, an address or an answer: a reason, and nothing else.
 import { readCappedText } from '../capped-body.js';
@@ -443,10 +444,12 @@ export function createMarketConnector({
      * The key or the symbols changed. The market's days are the same for any key and symbols, so they are kept. With
      * `keepTable` (the same key, other symbols) the last table stays until the new one, so the board does not empty for a
      * moment, what was fetched is kept for the symbols still asked for, and the next round waits `RELOAD_WAIT_MS` in case
-     * more changes follow. A new key starts over at once.
+     * more changes follow. A new key starts over at once. Either is the owner at work, so the half hour of cover starts
+     * again: Settings can be open over a covered desktop.
      */
     reload({ keepTable = false } = {}) {
       giveUp();
+      coveredSince = null;
       const kept = data;
       clear();
       data.calendar = kept.calendar;
