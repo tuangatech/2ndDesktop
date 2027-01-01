@@ -217,8 +217,19 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Look at:** this is the larger of the two moves, and not a plain cut: the wiring takes 20 dependencies. If you find that too many, the place label and the world could be a second module later; I did not split them here so that the move stays a move. The order of creation is as before (the weather first, then the market).
 - **Your call:** open the PR; no DEC.
 
+**M-143 (2026-12-31): the next cut of `main.js`, the Settings window and what a setting does; branch `settings-state-out` (two commits, on top of `weather-move-out`)**
+- **Order:** it starts from `weather-move-out` (M-142), not from `main`: the Settings window's state reads the weather and the market wiring. Merge M-142's PR first; this branch then shows only its two commits (`git log origin/main..settings-state-out`). The two PRs edit the same `main.js` lines, so the other order conflicts.
+- **Why:** `main.js` is the most changed file of the repository (104 commits since 1 November), so it is where PRs meet and conflict. This is step 1 of the list I gave the owner; the others (the host windows, the page and scene lifecycle, the start-up) are later and smaller. A move and nothing else, in two commits you can read one at a time.
+- **Commit 1, `app/main/setting-changes.js` (new, 155 lines):** `createSettingsChanges` holds the launch-at-login item, `setSetting`, what the page is given of the settings, the options of the running scene (a change, "Reset to defaults", the one joined reload) and "When the desktop is covered". `main.js` takes what it uses out of it by name, so its other lines are not touched.
+- **Commit 2, `app/main/settings-wiring.js` (new, 224 lines):** `createSettingsWiring` holds the state the Settings page is given, its window (open, Escape, focus), the loading of the host page, and the twelve calls of the window (`settingsCalls`). It has many dependencies (about 27, passed as functions or objects, only called when something happens), because the Settings window meets nearly every other part; the weather and the market wirings are given whole.
+- **`main.js`:** 1486 lines after M-142, **1299** with this one. `settings-window:open-meteo` and the other handlers are the same; `registerChannels` gets the same `settingsCalls` and `fromSettings`.
+- **Not changed:** behaviour, the channels, the tests, the hashes. A diff of the removed and added lines shows only the expected edits (`controller?.` is `getController()?.`, `sceneList.find(...)?.name` is `manifestOf(...)?.name`, which is the same function, and the names that went to `changes.`).
+- **Checked on the Mac:** `verify --quick` (lint ok, format ok, 185 files / 2298 unit), `npm run build`, Playwright: 20 specs that reach this code (app-menu, closed-console, diagnostics, error-report, frame-watch, hint, the market live and settings specs, page-recovery, place-label, scene-options, the three Settings specs, sound-gate, switch, and the four weather specs) plus `scenes/market/`: 107 passed. Not run: the full verify, Windows. The specs are the ones CI runs too; I did not run the ones of the fish tank, the farm and the lake pictures.
+- **Look at:** whether the 27 dependencies of `createSettingsWiring` are too many for you; a way to lower them is to give it a `host` object later, when the lifecycle part is cut out.
+- **Your call:** open the PR after M-142's; no DEC.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-142, B-61 (W ids are the Windows session's).
+Highest ids used: M-143, B-61 (W ids are the Windows session's).
