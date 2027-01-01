@@ -155,10 +155,9 @@ export function createView(renderer) {
       const big = write(`change${i}`, x + 34, MAIN.y + 76, arrowPercent(line.change), style);
       let end = Math.max(sub.x + sub.width, big.x + big.width);
       if (amounts && line.gain !== undefined) {
-        const text = `${money(own.value)}  ${signedMoney(line.gain)}`;
-        const amount = write('amount', big.x + big.width + 16, MAIN.y + 80, text, {
-          ink: INK.muted,
-        });
+        // Under the percent, as in the month and the tiles: the change in money first, then what it is worth.
+        const text = `${signedMoney(line.gain)}  ·  ${money(own.value)}`;
+        const amount = write('amount', big.x, MAIN.y + 110, text, { size: 17, ink: INK.muted });
         end = Math.max(end, amount.x + amount.width);
       }
       clear = end + 40;
@@ -212,13 +211,18 @@ export function createView(renderer) {
     write('monthChange', MONTH.x + MONTH.width - 24, MONTH.y + 32, arrowPercent(own.change), style);
     if (amounts) {
       const gain = signedMoney(own.gain);
-      write('monthGain', MONTH.x + 24, MONTH.y + 56, gain, { size: 16, ink: INK.muted });
+      write('monthGain', MONTH.x + MONTH.width - 24, MONTH.y + 58, gain, {
+        size: 16,
+        ink: INK.muted,
+        align: 1,
+      });
     }
     const box = {
       x: MONTH.x + 24,
-      y: MONTH.y + 72,
+      // The change in money under the percent takes a line of the room above the chart.
+      y: MONTH.y + (amounts ? 86 : 72),
       width: MONTH.width - 100,
-      height: MONTH.height - 116,
+      height: MONTH.height - (amounts ? 130 : 116),
     };
     const [lo, hi] = range([own.values]);
     axis('month', box, lo, hi);
@@ -248,8 +252,10 @@ export function createView(renderer) {
     write(`tile${i}`, right, rect.y + 24, change, { ink, bold: true, align: 1 });
     if (tile.missing) return;
     if (amounts) {
-      const text = `${money(tile.value)}  ${signedMoney(tile.gain)}`;
-      write(`worth${i}`, rect.x + 14, rect.y + 46, text, { size: 14, ink: INK.muted });
+      // What it is worth under the symbol, the change in money under the percent.
+      write(`worth${i}`, rect.x + 14, rect.y + 46, money(tile.value), { size: 14, ink: INK.muted });
+      const gain = signedMoney(tile.gain);
+      write(`gain${i}`, right, rect.y + 46, gain, { size: 14, ink: INK.muted, align: 1 });
     }
     const top = amounts ? 58 : 44;
     const box = {

@@ -135,8 +135,8 @@ test.describe('the market board', () => {
   test('shows the amounts once they are not hidden', async () => {
     const run = await launch({ dataDir: marketDir({ hideAmounts: false }) });
     try {
-      // The portfolio, its month and the twelve tiles.
-      expect((await texts(run)).filter((text) => text.includes('$'))).toHaveLength(14);
+      // The portfolio, its month, and the twelve tiles (each with its worth and its change in money).
+      expect((await texts(run)).filter((text) => text.includes('$'))).toHaveLength(26);
     } finally {
       await run.close();
     }
