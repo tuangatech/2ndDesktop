@@ -20,13 +20,6 @@ import path from 'node:path';
 import { aboutHtml, aboutStaysOnTop } from './about.js';
 import { NEW_ISSUE_URL, SUPPORT_ADDRESS, buildReport, issueUrl } from './error-report.js';
 import { errorReportHtml } from './error-report-page.js';
-import {
-  applySetting,
-  checkAnswer,
-  sceneView,
-  settingsHeight,
-  settingsView,
-} from './settings-window.js';
 import { shouldPauseWhenCovered } from './cover-policy.js';
 import { createDesktopController } from './desktop.js';
 import { createHostWindow, createHostWindows } from './host-windows.js';
@@ -40,7 +33,7 @@ import {
   tailLines,
 } from './diagnostics.js';
 import { buildAppMenuTemplate, buildTrayTemplate, sanitizeSceneMenu } from './menu.js';
-import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-restart.js';
+import { createCrashRestart, restartCommandLine } from './crash-restart.js';
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
 import { createLogFile, ignoreConsoleErrors } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
@@ -57,13 +50,13 @@ import { menuIcons } from './menu-icons.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
-import { createJoinedRunner } from './joined-runner.js';
+import { createSettingsChanges } from './setting-changes.js';
+import { createSettingsWiring } from './settings-wiring.js';
 import { createSceneOptionState } from './scene-options.js';
 import { createMarketWiring } from './market/wiring.js';
 import { createWeatherWiring } from './weather/wiring.js';
-import { hasPlaceGrant, hasWeatherGrant } from './weather/grant.js';
-import { networkView } from './weather/allowance.js';
-import { NEW_INSTALL_WORLD, pageWorld, worldView } from './world-choice.js';
+import { hasPlaceGrant } from './weather/grant.js';
+import { NEW_INSTALL_WORLD, pageWorld } from './world-choice.js';
 import { chooseActiveScene, listedScenes, readSceneManifests } from './scene-registry.js';
 import { SAVE_TIMEOUT_MS, createSceneSwitcher } from './scene-switch.js';
 import { createRecordStore, readJson } from './store.js';
@@ -409,101 +402,36 @@ function syncClickPolling(wanted) {
   }, 20);
 }
 
-// Launch at login: the real state comes from the operating system, never from a stored copy, and only an
-// installed app registers itself (a development run would register `electron`). The `--login` argument tells the
-// next start that it was opened at login, so it shows its window without taking focus.
-const LOGIN_ARGS = ['--login'];
-const canLaunchAtLogin = () => app.isPackaged;
-function launchAtLogin() {
-  if (!canLaunchAtLogin()) return false;
-  try {
-    return app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin;
-  } catch {
-    return false;
-  }
-}
-function startedAtLogin() {
-  if (process.argv.includes('--login') || process.argv.includes(RESTARTED_ARG)) return true;
-  try {
-    return app.getLoginItemSettings().wasOpenedAtLogin === true;
-  } catch {
-    return false;
-  }
-}
-
-// A setting changed in a menu: save it, apply it, and tell the renderer (the sound flag lives there).
-function setSetting(key, value) {
-  if (key === 'launchAtLogin') {
-    if (canLaunchAtLogin())
-      app.setLoginItemSettings({ openAtLogin: Boolean(value), args: LOGIN_ARGS });
-    pushSettingsState();
-    return;
-  }
-  if (!settingsStore.set(key, value)) return;
-  if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
-  if (key === 'updateCheck') updates.start(); // starts or stops the daily check
-  if (key === 'placeLabelAlways') weather.armPlaceLabelClock();
-  if (key === 'sound') soundGate.settingChanged(); // Sound off mutes the scene at once, in the main process too
-  pushSettingsToPage();
-  refreshAppMenu();
-}
-
-// What the page needs of the settings: the sound switch and the full set of options of its own scene. Sent when one of
-// them changes; the page compares the options with what it had and tells the scene (`onOption`).
-function pageSettings() {
-  return {
-    sound: readSettings().sound,
-    options: sceneOptions.values(chosenScene(), { live: true }),
-    placeNotice: weather.placeNoticeNow(),
-  };
-}
-function pushSettingsToPage() {
-  controller?.getWindow()?.webContents.send('settings:changed', pageSettings());
-}
-
-// A change of one option of the running scene, asked by the Settings window (V6, the section "This scene") or a test:
-// checked against the manifest, saved, and sent to the page. An option that `applies` on
-// "reload" saves the scene's record first and loads the page again.
-async function changeSceneOption(id, value) {
-  const scene = chosenScene();
-  const result = sceneOptions.set(scene, id, value);
-  if (!result.ok) return false;
-  if (result.changed) await applyOptionChange(result.applies === 'reload');
-  return true;
-}
-// "Reset to defaults" of the running scene.
-async function resetSceneOptions() {
-  const result = sceneOptions.reset(chosenScene());
-  if (!result.ok) return false;
-  if (result.changed.length > 0) await applyOptionChange(result.reload);
-  return true;
-}
-// The page is told of what changed (the options that apply on "reload" are not in what it is told), and a change that
-// needs a reload loads the page again, once: changes that come close together are one reload. While a scene switch is under
-// way the value is only saved, and the scene reads it when the page loads (the switch loads it).
-const requestReload = createJoinedRunner(async () => {
-  await askPageToSave();
-  records.flushAll();
-  await reloadPage({ keepPicture: true });
+// What a setting does, and what the running scene is told of it (app/main/setting-changes.js).
+const {
+  canLaunchAtLogin,
+  launchAtLogin,
+  startedAtLogin,
+  setSetting,
+  pushSettingsToPage,
+  changeSceneOption,
+  resetSceneOptions,
+  applyOptionChange,
+  setWhenCovered,
+} = createSettingsChanges({
+  app,
+  settingsStore,
+  readSettings: () => readSettings(),
+  sceneOptions,
+  chosenScene,
+  getController: () => controller,
+  records,
+  soundGate,
+  startUpdateCheck: () => updates.start(),
+  armPlaceLabelClock: () => weather.armPlaceLabelClock(),
+  placeNoticeNow: () => weather.placeNoticeNow(),
+  switcherBusy: () => switcher.isBusy(),
+  askPageToSave: () => askPageToSave(),
+  reloadPage: (options) => reloadPage(options),
+  refreshAppMenu: () => refreshAppMenu(),
+  pushSettingsState: () => pushSettingsState(),
+  log,
 });
-async function applyOptionChange(reload) {
-  pushSettingsToPage();
-  if (!reload || switcher.isBusy() || controller?.isSwitching()) return;
-  try {
-    await requestReload();
-  } catch (error) {
-    // The value is saved and the scene reads it at the next load; a failed load does not stop the next change's reload.
-    log(`reload after an option change failed (${error?.code ?? error?.name ?? 'error'})`);
-  }
-}
-
-// "When the desktop is covered" (docs/platform/01 section 7.1): saved, then applied to a desktop that is covered now.
-function setWhenCovered(word) {
-  if (!settingsStore.setChoices({ whenCovered: word })) return;
-  log(`when the desktop is covered: ${word}`);
-  controller?.reevaluateCover();
-  refreshAppMenu();
-}
 
 // True on battery power, false on AC; null when it cannot be read ("Pause on battery only" then pauses).
 function onBatteryPower() {
@@ -797,25 +725,6 @@ const reportCalls = {
   },
 };
 
-// The Settings window (docs/platform/01 section 11.1, app/main/settings-window.js, v0.3 V5): a host page (the second
-// Vite entry, `settings.html`) with a bridge of its own. It opens on demand and is destroyed when it closes. A change
-// applies at once; the tray and the macOS menu show the same state, and the window is told when they change it.
-const SETTINGS_WIDTH = 700;
-const SETTINGS_HEIGHT = 620;
-let settingsWindow = null;
-let settingsEscapeIsMine = false;
-const fromSettings = (event) =>
-  Boolean(settingsWindow) &&
-  !settingsWindow.isDestroyed() &&
-  event.sender === settingsWindow.webContents;
-
-const dataFolderText = () =>
-  displayPath(path.join(userData, 'records'), {
-    platform: process.platform,
-    home: os.homedir(),
-    appData: app.getPath('appData'),
-  });
-
 const manifestOf = (id) => sceneList.find((item) => item.id === id);
 // The live weather, the city, the label of a place and the world (v0.3; app/main/weather/wiring.js; docs/platform/02 section 11).
 const weather = createWeatherWiring({
@@ -862,137 +771,41 @@ const activateScene = (id) => {
   market.sceneChosen(id);
   return done;
 };
-function settingsState() {
-  const settings = readSettings();
-  const scene = chosenScene();
-  return settingsView({
-    scene: sceneView(
-      sceneList.find((item) => item.id === scene)?.name,
-      sceneOptions.describe(scene),
-      sceneOptions.values(scene),
-    ),
-    network: networkView(settingsStore.get(), {
-      ...weather.inputs(),
-      shows: hasWeatherGrant(manifestOf(scene)),
-    }),
-    world: worldView(settingsStore.get().world, { shows: hasWeatherGrant(manifestOf(scene)) }),
-    market: market.settingsView(scene),
-    mode: controller?.getMode(),
-    alwaysOnTop: settings.alwaysOnTop,
-    launchAtLogin: launchAtLogin(),
-    canLaunchAtLogin: canLaunchAtLogin(),
-    sound: settings.sound,
-    updateCheck: settings.updateCheck,
-    placeLabelAlways: settings.placeLabelAlways,
-    placeLabelShows: hasPlaceGrant(manifestOf(scene)),
-    whenCovered: settings.whenCovered,
-    version: app.getVersion(),
-    updateVersion: updates.available(),
-    dataFolder: dataFolderText(),
-  });
-}
-/** Tells an open Settings window that something changed outside it (the tray, the system, the mode). */
-function pushSettingsState() {
-  if (!settingsWindow || settingsWindow.isDestroyed()) return;
-  settingsWindow.webContents.send('settings-window:changed', settingsState());
-}
-
-async function showSettings() {
-  const { win, isNew } = hostWindows.open('settings', makeSettingsWindow, {
-    escapeCloses: () => !settingsEscapeIsMine,
-  });
-  if (!isNew) return;
-  settingsWindow = win;
-  settingsEscapeIsMine = false;
-  win.once('closed', () => {
-    if (settingsWindow === win) settingsWindow = null;
-    settingsEscapeIsMine = false;
-  });
-  // The system's login item can be changed outside the app: the state is read again when the window gets the focus.
-  win.on('focus', pushSettingsState);
-  await loadHostPage(win, 'settings.html', {}, 'settings window');
-}
-
-/** Loads one of the built host pages with the theme, and presents it once it is there; a page that does not load closes. */
-async function loadHostPage(win, file, extra, label) {
-  win.webContents.once('did-finish-load', () => hostWindows.present(win));
-  const query = { theme: nativeTheme.shouldUseDarkColors ? 'dark' : 'light', ...extra };
-  try {
-    if (devUrl) {
-      const url = new URL(file, devUrl);
-      for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
-      await win.loadURL(url.href);
-    } else await win.loadFile(path.join(root, 'dist', 'renderer', file), { query });
-  } catch (error) {
-    log(`${label}: the page did not load (${error?.message ?? error})`);
-    if (!win.isDestroyed()) win.close();
-  }
-}
-
-const makeSettingsWindow = () =>
-  makeHostWindow({
-    title: 'Settings',
-    width: SETTINGS_WIDTH,
-    height: settingsHeight(SETTINGS_HEIGHT, screen.getPrimaryDisplay().workAreaSize.height),
-    webPreferences: {
-      spellcheck: false,
-      preload: path.join(import.meta.dirname, 'preload-settings.cjs'),
-    },
-  });
-
-// The calls of the Settings window; who may call them is in app/main/ipc-channels.js (a refused call answers null).
-let settingsCheck = null;
-const settingsCalls = {
-  'settings-window:state': () => settingsState(),
-  'settings-window:set': (_event, key, value) => {
-    const setWorld = (patch) => void weather.changeWorld(patch); // saved before it returns, so the answer shows it
-    applySetting(key, value, {
+// The Settings window: its state, its window and its calls (app/main/settings-wiring.js).
+const { fromSettings, settingsState, pushSettingsState, showSettings, settingsCalls } =
+  createSettingsWiring({
+    app,
+    nativeTheme,
+    screen,
+    dir: userData,
+    root,
+    devUrl,
+    settingsStore,
+    readSettings: () => readSettings(),
+    sceneOptions,
+    chosenScene,
+    manifestOf,
+    getController: () => controller,
+    weather,
+    market,
+    changes: {
+      launchAtLogin,
+      canLaunchAtLogin,
       setSetting,
       setWhenCovered,
-      setWeatherConsent: weather.switchLiveWeather,
-      setWorld,
-    });
-    return settingsState();
-  },
-  // One option of the running scene, and "Reset to defaults": `changeSceneOption` checks the value against the manifest
-  // (a value that does not fit, or an option the scene does not declare, changes nothing) and the answer is the state as it is.
-  'settings-window:scene-option': async (_event, id, value) => {
-    if (typeof id === 'string') await changeSceneOption(id, value);
-    return settingsState();
-  },
-  'settings-window:scene-reset': async () => {
-    await resetSceneOptions();
-    return settingsState();
-  },
-  // One "Check now" at a time: a second request while one is out gets the answer of the first (the page draws its button
-  // disabled too, but the main process does not rely on that).
-  'settings-window:check': async () => {
-    settingsCheck ??= updates.checkNow().finally(() => {
-      settingsCheck = null;
-    });
-    const result = await settingsCheck;
-    pushSettingsState();
-    return checkAnswer(result, app.getVersion());
-  },
-  'settings-window:download': () => openDownloadPage(),
-  // The market board's key and holdings (market/wiring.js).
-  ...market.handlers,
-  // The city box and the guess of the city (weather/wiring.js).
-  ...weather.handlers,
-  // The credit link of the weather data (CC BY 4.0 asks for a link): one fixed address, never one the page names.
-  'settings-window:open-meteo': () => void openExternalUrl(OPEN_METEO_PAGE),
-  'settings-window:diagnostics': async () => {
-    await copyDiagnostics();
-    return true;
-  },
-  'settings-window:report': () => showErrorReport(),
-  'settings-window:close': () => settingsWindow.close(),
-  // While a town of the city list has the focus the page takes the Escape key (back to the box): it only decides whether the
-  // next Escape closes the window, nothing else.
-  'settings-window:escape-mine': (_event, yes) => {
-    settingsEscapeIsMine = yes;
-  },
-};
+      changeSceneOption,
+      resetSceneOptions,
+    },
+    updates,
+    hostWindows,
+    makeHostWindow,
+    openDownloadPage: () => openDownloadPage(),
+    openExternalUrl: (url) => openExternalUrl(url),
+    openMeteoPage: OPEN_METEO_PAGE,
+    copyDiagnostics: () => copyDiagnostics(),
+    showErrorReport: () => showErrorReport(),
+    log,
+  });
 
 // The scene switch (docs/platform/01 section 4): the old page saves, main writes the records, the choice goes to
 // settings.json, and the page loads again. The tray and the macOS menu call `switchScene`.
