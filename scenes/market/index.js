@@ -42,6 +42,7 @@ export default async function create(host) {
       amounts: !options.hideAmounts,
       status: statusText(state, stale),
       stale,
+      warn: state.refused === true,
       note: state.note,
       day,
     });
@@ -107,6 +108,7 @@ export default async function create(host) {
       fit: () => ({ ...fit }),
       texts: () => view.visibleTexts(),
       state: () => ({ kind: state.kind, stale }),
+      paints: () => view.paints(),
     },
   };
 }

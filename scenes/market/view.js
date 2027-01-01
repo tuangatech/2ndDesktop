@@ -32,9 +32,16 @@ export function createView(renderer) {
   root.addChild(picture);
   let ops = [];
   let resolution = 1;
+  let painted = null; // what the picture shows now: its resolution and operations
+  let paints = 0;
 
-  // The canvas paints the operations, and the picture takes the place of the last one.
+  // The canvas paints the operations, and the picture takes the place of the last one. The same figures again (an answer with
+  // nothing new in it) paint nothing: a picture at a large resolution is tens of megabytes to make and to free.
   const paint = () => {
+    const drawn = `${resolution}|${JSON.stringify(ops)}`;
+    if (drawn === painted) return;
+    painted = drawn;
+    paints++;
     const strip = { x: 0, y: 0, width: BOARD.width, height: BOARD.height, resolution };
     const old = picture.texture;
     picture.texture = rasterize(makePicture(strip, ops), renderer);
@@ -258,11 +265,11 @@ export function createView(renderer) {
 
   return {
     root,
-    show(model, { amounts, status, day, stale = false, note = null }) {
+    show(model, { amounts, status, day, stale = false, warn = false, note = null }) {
       ops = [];
       used = new Set();
       write('title', MAIN.x, 36, 'MARKET BOARD', { size: 24, bold: true });
-      const ink = stale ? AMBER : INK.muted;
+      const ink = stale || warn ? AMBER : INK.muted;
       write('status', BOARD.width - 24, 36, status, { size: 19, ink, align: 1 });
       drawMain(model, amounts, note, day);
       drawMonth(model, amounts, day);
@@ -283,6 +290,8 @@ export function createView(renderer) {
       paint();
     },
     visibleTexts: () => [...texts.values()].filter((t) => t.visible).map((t) => t.text),
+    /** How many times the picture was made (a test). */
+    paints: () => paints,
     dispose() {
       if (picture.texture !== Texture.EMPTY) picture.texture.destroy(true);
     },

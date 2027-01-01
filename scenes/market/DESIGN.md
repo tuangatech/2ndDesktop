@@ -41,6 +41,7 @@ Today's change of the portfolio is `sum(shares × (price − previous close)) / 
 | No holdings | The two reference lines, and one line: add holdings in Settings |
 | Key saved, no prices yet | Empty places and "Waiting for prices" |
 | Saved key cannot be read | The sample day, and the line says that the saved key cannot be read |
+| Alpaca refuses the saved key | The last figures stay (or empty places), and the line says so in amber, with where to put it right |
 | No holdings and both reference boxes empty | "No symbols to show" and where to add them |
 | Market closed | "Closed" and the day of the close; the last close stays |
 | No answer for 10 minutes | The values dim; in amber, "No answer from Alpaca since 14:00 ET, Dec 30". The market is not said to be open, and the charts name the day, not "Today" |
@@ -96,7 +97,7 @@ No requests while the computer is asleep or locked, or while another scene is ac
 
 - The scene never touches the network or the key. A connector in the main process fetches, as for the weather, and hands the page a `quotes@1` table. The manifest declares it.
 - Holdings are a local file in the data folder, `market.json` (`{"holdings": [{"symbol", "shares", "favourite"}], "references": ["VOO", "ONEQ"]}`); Settings writes it, and it is read at the start (a change made by hand while the app runs is lost). They stay out of logs, the error report and diagnostics. Alpaca learns the symbols, not the share counts.
-- The board gets `{keySaved, keyUnreadable, quotes, holdings, references}` from `host.data.get('quotes@1')` and `onData`. Only the bundled board is given `quotes@1`: a scene must declare it and also be in the list of `app/main/market/grant.js`. `quotes` is null until prices have come. In `quotes` every symbol has the same number of days and of steps; an unknown symbol is not in it (`app/main/market/table.js`).
+- The board gets `{keySaved, keyUnreadable, keyRefused, quotes, holdings, references}` from `host.data.get('quotes@1')` and `onData`. Only the bundled board is given `quotes@1`: a scene must declare it and also be in the list of `app/main/market/grant.js`. `quotes` is null until prices have come. In `quotes` every symbol has the same number of days and of steps; an unknown symbol is not in it (`app/main/market/table.js`).
 - The usage ping already sends an unknown scene as `other` (`docs/platform/07`), so nothing changes there.
 - `PRIVACY.md` says that the market board, once a key is added, sends the symbols to Alpaca.
 - Tests use a stub server (`DESKTOP2_MARKET_URL`, `tests/e2e/market-stub.js`; such a run has a made-up key); no test needs a key or the network.

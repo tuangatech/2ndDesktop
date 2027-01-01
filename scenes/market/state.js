@@ -18,7 +18,7 @@ const NOTHING = {
 };
 
 /**
- * @param {{keySaved: boolean, keyUnreadable?: boolean, quotes: object|null, holdings: object[],
+ * @param {{keySaved: boolean, keyUnreadable?: boolean, keyRefused?: boolean, quotes: object|null, holdings: object[],
  *          references: object[]}|null|undefined} given
  */
 export function boardState(given) {
@@ -36,6 +36,8 @@ export function boardState(given) {
     model: boardModel(quotes ?? NOTHING, holdings, references),
     updatedAt: quotes?.updatedAt ?? null,
     note: holdings.length ? null : 'Add your holdings in Settings \u203a This scene',
+    // Alpaca does not take the saved key: no prices will come until a new one is saved.
+    refused: given.keyRefused === true && asked,
   };
 }
 
@@ -68,13 +70,14 @@ export function dayName(state, now, notBefore = 0) {
 }
 
 /** The line at the top right of the board. `stale`: no table has come for a while, so the market is not said to be open. */
-export function statusText({ kind, model, unreadable }, stale = false) {
+export function statusText({ kind, model, unreadable, refused }, stale = false) {
   if (kind === 'sample') {
     return unreadable
       ? 'Sample data · the saved key cannot be read · Settings \u203a This scene'
       : 'Sample data · add your Alpaca key in Settings \u203a This scene';
   }
   if (kind === 'empty') return 'No symbols to show · add them in Settings \u203a This scene';
+  if (refused) return 'Alpaca refuses the saved key · Settings \u203a This scene';
   if (kind === 'waiting') return 'Waiting for prices from Alpaca';
   if (stale) return `No answer from Alpaca since ${model.time} ET, ${model.day}`;
   if (model.open) return `Market open · updated ${model.time} ET · Alpaca`;
