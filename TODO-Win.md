@@ -189,8 +189,14 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Look at:** the timeout now also covers the body read in the weather and city paths as before, but through one `AbortController` chained to the connector's own (`AbortSignal.any`); the tests with fake timers pass, a real slow network has not been tried. Step 4 (the move of the market code out of `main.js` and `settings.js`) is next and touches the same `main.js` lines: open this one first, or it will conflict.
 - **Your call:** open the PR; no DEC needed unless you want one for the key's lifetime.
 
+**M-140 (2026-12-31): the market board's main figures again; the same branch `market-amount-under-percent` now ends at `0ecefec` (the owner's request, it changes M-138's third point)**
+- **What:** the owner wants the portfolio's worth on the name row and the change in money beside the percent: `My portfolio $73,312 16 holdings` above `▲ +0.51% +$372`. Done in `scenes/market/view.js` (`drawMain`): the worth (22 px, normal colour) follows the name and the holdings count comes after it; the change in money is 26 px, in the percent's own colour, on the same baseline, 18 units right of the percent. It replaces the line under the percent that M-138 made; the 30-day chart and the tiles keep their change in money under the percent. Hidden amounts: as before.
+- **Other files:** the amounts test in `scenes/market/tests/market.spec.js` counts 27 texts with a dollar sign (the portfolio now has two); `DESIGN.md`'s "Amounts on" line says where each figure stands.
+- **Checked on the Mac:** eslint, prettier, `npm run build`, `npx playwright test scenes/market/` (4 passed), `vitest run scenes/market` (26 passed), and a desktop shot with the amounts on. Not run: the full verify, Windows, long values (the next column steps aside by the same rule as before).
+- **Your call:** open the PR for the branch as it stands (one change of two commits, about 60 lines); no DEC.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-139, B-60 (W ids are the Windows session's).
+Highest ids used: M-140, B-60 (W ids are the Windows session's).
