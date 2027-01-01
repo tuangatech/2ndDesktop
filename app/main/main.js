@@ -60,10 +60,7 @@ import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
 import { createJoinedRunner } from './joined-runner.js';
 import { createSceneOptionState } from './scene-options.js';
-import { createMarketConnector } from './market/connector.js';
-import { hasQuotesGrant, maySeeHoldings } from './market/grant.js';
-import { createMarketSettings } from './market/settings.js';
-import { createMarketFilter } from './market/url.js';
+import { createMarketWiring } from './market/wiring.js';
 import { createWeatherCache } from './weather/cache.js';
 import { createWeatherConnector } from './weather/connector.js';
 import { createWeatherFilter } from './weather/url.js';
@@ -880,73 +877,20 @@ const weather = createWeatherConnector({
   },
   log,
 });
-// The market connector (v0.5, DEC-249; scenes/market/DESIGN.md). It asks only while the active scene declares `quotes@1`, there
-// is a key (saved in Settings), and the computer is neither asleep nor locked; every 3 minutes instead of 30 seconds while
-// the scene is paused. A run with DESKTOP2_MARKET_URL asks a stub server instead, with a made-up key (an installed release
-// removes that variable, dev-switches.js).
-const marketStub = process.env.DESKTOP2_MARKET_URL || null;
-const marketFetch = restrictedFetch({
+// The market board (v0.5, DEC-249; app/main/market/wiring.js): the connector, the key and the holdings, and what the board is given.
+const market = createMarketWiring({
+  stub: process.env.DESKTOP2_MARKET_URL || null,
   fromPartition: (name) => session.fromPartition(name),
-  partition: 'market',
   userAgent: `${PRODUCT_NAME}/${app.getVersion()}`,
-  allow: createMarketFilter(marketStub),
-});
-const marketRequest = atStub(marketFetch, marketStub);
-const sendQuotes = () => {
-  const win = controller?.getWindow();
-  if (win && !win.isDestroyed()) win.webContents.send('quotes:table', quotesFor(win.webContents));
-};
-/** What Settings was last told of the prices: the symbols the provider does not know, and how the key is doing. */
-let marketTold = JSON.stringify([[], {}]);
-const marketSettings = createMarketSettings({
   dir: userData,
   safeStorage,
-  fetch: marketRequest,
-  stub: marketStub !== null,
-  onSymbols: ({ newKey = false } = {}) => {
-    market.reload({ keepTable: !newKey });
-    sendQuotes(); // also with no table yet: the board learns of a saved or removed key
-  },
-  onHoldings: sendQuotes,
-  log,
-});
-const marketPace = () => {
-  if (!hasQuotesGrant(manifestOf(chosenScene()))) return 'stop';
-  if (controller?.hasPauseReason('locked') || controller?.hasPauseReason('asleep')) return 'stop';
-  return controller?.isPaused() ? 'slow' : 'normal';
-};
-/**
- * What the board is given: `{ keySaved, keyUnreadable, keyRefused, quotes, holdings, references }` (`quotes` null: nothing fetched).
- * Null for any other page: the bundled board alone gets `quotes@1` (grant.js).
- */
-const quotesFor = (webContents) => {
-  const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
-  if (!hasQuotesGrant(manifestOf(id)) || !maySeeHoldings(id)) return null;
-  return {
-    ...marketSettings.keyState(),
-    keyRefused: market.health().refused === true,
-    quotes: market.quotes(),
-    ...marketSettings.board(),
-  };
-};
-const market = createMarketConnector({
-  fetch: marketRequest,
   isOnline: () => net.isOnline(),
-  getContext: () => {
-    const pace = marketPace();
-    // The key is read only when it is about to be used: on a Mac that may ask for the Keychain.
-    const key = pace === 'stop' ? null : marketSettings.key();
-    return { pace, key, symbols: marketSettings.symbols() };
-  },
-  onChange: () => {
-    sendQuotes();
-    // The time it shows changes at most once a minute, so an open window is not drawn again with every answer.
-    const told = JSON.stringify([market.unknown(), market.health()]);
-    if (told !== marketTold) {
-      marketTold = told;
-      pushSettingsState();
-    }
-  },
+  manifestOf,
+  chosenScene,
+  sceneOfPage: (webContents) => sceneOf.get(webContents),
+  getController: () => controller,
+  pushSettingsState: () => pushSettingsState(),
+  settingsState: () => settingsState(),
   log,
 });
 // What the city box of "Time and weather" may send before the player has said yes (DEC-110): the letters typed there go to the
@@ -976,10 +920,8 @@ function choosePlace(place) {
 /** Remembers the scene (settings.json); the connectors look again, since a scene that reads them may be the active one now. */
 const activateScene = (id) => {
   const done = settingsStore.setActiveScene(id);
-  // The decrypted key is not kept while another scene is the active one (a Mac may ask for the Keychain when it is read again).
-  if (!hasQuotesGrant(manifestOf(id))) marketSettings.forgetKey();
   weather.poke();
-  market.poke();
+  market.sceneChosen(id);
   return done;
 };
 // The label "London 11:02 PM · Clear, 9 °C" for a minute after a city is chosen or live weather is turned on (DEC-114). The test
@@ -1098,9 +1040,7 @@ function settingsState() {
       shows: hasWeatherGrant(manifestOf(scene)),
     }),
     world: worldView(settingsStore.get().world, { shows: hasWeatherGrant(manifestOf(scene)) }),
-    market: hasQuotesGrant(manifestOf(scene))
-      ? marketSettings.view(market.unknown(), market.health())
-      : null,
+    market: market.settingsView(scene),
     mode: controller?.getMode(),
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: launchAtLogin(),
@@ -1199,19 +1139,8 @@ const settingsCalls = {
     return checkAnswer(result, app.getVersion());
   },
   'settings-window:download': () => openDownloadPage(),
-  // The market board's key and holdings (market/settings.js): the answer says what was done, with the state as it is now.
-  'settings-window:market-key': async (_event, id, secret) => {
-    const result = await marketSettings.saveKey(id, secret);
-    return { ...result, state: settingsState() };
-  },
-  'settings-window:market-key-remove': () => {
-    const result = marketSettings.removeKey();
-    return { ...result, state: settingsState() };
-  },
-  'settings-window:market-change': (_event, change) => {
-    const result = marketSettings.change(change);
-    return { ...result, state: settingsState() };
-  },
+  // The market board's key and holdings (market/wiring.js).
+  ...market.handlers,
   // The city box: a search, the choice of one of its results (by number: the page never writes a place of its own), and
   // going back to the default place.
   'settings-window:city-search': (_event, typed) => citySearch.search(typed),
@@ -1463,7 +1392,7 @@ const pageCalls = {
   // The hourly table of the weather for the page that asks: only a scene with the grant is given one.
   'weather:table': (event) => weatherTableFor(event.sender),
   // The market's prices with the holdings: only a scene with the quotes grant is given them.
-  'quotes:table': (event) => quotesFor(event.sender),
+  'quotes:table': (event) => market.quotesFor(event.sender),
   // The options in the answer are those of the scene the main process assigned to the page that asks.
   'settings:get': (event) => {
     const id = sceneOf.get(event.sender) ?? chosenScene();
