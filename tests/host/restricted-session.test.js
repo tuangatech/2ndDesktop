@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { restrictedFetch } from '../../app/main/restricted-session.js';
+import { NO_TRACE, restrictedFetch } from '../../app/main/restricted-session.js';
 
 function fakeSessions() {
   const made = [];
@@ -64,6 +64,13 @@ describe('a network session of the host', () => {
       credentials: 'omit',
       method: 'POST',
     });
+  });
+
+  it('follows no redirect, caches nothing and keeps no cookies, unless its own options say otherwise', async () => {
+    const { made, fetch } = build();
+    await fetch(only, { redirect: 'follow', cache: 'default', credentials: 'include' });
+    expect(made[0].fetched[0][1]).toEqual(NO_TRACE);
+    expect(NO_TRACE).toEqual({ redirect: 'error', cache: 'no-store', credentials: 'omit' });
   });
 
   it('never fetches in a session whose filter could not be set', async () => {

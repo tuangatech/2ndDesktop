@@ -67,7 +67,7 @@ Encrypted by the main process with Electron's `safeStorage` (Windows: DPAPI, tie
 - installed app: `%APPDATA%\2ndDesktop` (macOS: `~/Library/Application Support/2ndDesktop`);
 - run from source: `2ndDesktop (dev)` beside it, so the key is entered once for each.
 
-It is never in `settings.json`, the repository, a log, the error report or the page. Encryption protects a copied file; a program that already runs as the same user could still read it. **Use the key of a paper (practice) account**, so that a leaked key cannot place a real order.
+It is kept decrypted in memory while the board is the active scene, and let go of when the player chooses another scene (`forgetKey`); the next time the board is active it is read again. (Letting go does not wipe the string: JavaScript cannot; the memory goes back when the collector runs. Locking or sleeping the computer keeps it, so a Mac is not asked for the Keychain at each unlock.) It is never in `settings.json`, the repository, a log, the error report or the page. Encryption protects a copied file; a program that already runs as the same user could still read it. **Use the key of a paper (practice) account**, so that a leaked key cannot place a real order.
 
 ## Data: Alpaca, free plan
 

@@ -47,6 +47,34 @@ const allHandlers = (calls = []) => ({
   'a:fps': (_event, fps) => calls.push(['fps', fps]),
 });
 
+describe('the checks of the arguments of the market channels', () => {
+  const change = CHANNELS['settings-window:market-change'].args;
+  const key = CHANNELS['settings-window:market-key'].args;
+
+  it('takes one plain object for a change, and nothing else', () => {
+    const asked = { action: 'add', symbol: 'VOO', shares: 2 };
+    expect(change([asked])).toEqual([asked]);
+    expect(change([Object.assign(Object.create(null), asked)])).not.toBeNull();
+    for (const bad of [[], [null], ['add'], [7], [[asked]], [new Map()], [asked, asked]]) {
+      expect(change(bad)).toBeNull();
+    }
+  });
+
+  it('takes the two parts of a key as two texts, and nothing else', () => {
+    expect(key(['PKTESTKEYID1234', 'secret-secret'])).toEqual(['PKTESTKEYID1234', 'secret-secret']);
+    for (const bad of [
+      [],
+      ['one'],
+      ['a', 'b', 'c'],
+      ['a', 7],
+      [null, 'b'],
+      ['a', 'x'.repeat(401)],
+    ]) {
+      expect(key(bad)).toBeNull();
+    }
+  });
+});
+
 describe('registerChannels', () => {
   it('answers a call from the sender of the row, and the refused value to any other page', () => {
     const { ipc, lines } = setUp(allHandlers());

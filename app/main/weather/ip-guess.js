@@ -6,7 +6,9 @@
 // for the town, the region, the country, the coordinates (rounded to 0.1 degree at once) and the time zone, and dropped.
 // Plain Node: the fetch is given by the caller.
 
-import { readCapped, TIMEOUT_MS } from './connector.js';
+import { fetchText } from '../provider-fetch.js';
+import { TIMEOUT_MS, TOO_LONG } from './connector.js';
+import { MAX_BYTES } from './parse.js';
 import { normalizeZone } from './default-place.js';
 import { cleanQuery } from './geocode.js';
 import { FREEIPAPI_HOST, FREEIPAPI_PATH, GEOJS_HOST, GEOJS_PATH, roundCoordinate } from './url.js';
@@ -92,12 +94,14 @@ export function createIpGuess({ fetch, allowed, log = () => {} }) {
   async function ask() {
     for (const service of SERVICES) {
       if (!allowed()) return null;
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
       try {
-        const response = await fetch(service.url, { signal: controller.signal });
+        const { response, text } = await fetchText(fetch, service.url, {
+          timeoutMs: TIMEOUT_MS,
+          maxBytes: MAX_BYTES,
+          tooLong: TOO_LONG,
+        });
         if (!response.ok) throw new Error(`status ${response.status}`);
-        const place = service.parse(await readCapped(response));
+        const place = service.parse(text);
         if (place) return place;
         log(`ip guess: ${service.name} gave no town`);
       } catch (error) {
@@ -105,8 +109,6 @@ export function createIpGuess({ fetch, allowed, log = () => {} }) {
         log(
           `ip guess: ${service.name} failed (${error instanceof SyntaxError ? 'not JSON' : error?.name})`,
         );
-      } finally {
-        clearTimeout(timeout);
       }
     }
     return null;

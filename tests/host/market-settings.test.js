@@ -66,6 +66,40 @@ describe('the key', () => {
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
+  it('lets go of the key in memory and reads the file again when it is asked for', () => {
+    const storage = fakeStorage();
+    const store = createKeyStore({ dir, safeStorage: storage });
+    store.save({ id: ID, secret: SECRET });
+    expect(store.read()).toEqual({ id: ID, secret: SECRET });
+    expect(store.read()).toEqual({ id: ID, secret: SECRET });
+    expect(storage.decryptString).not.toHaveBeenCalled(); // saved now: still in memory
+
+    store.forget();
+    expect(storage.decryptString).not.toHaveBeenCalled(); // letting go asks nothing of the Keychain
+    expect(store.read()).toEqual({ id: ID, secret: SECRET });
+    expect(store.read()).toEqual({ id: ID, secret: SECRET });
+    expect(storage.decryptString).toHaveBeenCalledTimes(1); // one read, then kept again
+    expect(store.saved()).toBe(true); // the file stays
+
+    store.remove();
+    store.forget();
+    expect(store.read()).toBeNull();
+  });
+
+  it('tells whether a key could be read without reading it', () => {
+    fs.writeFileSync(path.join(dir, KEY_FILE), '{"data":"bm90IGEga2V5"}');
+    const storage = fakeStorage();
+    const store = createKeyStore({ dir, safeStorage: storage });
+    expect(store.readable()).toBe(true); // nothing has shown otherwise yet
+    expect(storage.decryptString).not.toHaveBeenCalled();
+    expect(store.read()).toBeNull();
+    expect(store.readable()).toBe(false);
+    store.forget();
+    expect(store.readable()).toBe(false); // what the last read found stays, with no new read
+    expect(store.save({ id: ID, secret: SECRET })).toBe(true);
+    expect(store.readable()).toBe(true);
+  });
+
   it('says in fixed words that a saved key cannot be read', () => {
     fs.writeFileSync(path.join(dir, KEY_FILE), '{"data":"bm90IGEga2V5"}');
     const log = vi.fn();
@@ -198,6 +232,24 @@ describe('the market board in Settings', () => {
     expect(settings.keyState()).toEqual({ keySaved: false, keyUnreadable: false });
     // Nothing is said of a key that is not there.
     expect(settings.view([], { refused: true }).key).toEqual({ saved: false, readable: true });
+  });
+
+  it("lets go of the key with the scene's going, and Settings does not read it to say how it is", async () => {
+    const storage = fakeStorage();
+    const settings = createMarketSettings({
+      dir,
+      safeStorage: storage,
+      fetch: answer(200),
+      stub: false,
+      onSymbols: vi.fn(),
+      onHoldings: vi.fn(),
+    });
+    await settings.saveKey(ID, SECRET);
+    settings.forgetKey();
+    expect(settings.view().key).toEqual({ saved: true, readable: true });
+    expect(storage.decryptString).not.toHaveBeenCalled();
+    expect(settings.key()).toEqual({ id: ID, secret: SECRET }); // read again when the board is back
+    expect(storage.decryptString).toHaveBeenCalledTimes(1);
   });
 
   it('tells the board that a key is saved which cannot be read', () => {

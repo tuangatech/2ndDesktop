@@ -26,6 +26,20 @@ export const ARGS = Object.freeze({
   finite: (args) => (typeof args[0] === 'number' && Number.isFinite(args[0]) ? [args[0]] : null),
   /** One yes or no: only `true` is yes. */
   yes: (args) => [args[0] === true],
+  /** One plain object (not null, an array or a class instance); what is inside is for the handler to check. */
+  plainObject: (args) => {
+    const [value] = args;
+    const plain =
+      value !== null &&
+      typeof value === 'object' &&
+      (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+    return args.length === 1 && plain ? [value] : null;
+  },
+  /** Exactly `count` texts, each no longer than `max` characters; the handler checks what they say. */
+  texts: (count, max) => (args) =>
+    args.length === count && args.every((item) => typeof item === 'string' && item.length <= max)
+      ? args
+      : null,
 });
 
 const MISSING_RECORD = Object.freeze({ status: 'missing' });
@@ -109,17 +123,17 @@ export const CHANNELS = Object.freeze({
     refused: null,
     note: 'no argument',
   }),
-  'settings-window:market-key': row('handle', 'settings', ARGS.asSent, {
+  'settings-window:market-key': row('handle', 'settings', ARGS.texts(2, 400), {
     refused: null,
-    note: 'the key ID and the secret; checked by checkKey, never sent back (market/settings.js)',
+    note: 'the key ID and the secret, two texts; checked again by checkKey, never sent back (market/settings.js)',
   }),
   'settings-window:market-key-remove': row('handle', 'settings', ARGS.asSent, {
     refused: null,
     note: 'no argument',
   }),
-  'settings-window:market-change': row('handle', 'settings', ARGS.asSent, {
+  'settings-window:market-change': row('handle', 'settings', ARGS.plainObject, {
     refused: null,
-    note: 'one change of the holdings or the references; checked by changeStored',
+    note: 'one change of the holdings or the references, an object; its fields are checked by changeStored',
   }),
   'settings-window:check': row('handle', 'settings', ARGS.asSent, {
     refused: null,

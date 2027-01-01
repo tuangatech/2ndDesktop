@@ -2,7 +2,9 @@
 // places from GeoNames. Only towns and cities are kept, five are shown, and their coordinates are rounded to 0.1 degree before
 // anything else sees them. What was typed and what came back are never logged. Plain Node: the fetch is given by the caller.
 
-import { readCapped, TIMEOUT_MS } from './connector.js';
+import { fetchText } from '../provider-fetch.js';
+import { TIMEOUT_MS, TOO_LONG } from './connector.js';
+import { MAX_BYTES } from './parse.js';
 import { normalizeZone } from './default-place.js';
 import { GEOCODING_HOST, roundCoordinate } from './url.js';
 
@@ -112,11 +114,15 @@ export function createCitySearch({ fetch, allowed, log = () => {} }) {
       if ([...query].length < MIN_LETTERS) return none('short');
       const controller = new AbortController();
       current = controller;
-      const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
       try {
-        const response = await fetch(searchUrl(query), { signal: controller.signal });
+        const { response, text } = await fetchText(fetch, searchUrl(query), {
+          signal: controller.signal,
+          timeoutMs: TIMEOUT_MS,
+          maxBytes: MAX_BYTES,
+          tooLong: TOO_LONG,
+        });
         if (!response.ok) throw new Error(`status ${response.status}`);
-        const parsed = parseSearch(await readCapped(response));
+        const parsed = parseSearch(text);
         if (current !== controller) return none('stale');
         if (!allowed()) return none('off');
         results = parsed.map((item) => ({ ...item, id: nextId++ }));
@@ -126,8 +132,6 @@ export function createCitySearch({ fetch, allowed, log = () => {} }) {
         // A parse error quotes the body: only the kind of the error is written down.
         log(`city search: failed (${error instanceof SyntaxError ? 'not JSON' : error?.name})`);
         return none('failed');
-      } finally {
-        clearTimeout(timeout);
       }
     },
     /** The place of a result of the last search, or null. */

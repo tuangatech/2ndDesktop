@@ -4,15 +4,25 @@
 // Plain Node: `fromPartition` is Electron's, passed in, so this file is unit-tested.
 
 /**
+ * What no request of these sessions may do, whatever its caller asks: follow a redirect (it would go to another host), be
+ * cached, or send or keep cookies. The default of `fixed`.
+ */
+export const NO_TRACE = Object.freeze({
+  redirect: 'error',
+  cache: 'no-store',
+  credentials: 'omit',
+});
+
+/**
  * @param {object} options
  * @param {(partition: string) => any} options.fromPartition  `session.fromPartition`
  * @param {string} options.partition
  * @param {string} options.userAgent  the same for every player; the language beside it is fixed
  * @param {(url: string) => boolean} options.allow  the only addresses that get through
- * @param {Record<string, unknown>} [options.fixed]  request options no caller can change
+ * @param {Record<string, unknown>} [options.fixed]  request options no caller can change (default `NO_TRACE`)
  * @returns {(url: string, init?: Record<string, unknown>) => Promise<any>}  a `fetch` of that session
  */
-export function restrictedFetch({ fromPartition, partition, userAgent, allow, fixed = {} }) {
+export function restrictedFetch({ fromPartition, partition, userAgent, allow, fixed = NO_TRACE }) {
   let own = null;
   return (url, init) => {
     if (!own) {

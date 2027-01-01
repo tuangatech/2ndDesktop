@@ -5,7 +5,6 @@ import {
   OFFLINE_CHECK_MS,
   TIMEOUT_MS,
   createWeatherConnector,
-  readCapped,
 } from '../../app/main/weather/connector.js';
 import { MAX_BYTES } from '../../app/main/weather/parse.js';
 import { kindOfCode } from '../../app/main/weather/wmo.js';
@@ -521,21 +520,5 @@ describe('stop', () => {
     await advance(2 * 60 * MIN);
     expect(env.fetch).toHaveBeenCalledTimes(1);
     expect(env.cache.flush).toHaveBeenCalled();
-  });
-});
-
-describe('readCapped', () => {
-  it('reads a body in pieces and stops reading one that is over the limit', async () => {
-    expect(await readCapped(new Response('hello'), 10)).toBe('hello');
-    const chunk = new Uint8Array(1000);
-    let sent = 0;
-    const stream = new ReadableStream({
-      pull(controller) {
-        sent++;
-        controller.enqueue(chunk);
-      },
-    });
-    await expect(readCapped(new Response(stream), 4000)).rejects.toThrow('too long');
-    expect(sent).toBeLessThan(10);
   });
 });
