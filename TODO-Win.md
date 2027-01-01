@@ -209,8 +209,16 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Look at:** `connectMarket` makes the module hold the page's helpers in variables of its own (one page, one connection), a bit less clean than a factory, chosen so that the functions stay as they were and the diff is a move; say if you prefer a factory. The weather's move is B-61.
 - **Your call:** open the PR after M-139's; no DEC.
 
+**M-142 (2026-12-31): B-61, the weather code out of `main.js` and `settings.js`; branch `weather-move-out` (from `main`)**
+- **What:** a move and nothing else, as M-141 did for the market. (1) `app/main/weather/wiring.js` (new, 280 lines): `createWeatherWiring` holds what `main.js` had for the weather: its session and connector, the city box and the guess from the IP address, the saved place and `choosePlace`, the label of a place just chosen and its clock, "Use live weather", the real or simulated world, and `clockZoneFor` with the zone the page was given. `main.js` (1486 lines, from 1668) creates it with what it owns and calls `weather.start/stop/resumed/poke/tableFor/zoneGiven/placeNoticeNow/armPlaceLabelClock/inputs/switchLiveWeather/changeWorld`, and spreads `weather.handlers` (the three channels of the city box). The code is the same; the connector is `connector` inside, the stub is `stub`, and what it needs of the host is a dependency (`settingsStore`, `readSettings`, `setSetting`, `applyOptionChange`, `pushSettingsToPage`, `pushSettingsState`, `refreshAppMenu`, `settingsState`, the controller), called only when something happens, so the wiring may be made before those are defined. (2) `app/page/settings-weather.js` (new, 355 lines): "Time and weather" and the city box, cut out of `settings.js` (now 517, from 818), joined to the page by `connectWeather({...})` as `connectMarket` is. A diff of the removed and the added lines shows only these edits: `state = ...` (three places), two reads of `state`, and `section === 'time'`.
+- **Left in `main.js` on purpose:** `manifestOf`, `activateScene` (it calls `weather.poke()` and `market.sceneChosen`), `settingsState`, `setSetting`, and the channel `settings-window:open-meteo`. `atStub`, `clockZone`, `weatherState`, `createPlaceNotice` and their imports went with the code.
+- **Not changed:** behaviour, the channels, the tests, the hashes. No test was added or removed.
+- **Checked on the Mac:** `verify --quick` (lint ok, format ok, 185 files / 2298 unit; this branch adds and removes no test, so 2298 is what `main` has now; M-141 read 2300 before PR 437 changed the connector's tests), `npm run build`, Playwright: the four weather specs, place-label, the three Settings specs, the two market specs, closed-console, app-menu, hint, host-services, switch, and the scene folders of the market, the farm and the lake: 110 passed. Not run: the full verify, Windows, a real provider.
+- **Look at:** this is the larger of the two moves, and not a plain cut: the wiring takes 20 dependencies. If you find that too many, the place label and the world could be a second module later; I did not split them here so that the move stays a move. The order of creation is as before (the weather first, then the market).
+- **Your call:** open the PR; no DEC.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-141, B-61 (W ids are the Windows session's).
+Highest ids used: M-142, B-61 (W ids are the Windows session's).
