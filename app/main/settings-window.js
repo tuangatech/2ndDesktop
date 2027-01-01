@@ -1,7 +1,7 @@
 // The Settings window (docs/platform/01 section 11.1, DEC-89, v0.3 V5): what the page is told and what it may change.
 // The page (app/page/settings.html) draws what `settingsView` returns and asks the main process for a change through
 // `applySetting`; a change applies at once, with no Apply button. Plain Node, so it is unit-tested; the Electron part
-// (the window, the bridge, the sender checks) is in main.js.
+// (the window, the bridge, the sender checks) is in settings-wiring.js.
 //
 // The preferences left the tray in v0.3 V6d, and Sound with DEC-244. The macOS Window menu still has Always on top, so
 // the window and that item read the same state and a change in one is shown in the other.
