@@ -174,8 +174,15 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Checked on the Mac:** `verify --quick` (184 files, 2283 unit tests; the connector has 6 new tests: the wait for a second change, the bars of a new symbol alone, only the prices when one is taken away, the calendar kept with a new key, the half hour of cover and where it is counted from; the board has one for the grace), `npm run build`, `npx playwright test scenes/market/ tests/e2e/market-live.spec.js tests/e2e/market-settings.spec.js` (11 passed; the Settings spec is about 3 s slower for each change that has to reach the board). Not run: the full `npm run verify`, Windows, a real key.
 - **Your call:** the two numbers (3 s, 30 minutes) and whether the "covered" stop should wait for a real Windows lock or battery check; this one is only time covered. This branch is from `main`, not from `market-board-refused` (M-136): the two merge by themselves but for one conflict in `scenes/market/tests/state.test.js` (each adds a `describe` at the same place): keep both blocks. I tried it with `git merge-tree`; no other file conflicts.
 
+**M-138 (2026-12-31): the market board's change in money stands under its percent; branch `market-amount-under-percent` (`1221944`, the owner's request)**
+- **What:** the owner looked at the board with the amounts on and asked that the change in money stand under its percent, in the 30-day chart and in the tiles, and the same everywhere else. Done in `scenes/market/view.js`: (1) the 30-day chart's `-$1,197` is right-aligned under its percent (the chart box starts 14 units lower, only while amounts are on); (2) a tile's change in money is right-aligned under the tile's percent, and its worth stays under the symbol at the left (two texts in place of one); (3) the main figures: the portfolio's line under its big percent is now `+$372  ·  $73,312` (change, then worth) at the left under the percent, and no longer beside it. With the amounts hidden the board is as it was.
+- **Other files:** `scenes/market/tests/market.spec.js` (the amounts test counts 26 texts with a dollar sign: the two of the portfolio and month, and a worth and a change for each of the 12 tiles, were 14), `scenes/market/DESIGN.md` (one line).
+- **Checked on the Mac:** eslint, prettier, `npm run build`, `npx playwright test scenes/market/` (4 passed), `vitest run scenes/market` (26 passed), and a desktop shot with the amounts on (`shot ... "__scene.fishtank.onOption('hideAmounts', false)"`). Not run: the full verify, Windows, a real key, long values (a holding worth millions: the tile's two amounts are 14 px and have 180 units of width).
+- **Look at:** the main line under the percent with long values (it also pushes the next column right, as before); whether the order "change, then worth" under the portfolio's percent is the one you want (the owner asked only for the change under the percent).
+- **Your call:** open the PR; no DEC needed.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-137, B-60 (W ids are the Windows session's).
+Highest ids used: M-138, B-60 (W ids are the Windows session's).
