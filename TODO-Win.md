@@ -181,8 +181,16 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Look at:** the main line under the percent with long values (it also pushes the next column right, as before); whether the order "change, then worth" under the portfolio's percent is the one you want (the owner asked only for the change under the percent).
 - **Your call:** open the PR; no DEC needed.
 
+**M-139 (2026-12-31): step 3 of the market review, one fetch helper, the key let go of, a check on two channels; branch `market-provider-fetch` (`cb48efa`)**
+- **What:** (1) `app/main/provider-fetch.js` (new): `fetchText` is the timeout, the body cap and the read of the text that the weather connector, the city box, the guess of the city and the market connector each wrote for themselves (the market's used `AbortSignal.timeout`, the weather's a timer); `atStub` is the rewrite of the address to a stub server that `main.js` had twice. `restricted-session.js` now has `NO_TRACE` (no redirect, no cache, no cookies) as the default of `fixed`, so the four sessions no longer repeat it; the update check and the usage ping get it too (they had `redirect: 'error'` only; their own specs pass). (2) The decrypted key: `key-store.js` has `forget()`, and `activateScene` calls it when the scene chosen has no `quotes@1`; the next read decrypts the file again. `readable()` tells what the last read found without reading, so Settings no longer decrypts the key to say how it is. Locking and sleeping keep the key in memory on purpose: letting go there would ask a Mac for the Keychain at every unlock. (3) `ipc-channels.js`: `settings-window:market-change` takes one plain object, `settings-window:market-key` two texts of at most 400 characters (new `ARGS.plainObject` and `ARGS.texts`); anything else is refused and logged once, and the page gets `null`, which `askMarket` already ignores.
+- **Other files:** the tests (`provider-fetch.test.js` new; `market-settings`, `ipc-channels`, `restricted-session`), `scenes/market/DESIGN.md` and `docs/platform/02` (one line each). **A test removed:** `readCapped` of the weather connector is gone (nothing used it any more), with its one test; `capped-body.test.js` has the same cases.
+- **One change of wording:** a city search or a guess that times out now logs `failed (TimeoutError)` (it was `AbortError`); the weather connector's log line is the same.
+- **Checked on the Mac:** `verify --quick` (lint ok, format ok, 185 files / 2300 unit), `npm run build`, Playwright: `scenes/market/`, the market live and Settings specs, the weather (live, consent, city, world), place-label, settings-window, update-check and usage-ping specs: 56 passed. Not run: the full verify, Windows, a real key, a Keychain prompt on the Mac (`forget()` is tried in unit tests only).
+- **Look at:** the timeout now also covers the body read in the weather and city paths as before, but through one `AbortController` chained to the connector's own (`AbortSignal.any`); the tests with fake timers pass, a real slow network has not been tried. Step 4 (the move of the market code out of `main.js` and `settings.js`) is next and touches the same `main.js` lines: open this one first, or it will conflict.
+- **Your call:** open the PR; no DEC needed unless you want one for the key's lifetime.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-138, B-60 (W ids are the Windows session's).
+Highest ids used: M-139, B-60 (W ids are the Windows session's).
