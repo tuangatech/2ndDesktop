@@ -926,13 +926,18 @@ const marketPace = () => {
   return controller?.isPaused() ? 'slow' : 'normal';
 };
 /**
- * What the board is given: `{ keySaved, keyUnreadable, quotes, holdings, references }` (`quotes` null: nothing fetched).
+ * What the board is given: `{ keySaved, keyUnreadable, keyRefused, quotes, holdings, references }` (`quotes` null: nothing fetched).
  * Null for any other page: the bundled board alone gets `quotes@1` (grant.js).
  */
 const quotesFor = (webContents) => {
   const id = (webContents && sceneOf.get(webContents)) ?? chosenScene();
   if (!hasQuotesGrant(manifestOf(id)) || !maySeeHoldings(id)) return null;
-  return { ...marketSettings.keyState(), quotes: market.quotes(), ...marketSettings.board() };
+  return {
+    ...marketSettings.keyState(),
+    keyRefused: market.health().refused === true,
+    quotes: market.quotes(),
+    ...marketSettings.board(),
+  };
 };
 const market = createMarketConnector({
   fetch: marketRequest,

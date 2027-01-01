@@ -117,6 +117,32 @@ describe('a board with nothing to ask for, or a key that cannot be read', () => 
   });
 });
 
+describe('a key that Alpaca refuses', () => {
+  it('says so instead of waiting for prices for good', () => {
+    const state = boardState(given({ quotes: null, keyRefused: true }));
+    expect(state.kind).toBe('waiting');
+    expect(state.refused).toBe(true);
+    expect(statusText(state)).toBe('Alpaca refuses the saved key · Settings › This scene');
+  });
+
+  it('says so over the figures of an earlier table, which stay', () => {
+    const state = boardState(given({ keyRefused: true }));
+    expect(state.kind).toBe('live');
+    expect(statusText(state)).toContain('refuses the saved key');
+    expect(state.model.tiles.map((tile) => tile.symbol)).toEqual(['MSFT']);
+  });
+
+  it('is not said of a board with nothing to ask for, or of a board without a key', () => {
+    expect(
+      boardState(given({ quotes: null, holdings: [], references: [], keyRefused: true })).refused,
+    ).toBe(false);
+    expect(statusText(boardState(given({ keySaved: false, keyRefused: true })))).toContain(
+      'Sample data',
+    );
+    expect(boardState(given()).refused).toBe(false);
+  });
+});
+
 describe('the hours under the chart of today', () => {
   const texts = (hours) => hourMarks(hours).map(([, text]) => text);
 
