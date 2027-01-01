@@ -1,30 +1,17 @@
 // The market's days in New York time (pure): which session the board shows, and where a moment falls in it.
 
+import { zoneDateTime, zoneMoment } from '../../../shared/zone.js';
+
 export const STEP_MS = 5 * 60_000;
 const DAY_MS = 86_400_000;
 
-const newYork = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
+const NEW_YORK = 'America/New_York';
 
 /** A moment as New York's date (`2026-12-30`) and time (`14:10`). */
-export function inNewYork(ms) {
-  const part = Object.fromEntries(newYork.formatToParts(ms).map((p) => [p.type, p.value]));
-  return { date: `${part.year}-${part.month}-${part.day}`, time: `${part.hour}:${part.minute}` };
-}
+export const inNewYork = (ms) => zoneDateTime(NEW_YORK, ms);
 
 /** The moment of a New York date and time. The market is never open in the hour a clock change skips or repeats. */
-export function newYorkMs(date, time) {
-  const guess = Date.parse(`${date}T${time}:00Z`);
-  const shown = inNewYork(guess);
-  return guess - (Date.parse(`${shown.date}T${shown.time}:00Z`) - guess);
-}
+export const newYorkMs = (date, time) => zoneMoment(NEW_YORK, date, time);
 
 /** The New York date `days` days before the moment. */
 export const daysBefore = (ms, days) => inNewYork(ms - days * DAY_MS).date;

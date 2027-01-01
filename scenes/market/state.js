@@ -1,5 +1,6 @@
 // What the board is to show from what the host gives (pure): the sample day while there is no key, else the owner's figures
 // as far as they have arrived.
+import { zoneDateTime } from '../../shared/zone.js';
 import { boardModel } from './figures.js';
 import { sampleBoard } from './sample.js';
 
@@ -51,10 +52,7 @@ export const GRACE_MS = 15_000;
 export const isStale = ({ kind, model, updatedAt }, now, notBefore = 0) =>
   kind === 'live' && model.open && now >= notBefore && now - updatedAt > STALE_MS;
 
-const newYorkDay = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  dateStyle: 'short',
-});
+const newYorkDay = (ms) => zoneDateTime('America/New_York', ms).date;
 
 /**
  * What the charts call the day of the session. "Today" was true when the table was made: it is said only while the table is
@@ -65,7 +63,7 @@ export function dayName(state, now, notBefore = 0) {
   const today =
     model.isToday &&
     !isStale(state, now, notBefore) &&
-    (updatedAt === null || newYorkDay.format(updatedAt) === newYorkDay.format(now));
+    (updatedAt === null || newYorkDay(updatedAt) === newYorkDay(now));
   return today ? 'Today' : model.day;
 }
 
