@@ -11,7 +11,7 @@ A quiet, professional board of the owner's holdings and the US market on the des
 - Favourites are in alphabetical order, the same places every day.
 - Money amounts are hidden until switched on, in Settings only (no tray item).
 - The tray menu has no status line for the board: the board itself says when its prices are from.
-- Data every 30 seconds, every 3 minutes while the desktop is covered, and none after half an hour covered (it asks at once when uncovered, and the board gives the new answer 15 seconds before it calls the old one stale). Outside market hours, the last close.
+- Data every 30 seconds, every 3 minutes while the desktop is covered, however long, and none while the computer is locked or asleep (the board then gives the new answer 15 seconds before it calls the old one stale). Outside market hours, the last close.
 - For the owner's own use, with the owner's own free API key. Others may download or fork the repository.
 
 ## The board
@@ -91,7 +91,7 @@ Checked on 2026-12-30 on Alpaca's pages ([plans](https://docs.alpaca.markets/doc
 
 No requests while the computer is asleep or locked, or while another scene is active. (The platform's rule also names battery saver; the app has no way to see it yet.) After the close the day is asked for once more, 16 minutes later, then nothing until the next session but the market's days, once a day.
 
-**When what is asked** (`app/main/market/connector.js`): the market's days once a day; the daily closes once for each session and again after its close; the session's 5-minute bars at the start and then every 15 minutes, so the gap behind the live price closes. Those of the whole market end 16 minutes ago, so the steps since then are asked from IEX in the same round (a price seen at the time stays; if IEX does not give them, the round goes on without); the last trades every 30 seconds (3 minutes while covered) while the market is open. An error waits 30 seconds, then twice as long each time, at most 10 minutes; a refused key waits an hour. A change of the holdings or the references waits 3 seconds for the next one (typing a list is many changes), keeps the market's days and what it has fetched, and asks only for the symbols it has not got (the prices are asked for all); a new key starts over at once, but for the market's days. A desktop covered for half an hour is not asked any more until it is uncovered; a change made in Settings starts the half hour again (DEC-255).
+**When what is asked** (`app/main/market/connector.js`): the market's days once a day; the daily closes once for each session and again after its close; the session's 5-minute bars at the start and then every 15 minutes, so the gap behind the live price closes. Those of the whole market end 16 minutes ago, so the steps since then are asked from IEX in the same round (a price seen at the time stays; if IEX does not give them, the round goes on without); the last trades every 30 seconds (3 minutes while covered) while the market is open. An error waits 30 seconds, then twice as long each time, at most 10 minutes; a refused key waits an hour. A change of the holdings or the references waits 3 seconds for the next one (typing a list is many changes), keeps the market's days and what it has fetched, and asks only for the symbols it has not got (the prices are asked for all); a new key starts over at once, but for the market's days.
 
 ## How it fits the app
 

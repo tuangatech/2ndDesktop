@@ -41,7 +41,7 @@ export function boardState(given) {
   };
 }
 
-/** The board is given this long to get a new table after it comes back into sight: it was not asked while covered. */
+/** The board is given this long to get a new table after it comes back into sight: nothing was asked while locked or asleep. */
 export const GRACE_MS = 15_000;
 
 /**
