@@ -58,6 +58,11 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 **Cleaned up on 2026-12-30 at the owner's word** (by the Windows session): the replies up to `Re W-150`, the requests `M-119` to `M-128` and the older Closed lines. Full text: `git show dfc16ac:TODO-Win.md`.
 
+**Re W-151, W-152 and W-153, the last word (2026-12-31, from the Mac, by the owner's hand): PASS.**
+- The owner looked at the three again on the real Dock and said all three are good: the fish tank stands on the Dock (W-151), the lake's near corner stands above it (W-152), and the floor follows the Dock while the tank runs (W-153). This closes what `Re W-151 and W-152` and `Re W-153` (2026-12-29 and 12-30) left open: the real-Dock looks and the A2 and A3 of W-153.
+- **Detail:** the owner's words were "all good"; which Dock sizes, positions and screens were tried was not asked, so nothing beyond that is claimed. The hard dark soil edge of the lake's bottom right was not named as a problem.
+- **Your call:** close W-151, W-152 and W-153.
+
 **Re W-157 (2026-12-31, from the Mac, `main` at `b0af1db`): PASS for A1, A2 (the look, with the Dock at the bottom) and A3; the Dock at the left or right was not tried.**
 - **A1, measured (desktop mode, `measure:switch -- --switches 0 --scene market --mode desktop`, the stub server, 30 holdings, limit 410):** `--settle 120`: **342.4 MB** (Browser 55, GPU 231, Tab 49, Utility 7.3), 29.5 fps, work 0.36 ms (95th 0.90), 5 price requests answered. `--settle 600`: **347.3 MB** (GPU 234, Tab 51), 29.5 fps, work 0.39 ms (95th 0.90), 21 price requests answered. So the board grows by about 5 MB over ten minutes of live updates; it is 63 MB under the limit. Retina screen only (1512x982); no 4K screen at hand.
 - **A2:** in a picture of the board in desktop mode (`npm run shot`, 1512x982) and then **by the owner's eye on the real desktop**: fully in sight above the Dock and below the menu bar, with room for icons, readable. **Not tried:** the Dock at the left or right (the owner: rare).
