@@ -147,17 +147,34 @@ export function createView(renderer) {
       const x = Math.max(MAIN.x + 24 + i * 400, clear);
       ops.push({ t: 'rect', x, y: MAIN.y + 30, w: 22, h: 5, rx: 2.5, fill: LINES[i] });
       const name = write(`name${i}`, x + 34, MAIN.y + 32, line.name, { size: 22, bold: true });
-      const sub = write(`sub${i}`, name.x + name.width + 10, MAIN.y + 34, line.sub, {
+      // The portfolio's worth follows its name; the holdings (or a reference's full name) come after.
+      const worth = amounts && line.gain !== undefined;
+      const value = worth
+        ? write('worth', name.x + name.width + 14, MAIN.y + 32, money(own.value), { size: 22 })
+        : name;
+      const sub = write(`sub${i}`, value.x + value.width + 12, MAIN.y + 34, line.sub, {
         size: 17,
         ink: INK.muted,
       });
-      const style = { size: 42, bold: true, ink: inkOf(line.change) };
-      const big = write(`change${i}`, x + 34, MAIN.y + 76, arrowPercent(line.change), style);
+      const ink = inkOf(line.change);
+      const big = write(`change${i}`, x + 34, MAIN.y + 76, arrowPercent(line.change), {
+        size: 42,
+        bold: true,
+        ink,
+      });
       let end = Math.max(sub.x + sub.width, big.x + big.width);
-      if (amounts && line.gain !== undefined) {
-        // Under the percent, as in the month and the tiles: the change in money first, then what it is worth.
-        const text = `${signedMoney(line.gain)}  ·  ${money(own.value)}`;
-        const amount = write('amount', big.x, MAIN.y + 110, text, { size: 17, ink: INK.muted });
+      if (worth) {
+        // The change in money beside its percent, in the same colour, on the same baseline.
+        const amount = write(
+          'amount',
+          big.x + big.width + 18,
+          MAIN.y + 82,
+          signedMoney(line.gain),
+          {
+            size: 26,
+            ink,
+          },
+        );
         end = Math.max(end, amount.x + amount.width);
       }
       clear = end + 40;
