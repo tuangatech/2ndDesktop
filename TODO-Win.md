@@ -196,8 +196,16 @@ The one place to choose what to do next. **Written by the Windows session at the
 - **Checked on the Mac:** eslint, prettier, `npm run build`, `npx playwright test scenes/market/` (4 passed), `vitest run scenes/market` (26 passed), and a desktop shot with the amounts on. Not run: the full verify, Windows, long values (the next column steps aside by the same rule as before).
 - **Your call:** open the PR for the branch as it stands (one change of two commits, about 60 lines); no DEC.
 
+**M-141 (2026-12-31): step 4 of the market review, the move out of `main.js` and `settings.js`; branch `market-move-out` (on top of step 3, see below)**
+- **Order:** the branch starts from `market-provider-fetch` (M-139, `cb48efa`), not from `main`, because step 3 edits the lines this one moves (`atStub`, the key's `forget`). Merge M-139's PR first; this branch then shows only its own commit (`git log origin/main..market-move-out`), and a merge of `main` into it has no conflict. Without that order the two conflict in `main.js`.
+- **What:** a move and nothing else. (1) `app/main/market/wiring.js` (new): `createMarketWiring` holds what `main.js` had for the market (the session, the connector, the key and holdings, `quotesFor`, the pace, the three Settings handlers); `main.js` creates it with what it owns (the session, `safeStorage`, `manifestOf`, `chosenScene`, the controller, `pushSettingsState`, `settingsState`) and calls `market.start/stop/resumed/poke/sceneChosen/quotesFor/settingsView` and spreads `market.handlers`. Code of the block is the same; `marketSettings` and `market` are `settings` and `connector` inside. `main.js` is 1668 lines (79 less). (2) `app/page/settings-market.js` (new): the key, holdings and references of "This scene", 355 lines, cut out of `settings.js` (now 818, from 1156). The page gives it its helpers once, with `connectMarket({...})`; `state` is read and replaced through `getState` and `setState`. Only those lines of the block differ: `state = answer.state`, `state.market...` (checked with a diff of the removed and the added lines). `actionButton` stays in `settings.js` (the reset button uses it).
+- **Not changed:** behaviour, the channels, the tests, the hashes. No test was added or removed: the market code is reached by the same specs as before.
+- **Checked on the Mac:** `verify --quick` (lint ok, format ok, 185 files / 2300 unit), `npm run build`, Playwright: `scenes/market/`, the market live and Settings specs, settings-window, settings-scene, settings-world, the weather live and city specs and closed-console: 56 passed. Not run: the full verify, Windows, a real key.
+- **Look at:** `connectMarket` makes the module hold the page's helpers in variables of its own (one page, one connection), a bit less clean than a factory, chosen so that the functions stay as they were and the diff is a move; say if you prefer a factory. The weather's move is B-61.
+- **Your call:** open the PR after M-139's; no DEC.
+
 ## Closed
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-140, B-61 (W ids are the Windows session's).
+Highest ids used: M-141, B-61 (W ids are the Windows session's).
