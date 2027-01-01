@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hourMarks } from '../figures.js';
-import { boardState, dayName, isStale, STALE_MS, statusText } from '../state.js';
+import { boardState, dayName, GRACE_MS, isStale, STALE_MS, statusText } from '../state.js';
 
 const quote = { previousClose: 100, price: 101, today: [100.5], daily: [99, 100] };
 const quotes = (over) => ({
@@ -114,6 +114,17 @@ describe('a board with nothing to ask for, or a key that cannot be read', () => 
     expect(state.kind).toBe('sample');
     expect(statusText(state)).toContain('the saved key cannot be read');
     expect(statusText(state)).not.toContain('add your');
+  });
+});
+
+describe('a board that comes back into sight', () => {
+  it('waits for a new table before it says there is no answer', () => {
+    const state = boardState(given());
+    const late = 1_000_000 + STALE_MS + 1;
+    expect(isStale(state, late)).toBe(true);
+    expect(isStale(state, late, late + GRACE_MS)).toBe(false);
+    expect(isStale(state, late + GRACE_MS, late + GRACE_MS)).toBe(true);
+    expect(dayName(state, late, late + GRACE_MS)).toBe('Today');
   });
 });
 

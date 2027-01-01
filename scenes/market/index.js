@@ -3,7 +3,7 @@
 // has no tray items; its two preferences are in Settings, This scene.
 import { Container, Graphics } from 'pixi.js';
 import { fitBoard } from './layout.js';
-import { boardState, dayName, isStale, statusText } from './state.js';
+import { boardState, dayName, GRACE_MS, isStale, statusText } from './state.js';
 import { createView } from './view.js';
 
 const BACKGROUND = 0x0b0f14;
@@ -22,6 +22,7 @@ export default async function create(host) {
   let looked = 0; // when the age of the table was last looked at
   let visible = true;
   let waiting = false; // an answer came while nobody could see the board
+  let graceUntil = 0; // after a long time out of sight the table is old, and a new one is on its way
 
   const root = new Container();
   const background = new Graphics();
@@ -34,8 +35,8 @@ export default async function create(host) {
 
   const draw = () => {
     const now = host.clock.now();
-    stale = isStale(state, now);
-    day = dayName(state, now);
+    stale = isStale(state, now, graceUntil);
+    day = dayName(state, now, graceUntil);
     waiting = false;
     view.show(state.model, {
       amounts: !options.hideAmounts,
@@ -70,10 +71,13 @@ export default async function create(host) {
       const now = host.clock.now();
       if (Math.abs(now - looked) < 1000) return;
       looked = now;
-      if (isStale(state, now) !== stale || dayName(state, now) !== day) draw();
+      if (isStale(state, now, graceUntil) !== stale || dayName(state, now, graceUntil) !== day) {
+        draw();
+      }
     },
     setVisible(now) {
       visible = now;
+      if (visible) graceUntil = host.clock.now() + GRACE_MS;
       if (visible && waiting) draw();
     },
     onData(kind, data) {

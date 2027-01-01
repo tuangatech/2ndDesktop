@@ -1,6 +1,10 @@
 // The market connector with a fake provider (the answers of tests/e2e/market-stub.js), fake timers and a fake clock.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMarketConnector } from '../../app/main/market/connector.js';
+import {
+  COVER_LIMIT_MS,
+  createMarketConnector,
+  RELOAD_WAIT_MS,
+} from '../../app/main/market/connector.js';
 import { newYorkMs } from '../../app/main/market/session.js';
 import { basePrice, marketAnswer } from '../e2e/market-stub.js';
 
@@ -169,6 +173,13 @@ describe('after a start in the middle of a session', () => {
 });
 
 describe('a change of the symbols or the key', () => {
+  // The symbols each request of the kind was for.
+  const symbolsOf = (kind) =>
+    asked
+      .filter((r) => r.path === kind)
+      .map((r) => r.query.get('symbols'))
+      .sort();
+
   it('keeps the last table until the new one when only the symbols changed', async () => {
     await start('11:00');
     tables.length = 0;
@@ -176,9 +187,57 @@ describe('a change of the symbols or the key', () => {
     connector.reload({ keepTable: true });
     expect(Object.keys(connector.quotes().symbols)).toEqual(['MSFT', 'VOO']);
     expect(connector.unknown()).toEqual([]);
-    await wait(0);
+    await wait(RELOAD_WAIT_MS);
     expect(tables).toHaveLength(1); // no empty one in between
     expect(Object.keys(connector.quotes().symbols)).toEqual(['MSFT', 'SMH']);
+  });
+
+  it('waits for the next change, and asks once for all of them', async () => {
+    await start('11:00');
+    asked.length = 0;
+    context.symbols = ['MSFT', 'VOO', 'SMH'];
+    connector.reload({ keepTable: true });
+    await wait(RELOAD_WAIT_MS - 1000);
+    context.symbols = ['MSFT', 'VOO', 'SMH', 'AAPL'];
+    connector.reload({ keepTable: true });
+    await wait(RELOAD_WAIT_MS - 1);
+    expect(asked).toEqual([]);
+    await wait(1);
+    expect(symbolsOf('snapshots')).toEqual(['MSFT,VOO,SMH,AAPL']);
+    expect(Object.keys(connector.quotes().symbols)).toHaveLength(4);
+  });
+
+  it('asks for the market days and the symbols it has already only as it did before', async () => {
+    await start('11:00');
+    asked.length = 0;
+    context.symbols = ['MSFT', 'VOO', 'SMH'];
+    connector.reload({ keepTable: true });
+    await wait(RELOAD_WAIT_MS);
+    // No calendar; the bars of the new symbol alone; the prices of all.
+    expect(asked.map((r) => r.path)).not.toContain('calendar');
+    expect(symbolsOf('bars')).toEqual(['SMH', 'SMH', 'SMH']);
+    expect(symbolsOf('snapshots')).toEqual(['MSFT,VOO,SMH']);
+    const table = connector.quotes().symbols;
+    expect(table.SMH.daily).toHaveLength(table.MSFT.daily.length);
+    expect(table.SMH.today).toHaveLength(table.MSFT.today.length);
+  });
+
+  it('asks for the prices only when a symbol is taken away', async () => {
+    await start('11:00');
+    asked.length = 0;
+    context.symbols = ['MSFT'];
+    connector.reload({ keepTable: true });
+    await wait(RELOAD_WAIT_MS);
+    expect(kinds()).toEqual(['snapshots']);
+    expect(Object.keys(connector.quotes().symbols)).toEqual(['MSFT']);
+  });
+
+  it('asks again for everything but the market days with another key', async () => {
+    await start('11:00');
+    asked.length = 0;
+    connector.reload();
+    await wait(0);
+    expect(kinds()).toEqual(['1Day', '5Min', 'newest', 'snapshots']);
   });
 
   it('drops the table with another key', async () => {
@@ -193,9 +252,40 @@ describe('a change of the symbols or the key', () => {
     await start('11:00');
     context.symbols = [];
     connector.reload({ keepTable: true });
-    await wait(0);
+    await wait(RELOAD_WAIT_MS);
     expect(connector.quotes()).toBeNull();
     expect(tables.at(-1)).toBeNull();
+  });
+});
+
+describe('a desktop that stays covered', () => {
+  it('stops asking after half an hour, and asks at once when it is uncovered', async () => {
+    context.pace = 'slow';
+    await start('11:00');
+    await wait(COVER_LIMIT_MS - 2 * MINUTE);
+    asked.length = 0;
+    await wait(5 * MINUTE);
+    expect(asked).toEqual([]);
+    await wait(60 * MINUTE);
+    expect(asked).toEqual([]);
+    context.pace = 'normal';
+    connector.poke();
+    await wait(0);
+    // The bars are old by now too.
+    expect(kinds()).toEqual(['5Min', 'newest', 'snapshots']);
+  });
+
+  it('counts the half hour from the cover, not from the start', async () => {
+    await start('11:00');
+    await wait(40 * MINUTE);
+    context.pace = 'slow';
+    connector.poke();
+    await wait(29 * MINUTE);
+    expect(asked.length).toBeGreaterThan(0);
+    await wait(2 * MINUTE);
+    asked.length = 0;
+    await wait(30 * MINUTE);
+    expect(asked).toEqual([]);
   });
 });
 
