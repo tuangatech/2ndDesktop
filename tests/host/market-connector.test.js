@@ -1,8 +1,8 @@
 // The market connector with a fake provider (the answers of tests/e2e/market-stub.js), fake timers and a fake clock.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  COVER_LIMIT_MS,
   createMarketConnector,
+  INTERVAL_MS,
   RELOAD_WAIT_MS,
 } from '../../app/main/market/connector.js';
 import { newYorkMs } from '../../app/main/market/session.js';
@@ -259,49 +259,13 @@ describe('a change of the symbols or the key', () => {
 });
 
 describe('a desktop that stays covered', () => {
-  it('stops asking after half an hour, and asks at once when it is uncovered', async () => {
+  it('is still asked for the prices every 3 minutes after hours of cover', async () => {
     context.pace = 'slow';
     await start('11:00');
-    await wait(COVER_LIMIT_MS - 2 * MINUTE);
+    await wait(120 * MINUTE);
     asked.length = 0;
-    await wait(5 * MINUTE);
-    expect(asked).toEqual([]);
-    await wait(60 * MINUTE);
-    expect(asked).toEqual([]);
-    context.pace = 'normal';
-    connector.poke();
-    await wait(0);
-    // The bars are old by now too.
-    expect(kinds()).toEqual(['5Min', 'newest', 'snapshots']);
-  });
-
-  it('asks for a new symbol or a new key, and counts the half hour again', async () => {
-    context.pace = 'slow';
-    await start('11:00');
-    await wait(COVER_LIMIT_MS + 5 * MINUTE);
-    asked.length = 0;
-    context.symbols = ['MSFT', 'VOO', 'SMH'];
-    connector.reload({ keepTable: true });
-    await wait(RELOAD_WAIT_MS);
-    expect(Object.keys(connector.quotes().symbols)).toContain('SMH');
-    await wait(COVER_LIMIT_MS + 5 * MINUTE);
-    asked.length = 0;
-    connector.reload();
-    await wait(0);
-    expect(kinds()).toContain('snapshots');
-  });
-
-  it('counts the half hour from the cover, not from the start', async () => {
-    await start('11:00');
-    await wait(40 * MINUTE);
-    context.pace = 'slow';
-    connector.poke();
-    await wait(29 * MINUTE);
-    expect(asked.length).toBeGreaterThan(0);
-    await wait(2 * MINUTE);
-    asked.length = 0;
-    await wait(30 * MINUTE);
-    expect(asked).toEqual([]);
+    await wait(3 * INTERVAL_MS.slow);
+    expect(asked.filter((r) => r.path === 'snapshots')).toHaveLength(3);
   });
 });
 
