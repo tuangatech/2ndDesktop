@@ -104,6 +104,12 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 ## Requests
 
+**M-144 (2026-12-31): the three time-zone helpers are one (branch `time-zone-one`, `c616912`, from `main` at `2c4b9d7`; please open the PR)**
+- **What:** item 2 of the refactor list. `shared/zone.js` gets `wallClock(zone, ms)` (the six fields, read with the same cached formatter as before), `zoneDateTime(zone, ms)` (`{date: '2026-12-30', time: '14:10'}`) and `zoneMoment(zone, date, time)`; `zoneOffsetMinutes` now reads `wallClock`. `app/main/market/session.js` keeps `inNewYork` and `newYorkMs` as one-line calls of them (no caller changed), and `scenes/market/state.js` compares New York dates with `zoneDateTime` instead of its own `Intl` formatter with `dateStyle: 'short'`. Three places had a New York `Intl.DateTimeFormat` or an offset reader; now there is one formatter per zone.
+- **Not changed, on purpose:** `page/time.js`, `place-notice.js`, `weather/allowance.js` and `default-place.js` use `Intl` to check a zone name or to say a time in the player's language; that is not the same job. `newYorkMs` still reads the offset at the wall clock taken as UTC, as it did, so it is wrong after a clock change until the wall clock passes the zone's offset (New York: 02:00 to 07:00 on the day); the market is never open then. The new test says this and skips those hours; the comment says it too. Shall it be fixed (a second read at the answer)? Yours to decide; it is a change of behaviour, so not in this PR.
+- **Checks on the Mac:** `verify --quick`: lint ok, format ok, 185 files / 2302 unit (two more than before: the new `zone` tests; no test of the market changed); build OK; Playwright 37 passed (`scenes/market/`, market live and settings, weather live, city and world, place label). Not run: the full `verify`, Windows, the picture specs.
+- **Size:** 4 files, +91 and -30 lines, most of it the new tests.
+
 **M-129 (2026-12-29): a Dock that appears while the scene runs is not seen, bug (the owner's hand look of W-151, `main` at `0751082`)**
 - **What the owner saw:** the fish tank on desktop mode on a screen with no Dock; then the Dock was shown on that screen: the crab and the stingray were covered by it.
 - **Why (read in the code, not tried with a breakpoint):** `host.safeArea.get()` reads the screen each time, but the scene only calls it inside `scene.resize(...)` (`scenes/fishtank/index.js`), and the page calls that on the renderer's `resize` event (`app/page/main.js`). The main process, on `display-metrics-changed`, only does `win.setBounds(bounds)` (`app/main/desktop.js`, `onDisplayChange`); a Dock that appears, moves or grows changes the screen's work area and not its bounds, so the window keeps its size, no `resize` comes and the floor stays where it was. The log shows `display changed; resizing to 1512x982` for each change, with the same size every time. A change of the screen's own size (another resolution) would change the window's size and reach the scene.
@@ -232,4 +238,4 @@ The one place to choose what to do next. **Written by the Windows session at the
 
 - M-1 to M-128: done; one line each, or the full request, is in `git show dfc16ac:TODO-Win.md`.
 
-Highest ids used: M-143, B-61 (W ids are the Windows session's).
+Highest ids used: M-144, B-61 (W ids are the Windows session's).
