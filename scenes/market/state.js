@@ -41,9 +41,15 @@ export function boardState(given) {
   };
 }
 
-/** A table is renewed with every round, so an old one while the market was open means that the rounds have failed. */
-export const isStale = ({ kind, model, updatedAt }, now) =>
-  kind === 'live' && model.open && now - updatedAt > STALE_MS;
+/** The board is given this long to get a new table after it comes back into sight: it was not asked while covered. */
+export const GRACE_MS = 15_000;
+
+/**
+ * A table is renewed with every round, so an old one while the market was open means that the rounds have failed.
+ * `notBefore`: no judgement before this moment (the grace after the board came back into sight).
+ */
+export const isStale = ({ kind, model, updatedAt }, now, notBefore = 0) =>
+  kind === 'live' && model.open && now >= notBefore && now - updatedAt > STALE_MS;
 
 const newYorkDay = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
@@ -54,11 +60,11 @@ const newYorkDay = new Intl.DateTimeFormat('en-US', {
  * What the charts call the day of the session. "Today" was true when the table was made: it is said only while the table is
  * not stale and New York is still on the day it was made (the sample has no time of making).
  */
-export function dayName(state, now) {
+export function dayName(state, now, notBefore = 0) {
   const { model, updatedAt } = state;
   const today =
     model.isToday &&
-    !isStale(state, now) &&
+    !isStale(state, now, notBefore) &&
     (updatedAt === null || newYorkDay.format(updatedAt) === newYorkDay.format(now));
   return today ? 'Today' : model.day;
 }

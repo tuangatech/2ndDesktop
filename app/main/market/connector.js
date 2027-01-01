@@ -6,7 +6,9 @@
 //   - the daily closes: once for each session, and again when the session has closed (its close);
 //   - the session's 5-minute bars: at the start, then every 15 minutes, and once when the session has closed. The whole
 //     market's are 16 minutes late, so the steps since then are taken from the one exchange whose newest bars are free;
-//   - the last trades: each round while the market is open, every 30 seconds, every 3 minutes while the desktop is covered.
+//   - the last trades: each round while the market is open, every 30 seconds, every 3 minutes while the desktop is covered,
+//     and nothing once it has been covered for half an hour (`poke` starts again when it is uncovered).
+// A change of the symbols waits a few seconds for the next one, and asks only for the symbols it has not got.
 // After the close nothing is asked until the next session, but for the calendar of a new day. Nothing is asked without a key,
 // while another scene is active, or while the computer sleeps or is locked (`pace: 'stop'`). An error waits longer each time.
 // It never logs the key, a symbol, an address or an answer: a reason, and nothing else.
@@ -31,6 +33,10 @@ export const BARS_MS = 15 * 60_000;
 /** The whole market's prices are free once they are 15 minutes old; one minute of margin. */
 export const DELAY_MS = 16 * 60_000;
 export const MAX_BACKOFF_MS = 10 * 60_000;
+/** A change of the symbols waits this long for the next one: each one typed into Settings is a change. */
+export const RELOAD_WAIT_MS = 3_000;
+/** Covered for this long, nobody looks at the prices: nothing is asked until the desktop is uncovered. */
+export const COVER_LIMIT_MS = 30 * 60_000;
 /** A refused key does not get better by asking; a new key starts over (`reload`). */
 export const KEY_WAIT_MS = 60 * 60_000;
 /** A table older than this while the market is open is not called up to date. */
@@ -91,12 +97,13 @@ export function createMarketConnector({
   let failures = 0;
   let refused = false; // the provider does not take the key, until a round with it succeeds
   let toldHealth = '{}'; // what `health()` was at the last `onChange`
+  let coveredSince = null; // when the pace became 'slow', while it has been
 
   function clear() {
     data = {
       calendar: null,
-      daily: null,
-      bars: null,
+      daily: null, // {session, at, closes, symbols: the symbols asked for}
+      bars: null, // the same
       live: {},
       trades: {},
       asked: [], // the symbols of the last table
@@ -129,8 +136,17 @@ export function createMarketConnector({
     timer = null;
     if (stopped || running) return;
     const { pace, key } = getContext();
-    if (pace === 'stop' || !key) return; // `poke` or `reload` looks again
+    if (pace === 'stop' || !key) {
+      coveredSince = null;
+      return; // `poke` or `reload` looks again
+    }
     const at = now();
+    if (pace === 'slow') {
+      coveredSince ??= at;
+      if (at - coveredSince >= COVER_LIMIT_MS) return; // `poke` looks again when it is uncovered
+    } else {
+      coveredSince = null;
+    }
     // A clock that was set back leaves the last round in the future: it would hold the requests until the clock caught up.
     if (lastRoundAt > at) {
       lastRoundAt = null;
@@ -276,24 +292,38 @@ export function createMarketConnector({
     }
     const end = new Date(at - DELAY_MS).toISOString();
 
+    // What is due is asked for all the symbols; what is not due, only for those not fetched yet (added in Settings since).
     const daily = data.daily;
-    if (daily?.session !== session.date || (at >= settledAt && daily.at < settledAt)) {
+    const dailyDue = daily?.session !== session.date || (at >= settledAt && daily.at < settledAt);
+    const newDaily = dailyDue ? symbols : symbols.filter((symbol) => !daily.symbols.has(symbol));
+    if (newDaily.length) {
       const bars = await allBars(
-        { symbols, timeframe: '1Day', start: daysBefore(session.openMs, CALENDAR_BACK), end },
+        {
+          symbols: newDaily,
+          timeframe: '1Day',
+          start: daysBefore(session.openMs, CALENDAR_BACK),
+          end,
+        },
         signal,
       );
-      data.daily = { session: session.date, at, closes: dailyCloses(bars) };
+      data.daily = {
+        session: session.date,
+        at: dailyDue ? at : daily.at,
+        closes: { ...(dailyDue ? null : daily.closes), ...dailyCloses(bars) },
+        symbols: new Set([...(dailyDue ? [] : daily.symbols), ...newDaily]),
+      };
     }
 
     const own = data.bars;
     const barsDue =
       own?.session !== session.date ||
       (at < settledAt ? Math.abs(at - own.at) >= BARS_MS : own.at < settledAt);
-    if (barsDue) {
+    const newBars = barsDue ? symbols : symbols.filter((symbol) => !own.symbols.has(symbol));
+    if (newBars.length) {
       // In the first 16 minutes of a session the whole market has nothing to give yet.
       const until = Math.min(at - DELAY_MS, session.closeMs);
       const bars =
-        until > session.openMs ? await sessionBars(symbols, session.openMs, until, signal) : {};
+        until > session.openMs ? await sessionBars(newBars, session.openMs, until, signal) : {};
       // A step that is still being made at `until` would hold an older price than the one seen since.
       const whole = Object.fromEntries(
         Object.entries(bars).map(([symbol, list]) => [
@@ -301,9 +331,14 @@ export function createMarketConnector({
           list.filter((bar) => bar.ms + STEP_MS <= until),
         ]),
       );
-      data.bars = { session: session.date, at, closes: stepCloses(whole, session) };
+      data.bars = {
+        session: session.date,
+        at: barsDue ? at : own.at,
+        closes: { ...(barsDue ? null : own.closes), ...stepCloses(whole, session) },
+        symbols: new Set([...(barsDue ? [] : own.symbols), ...newBars]),
+      };
       const steps = Math.max(0, Math.floor((until - session.openMs) / STEP_MS));
-      await fillNewest(symbols, session, session.openMs + steps * STEP_MS, at, signal);
+      await fillNewest(newBars, session, session.openMs + steps * STEP_MS, at, signal);
     }
 
     if (at < session.closeMs) {
@@ -406,21 +441,30 @@ export function createMarketConnector({
       evaluate();
     },
     /**
-     * The key or the symbols changed: everything is fetched again. With `keepTable` (the same key, other symbols) the last
-     * table stays until the new one, so the board does not empty for a moment.
+     * The key or the symbols changed. The market's days are the same for any key and symbols, so they are kept. With
+     * `keepTable` (the same key, other symbols) the last table stays until the new one, so the board does not empty for a
+     * moment, what was fetched is kept for the symbols still asked for, and the next round waits `RELOAD_WAIT_MS` in case
+     * more changes follow. A new key starts over at once. Either is the owner at work, so the half hour of cover starts
+     * again: Settings can be open over a covered desktop.
      */
     reload({ keepTable = false } = {}) {
       giveUp();
+      coveredSince = null;
+      const kept = data;
       clear();
+      data.calendar = kept.calendar;
       lastRoundAt = null;
       retryAt = null;
       failures = 0;
-      if (!keepTable) {
-        refused = false;
-        if (table) {
-          table = null;
-          publish();
-        }
+      if (keepTable) {
+        Object.assign(data, { ...kept, unknown: new Set() }); // a symbol refused before is tried again
+        look(now() + RELOAD_WAIT_MS);
+        return;
+      }
+      refused = false;
+      if (table) {
+        table = null;
+        publish();
       }
       evaluate();
     },
