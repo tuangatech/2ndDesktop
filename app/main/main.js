@@ -40,7 +40,7 @@ import {
   tailLines,
 } from './diagnostics.js';
 import { buildAppMenuTemplate, buildTrayTemplate, sanitizeSceneMenu } from './menu.js';
-import { createCrashRestart, RESTARTED_ARG, restartCommandLine } from './crash-restart.js';
+import { createCrashRestart, restartCommandLine } from './crash-restart.js';
 import { FALLBACK_NOTE, chooseStartMode, settingsForMode, settingsOnQuit } from './display-mode.js';
 import { createLogFile, ignoreConsoleErrors } from './log-file.js';
 import { registerChannels } from './ipc-channels.js';
@@ -57,7 +57,7 @@ import { menuIcons } from './menu-icons.js';
 import { wirePowerPause } from './power-pause.js';
 import { createSettingsStore } from './settings.js';
 import { createSceneBinding } from './scene-binding.js';
-import { createJoinedRunner } from './joined-runner.js';
+import { createSettingsChanges } from './setting-changes.js';
 import { createSceneOptionState } from './scene-options.js';
 import { createMarketWiring } from './market/wiring.js';
 import { createWeatherWiring } from './weather/wiring.js';
@@ -409,101 +409,36 @@ function syncClickPolling(wanted) {
   }, 20);
 }
 
-// Launch at login: the real state comes from the operating system, never from a stored copy, and only an
-// installed app registers itself (a development run would register `electron`). The `--login` argument tells the
-// next start that it was opened at login, so it shows its window without taking focus.
-const LOGIN_ARGS = ['--login'];
-const canLaunchAtLogin = () => app.isPackaged;
-function launchAtLogin() {
-  if (!canLaunchAtLogin()) return false;
-  try {
-    return app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin;
-  } catch {
-    return false;
-  }
-}
-function startedAtLogin() {
-  if (process.argv.includes('--login') || process.argv.includes(RESTARTED_ARG)) return true;
-  try {
-    return app.getLoginItemSettings().wasOpenedAtLogin === true;
-  } catch {
-    return false;
-  }
-}
-
-// A setting changed in a menu: save it, apply it, and tell the renderer (the sound flag lives there).
-function setSetting(key, value) {
-  if (key === 'launchAtLogin') {
-    if (canLaunchAtLogin())
-      app.setLoginItemSettings({ openAtLogin: Boolean(value), args: LOGIN_ARGS });
-    pushSettingsState();
-    return;
-  }
-  if (!settingsStore.set(key, value)) return;
-  if (key === 'alwaysOnTop') controller?.applyAlwaysOnTop();
-  if (key === 'updateCheck') updates.start(); // starts or stops the daily check
-  if (key === 'placeLabelAlways') weather.armPlaceLabelClock();
-  if (key === 'sound') soundGate.settingChanged(); // Sound off mutes the scene at once, in the main process too
-  pushSettingsToPage();
-  refreshAppMenu();
-}
-
-// What the page needs of the settings: the sound switch and the full set of options of its own scene. Sent when one of
-// them changes; the page compares the options with what it had and tells the scene (`onOption`).
-function pageSettings() {
-  return {
-    sound: readSettings().sound,
-    options: sceneOptions.values(chosenScene(), { live: true }),
-    placeNotice: weather.placeNoticeNow(),
-  };
-}
-function pushSettingsToPage() {
-  controller?.getWindow()?.webContents.send('settings:changed', pageSettings());
-}
-
-// A change of one option of the running scene, asked by the Settings window (V6, the section "This scene") or a test:
-// checked against the manifest, saved, and sent to the page. An option that `applies` on
-// "reload" saves the scene's record first and loads the page again.
-async function changeSceneOption(id, value) {
-  const scene = chosenScene();
-  const result = sceneOptions.set(scene, id, value);
-  if (!result.ok) return false;
-  if (result.changed) await applyOptionChange(result.applies === 'reload');
-  return true;
-}
-// "Reset to defaults" of the running scene.
-async function resetSceneOptions() {
-  const result = sceneOptions.reset(chosenScene());
-  if (!result.ok) return false;
-  if (result.changed.length > 0) await applyOptionChange(result.reload);
-  return true;
-}
-// The page is told of what changed (the options that apply on "reload" are not in what it is told), and a change that
-// needs a reload loads the page again, once: changes that come close together are one reload. While a scene switch is under
-// way the value is only saved, and the scene reads it when the page loads (the switch loads it).
-const requestReload = createJoinedRunner(async () => {
-  await askPageToSave();
-  records.flushAll();
-  await reloadPage({ keepPicture: true });
+// What a setting does, and what the running scene is told of it (app/main/setting-changes.js).
+const {
+  canLaunchAtLogin,
+  launchAtLogin,
+  startedAtLogin,
+  setSetting,
+  pushSettingsToPage,
+  changeSceneOption,
+  resetSceneOptions,
+  applyOptionChange,
+  setWhenCovered,
+} = createSettingsChanges({
+  app,
+  settingsStore,
+  readSettings: () => readSettings(),
+  sceneOptions,
+  chosenScene,
+  getController: () => controller,
+  records,
+  soundGate,
+  startUpdateCheck: () => updates.start(),
+  armPlaceLabelClock: () => weather.armPlaceLabelClock(),
+  placeNoticeNow: () => weather.placeNoticeNow(),
+  switcherBusy: () => switcher.isBusy(),
+  askPageToSave: () => askPageToSave(),
+  reloadPage: (options) => reloadPage(options),
+  refreshAppMenu: () => refreshAppMenu(),
+  pushSettingsState: () => pushSettingsState(),
+  log,
 });
-async function applyOptionChange(reload) {
-  pushSettingsToPage();
-  if (!reload || switcher.isBusy() || controller?.isSwitching()) return;
-  try {
-    await requestReload();
-  } catch (error) {
-    // The value is saved and the scene reads it at the next load; a failed load does not stop the next change's reload.
-    log(`reload after an option change failed (${error?.code ?? error?.name ?? 'error'})`);
-  }
-}
-
-// "When the desktop is covered" (docs/platform/01 section 7.1): saved, then applied to a desktop that is covered now.
-function setWhenCovered(word) {
-  if (!settingsStore.setChoices({ whenCovered: word })) return;
-  log(`when the desktop is covered: ${word}`);
-  controller?.reevaluateCover();
-  refreshAppMenu();
-}
 
 // True on battery power, false on AC; null when it cannot be read ("Pause on battery only" then pauses).
 function onBatteryPower() {
