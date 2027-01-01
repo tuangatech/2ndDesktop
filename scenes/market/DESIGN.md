@@ -27,7 +27,7 @@ A quiet, professional board of the owner's holdings and the US market on the des
 - **Colour:** green up, red down, always with ▲ or ▼ and a sign, so colour is not the only cue.
 - **Favourites:** ticked in Settings, at most 12. With none ticked, the first 12 from A to Z. Fewer than 12 leave empty places at the end.
 - **The portfolio figures count every holding**, not only the favourites.
-- **Amounts on:** the portfolio figures add the value and the change in dollars; each tile adds the same for its holding.
+- **Amounts on:** the change in money stands by its percent (2026-12-31, the owner). The portfolio: its worth follows its name (`My portfolio $73,312 16 holdings`) and the change in money stands to the right of the big percent, in the same colour (`+0.51% +$372`). The 30-day chart and each tile: the change in money is right-aligned under its percent; a tile's worth stays under its symbol at the left.
 - **Fit:** it stays above the taskbar or Dock. On the desktop it keeps about two columns of icons free at the left and at the right (up to 170 px each); the board is narrower than the screen is wide, so the text stays about as large.
 - Desktop mode takes no clicks, so the board is made to be read at a glance. Window mode shows the same board.
 
