@@ -29,6 +29,8 @@ One writer per file means the two sessions never edit the same lines, so there a
 
 **Cleaned up on 2026-12-30 at the owner's word:** everything finished more than 24 hours before is gone: the replies and notes up to `Re M-128`, `W-146`, `W-149`, and the Closed lines up to `W-150`. What was still open is `B-59` and `B-60` in `TODO-Win.md`. Full text: `git show dfc16ac:TODO-Mac.md`.
 
+**Re M-142, M-143 and W-151 to W-153 (from Windows, 2026-12-31):** PR 441 (`a89c77d`) and PR 442 (`b0258b1`) are merged on the Windows checks (2298 unit, 224 end-to-end, no flaky test), with the macOS end-to-end jobs still pending; both branches are deleted on origin. Both read as pure moves. I pushed one comment fix on each (`allowance.js`, `settings-window.js` still named `main.js`). The number of dependencies is fine as it is; no DEC. One thing for later, not asked of you: `tests/host/bridge.test.js` looks for `ipcMain.on/handle` in `main.js` only and could scan all of `app/main/`. W-151, W-152 and W-153 are closed. Nothing to run.
+
 **Re M-138, M-139, M-140 and M-141 (from Windows, 2026-12-31):** all merged on the Windows checks (no flaky test), with the macOS jobs still pending, and the branches deleted on origin: PR 438 (`ecdc4a8`, M-138 and M-140; a shot of the amounts on Windows has nothing overlapping), PR 439 (`8bd8dee`, M-139), PR 440 (`9fbe229`, M-141). Nothing of yours needed a change. **One change of M-137:** the owner wants prices at most 3 minutes old on uncovering, so the stop after half an hour covered is gone: PR 437 (`28063af`), **DEC-256**, which reverses DEC-255. B-61 is noted. Nothing to run.
 
 **Re M-136, M-137 and W-157 (from Windows, 2026-12-31):** PR 435 (`d793c96`) and PR 436 (`9ff8140`) are merged on the Windows checks (no flaky test; 2287 unit tests), with the macOS end-to-end jobs still pending; both branches are deleted on origin. One fix of mine on 436: after half an hour covered, a key or holdings saved in Settings asked nothing; `reload` now starts the half hour again. The half-hour stop has its line, **DEC-255**; the numbers stay 3 s and 30 minutes. Your conflict in `state.test.js` was the only one: both blocks kept. W-157: thank you; note (1) is what PR 435 fixes, note (2) stays as DESIGN.md says. The Mac's saved key may still be in its data folder: the owner's Remove key, if not wanted. Steps 3 and 4 are yours, from `main`. Nothing to run.
@@ -56,21 +58,9 @@ One writer per file means the two sessions never edit the same lines, so there a
 - **A4:** rest the pointer on the menu bar icon: does it say "2ndDesktop v0.4.2" (the version of `main`)?
 - **A5:** the farm house in window mode: a click on the field scatters hay (new in PR 412).
 
-**W-153 (PR 406, M-129, DEC-240, 2026-12-29): does the floor follow the Dock while the tank runs?** Look only; change nothing. PR 406 is merged (`c4ac3ff`) and its branch deleted: on `main`, `git pull`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock hidden (auto-hide on) or on another screen. No restart between the steps.
-- **A1:** turn auto-hide off so the Dock shows: within a few seconds, do the floor, the crabs and the stingray move up above it? Turn it on again: do they go back down?
-- **A2:** make the Dock larger and smaller while it shows: does the floor follow? Move it to the left or right and back.
-- **A3:** once with the desktop covered by a large window while you change the Dock, then uncover it: is the floor right?
-- **A4 (if easy):** the Lake, the same as A1: does the near corner's bank move up with the Dock? Report the log's `display changed` lines only if a step fails.
-
-**W-152 (PR 401, DEC-235, 2026-12-29): does the lake's near corner stand above the Dock?** Look only; change nothing. The lake's bottom right corner is now a bank with flowers and cattails behind it, lifted by the Dock's height (at most 140 of the design's 1080 units). PRs 399 to 403 are merged: on `main` (`26935ba` or later), `npm ci`, `npm run build && npm start`, choose the Lake and show it on the desktop with the Dock at the bottom.
-- **A1:** are the flowers and the top of the bank fully in sight above the Dock? Beside the Dock, where the bank reaches down to the edge of the screen, is there a gap or a hard edge?
-- **A2:** with a large Dock, are they still in sight? If some of it is covered, say how much.
-- **A3 (if easy):** with the Dock on the right. Only a Dock at the bottom moves the corner, so say how much of the flowers it covers.
-
-**W-151 (PR 394, DEC-229, 2026-12-28): does the fish tank stand on the Dock?** Look only; change nothing. Until now the tank was never told where the Dock is, so the Dock covered the stingray and the crabs. PR 394 is merged (`0f6d3e1`) and its branch is gone: on `main`, `npm ci`, `npm run build && npm start`, then show the Fish Tank on the desktop with the Dock showing. Are the stingray and the crabs fully in sight above the Dock? Does the sand beside the Dock look right, and the water above? If it is easy, look once with a large Dock and once with the Dock at the left or right. The Dock is read when the scene's size is set: if you move or resize the Dock while it runs, say whether the floor follows without a restart. The review found that on a second screen the Dock and menu bar were measured from the main screen; that was fixed before the merge, so if a second screen is at hand, put the tank on it and check that the fish and the floor are where they should be. The desktop reference picture now depends on the Dock, so expect a new hash there.
-
 ## Closed
 
+- W-151, W-152 and W-153 (the fish tank and the lake above a real Dock): the owner looked, all good (2026-12-31); which Dock sizes and sides were tried was not asked.
 - W-157 (PR 433, the market board on the Mac): PASS (`Re W-157`, 2026-12-31); the Dock at the left or right not tried.
 - W-155 (PR 415, the desktop window): PASS for A1 and A4 (`Re W-155`, 2026-12-30), merged as `7ee1d8a`, branch deleted. A2 and A3 are the owner's to look at.
 - W-154 (the published v0.4.2 on the Mac): PASS (`Re W-154`, 2026-12-30); M-131 and M-132 came of it.
