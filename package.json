@@ -1,7 +1,7 @@
 {
   "name": "2nddesktop",
   "productName": "2ndDesktop",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "A living scene on your desktop, for Windows and macOS",
   "private": true,
   "type": "module",
