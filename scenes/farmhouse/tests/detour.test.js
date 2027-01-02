@@ -30,16 +30,21 @@ describe('the way round the pile', () => {
     for (let angle = 0; angle < 6.2; angle += 0.37)
       for (const far of [1.02, 1.6, 4])
         places.push([Math.cos(angle) * PILE.a * far, Math.sin(angle) * PILE.b * far]);
+    // Collected and asserted once: an expect for each of a million points cost seconds.
+    const through = [];
+    const long = [];
     for (const from of places)
       for (const to of places) {
         const way = wayRound(from, to, PILE);
         expect(way[0]).toEqual(from);
         expect(way.at(-1)).toEqual(to);
         // a hair inside, where the curve is drawn as short straight pieces
-        for (const p of walk(way)) expect(inPile(p, { a: 59.7, b: 38.8 })).toBe(false);
+        if (walk(way).some((p) => inPile(p, { a: 59.7, b: 38.8 }))) through.push([from, to]);
         // never more than half way round it on top of the straight line
-        expect(along(way, 1).length).toBeLessThan(straight(from, to) + Math.PI * PILE.a);
+        if (!(along(way, 1).length < straight(from, to) + Math.PI * PILE.a)) long.push([from, to]);
       }
+    expect(through).toEqual([]);
+    expect(long).toEqual([]);
   });
 
   it('passes the side that is shorter', () => {

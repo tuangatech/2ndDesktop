@@ -93,9 +93,10 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
         let run = 0;
         let peak = 0;
         let count = 0;
+        let farthest = 0;
         for (let k = 0; k <= 36000; k++) {
           const g = at(kind, T0 + k * 0.1, { down }).glance;
-          expect(Math.abs(g)).toBeLessThanOrEqual(1);
+          farthest = Math.max(farthest, Math.abs(g));
           if (Math.abs(g) > 0.2 * 0.45) {
             if (run === 0) count++;
             run++;
@@ -106,6 +107,7 @@ describe('R22 the small movements of an animal (DEC-68)', () => {
             run = 0;
           }
         }
+        expect(farthest).toBeLessThanOrEqual(1);
         // an hour: 26 s a slot, two in three slots have one
         expect(count).toBeGreaterThan(55);
         expect(count).toBeLessThan(125);

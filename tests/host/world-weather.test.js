@@ -39,19 +39,19 @@ describe('simulated weather', () => {
 
   it('only gives the kinds of weather@1, with amounts between 0 and 1', () => {
     const seen = new Set();
+    const wrong = [];
     for (const [i, d] of year()) {
       for (const w of day(i, d)) {
         const r = weatherAt(SEED, w, ATLANTA);
         seen.add(r.kind);
-        expect(KINDS).toContain(r.kind);
-        for (const key of ['cloud', 'precipitation', 'fog', 'wind']) {
-          expect(r[key]).toBeGreaterThanOrEqual(0);
-          expect(r[key]).toBeLessThanOrEqual(1);
-        }
-        expect(Number.isFinite(r.temperature)).toBe(true);
+        for (const key of ['cloud', 'precipitation', 'fog', 'wind'])
+          if (!(r[key] >= 0 && r[key] <= 1)) wrong.push([w, key, r[key]]);
+        if (!Number.isFinite(r.temperature)) wrong.push([w, 'temperature', r.temperature]);
       }
     }
-    expect([...seen].sort()).toEqual([...KINDS].sort()); // a year shows every kind
+    expect(wrong).toEqual([]);
+    // A year shows every kind, and no other.
+    expect([...seen].sort()).toEqual([...KINDS].sort());
   });
 
   it('changes a few times a day, not every half hour and not once a week', () => {
@@ -73,16 +73,18 @@ describe('simulated weather', () => {
 
   it('never jumps: the amounts move slowly, also over midnight and over a block edge', () => {
     let last = weatherAt(SEED, when(20000, 1, 0, 0), ATLANTA);
+    const most = { amount: 0, temperature: 0 };
     for (const [i, d] of year().slice(0, 60)) {
       for (let m = 0; m < 1440; m += 5) {
         const now = weatherAt(SEED, when(i, d, 0, m), ATLANTA);
-        for (const key of ['cloud', 'precipitation', 'fog', 'wind']) {
-          expect(Math.abs(now[key] - last[key])).toBeLessThan(0.25);
-        }
-        expect(Math.abs(now.temperature - last.temperature)).toBeLessThan(1.2);
+        for (const key of ['cloud', 'precipitation', 'fog', 'wind'])
+          most.amount = Math.max(most.amount, Math.abs(now[key] - last[key]));
+        most.temperature = Math.max(most.temperature, Math.abs(now.temperature - last.temperature));
         last = now;
       }
     }
+    expect(most.amount).toBeLessThan(0.25);
+    expect(most.temperature).toBeLessThan(1.2);
   });
 
   it('snow falls only when it is cold, and never in a summer month', () => {

@@ -6,7 +6,10 @@
 // anywhere in the grid changes a hash, and the test says which mode.
 
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// The hashes below leave the animals out, so they are not worked out here: over the 4896 cases they were nine tenths of
+// this file's time. `motionAt` still runs, with an empty herd.
+vi.mock('../game/animals.js', async (original) => ({ ...(await original()), animalsAt: () => [] }));
 import { createTime } from '../../../app/page/time.js';
 import { slowAt, worldFor } from './world-helpers.js';
 import { worldGrid } from '../../../tests/host/fixtures/world-grid.js';
@@ -132,7 +135,7 @@ const recordsOf = (mode) => {
   return made.get(mode);
 };
 // Without `motion.animals`: Scatter hay changed what the animals do while the hay is out (DEC-112) and the record is taken 30 s into a
-// use, so their numbers moved on purpose; `animals.test.js` holds them. Every other number of the record is the one taken
+// use, so their numbers moved on purpose; `animals-hay.test.js` holds them. Every other number of the record is the one taken
 // before the refit (the hashes below were re-taken on the code before DEC-112, with the animals left out, and are the same
 // on the code after it).
 const hashOf = (mode) =>
