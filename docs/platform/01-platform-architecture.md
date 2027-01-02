@@ -3,13 +3,13 @@
 Status: Draft v0.3, rewritten shorter on 2026-12-26 (first written 2026-11-23 from the Fish Tank project). The app is **2ndDesktop** **[owner]**; this document says "the platform" or "the app".
 Companion docs: `02-security-data-and-network.md` (what a scene may do, data, network, secrets), `03-distribution-and-roadmap.md` (packs, catalog, release, roadmap). Scene designs are with their scenes (appendix A).
 
-**Staging (owner).** 0.3 (the public preview: unsigned, with live weather, the app update check and the error report; DEC-87) and 0.4.0 are released as pre-releases. **0.4.1 adds the lake**, a third bundled scene (DEC-223; `STATUS.md` has where the release stands). Open contributions, connectors, secrets, session scenes, and the scene store and catalog (1.2) are **design notes**, not backlog, until their version starts (`03`, section 6.1).
+**Staging (owner).** 0.3 (the public preview, with live weather, the app update check and the error report; DEC-87) and 0.4 (the lake) are released. **0.5 adds the market board** (DEC-249), with the first data connector beside the weather and the first secret (`scenes/market/DESIGN.md`; `STATUS.md` has where it stands). No release is signed (DEC-257). Open contributions, further connectors and secrets, session scenes, and the scene store and catalog (1.2) are **design notes**, not backlog, until their version starts (`03`, section 6.1).
 
 "v0" and "proposed" mean not yet built or not yet decided. Decisions the owner has made are marked **[owner]**.
 
 ## 1. Idea
 
-The app puts one living scene on the desktop of a Windows or macOS computer, behind the icons, or in a small window. One scene is on screen at a time and each keeps its own saved progress. The scenes are a fish tank and a farm house on a mountain; a lake is being built and a desk is an idea. Anyone can write more and share them as open source.
+The app puts one living scene on the desktop of a Windows or macOS computer, behind the icons, or in a small window. One scene is on screen at a time and each keeps its own saved progress. The scenes are a fish tank, a farm house on a mountain, a lake and (v0.5) a market board; a desk is an idea. Anyone can write more and share them as open source.
 
 Goals
 
@@ -69,7 +69,7 @@ main process (Node, trusted)           host UI pages (trusted)        scene page
 ```
 
 - **Only the main process is trusted** to touch the operating system. Everything in a page is untrusted, the host's drawing loop included, because scene code shares the page with it.
-- **The scene page** is one sandboxed page (no Node, context isolation) holding the host's loop and the one active scene. It is to be served from `scene://<id>/`, never `file://` (8.6). The main process checks each bridge call: the sender and the arguments, the scene of a record call from its own assignment (DEC-145), the weather and the place by the manifest (`02` section 4). The full wall between the scene and the host's page code is not built yet; it comes before Developer mode (DEC-57, 0.5).
+- **The scene page** is one sandboxed page (no Node, context isolation) holding the host's loop and the one active scene. It is to be served from `scene://<id>/`, never `file://` (8.6). The main process checks each bridge call: the sender and the arguments, the scene of a record call from its own assignment (DEC-145), the weather and the place by the manifest (`02` section 4). The full wall between the scene and the host's page code is not built yet; it comes before Developer mode (DEC-57), which is later than 0.5.
 - **Host UI pages** are separate windows that never run scene code. A scene cannot draw over them or call their bridge.
 - **Switching scenes reloads the page**, which frees all graphics memory and cannot leak between scenes. The main process first waits (with a timeout) until every save the old page sent has arrived; it does **not** call `serialize()` (DEC-49). While the new scene loads, a picture of the old one stays on screen (`app/main/old-picture.js`; in memory only, never saved or sent). The page never navigates itself. After a reload the host sends its state again (pause, power).
 - **A lost graphics context** reloads the page; after 3 reloads in a minute the host stops, keeps the scene paused and logs it.
@@ -100,7 +100,7 @@ main process (Node, trusted)           host UI pages (trusted)        scene page
         v                          v                               v
  SCENE STORE                 THIRD-PARTY APIS                ERROR REPORT ENDPOINT
  (static files, GitHub)      weather, geocoding,             (later, optional, one route;
-  catalog.json + signature   calendar, issue trackers,       only when the player presses
+  catalog.json + signature   market prices, calendar,        only when the player presses
   packs, thumbnails          feeds, a player's own URL       "Send error report")
 ```
 
@@ -117,7 +117,8 @@ Everything about the player stays in the app's data folder (`app.getPath('userDa
 | --- | --- | --- |
 | Settings (`settings.json`) | local file | no |
 | Scene records (`records/<scene>.json`) | local file, one per scene | no |
-| Secrets (tokens) | local, encrypted by the system (`safeStorage`) | only to the service they belong to |
+| Secrets (today the Alpaca key, `market-key.json`) | local, encrypted by the system (`safeStorage`) | only to the service they belong to |
+| The market board's holdings (`market.json`) | local file | the symbols to Alpaca, never the share counts |
 | Cached data (weather, tasks) | local, with its age; removed with its source | no |
 | Logs | local, rotated | only inside an error report the player sends |
 | Installed scenes | local | no |
@@ -194,11 +195,12 @@ Rules of the design:
 ```
  service  --https-->  CONNECTOR (main process)  -->  data kind  -->  the scene
                       fetch, validate, map,          weather@1,      host.world today;
-                      cache, rate limit,             tasks@1 ...     host.data planned
+                      cache, rate limit,             quotes@1        host.data
                       add the secret
 ```
 
 - **Weather and geocoding** are built in: no key, nothing about the player but rounded coordinates. Weather is fetched once an hour while the computer is awake and a weather scene is active **[owner]**, with the next 24 hours in one request (`02` section 11).
+- **Market prices** (v0.5): Alpaca, with the player's own key, for the bundled market board only: every 30 seconds in market hours, every 3 minutes while the desktop is covered (DEC-256), nothing while the computer is locked or asleep or another scene is active (`02` section 11).
 - **Calendar** starts as an **ICS link** (a secret, stored as one). The Google Calendar API would need OAuth and Google's app verification: a later project.
 - **Tasks and issues:** a local file first, then services with a personal access token (`02` section 10).
 - **A scene never names a URL for private data.** Only a scene with no private data kinds may declare a `net` host (`02` section 5).
@@ -209,7 +211,7 @@ Rules of the design:
 **A button first, automatic later**: an update replaces something running on the player's desktop, so version 1 never does it without a click.
 
 - **Scenes (with the store).** Once a day, if the player allows it, the app downloads the index. The tray shows one line ("Scenes > Updates for 2 scenes") and the card shows **Update** with the versions, the size and whether it asks for anything new. The old version folder is kept for rollback; a change of capabilities asks for consent again. Later, "Update scenes automatically" (off by default) never applies an update that changes capabilities. A bundled scene is updated the same way; the higher version wins.
-- **The app.** A line and a link (**built**; `03` section 3.5): once a day the app reads the version from the release's update file, not from the store; "Check now" (Settings, Updates) does it on demand. Later, install on quit (electron-updater; the Mac needs a signed app, and `dmg` plus `zip`). With the store, `minSupported` lets the store window say the app is too old for the catalog.
+- **The app.** A line and a link (**built**; `03` section 3.5): once a day the app reads the version from the release's update file, not from the store; "Check now" (Settings, Updates) does it on demand. Installing by itself is not planned: on the Mac it needs a signed app (DEC-257). With the store, `minSupported` lets the store window say the app is too old for the catalog.
 - **Never** a restart in the middle of the day, a pop-up or a progress bar on the desktop.
 
 ## 6. Desktop integration
@@ -234,7 +236,7 @@ Learned in the Fish Tank project (its spike notes are in the git history, DEC-86
 
 ### 7.1 The rule about covered desktops [owner]
 
-"Pause" only means **stop drawing**. A scene's state follows the clock, so when drawing starts again the host calls `resume(gapMs)` and the scene catches up. A scene may ask for a slow background tick (`background.tickMs`).
+"Pause" only means **stop drawing**. A scene's state follows the clock, so when drawing starts again the host calls `resume(gapMs)` and the scene catches up. A scene may ask for a slow background tick (`background.tickMs`). Pause does not stop a data connector: a covered desktop still asks for the weather once an hour and, for the market board, for prices every 3 minutes (DEC-256).
 
 | Situation | Drawing |
 | --- | --- |
@@ -463,7 +465,8 @@ Proposed rules for packs: only PNG, WebP, JSON, OGG, WAV and WOFF2; no HTML, exe
 | `host.ui` | `root` for HTML in window mode; `prompt` planned | fishtank |
 | `host.sound` | named short sounds from recipes (DEC-51) | fishtank |
 | per-scene options | declared in `scene.json`, shown in Settings (11.2) | fishtank |
-| `host.data`, `host.net` | planned (8.3) | desk; none yet |
+| `host.data` | `get(kind)`: the data of a declared kind (8.3); today `quotes@1` | market |
+| `host.net` | planned (8.3) | none yet |
 
 Host windows are not a service of a scene: see section 6.
 
@@ -591,10 +594,11 @@ Settings are host pages, never scene pages. The host settings (a scene sees only
 | Place (DEC-110) | a typed city, or a guess from the IP address | none until chosen (`02` section 11) |
 | App updates | tell me, off (later: install automatically) | tell me |
 | Options of the scene | from its `scene.json` | the scene's defaults |
+| Market board: holdings, the two references, the Alpaca key (DEC-249, DEC-251; in files of their own, not in `settings.json`) | a form on "This scene" | none; `VOO` and `ONEQ`; none |
 
 Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 
-- **Logging** is local: a capped, rotated file in the data folder; `host.log` lines and the host's own events, network calls by host name only. No telemetry.
+- **Logging** is local: a capped, rotated file in the data folder; `host.log` lines and the host's own events, network calls by host name only. No telemetry but the daily count (`07`).
 - **"Copy diagnostics"** (for developers): version, system, GPU, display mode and displays, a few settings, the scene's line, usage measurements and the last 80 log lines. Sanitized: no home folder, user name or tokens.
 - **"Send error report..."** (for players): an optional "What happened?" box and the exact text (a short summary and the last 200 log lines, same sanitizer), with **Open GitHub issue**, **Copy report**, **Cancel** and a support address. Nothing is sent unless the player presses one (`02` section 12).
 - "Open log folder" is not built.
@@ -612,7 +616,7 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
   This scene       <   |  Fish Tank
   Time and weather     |    Bubbles    (•) Normal  ( ) Fewer  ( ) Off
   Updates              |               Rising from the rocks and corals.
-  Privacy and About    |    [x] Fish follow the pointer
+  Privacy and About    |    Fish follow the pointer  (on)
                        |        Rest the pointer and the fish come to look at it.
                        |    [ Reset to defaults ]      greyed while all are at the default
 ```
@@ -620,12 +624,12 @@ Not built: Reduce motion (7.4), scene updates, Developer mode, data sources.
 | Section | Contents |
 | --- | --- |
 | **General** | Always on top (window mode only), Launch at login, Sound; When the desktop is covered (desktop mode only) |
-| **This scene** | the scene's name, its options (11.2) and Reset to defaults; the section is left out for a scene without options |
+| **This scene** | the scene's name, its options (11.2) and Reset to defaults; the section is left out for a scene without options. For the market board it also holds the holdings, the two references and the Alpaca key (`scenes/market/DESIGN.md`) |
 | **Time and weather** | Show: Real time or Simulated (DEC-108). Real: the City box (typed with search, or starting from the IP guess), "Use live weather" (a yes needs a city) and, for a scene that is told the city, the switch that keeps the label. Simulated: season and weather |
 | **Updates** | "Tell me about updates", the version, Check now |
 | **Privacy and About** | the version, a table of what can leave the computer (what, to whom, when; DEC-116, the whole list is in `PRIVACY.md`), where the data is kept, credits, Copy diagnostics, Send error report... |
 
-**Not built:** a "Scenes" section (installed scenes with version, license, permissions with **Revoke**, reset data, remove; Developer mode, 0.5; the store, 1.2) and "Data sources" (`02` section 6).
+**Not built:** a "Scenes" section (installed scenes with version, license, permissions with **Revoke**, reset data, remove; Developer mode, later; the store, 1.2) and "Data sources" (`02` section 6).
 
 **The place label (DEC-114, DEC-161).** For a minute after a city is chosen or live weather is turned on, a line at the bottom left says where the scenes now are: "London 11:02 PM · Clear, 48 °F". "Keep the city, time and weather on the desktop" keeps a smaller, ticking one for scenes that declare the place. The main process writes the words; the label takes no clicks and keeps clear of the taskbar and icons.
 

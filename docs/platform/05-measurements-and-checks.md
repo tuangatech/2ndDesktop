@@ -77,6 +77,17 @@ Method: `npm run measure:switch` (`scripts/measure-switch.mjs`), the built app, 
   - The Electron working set of the Mac reads 164 to 198 MB above the footprint, as section 2 says.
 - **Not measured:** the real GPU memory on Windows (private bytes do not count it, section 4.5), more than one run per state, a window that is covered or in the background.
 
+### 3.2 The market board, with live updates (2026-12-31)
+
+Desktop mode, a stub server, 30 holdings, so the board is painted again every 30 seconds (`npm run measure:switch -- --switches 0 --scene market --mode desktop`; `../../scenes/market/DESIGN.md`).
+
+| | After 100 to 120 s | After 10 minutes | Limit |
+| --- | --- | --- | --- |
+| Windows, one screen of 1707 x 1067 | 271.6 MB | 293.0 MB | 320 MB |
+| Mac, Retina 1512 x 982 (`Re W-157`) | 342.4 MB | 347.3 MB | 410 MB |
+
+On Windows, 1,200 repaints forced within minutes stayed between 290 and 295 MB, so the growth stops. Not measured: a 4K screen.
+
 ## 4. What costs memory, and what was tried (Measured, do not retry)
 
 ### 4.1 The Mac: a fixed WebGL cost
@@ -259,11 +270,10 @@ So **the window costs about 25 to 40 MB while it is open and nothing once it is 
 
 | Risk | Phase |
 | --- | --- |
-| `safeStorage` on a Mac: the keychain item is tied to the code signature, an unsigned or ad-hoc build changes it after every build, and the first use may open a system dialog that takes focus; call it only when the player enters or removes a token | P3 |
+| `safeStorage` on a Mac: the keychain item is tied to the code signature, an unsigned or ad-hoc build changes it after every build, and the first use may open a system dialog that takes focus; call it only when the player enters or removes a token (the market key is also read by its connector, DEC-250; an ad-hoc signed build showed no dialog, `Re W-157`) | P3 |
 | After sleep and wake the network is not there for a few seconds; wait for `net.isOnline()` plus jitter, and count a failure in that window as no failure | P2 network |
 | Never use CoreLocation (it asks for a permission with a dialog); a typed city instead | P2 network |
 | Refuse a declared host that resolves to a private or loopback address; use a session with no cookies | P2 network |
-| Notarization with koffi (hardened runtime, JIT entitlements, `disable-library-validation` or signing the native file by the same identity) | P5 |
 | "Launch at login": a new bundle id is a new Login Items entry (the old W-9 check is still open) | P5 |
 | A quarantined app runs from a translocated path, which does not survive a restart; "Launch at login" and any later updater use the app's path. The README steps must say "drag to Applications, then open" (moving it in Finder removes the translocation) | P5 |
 | On a Retina Mac the desktop cap draws at about half of the native pixel density (drawing resolution 0.98 on a 1512 x 982 point screen), so small text is soft (the Mac's reasoning, not looked at by eye): draw a desk laptop's text larger or in its own texture | the desk |

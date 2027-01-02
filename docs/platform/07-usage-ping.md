@@ -100,7 +100,7 @@ All seven fields are required, and there are no others.
 
 The app does not send the country: Cloudflare provides it. There is no timestamp and no authentication (a key built into a public app would not be secret).
 
-A new scene must be added and deployed on the server before the app that sends it is released.
+A new scene must be added and deployed on the server before the app that sends it is released. The market board (v0.5) is not on the list: the app sends it as `other`, as it does any scene the server does not know.
 
 ### 9.3 The answer
 

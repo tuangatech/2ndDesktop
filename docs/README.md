@@ -32,7 +32,8 @@ A scene keeps its documents and pictures in its own folder (DEC-196): `DESIGN.md
 
 - `../scenes/fishtank/DESIGN.md`: built; the first scene.
 - `../scenes/farmhouse/DESIGN.md`: built; the farm house under a forested mountain, with the real season and weather.
-- `../scenes/lake/DESIGN.md`: in development (v0.4.1); a still lake between wooded banks.
+- `../scenes/lake/DESIGN.md`: built; a still lake between wooded banks.
+- `../scenes/market/DESIGN.md`: built, not released (v0.5); the market board, a portfolio against the market.
 - `../scenes/shopstreet/DESIGN.md`: not planned (DEC-173); a concept picture and a design.
 - `scenes/stretch.md`: a proposal: guided 2 to 3 minute desk workouts of 20-second intervals (front view, then side view, a counter, a timer ring and an "up next" banner) in a small always-on-top window with a drawn instructor; the player can also loop one chosen exercise; the first scene that is started by the player instead of living on the desktop (needs "session scenes" from the platform, `platform/01` section 13, item 5).
 - `scenes/desk.md`: a proposal: a cozy desk with a window, a lamp and a laptop that shows tasks.
@@ -53,12 +54,14 @@ A scene keeps its documents and pictures in its own folder (DEC-196): `DESIGN.md
 - The first versions focus on the platform and the two bundled scenes, offline first. **Version plan (sixth round):** 0.1 the tank in the new repository; 0.2 platform core and the farm house, offline; **0.3 a public preview of the two bundled scenes, unsigned, with live weather and an app update check that does not depend on the store**; **0.4 the lake, scene 3** (DEC-173; the shop street is not built); 0.5 open contributions without a store; **0.6 the signed release, the last step** (DEC-87); 1.0 the contract leaves v0; 1.1 Stretch; **1.2 the scene store, the desk and connectors** (kept on the plan so it is not forgotten; built when there are enough users and developers who want to contribute, the bar set after 0.3 from downloads, stars, issues and author requests). Only 0.1 and 0.2 are the plan; the rest is **design notes**, not backlog (`platform/03`, section 6.1).
 - The order of scenes: the fish tank and the farm house are bundled; Stretch is not part of 1.0 (1.1, if it is complicated); the desk waits for the store (1.2). Where later scenes live (the platform repository, or `2nddesktop-scenes`) is decided when the store is (`platform/01`, section 13, item 3).
 - Stretch (version 1.1): window on top only, no reminders, no promises, a 3D skeleton drawn flat, the words workout, exercise and interval, loop until closed, and the tray line "Done today at 14:10" only after a workout that day (`scenes/stretch.md`).
-- **The Mac review (`design-comments.md`, answered 2026-11-23):** the answers are in `DECISIONS.md` and in the places they changed. Owner: a public release before any store (signed from 0.6, DEC-87, DEC-90); the store on demand; the app update check separate from the store; complex features to later versions. The owner also chose the simpler weather rule (E-13).
+- **The Mac review (`design-comments.md`, answered 2026-11-23):** the answers are in `DECISIONS.md` and in the places they changed. Owner: a public release before any store (a signed release was planned for 0.6; dropped, DEC-257); the store on demand; the app update check separate from the store; complex features to later versions. The owner also chose the simpler weather rule (E-13).
 - Outside scenes use pointers in a catalog (`platform/01`, section 5.4); one shared scenes repository stays only as a later home for the owner's own scenes.
 - The first maintainer is the owner, Tuan Tran; the second is still to be named. The check of the name (domain, trademark, GitHub organization, spelling) is agreed and not done.
 - The error report in version 1 (accepted): two buttons ("Open GitHub issue", "Copy report") and a visible support address, no mail button, no mail service; a dedicated free mailbox; the one-click "Send" endpoint after the first public release (`platform/02`, section 12.1).
 - **Packaging (2026-11-23):** the first Mac download is Apple silicon only (an Intel build later, if asked), and the app is English only on both systems (Chromium language packs dropped). Electron stays; a lighter toolkit (Tauri) only for a measured reason (`platform/03`, section 3.4).
 - The new repository starts from the fish-tank code (`platform/03`, section 7).
+
+- **Since then (the log):** v0.5 is the market board and open contributions moved to later (DEC-249); the app will not be signed, so there is no signed release (DEC-257).
 
 ## Accepted by the owner (2026-11-23, third round)
 

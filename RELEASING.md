@@ -1,6 +1,6 @@
 # Releasing 2ndDesktop
 
-How a version gets from `main` to a download. The design is in [`docs/platform/03`](docs/platform/03-distribution-and-roadmap.md) section 3. Until version 0.6 every release is an **unsigned preview** (DEC-87): the workflow has no signing step and holds no secret. From v0.4.1 it is published as a full release, marked "Latest" (DEC-224).
+How a version gets from `main` to a download. The design is in [`docs/platform/03`](docs/platform/03-distribution-and-roadmap.md) section 3. No release is signed (DEC-257): the workflow has no signing step and holds no secret. From v0.4.1 it is published as a full release, marked "Latest" (DEC-224).
 
 ## Once, before the first release
 

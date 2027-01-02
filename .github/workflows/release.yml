@@ -2,8 +2,8 @@ name: Release
 
 # A release is a tag `v<version>` (RELEASING.md). The workflow builds the installers on both systems, writes SHA256SUMS.txt,
 # has GitHub attest every file, and makes a DRAFT pre-release. It publishes nothing: the owner installs the draft's
-# files on clean machines and presses Publish (platform/03 3.3). The preview years are unsigned (DEC-87), so there is
-# no signing step and no secret; the signed release (v0.6) adds the signing to the build jobs.
+# files on clean machines and presses Publish (platform/03 3.3). The releases are not signed (DEC-257), so there is
+# no signing step and no secret.
 #
 # The actions are pinned by commit (the version is in the comment), because this workflow makes what people download.
 # `${{ }}` of anything an outsider can choose (the tag name) goes into an environment variable, never into the script.

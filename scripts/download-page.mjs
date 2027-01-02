@@ -99,8 +99,8 @@ export function renderPage({ tag, assets, prerelease = true }) {
 ${button('win', 'Windows', 'Windows 10 or 11, 64-bit', win)}
 ${button('mac', 'macOS', 'Apple silicon only (not Intel)', mac)}
 </div>
-<h2>Not signed yet</h2>
-<p>This preview is not signed, so each system warns once. The warning is expected; it does not mean the file is damaged.</p>
+<h2>Not signed</h2>
+<p>The app is not signed, so each system warns once. The warning is expected; it does not mean the file is damaged.</p>
 <p><strong>Windows.</strong> Run the installer. If it says &ldquo;Windows protected your PC&rdquo;, click <em>More info</em>, then <em>Run anyway</em>.</p>
 <p><strong>macOS.</strong> Open the disk image, drag 2ndDesktop to Applications and open it. It says &ldquo;Not Opened&rdquo;; click <em>Done</em>. Open <em>System Settings</em>, <em>Privacy &amp; Security</em>, scroll to <em>Security</em> and click <em>Open Anyway</em> next to 2ndDesktop. A second question has its own <em>Open Anyway</em>. After an update the same steps come again.</p>
 <h2>Check what you downloaded</h2>
