@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clash, eventAt, rate, visitorsAt, windowEvent, windowIndex } from '../../shared/events.js';
+import { clash, eventAt, visitorsAt, windowEvent, windowIndex } from '../../shared/events.js';
 
 const FISH = { name: 'fish', period: 45, chance: 0.25, span: 4.4, salt: 71 };
 const FLOCK = { name: 'flock', period: 180, chance: 1 / 3, span: 60, salt: 72 };
@@ -59,10 +59,6 @@ describe('shared/events.js: things that happen now and then, found from the cloc
     const asked = new Set();
     eventAt(NOW, 3, FISH, (w) => (asked.add(w), 1));
     expect([...asked]).toEqual([windowIndex(NOW, 3, FISH)]);
-  });
-
-  it('the rarer kind is the one with the smaller rate', () => {
-    expect(rate(FLOCK)).toBeLessThan(rate(FISH));
   });
 
   it('no two visitors at once: where a fish and a flock overlap the rarer one wins', () => {

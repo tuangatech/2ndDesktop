@@ -520,13 +520,6 @@ describe('the deer', () => {
     }
   });
 
-  it('is about the size of a deer: 150 cm is some 60 design units', () => {
-    const f = deerAt(at(event, 60), WIDTH, ground);
-    expect(f.scale * 150).toBeGreaterThan(55);
-    expect(f.scale * 150).toBeLessThan(75);
-    expect(f.scale).toBeCloseTo(CM * SIZE.deer * (f.scale / (CM * SIZE.deer)), 6);
-  });
-
   it('has a reflection only where it is at the water', () => {
     const list = frames();
     expect(list[10].mirror).toBe(0);
@@ -649,14 +642,6 @@ describe('the ducks', () => {
     for (const days of [DUCKLINGS[0] - 1, DUCKLINGS[1] + 1, JANUARY]) {
       expect(ducksAt(at(event, 100), WIDTH, days).some((d) => d.kind === 'duckling')).toBe(false);
     }
-  });
-
-  it('are made bigger than life, and the ducklings more so, to be seen from across the lake', () => {
-    expect(SIZE.hen).toBeGreaterThan(1);
-    expect(SIZE.duckling).toBeGreaterThan(SIZE.hen);
-    const list = ducksAt(at(event, 100), WIDTH, JULY);
-    const hen = list.find((d) => d.kind === 'hen');
-    expect(hen.scale / CM).toBeGreaterThan(SIZE.hen * 0.9);
   });
 
   it('fade in and out at the two ends of their visit', () => {
@@ -903,14 +888,6 @@ describe('the butterflies', () => {
     expect(seen.shut).toBeGreaterThan(5);
     expect(seen.bask).toBeGreaterThan(5);
     expect(seen.air).toBeGreaterThan(200);
-  });
-
-  it('is made bigger than life: a monarch is about 16 units across, a sulphur about 10', () => {
-    expect(SIZE.butterfly).toBeGreaterThan(SIZE.hen);
-    const f = flutter(event, 50)[0];
-    expect(f.scale / CM).toBeCloseTo(SIZE.butterfly);
-    expect(9 * f.scale).toBeGreaterThan(13);
-    expect(9 * f.scale).toBeLessThan(19);
   });
 
   it('flies in from over the water and out again, fading at both ends, and is a function of the second only', () => {

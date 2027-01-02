@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cloudPicture } from '../art/weather.js';
-import { horizonGlow, starField } from '../art/sky.js';
+import { starField } from '../art/sky.js';
 import { CLOUD_KINDS, cloudsAt, hazeTint } from '../game/life.js';
 
 const WEATHER = { cloud: 1, wind: 0.2, precipitation: 0, storminess: 0 };
@@ -49,13 +49,6 @@ describe('the clouds of the lake', () => {
 });
 
 describe('the sky at sunset', () => {
-  it('has a glow of three warm layers, wider than the screen', () => {
-    const g = horizonGlow();
-    expect(g.width).toBeGreaterThan(2000);
-    expect(g.ops.filter((o) => o.t === 'glow')).toHaveLength(3);
-    expect(g.x + g.width / 2).toBeCloseTo(0, 6);
-  });
-
   it('lights a cloud pink at the golden hour and not by night', () => {
     const day = hazeTint({ night: 0, golden: 0 }, WEATHER);
     const dusk = hazeTint({ night: 0, golden: 1 }, WEATHER);

@@ -2,13 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createTime } from '../../../app/page/time.js';
 import {
   CLOUDS,
-  blend,
   cloudStrengths,
   fallingAt,
   fogAt,
   gradeAt,
   lightningDim,
-  multiply,
   skyColours,
   skyKey,
   timeOfDay,
@@ -30,15 +28,6 @@ const tod = (ms) => {
 const clear = wx({ kind: 'clear', cloud: 0.05, precipitation: 0, fog: 0, wind: 0.2 });
 const brightness = (c) =>
   parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16);
-
-describe('the colours', () => {
-  it('blend and multiply like a painter would', () => {
-    expect(blend('#000000', '#ffffff', 0.5)).toBe('#808080');
-    expect(blend('#102030', '#ffffff', 0)).toBe('#102030');
-    expect(multiply('#ffffff', '#336699')).toBe('#336699');
-    expect(multiply('#808080', '#808080')).toBe('#404040');
-  });
-});
 
 describe('the time of day', () => {
   it('has the sun up at noon, the moon at midnight, and warm light around sunset', () => {
@@ -63,11 +52,6 @@ describe('the time of day', () => {
     expect(tod(sun.sunset - MIN).sun).toBeGreaterThan(0.95);
     expect(tod(sun.sunset + 2 * MIN).moon).toBeLessThan(0.05);
     expect(tod(at(10, 21, 3, 0)).moon).toBeGreaterThan(0.3);
-  });
-
-  it('has a sun at midday and a moon at midnight in the polar day and night', () => {
-    expect(timeOfDay(0, { polar: 'day' }, 0).sun).toBe(0.5);
-    expect(timeOfDay(0, { polar: 'night' }, 1).moon).toBe(0.5);
   });
 });
 

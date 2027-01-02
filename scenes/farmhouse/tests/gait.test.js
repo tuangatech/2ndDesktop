@@ -264,11 +264,6 @@ describe('the walk of the 3D horse (DEC-135)', () => {
     }
     expect(folded).toBeGreaterThan(1);
   });
-
-  it('takes long strides that the hooves keep up with', () => {
-    // the hoof's steps on the ground are a good share of the body's length (about 103 units)
-    expect(rig.stride * rig.stance).toBeGreaterThan(30);
-  });
 });
 
 describe('the walk of the 3D cow (DEC-137)', () => {

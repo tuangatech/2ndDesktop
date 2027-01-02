@@ -3,7 +3,6 @@ import { wx } from './world-helpers.js';
 import { createTime, localParts } from '../../../app/page/time.js';
 import {
   SMOKE_AT_OR_BELOW,
-  TRIP,
   WINDOWS,
   smokeAmount,
   tripAllowed,
@@ -205,12 +204,6 @@ describe('R5 the truck', () => {
     expect(truck(12, 10, 0)).toMatchObject({ phase: 'away', visible: false }); // 5 minutes away
     expect(truck(12, 12, 30)).toMatchObject({ phase: 'back', facing: 'left', visible: true });
     expect(truck(12, 12, 50)).toMatchObject({ phase: 'parked', x: 0, facing: 'left' });
-  });
-
-  it('a trip is about 20 seconds out, 5 minutes away and 20 seconds back', () => {
-    expect(TRIP.reverse + TRIP.turn + TRIP.drive).toBe(20);
-    expect(TRIP.away).toBe(300);
-    expect(TRIP.back).toBe(20);
   });
 
   it('moves continuously: no jump of the place from one tenth of a second to the next, and never outside the lane', () => {

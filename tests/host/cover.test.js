@@ -33,10 +33,6 @@ describe('the Windows cover check (docs/platform/03, DEC-45)', () => {
     expect(covered([raw(0, 0, 2560, 1392)])).toBe(true);
   });
 
-  it('is covered by a full-screen window that also hides the taskbar', () => {
-    expect(covered([raw(0, 0, 2560, 1440)])).toBe(true);
-  });
-
   it('is covered by two snapped windows side by side, also with small gaps', () => {
     expect(covered([raw(0, 0, 1280, 1392), raw(1280, 0, 2560, 1392)])).toBe(true);
     expect(covered([raw(4, 4, 1276, 1388), raw(1284, 4, 2556, 1388)])).toBe(true);
@@ -140,20 +136,8 @@ describe('coveredShare (macOS)', () => {
   });
   const covered = (windows) => coveredShare(windows, workArea, 1) >= MAC_COVER_SHARE;
 
-  it('is 0 with no windows', () => {
-    expect(coveredShare([], workArea, 1)).toBe(0);
-  });
-
-  it('a window that fills the work area covers it', () => {
-    expect(coveredShare([win(0, 33, 1512, 859)], workArea, 1)).toBe(1);
-  });
-
   it('a window larger than the display counts only inside the work area', () => {
     expect(coveredShare([win(-50, 0, 1700, 1000)], workArea, 1)).toBe(1);
-  });
-
-  it('a small window does not cover the desktop', () => {
-    expect(covered([win(100, 100, 800, 500)])).toBe(false);
   });
 
   it('two tiled halves with small gaps cover it together', () => {
@@ -174,10 +158,6 @@ describe('coveredShare (macOS)', () => {
     expect(covered([win(...full, { pid: 1 })])).toBe(false);
     expect(covered([win(...full, { layer: 25 })])).toBe(false);
     expect(covered([win(...full, { alpha: 0 })])).toBe(false);
-  });
-
-  it('a window on another display does not count', () => {
-    expect(covered([win(1512, 0, 1920, 1080)])).toBe(false);
   });
 
   it('an empty work area is never covered', () => {

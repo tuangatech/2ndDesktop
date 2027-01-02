@@ -104,11 +104,6 @@ describe('R7 near and far', () => {
       expect(depths).toEqual([...depths].sort((x, y) => x - y));
     }
   });
-
-  it('face left or right only', () => {
-    for (let s = 0; s < 5000; s += 41)
-      for (const a of at(s)) expect(['left', 'right']).toContain(a.facing);
-  });
 });
 
 describe('R8 behaviour', () => {

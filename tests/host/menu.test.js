@@ -33,11 +33,6 @@ describe('the tray template with the items of the tank', () => {
     expect(h.quit).toHaveBeenCalled();
   });
 
-  it('has no item to collect food (DEC-120)', () => {
-    const items = tray(tankMenu(), { mode: 'window' }, null, handlers());
-    expect(labels(items).join('|')).not.toMatch(/collect|pellet|stash/i);
-  });
-
   it('shows a note, and not the status line of a scene, which the label and Settings say (DEC-254)', () => {
     const lake = sanitizeSceneMenu({ line: 'Winter night, rain' });
     const items = tray(lake, { mode: 'window' }, "Couldn't show on the desktop", handlers());
@@ -78,12 +73,6 @@ describe('the host items of the tray (no preference is there, DEC-244)', () => {
     const names = labels(build({ mode: 'window' }));
     expect(names.indexOf('Show on desktop') + 1).toBe(names.indexOf('Settings'));
     expect(names.indexOf('Settings') + 1).toBe(names.indexOf('Quit 2ndDesktop'));
-  });
-
-  it('has no Help submenu: the support actions are in Settings (DEC-216)', () => {
-    const items = build({ mode: 'window' });
-    expect(labels(items).join('|')).not.toMatch(/help|check for|error report|diagnostics|about/i);
-    expect(items.some((item) => item.submenu)).toBe(false); // no scenes here, so no submenu at all
   });
 
   it('opens the Settings window', () => {

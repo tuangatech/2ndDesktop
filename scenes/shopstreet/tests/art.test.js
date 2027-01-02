@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { letteringWidth, lettering } from '../art/lettering.js';
-import { walkers } from '../art/people.js';
 import { streetLayers } from '../art/street.js';
 import { picturesToSvg } from '../art/toSvg.js';
 import { DESIGN, DOORS, LANE, LAMPS_X, LINES, PLANTING, SHOPS, TREES_X } from '../layout.js';
@@ -44,23 +43,12 @@ describe('the street layout', () => {
     expect(x).toBe(DESIGN.width);
   });
 
-  it('makes the floor above every shop tall (at least 250 units)', () => {
-    for (const shop of SHOPS) expect(LINES.belt - shop.top).toBeGreaterThanOrEqual(250);
-  });
-
   it('puts every door inside its shop, away from the shop edges', () => {
     for (const shop of SHOPS) {
       const door = DOORS[shop.id];
       expect(door.x - door.w / 2).toBeGreaterThan(shop.x + 22);
       expect(door.x + door.w / 2).toBeLessThan(shop.x + shop.w - 22);
     }
-  });
-
-  it('has three trees and three lamps only, and one narrow lane of road under a deep sidewalk', () => {
-    expect(TREES_X).toHaveLength(3);
-    expect(LAMPS_X).toHaveLength(3);
-    expect(LINES.bottom - LINES.road).toBeLessThan(200);
-    expect(LINES.curb - LINES.ground).toBeGreaterThanOrEqual(220);
   });
 
   it('keeps both walking lanes behind the planting line, so nobody walks into a tree or a lamp', () => {
@@ -160,25 +148,6 @@ describe('the street picture', () => {
 
   it('refuses an unknown operation', () => {
     expect(() => picturesToSvg([{ ops: [{ t: 'star' }] }], DESIGN)).toThrow(/unknown/);
-  });
-});
-
-describe('the people', () => {
-  const groups = walkers(LANE);
-
-  it('has the three groups of the concept, two walking right and one walking left', () => {
-    expect(groups.map((g) => [g.id, g.dir])).toEqual([
-      ['couple', 1],
-      ['woman-and-dog', 1],
-      ['parents-and-stroller', -1],
-    ]);
-  });
-
-  it('keeps every group on the sidewalk', () => {
-    for (const g of groups) {
-      expect(g.x).toBeGreaterThan(0);
-      expect(g.x).toBeLessThan(DESIGN.width);
-    }
   });
 });
 

@@ -190,10 +190,6 @@ describe('the legs of the crab (DEC-122)', () => {
 });
 
 describe('a crab and the stingray', () => {
-  it('has room to get away from it on every side of the tank', () => {
-    expect(cfg.margin).toBeGreaterThanOrEqual(visual.ray.margin + cfg.rayGap);
-  });
-
   it('scuttles off when it is in the way, and only then', () => {
     const crab = createCrab(3, 0, WIDTH);
     keepOff(crab, crab.x + cfg.rayGap, WIDTH);

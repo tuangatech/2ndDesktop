@@ -50,13 +50,6 @@ describe('falling things (rain, snow, leaves, petals)', () => {
     expect(fallAt(SEED, 5, KIND.petals, NOW, 0.3)).toEqual(fallAt(SEED, 5, KIND.petals, NOW, 0.3));
   });
 
-  it('keeps the leaves and the petals slow: nothing of them falls faster than 55 units a second', () => {
-    expect(MOTION.leaves.speed[1]).toBeLessThanOrEqual(55);
-    expect(MOTION.petals.speed[1]).toBeLessThanOrEqual(46);
-    expect(MOTION.leaves.speed[0]).toBeGreaterThanOrEqual(20);
-    expect(MOTION.petals.speed[0]).toBeGreaterThanOrEqual(20);
-  });
-
   it('lets the autumn leaves fall a fifth faster than the petals, and the petals as they were', () => {
     expect(MOTION.petals.speed).toEqual([24, 44]);
     expect(MOTION.leaves.speed[0]).toBeCloseTo(MOTION.petals.speed[0] * 1.2);

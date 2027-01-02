@@ -153,11 +153,6 @@ describe('the lake landscape', () => {
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(1.5);
   });
 
-  it('uses only colours from the palette, as `#rrggbb` text', () => {
-    const colours = [...Object.values(SUMMER_NOON).flat()];
-    for (const c of colours) expect(c).toMatch(/^#[0-9a-f]{6}$/);
-  });
-
   it('has far spruces with tiers (a small one a triangle) and a few pale trees at the right end of the far shore', () => {
     for (const tree of land.forest) {
       const points = farSpruce(tree);

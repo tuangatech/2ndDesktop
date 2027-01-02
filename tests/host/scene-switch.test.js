@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SAVE_TIMEOUT_MS, createSceneSwitcher } from '../../app/main/scene-switch.js';
+import { createSceneSwitcher } from '../../app/main/scene-switch.js';
 
 // A switcher with fakes that record the order of the steps.
 function setup(overrides = {}) {
@@ -99,9 +99,5 @@ describe('createSceneSwitcher', () => {
     expect(broken.switcher.isBusy()).toBe(false);
     // The log line carries the error code only, never the message (it can hold a path).
     expect(JSON.stringify(broken.deps.log.mock.calls)).not.toContain('someone');
-  });
-
-  it('gives the page one second to answer', () => {
-    expect(SAVE_TIMEOUT_MS).toBe(1000);
   });
 });

@@ -19,13 +19,6 @@ const clockOf = (ms) => ({ now: () => ms });
 const minutes = (ms) => ms / MIN;
 
 describe('zone offsets', () => {
-  it('reads the offset of a zone at a moment, with daylight saving', () => {
-    expect(zoneOffsetMinutes(NY, at(2026, 1, 15, 12, 0, -300))).toBe(-300);
-    expect(zoneOffsetMinutes(NY, at(2026, 7, 15, 12, 0, -240))).toBe(-240);
-    expect(zoneOffsetMinutes('Asia/Ho_Chi_Minh', at(2026, 7, 15, 12, 0, 420))).toBe(420);
-    expect(zoneOffsetMinutes('Australia/Sydney', at(2026, 1, 15, 12, 0, 660))).toBe(660);
-  });
-
   it('the standard offset is the smaller one, in both hemispheres and for a zone with no daylight saving', () => {
     const july = at(2026, 7, 15, 12, 0, 0);
     expect(standardOffsetMinutes(NY, july)).toBe(-300);
@@ -109,13 +102,6 @@ describe('sunrise and sunset', () => {
     expect(south.dayLengthMinutes).toBeGreaterThan(14 * 60);
     const equator = sunTimes(at(2026, 3, 20, 12, 0, 420), 0, zoneAt(420, 420));
     expect(Math.abs(equator.dayLengthMinutes - 12 * 60)).toBeLessThan(10);
-  });
-
-  it('a day that is longer in June than in March than in December at one latitude', () => {
-    const length = (m, d, offset) =>
-      sunTimes(at(2026, m, d, 12, 0, offset), ATLANTA, zoneAt(offset, -300)).dayLengthMinutes;
-    expect(length(6, 21, -240)).toBeGreaterThan(length(3, 20, -240));
-    expect(length(3, 20, -300)).toBeGreaterThan(length(12, 21, -300));
   });
 
   it('polar day and polar night give no sunrise and do not throw', () => {

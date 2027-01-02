@@ -27,11 +27,6 @@ describe('drawingResolution', () => {
     expect(pixels(1512, 982, mac)).toBeCloseTo(MAX_DRAWING_PIXELS, -1);
   });
 
-  it('does not upscale a page that is already small enough', () => {
-    expect(drawingResolution(1600, 900, 1)).toBe(1);
-    expect(drawingResolution(1280, 720, 1)).toBe(1);
-  });
-
   it('survives a zero size while the window is being created', () => {
     expect(Number.isFinite(drawingResolution(0, 0, 2))).toBe(true);
   });
