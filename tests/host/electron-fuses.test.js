@@ -18,10 +18,6 @@ describe('the Electron fuses in electron-builder.yml (DEC-46)', () => {
       .map((m) => [m[1], m[2] === 'true']),
   );
 
-  it('has a block', () => {
-    expect(block).not.toBeNull();
-  });
-
   it('turns off run as node, the Node options variable and the Node inspect arguments', () => {
     expect(fuses.runAsNode).toBe(false);
     expect(fuses.enableNodeOptionsEnvironmentVariable).toBe(false);

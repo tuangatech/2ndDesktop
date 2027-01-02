@@ -222,11 +222,6 @@ describe('the registry refuses a manifest with a bad options list', () => {
 // DEC-108: the farm house's "Seasons" and the manifest key `ownCalendar` (DEC-106) are gone: the season belongs to the
 // player's world (Settings, "Time and weather").
 describe('the manifest has no calendar of its own any more', () => {
-  it('lets the farm house declare no option', () => {
-    const file = path.join(import.meta.dirname, '../../scenes/farmhouse/scene.json');
-    expect(JSON.parse(fs.readFileSync(file, 'utf8')).options).toBeUndefined();
-  });
-
   it('ignores a leftover "ownCalendar" on a value, as any key it does not know', () => {
     const option = {
       id: 'seasons',

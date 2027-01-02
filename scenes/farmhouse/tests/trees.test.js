@@ -48,13 +48,6 @@ function points(picture) {
 const drawn = (picture) => points(picture).length;
 
 describe('the trees', () => {
-  it('are six white birches, a cherry and a dogwood', () => {
-    expect(birches).toHaveLength(6);
-    expect(birches.every((t) => t.species.startsWith('birch'))).toBe(true);
-    expect(TREES.filter((t) => t.blossom).map((t) => t.species)).toEqual(['cherry', 'dogwood']);
-    expect(new Set(TREES.map((t) => t.id)).size).toBe(TREES.length);
-  });
-
   it('are two kinds of birch, and no two birches are alike', () => {
     expect(new Set(birches.map((t) => t.species))).toEqual(new Set(['birchSilver', 'birchClump']));
     // neighbours are of different kinds

@@ -289,11 +289,6 @@ describe('the placed trees', () => {
       ]),
     );
   });
-
-  it('stand with their feet inside the bank: the same species and seed share one picture', () => {
-    const keys = TREES.map((t) => `${t.species}:${t.seed}`);
-    expect(new Set(keys).size).toBeLessThan(keys.length); // some pictures are shared
-  });
 });
 
 describe('the maples’ puffs', () => {

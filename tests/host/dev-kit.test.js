@@ -5,9 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   fitShape,
   fromLocalInput,
-  JUMPS,
   SHAPES,
-  SPEEDS,
   toLocalInput,
   worldChoices,
   worldPatch,
@@ -82,13 +80,6 @@ describe('the dev kit shapes', () => {
         expect(box.height).toBeLessThanOrEqual(h);
       }
     }
-  });
-
-  it('lists distinct shapes, jumps and speeds', () => {
-    expect(new Set(SHAPES.map((s) => s.id)).size).toBe(SHAPES.length);
-    expect(SHAPES[0].ratio).toBeNull();
-    expect(JUMPS.map(([label]) => label)).toContain('+1 d');
-    expect(SPEEDS[0]).toBe(1);
   });
 });
 

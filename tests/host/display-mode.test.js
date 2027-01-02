@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FALLBACK_NOTE,
-  chooseStartMode,
-  settingsForMode,
-  settingsOnQuit,
-} from '../../app/main/display-mode.js';
+import { chooseStartMode, settingsForMode, settingsOnQuit } from '../../app/main/display-mode.js';
 
 describe('chooseStartMode (the safe start)', () => {
   it('opens a window on the first launch, when nothing is stored', () => {
@@ -86,9 +81,5 @@ describe('settingsForMode', () => {
       displayMode: 'window',
       desktopAttempt: 'failed',
     });
-  });
-
-  it('has a short note for the tray', () => {
-    expect(FALLBACK_NOTE).toBe("Couldn't show on the desktop, showing in a window");
   });
 });

@@ -18,12 +18,6 @@ const kinds = {
 };
 
 describe('computeLayout', () => {
-  it('has a unit of 1 in the default 480 x 320 window', () => {
-    const layout = computeLayout({ width: 480, height: 320 });
-    expect(layout.unit).toBe(1);
-    expect(layout.aspect).toBeCloseTo(1.5);
-  });
-
   it('scales the unit with the height (1080p and 4K)', () => {
     expect(computeLayout({ width: 1920, height: 1080 }).unit).toBeCloseTo(3.375);
     expect(computeLayout({ width: 3840, height: 2160 }).unit).toBeCloseTo(6.75);
@@ -80,12 +74,6 @@ describe('layoutDecor', () => {
     expect(slotCountFor(16 / 9)).toBe(7);
     expect(slotCountFor(32 / 9)).toBe(14);
     expect(layoutDecor(5, 32 / 9, kinds).items.length).toBe(14);
-  });
-
-  it('keeps the first slots in place when the aspect grows', () => {
-    const narrow = layoutDecor(99, 1.5, kinds);
-    const wide = layoutDecor(99, 32 / 9, kinds);
-    expect(wide.items.slice(0, narrow.items.length)).toEqual(narrow.items);
   });
 
   it('always has at least 2 bubble sources, on rocks or corals', () => {

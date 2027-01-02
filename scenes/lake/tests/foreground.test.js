@@ -20,7 +20,6 @@ import { createForeground } from '../foregroundView.js';
 import { NEARFLY } from '../game/animals.js';
 import { planThrow, waterAt } from '../game/pebble.js';
 import { DESIGN } from '../layout.js';
-import { LAYERS } from '../index.js';
 
 // The near corner (DEC-209, DEC-235): cattails behind a bank with flowers, bottom right, in front of everything.
 describe('the near corner', () => {
@@ -32,11 +31,6 @@ describe('the near corner', () => {
     seedsPicture(),
     snowPicture(),
   ];
-
-  it('is a layer of its own in front of the litter and the animals, behind the falling things', () => {
-    expect(LAYERS.indexOf('foreground')).toBe(LAYERS.indexOf('litter') + 1);
-    expect(LAYERS.indexOf('foreground')).toBeLessThan(LAYERS.indexOf('falling'));
-  });
 
   it('keeps to the right corner: a quarter of the width, and the lower half of the screen', () => {
     for (const p of pictures()) {

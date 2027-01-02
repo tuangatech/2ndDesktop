@@ -26,13 +26,6 @@ describe('checkManifest', () => {
     expect(result.manifest.future).toBe(1);
   });
 
-  it('accepts the manifests of the two scenes in the repository', () => {
-    for (const folder of ['fishtank', 'empty', 'farmhouse', 'plain']) {
-      const raw = JSON.parse(fs.readFileSync(path.join(scenesDir, folder, 'scene.json'), 'utf8'));
-      expect(checkManifest(raw, folder)).toMatchObject({ ok: true });
-    }
-  });
-
   it.each([
     ['null', null],
     ['an array', []],

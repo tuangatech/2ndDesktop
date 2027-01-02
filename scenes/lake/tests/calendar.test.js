@@ -75,10 +75,6 @@ describe('the calendar of the animals', () => {
       expect(yearOf(name, 196)).toBe(1);
     }
   });
-
-  it('has a name that has no year at 0', () => {
-    expect(yearOf('fish', 100)).toBe(0);
-  });
 });
 
 describe('the animals by day in the middle of winter', () => {

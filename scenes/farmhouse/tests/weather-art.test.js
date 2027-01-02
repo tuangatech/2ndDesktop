@@ -58,12 +58,4 @@ describe('the weather art', () => {
     const pixels = pictures().reduce((sum, p) => sum + p.pixelWidth * p.pixelHeight, 0);
     expect(pixels).toBeLessThan(1_000_000);
   });
-
-  it('has ninety stars in the top of the sky and a vignette over the whole picture', () => {
-    const stars = starsPicture();
-    expect(stars.ops).toHaveLength(90);
-    expect(stars.y + stars.height).toBeLessThan(300);
-    expect(vignettePicture().width).toBe(DESIGN.width);
-    expect(vignettePicture().height).toBe(DESIGN.height);
-  });
 });

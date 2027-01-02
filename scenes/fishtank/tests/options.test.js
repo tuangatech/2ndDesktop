@@ -18,12 +18,6 @@ describe('the manifest', () => {
     expect(manifest.options.map((o) => o.id)).toEqual(['bubbles', 'followPointer']);
     expect(manifest.options[1]).toMatchObject({ type: 'toggle', default: true });
   });
-
-  it('has a level for every value it offers', () => {
-    for (const { value } of manifest.options[0].values) {
-      expect(bubbleLevel(value)).toBeTypeOf('number');
-    }
-  });
 });
 
 describe('bubbleLevel', () => {

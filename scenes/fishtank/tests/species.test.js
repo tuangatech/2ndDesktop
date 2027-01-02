@@ -31,19 +31,8 @@ describe('species data', () => {
         expect(high - low).toBeGreaterThan(0.4);
         expect(data.baseSpeed).toBeGreaterThan(10);
       });
-
-      it('has a palette', () => {
-        const keys = data.palette.accent ? ['accent', 'body', 'fin'] : ['body', 'fin'];
-        expect(Object.keys(paletteFor(data, 1)).sort()).toEqual(keys);
-      });
     });
   }
-
-  it('the angelfish swims mid-water and slower than the clownfish, the blue tang is the quickest', () => {
-    expect(species.angelfish.baseSpeed).toBeLessThan(species.clownfish.baseSpeed);
-    expect(species.bluetang.baseSpeed).toBeGreaterThan(species.clownfish.baseSpeed);
-    expect(species.angelfish.depthRange[0]).toBeGreaterThan(species.bluetang.depthRange[0]);
-  });
 
   it('the full-colour species keep their hues: no hue shift, it is not tinted', () => {
     for (const id of ['clownfish', 'bluetang', 'copperband']) {

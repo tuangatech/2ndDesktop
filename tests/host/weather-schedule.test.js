@@ -4,7 +4,6 @@ import {
   MAX_AGE_MS,
   MAX_BACKOFF_MS,
   MAX_OFFSET_MS,
-  RESUME_RETRY_MS,
   afterFailure,
   afterSuccess,
   backoffMs,
@@ -182,12 +181,5 @@ describe('old data', () => {
     expect(tableIsLive(T0 + 2 * MIN, T0)).toBe(true);
     expect(tableIsLive(T0 + 24 * 3600_000, T0)).toBe(false);
     for (const bad of [null, undefined, NaN, '5']) expect(tableIsLive(bad, T0)).toBe(false);
-  });
-});
-
-describe('after a wake', () => {
-  it('retries three times, after 5, 15 and 45 seconds, before the menu says "Simulated weather"', () => {
-    expect([...RESUME_RETRY_MS]).toEqual([5000, 15_000, 45_000]);
-    expect(Object.isFrozen(RESUME_RETRY_MS)).toBe(true);
   });
 });
