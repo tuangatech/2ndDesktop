@@ -135,7 +135,7 @@ const recordsOf = (mode) => {
   return made.get(mode);
 };
 // Without `motion.animals`: Scatter hay changed what the animals do while the hay is out (DEC-112) and the record is taken 30 s into a
-// use, so their numbers moved on purpose; `animals.test.js` holds them. Every other number of the record is the one taken
+// use, so their numbers moved on purpose; `animals-hay.test.js` holds them. Every other number of the record is the one taken
 // before the refit (the hashes below were re-taken on the code before DEC-112, with the animals left out, and are the same
 // on the code after it).
 const hashOf = (mode) =>
