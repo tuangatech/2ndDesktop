@@ -4,23 +4,29 @@ What changed in each version, for the people who download it. The text under a v
 
 ## [Unreleased]
 
-**No weather lines in the tray menu.** The menu no longer starts with the season and temperature, or with the place of the live weather. The label on the desktop and Settings, "Time and weather", say it.
+## [0.4.3] - 2027-01-02
 
-**Switches in Settings.** Settings that are on or off are now switches, at the right of their row.
+A shorter tray menu, new birches and an aged fence at the farm house, and a quicker change of scene. For Windows 10 and 11 (x64) and Apple-silicon Macs (macOS 13 or later); like 0.4.2 it is not signed, so each system warns once when it is first opened.
 
-**A quicker change of scene.** The fish tank now comes up in much less time, and every new scene appears with a shorter fade.
+**The app**
 
-**A shorter tray menu.** Your scenes are listed in the menu itself, so one click changes the scene. Sound is now only in Settings, General. On Windows, "Feed fish" and "Scatter hay" have left the menu: click the window or double-click the desktop. In the farm house, a click in the window now scatters hay. On a Mac both are still in the menu.
+- The tray menu is shorter: your scenes are listed in the menu itself, so one click changes the scene. Sound is now only in Settings, General.
+- On Windows, "Feed fish" and "Scatter hay" have left the menu: click the window or double-click the desktop. On a Mac both are still in the menu.
+- The menu no longer starts with the season and temperature, or with the place of the live weather. The label on the desktop and Settings, "Time and weather", say it.
+- Rest the pointer on the "2" icon to see the version.
+- Settings that are on or off are now switches, at the right of their row.
+- A quicker change of scene: the fish tank comes up in much less time, and every new scene appears with a shorter fade.
 
-**The tray icon tells its version.** Rest the pointer on the “2” icon to see it, for example “2ndDesktop v0.4.2”.
+**Farm House**
 
-The farm house animals walk round the hay instead of through it.
+- Two kinds of birch: a tall silver birch with long hanging limbs and a clump of three white stems take turns along the yard, and no two are alike.
+- The fence has aged: its posts lean a little, its boards sag and the white paint has worn through to silver wood. Snow now settles on it.
+- A click in the window now scatters hay.
+- The animals walk round the hay instead of through it.
 
-**Mac.** On the desktop, the bottom of every scene and the city label are no longer cut off on a screen without a Dock.
+**Mac**
 
-**The farm house fence has aged.** Its posts lean a little, its boards sag and the white paint has worn through to silver wood. Snow now settles on it.
-
-**Two kinds of birch at the farm house.** A tall silver birch with long hanging limbs and a clump of three white stems take turns along the yard, and no two are alike.
+- On the desktop, the bottom of every scene and the city label are no longer cut off on a screen without a Dock.
 
 ## [0.4.2] - 2026-12-29
 

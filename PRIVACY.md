@@ -1,6 +1,6 @@
 # Privacy
 
-2ndDesktop has no account and no crash upload. Once a day an installed app sends a count to a server of this project: the scene in use, the app version, the system, whether it is on the desktop or in a window, and a random number that the app makes and replaces each month. The server notes the country from your IP address and does not keep the address. It cannot be turned off. This page says what stays on your computer, what can leave it, who sees it, and how to delete it. It describes **version 0.4.2**; if a line here is not true of the build you run, that is a bug, and [`SECURITY.md`](SECURITY.md) says how to tell us.
+2ndDesktop has no account and no crash upload. Once a day an installed app sends a count to a server of this project: the scene in use, the app version, the system, whether it is on the desktop or in a window, and a random number that the app makes and replaces each month. The server notes the country from your IP address and does not keep the address. It cannot be turned off. This page says what stays on your computer, what can leave it, who sees it, and how to delete it. It describes **version 0.4.3**; if a line here is not true of the build you run, that is a bug, and [`SECURITY.md`](SECURITY.md) says how to tell us.
 
 ## What stays on your computer
 
