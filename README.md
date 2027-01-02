@@ -4,9 +4,11 @@ Your desktop, alive, and quiet about it.
 
 2ndDesktop puts one living scene on the desktop of a Windows or macOS computer: behind the icons like a living wallpaper, or in a small window. A scene is a picture with its own rules and its own saved progress. The app does everything that is the same for every scene (attaching to the desktop, the tray menu, pausing, saving, settings), so that a scene is just a folder anyone can write.
 
-[![Watch the 40-second video: the lake through the seasons, the farm house at dusk and the fish tank](docs/media/video-poster.jpg)](docs/media/2nddesktop-40s.mp4)
+https://github.com/user-attachments/assets/1c177c66-b04f-4b47-953d-244affa33648
 
-| ![The lake on a summer evening, with a heron, ducklings and a deer](docs/media/lake-summer-evening.jpg) | ![The farm house on a snowy winter day](docs/media/farmhouse-winter-day.jpg) |
+<sub>The 40-second video: the lake through the seasons, the farm house at dusk and the fish tank.</sub>
+
+| <picture><img alt="The lake on a summer evening, with a heron, ducklings and a deer" src="docs/media/lake-summer-evening.jpg"></picture> | <picture><img alt="The farm house on a snowy winter day" src="docs/media/farmhouse-winter-day.jpg"></picture> |
 | :-----------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
 |                                         The lake, a summer evening                                          |                          The farm house, a winter day                         |
 
