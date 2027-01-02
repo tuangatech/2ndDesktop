@@ -4,9 +4,9 @@
 
 ## Supported versions
 
-The latest release on the [Releases page](https://github.com/tuangatech/2ndDesktop/releases) is supported. Before the first one (version 0.3) is published, only the latest commit on `main` is.
+The latest release on the [Releases page](https://github.com/tuangatech/2ndDesktop/releases) is supported.
 
-On macOS the first download is for Apple silicon only (Intel Macs are not supported), and it is unsigned until version 0.6: the "Not Opened" warning and the "Open Anyway" step in Privacy & Security are expected and are not a vulnerability.
+On macOS the first download is for Apple silicon only (Intel Macs are not supported), and the app is not signed: the "Not Opened" warning and the "Open Anyway" step in Privacy & Security are expected and are not a vulnerability.
 
 ## Report a vulnerability
 
