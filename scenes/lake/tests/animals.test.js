@@ -709,27 +709,27 @@ describe('the dragonflies', () => {
   });
 
   it('never moves or turns in a jump, and stays within the speed of a dart', () => {
+    const most = { ground: 0, heading: 0, lift: 0 };
+    const step = 1 / 15;
     for (let nth = 0; nth < 12; nth++) {
       const e = eventOf('dragonflies', { nth });
-      const step = 1 / 15;
       for (let k = 0; k < e.u(1) * 3 + 1; k++) {
         let before = null;
         for (let s = 0; s < DRAGONFLIES.span; s += step) {
           const f = flies(e, s)[k];
           if (!f) continue;
           if (before) {
-            expect(Math.hypot(f.x - before.x, f.y - before.y)).toBeLessThan(
-              DRAGONFLIES.speed * 1.6 * step + 1,
-            );
-            expect(Math.abs(wrap(f.heading - before.heading))).toBeLessThan(0.6);
-            expect(Math.abs(f.lift - before.lift) * f.scale).toBeLessThan(
-              DRAGONFLIES.speed * 1.6 * step + 1,
-            );
+            most.ground = Math.max(most.ground, Math.hypot(f.x - before.x, f.y - before.y));
+            most.heading = Math.max(most.heading, Math.abs(wrap(f.heading - before.heading)));
+            most.lift = Math.max(most.lift, Math.abs(f.lift - before.lift) * f.scale);
           }
           before = f;
         }
       }
     }
+    expect(most.ground).toBeLessThan(DRAGONFLIES.speed * 1.6 * step + 1);
+    expect(most.heading).toBeLessThan(0.6);
+    expect(most.lift).toBeLessThan(DRAGONFLIES.speed * 1.6 * step + 1);
   });
 
   it('perches on the top of a reed, wings flat and still, and the thorax over that reed', () => {
@@ -843,26 +843,29 @@ describe('the butterflies', () => {
   });
 
   it('never moves or turns in a jump, and flies at a slow pace', () => {
+    const most = { ground: 0, heading: 0, fold: 0, stroke: 0 };
+    const step = 1 / 15;
     for (let nth = 0; nth < 12; nth++) {
       const e = eventOf('butterflies', { nth });
-      const step = 1 / 15;
       for (let k = 0; k < 3; k++) {
         let before = null;
         for (let s = 0; s < BUTTERFLIES.span; s += step) {
           const f = flutter(e, s)[k];
           if (!f) continue;
           if (before) {
-            expect(Math.hypot(f.x - before.x, f.y - before.y)).toBeLessThan(
-              BUTTERFLIES.speed * 4 * step + 3, // it leaves faster than it strolls
-            );
-            expect(Math.abs(wrap(f.heading - before.heading))).toBeLessThan(0.5);
-            expect(Math.abs(f.fold - before.fold)).toBeLessThan(0.2);
-            expect(Math.abs(f.stroke - before.stroke)).toBeLessThan(0.35);
+            most.ground = Math.max(most.ground, Math.hypot(f.x - before.x, f.y - before.y));
+            most.heading = Math.max(most.heading, Math.abs(wrap(f.heading - before.heading)));
+            most.fold = Math.max(most.fold, Math.abs(f.fold - before.fold));
+            most.stroke = Math.max(most.stroke, Math.abs(f.stroke - before.stroke));
           }
           before = f;
         }
       }
     }
+    expect(most.ground).toBeLessThan(BUTTERFLIES.speed * 4 * step + 3); // it leaves faster than it strolls
+    expect(most.heading).toBeLessThan(0.5);
+    expect(most.fold).toBeLessThan(0.2);
+    expect(most.stroke).toBeLessThan(0.35);
   });
 
   it('lands on an open flower, wings half open, and sips with the proboscis down', () => {
@@ -1024,6 +1027,7 @@ describe('the geese', () => {
   });
 
   it('moves smoothly: no jump of a goose from one tenth of a second to the next', () => {
+    const most = { ground: 0, scale: 0, heading: 0 };
     for (const lands of [false, true]) {
       for (let nth = 0; nth < 6; nth++) {
         const e = geese(lands, nth);
@@ -1032,15 +1036,24 @@ describe('the geese', () => {
           const now = flock(e, s);
           if (now.length && before.length === now.length) {
             for (let i = 0; i < now.length; i++) {
-              expect(Math.hypot(now[i].x - before[i].x, now[i].y - before[i].y)).toBeLessThan(15);
-              expect(Math.abs(now[i].scale - before[i].scale)).toBeLessThan(0.02);
-              expect(Math.abs(wrap(now[i].heading - before[i].heading))).toBeLessThan(0.35);
+              most.ground = Math.max(
+                most.ground,
+                Math.hypot(now[i].x - before[i].x, now[i].y - before[i].y),
+              );
+              most.scale = Math.max(most.scale, Math.abs(now[i].scale - before[i].scale));
+              most.heading = Math.max(
+                most.heading,
+                Math.abs(wrap(now[i].heading - before[i].heading)),
+              );
             }
           }
           before = now;
         }
       }
     }
+    expect(most.ground).toBeLessThan(15);
+    expect(most.scale).toBeLessThan(0.02);
+    expect(most.heading).toBeLessThan(0.35);
   });
 
   it('comes down on the water: three to five, a glide in with the wings cupped and the feet forward, then afloat', () => {

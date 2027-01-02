@@ -186,11 +186,11 @@ describe('R8 behaviour', () => {
       for (const id of Object.keys(now)) {
         const d = ground(now[id], last[id]);
         fastest = Math.max(fastest, d / 0.1);
-        expect(d).toBeLessThan(10);
       }
       last = now;
     }
-    expect(fastest).toBeLessThan(95); // design units per second; a horse walks at 30, a flock at 26
+    // No jump and no walk faster than a trot: design units per second; a horse walks at 30, a flock at 26.
+    expect(fastest).toBeLessThan(95);
   });
 
   it('the three sheep stay in a loose flock', () => {
@@ -424,6 +424,9 @@ describe('R12 Scatter hay', () => {
 
   it('nobody walks through the hay, and nobody rushes to it', () => {
     let passersBy = 0;
+    // Collected and asserted once: an expect with its own message at every step cost seconds.
+    const wading = [];
+    const rushing = [];
     for (let k = 0; k < 60; k++) {
       const hayStartedAt = START + 1800_000 + k * 977_000;
       const haySpot = haySpotAt(0.15 + ((k * 37) % 70) / 100, 0.15 + ((k * 13) % 50) / 100);
@@ -442,10 +445,10 @@ describe('R12 Scatter hay', () => {
       for (let s = 0.25; s <= context.hayGather + HAY.eat; s += 0.25) {
         const now = animalsAt(hayStartedAt + s * 1000, context);
         for (const a of now) {
-          if (!under.includes(a.id)) expect(inHay(a), `${a.id}, use ${k}, ${s} s`).toBe(false);
+          if (!under.includes(a.id) && inHay(a)) wading.push(`${a.id}, use ${k}, ${s} s`);
           const b = last[a.id];
           const speed = Math.hypot((a.x - b.x) * 2100, (a.depth - b.depth) * 444) / 0.25;
-          expect(speed, `${a.id}, use ${k}, ${s} s`).toBeLessThan(150);
+          if (!(speed < 150)) rushing.push(`${a.id}, use ${k}, ${s} s: ${speed}`);
         }
         last = byId(now);
         if (s % 1 === 0)
@@ -454,12 +457,15 @@ describe('R12 Scatter hay', () => {
           ).length;
       }
     }
+    expect(wading).toEqual([]);
+    expect(rushing).toEqual([]);
     // the look means something: left to themselves, animals do cross these places
     expect(passersBy).toBeGreaterThan(0);
   }, 60_000);
 
   it('one that only passes walks round the pile and then stands: it does not creep with its legs walking', () => {
     let waited = 0;
+    const crept = [];
     for (let k = 0; k < 60; k++) {
       const hayStartedAt = START + 1800_000 + k * 977_000;
       const haySpot = haySpotAt(0.15 + ((k * 37) % 70) / 100, 0.15 + ((k * 13) % 50) / 100);
@@ -482,12 +488,13 @@ describe('R12 Scatter hay', () => {
           // Only what the hay changed: its own wandering may shuffle.
           const slow = a.pose === 'walk' && free[a.id].pose !== 'walk' && speed < 5;
           creeping[a.id] = slow ? (creeping[a.id] ?? 0) + 0.5 : 0;
-          expect(creeping[a.id], `${a.id}, use ${k}, ${s} s`).toBeLessThan(3);
+          if (!(creeping[a.id] < 3)) crept.push(`${a.id}, use ${k}, ${s} s`);
           if (a.pose === 'stand' && free[a.id].pose === 'walk') waited += 0.5;
         }
         last = byId(now);
       }
     }
+    expect(crept).toEqual([]);
     // the look means something: some did wait for their own path to come round
     expect(waited).toBeGreaterThan(0);
   }, 60_000);

@@ -151,6 +151,7 @@ describe('R6 the animals roam freely (DEC-66)', () => {
   it('one animal alone: a stop never has a step in it, at any cycle edge, a tenth of a second at a time', () => {
     for (const spec of HERD) {
       let last = null;
+      let biggest = 0;
       for (let ms = 0; ms < 40 * 60 * 1000; ms += 100) {
         const r = roam(SEED, spec.roam, 3, ms / 1000);
         if (last) {
@@ -158,10 +159,11 @@ describe('R6 the animals roam freely (DEC-66)', () => {
             (r.x - last.x) * NOMINAL.width,
             (r.depth - last.depth) * NOMINAL.depth,
           );
-          expect(d).toBeLessThan(9);
+          biggest = Math.max(biggest, d);
         }
         last = r;
       }
+      expect(biggest, spec.id).toBeLessThan(9);
     }
   });
 
@@ -190,12 +192,14 @@ describe('the heading: the way the nose points on the ground (DEC-128)', () => {
   });
 
   it('every animal always has a finite heading in (-pi, pi], and the facing agrees with it', () => {
+    const wrong = [];
     for (const list of Object.values(runs)) {
       for (const a of list) {
-        expect(Number.isFinite(a.heading)).toBe(true);
-        expect(Math.abs(a.heading)).toBeLessThanOrEqual(Math.PI + 1e-9);
+        // Not finite fails this too.
+        if (!(Math.abs(a.heading) <= Math.PI + 1e-9)) wrong.push([a.id, a.heading]);
       }
     }
+    expect(wrong).toEqual([]);
   });
 
   it('over six hours the animals face toward the viewer and away from it, not only left and right', () => {
@@ -236,6 +240,8 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
   it('an animal that sets off first turns on the spot, a quarter turn or less at its rate and a bigger one slowly', () => {
     let turns = 0;
     let slow = 0;
+    // The worst of each, asserted once after the walk (an expect at every turning step cost most of the test).
+    const most = { moved: 0, step: 0, quick: 0, any: 0, off: 0 };
     for (const [spec, i] of spots) {
       let last = null;
       let begun = null; // the way it faced when it began to turn
@@ -245,25 +251,28 @@ describe('a walk turns first and goes by a curve: no sliding sideways, no turnin
           begun ??= last ?? r;
           if (last?.turning) {
             // It does not move while it turns, and it comes round at its own rate.
-            expect(r.x).toBe(last.x);
+            most.moved = Math.max(most.moved, Math.abs(r.x - last.x));
             const step = Math.abs(wrap(r.heading - last.heading));
-            expect(step).toBeLessThanOrEqual(TURN_RATE * 0.05 + 1e-6);
+            most.step = Math.max(most.step, step);
             if (step > 0.9 * 0.05 + 1e-6)
-              expect(Math.abs(wrap(r.heading - begun.heading))).toBeLessThanOrEqual(
-                TURN_MAX + 1e-6,
-              );
+              most.quick = Math.max(most.quick, Math.abs(wrap(r.heading - begun.heading)));
           }
           if (Math.abs(wrap(r.heading - begun.heading)) > TURN_MAX + 1e-6) slow++;
-          expect(Math.abs(wrap(r.heading - begun.heading))).toBeLessThanOrEqual(Math.PI + 1e-6);
+          most.any = Math.max(most.any, Math.abs(wrap(r.heading - begun.heading)));
         } else if (last?.turning) {
           turns++;
           // Then it sets off the way it faces: no jump of the nose at the moment it goes.
-          expect(Math.abs(wrap(r.heading - last.heading))).toBeLessThan(0.12);
+          most.off = Math.max(most.off, Math.abs(wrap(r.heading - last.heading)));
           begun = null;
         }
         last = r;
       }
     }
+    expect(most.moved).toBe(0);
+    expect(most.step).toBeLessThanOrEqual(TURN_RATE * 0.05 + 1e-6);
+    expect(most.quick).toBeLessThanOrEqual(TURN_MAX + 1e-6);
+    expect(most.any).toBeLessThanOrEqual(Math.PI + 1e-6);
+    expect(most.off).toBeLessThan(0.12);
     expect(turns).toBeGreaterThan(200); // most walks start with a turn
     expect(slow).toBeGreaterThan(0); // a short walk that needs a big turn makes it on the spot, slowly
   });

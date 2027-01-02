@@ -6,7 +6,10 @@
 // anywhere in the grid changes a hash, and the test says which mode.
 
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// The hashes below leave the animals out, so they are not worked out here: over the 4896 cases they were nine tenths of
+// this file's time. `motionAt` still runs, with an empty herd.
+vi.mock('../game/animals.js', async (original) => ({ ...(await original()), animalsAt: () => [] }));
 import { createTime } from '../../../app/page/time.js';
 import { slowAt, worldFor } from './world-helpers.js';
 import { worldGrid } from '../../../tests/host/fixtures/world-grid.js';
